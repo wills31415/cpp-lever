@@ -161,6 +161,18 @@ constexpr S difference(A a, B b) {
     return static_cast<S>(-static_cast<S>(m - 1u) - 1); // −m, without overflow when m = |min(S)|
 }
 
+// The lexicographic order of two positions or displacements of different component types, read
+// through their public components: a hidden friend of one specialization has no access to another's
+// private members (MSVC enforces it; Clang and GCC accept it).
+template <class P, class Q>
+constexpr std::strong_ordering lexicographic_components(P const& p, Q const& q, std::size_t n) noexcept {
+    for (std::size_t k = 0; k < n; ++k) {
+        if (cmp_less(p.component_unchecked(k), q.component_unchecked(k))) return std::strong_ordering::less;
+        if (cmp_less(q.component_unchecked(k), p.component_unchecked(k))) return std::strong_ordering::greater;
+    }
+    return std::strong_ordering::equal;
+}
+
 // The lexicographic order of two sequences of integers, on their mathematical values.
 template <class A, class B>
 constexpr std::strong_ordering lexicographic(A const* a, B const* b, std::size_t n) noexcept {
@@ -371,11 +383,11 @@ public:
 
     template <class E>
     friend constexpr bool operator==(mddisplacement const& d, mddisplacement<N, E> const& e) noexcept {
-        return detail::md::lexicographic(d.values_, e.values_, N) == std::strong_ordering::equal;
+        return detail::md::lexicographic_components(d, e, N) == std::strong_ordering::equal;
     }
     template <class E>
     friend constexpr std::strong_ordering operator<=>(mddisplacement const& d, mddisplacement<N, E> const& e) noexcept {
-        return detail::md::lexicographic(d.values_, e.values_, N);
+        return detail::md::lexicographic_components(d, e, N);
     }
 
 private:
@@ -497,11 +509,11 @@ public:
 
     template <class J>
     friend constexpr bool operator==(mdposition const& p, mdposition<N, J> const& q) noexcept {
-        return detail::md::lexicographic(p.values_, q.values_, N) == std::strong_ordering::equal;
+        return detail::md::lexicographic_components(p, q, N) == std::strong_ordering::equal;
     }
     template <class J>
     friend constexpr std::strong_ordering operator<=>(mdposition const& p, mdposition<N, J> const& q) noexcept {
-        return detail::md::lexicographic(p.values_, q.values_, N);
+        return detail::md::lexicographic_components(p, q, N);
     }
 
 private:
