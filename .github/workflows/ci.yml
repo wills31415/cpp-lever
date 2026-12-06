@@ -44,6 +44,8 @@ jobs:
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
       - name: Engine tests
         run: |
           $PY -m unittest discover -s ci/engine/tests
