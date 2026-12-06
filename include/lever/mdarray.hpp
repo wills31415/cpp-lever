@@ -1,0 +1,10 @@
+// Multidimensional arrays (N2 Substrate): index sets, layouts, views, the owning array,
+// elementwise expressions and reductions in a fixed order (design/decisions.md S19).
+#pragma once
+
+#include <lever/mdarray/expression.hpp>
+#include <lever/mdarray/extents.hpp>
+#include <lever/mdarray/layout.hpp>
+#include <lever/mdarray/mdarray.hpp>
+#include <lever/mdarray/reduce.hpp>
+#include <lever/mdarray/view.hpp>
