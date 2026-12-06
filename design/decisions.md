@@ -164,3 +164,84 @@ Set aside: `std::ratio` (a type, not a value: no `pow<1/3_q>`, no readable arith
 `__int128` intermediates (absent from MSVC); constexpr operations with a narrow contract at run
 time (see above); an aggregate (unnormalized values would be distinct template arguments).
 
+## S9 — `quantity`: dimensions as values, quantities over any field, coherent SI units
+
+**Dimensions are values** of a structural type, `lever::dimension`: seven `ratio` exponents of the
+base quantities (L, M, T, I, Θ, N, J, in the order of the SI Brochure), multiplied, divided,
+raised to `pow<y>` and `root<y>` at compile time, exactly (charter §5.5). The dimensions form a
+vector space over ℚ written multiplicatively; as values they read like physics:
+`quantity<dimensions::length / dimensions::time, K>`, `pow<1/2_q>(dimensions::area) ==
+dimensions::length`, `(voltage / root<2>(frequency)).time == -5/2_q`. Named constants in
+`lever::dimensions`: the seven base quantities, `dimensionless`, and a few derived ones (area,
+volume, frequency, velocity, acceleration, momentum, force, pressure, energy, power, electric
+charge, voltage, resistance). Set aside: a type per dimension (`dimension<ratio...>`), which
+needs `decltype` to combine and gives no shorter messages.
+
+**`lever::quantity<D, K>`**: a value of K in the coherent SI unit of D. **K is a `field`**
+(charter §5.2 point 5): today `lever::test::modular<p>`, soon `lever::rational`. A floating-point
+type is no field (charter §2.1); it needs the approximate structures that come with `fpa`, and
+quantities will accept them then. One dimension gives a vector space of dimension 1 over K, by
+explicit opt-in (`structures::vector_space<K>`), covered by its conformance suite in the tests.
+Operations: `+`, `-` and `==` between quantities of one dimension only (a constraint,
+`same_dimension<A, B>`: `requires { l + t; }` is false, the traits do not lie); `*` and `/`
+combine dimensions; scalar multiplication on both sides and division by a scalar (an `int`
+converts to K there, as in K); order (`< <= > >=`) only when K has one (`std::totally_ordered`;
+Z/pZ has none). The value is private: `.value()` exists for a dimensionless quantity only, so a
+length is read through a unit, `(d / si::metre).value()`. Every operation is constexpr and costs
+O(1) operations of K.
+
+**Units**: `lever::unit<D>`, an empty constant; units multiply and divide like their dimensions.
+`lever::si` (`<lever/quantity/si.hpp>`) names the seven base units and the coherent derived units
+hertz, newton, pascal, joule, watt, coulomb, volt and ohm, from their definitions; the content is
+dated: SI Brochure, 9th edition, 2019 (`si::brochure_edition`, `si::brochure_year`). Only coherent
+units for now: a unit with a factor (kilometre, minute) needs an exact factor in K, with
+`lever::rational`.
+
+**How the number type is chosen**: K is the type of the scalar, `k * unit` with K deduced from k:
+`auto v = K(3) * si::metre / si::second`. A plain `3 * si::metre` is refused (an `int` is no
+field: it would overflow and truncate silently) — the shortest *safe* writing wins (charter
+§4.5). When `lever::rational` exists, an integer scalar is to give a `quantity<D, rational>`
+(ℤ ⊂ ℚ, exact), so that `3 * si::metre` becomes the shortest writing and stays safe; until then
+the scalar names its field.
+
+**Powers and roots** (charter §5.5, compile-time forms only for quantities): `pow<y>(q)` has
+dimension D^y and value x^y. For an integer y the value lies in K (repeated squaring; for y < 0,
+1/x^|y| through K's division and its precondition). For any other y it does not in general
+(√2 ∉ ℚ, and over Z/pZ half the elements have no square root), so `pow<1/2_q>(q)` is refused at
+compile time (`requires (y.is_integer())`), and `root<y>` is not offered on quantities; a number
+type that offers roots (`real`, certified or approximate types) will lift the refusal for itself.
+The dimension of a root is computed on dimensions themselves, exactly.
+
+**Double rule**: `quantity` (N5, P0) includes `core`, `algebra` and `<lever/rational/ratio.hpp>`
+(N3), the last as a named specialization (`// lever: specialization`, rule 3): the exponents of a
+dimension are rationals by definition, not a parameter of the theory.
+
+**Compile budget**: the probe `<lever/quantity.hpp>` costs 158.9 M instructions (GCC 14); the N5
+budget is 320 M.
+
+**Pit of success, measured** (charter §4.5):
+
+- *Length*: `auto v = (d + e) / t;` with `d, e` lengths and `t` a time, against the bare field
+  `gf7 v = (d + e) / t; // m/s`, the same expression, where the units become a comment no compiler
+  checks.
+- *Speed*: for K = Z/7Z, Apple Clang 21 at `-O2` on x86-64 emits the same 112 instructions for
+  both, identical line by line.
+- *Error message*: adding a length to a time, `auto s = d + t;`, gives with Apple Clang 21:
+
+  ```
+  error: invalid operands to binary expression ('quantity<dimension{{1, 1}, {0, 1}, {0, 1}, {0, 1}, {0, 1}, {0, 1}, {0, 1}}, lever::test::modular<7>>' and 'quantity<dimension{{0, 1}, {0, 1}, {1, 1}, {0, 1}, {0, 1}, {0, 1}, {0, 1}}, lever::test::modular<7>>')
+  include/lever/quantity/quantity.hpp:140:26: note: candidate template ignored: constraints not satisfied [with A = dimension{{1, 1}, …}, B = dimension{{0, 1}, {0, 1}, {1, 1}, …}, K = lever::test::modular<7>]
+  include/lever/quantity/quantity.hpp:139:14: note: because 'same_dimension<dimension{{1, 1}, …}, dimension{{0, 1}, {0, 1}, {1, 1}, …}>' evaluated to false
+  ```
+
+  and with GCC 16, `no match for 'operator+'`, then `required for the satisfaction of
+  'same_dimension<A, B>'` with the same values. The cause is named (`same_dimension`); the
+  dimensions are printed as their seven exponents (L M T I Θ N J, each `{num, den}`), which
+  compilers print as members, not as `L` and `T`. A clearer text needs `= delete("reason")`
+  (C++26), once every compiler of the CI offers it.
+
+Set aside: `static_assert` in an unconstrained `operator+` (a clearer message, but the traits
+would lie, as in S8); a default number type today (`int` overflows; `double` is no field; the
+default waits for `lever::rational`); a public constructor from K (the unit would be implicit; `k *
+unit` says it); refusing quantities over Z/pZ (a field is a field; physics over a finite field is
+odd but exact, and it is the only exact field of the skeleton today).
