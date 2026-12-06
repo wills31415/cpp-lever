@@ -1,4 +1,5 @@
-"""Enable auto-merge (merge commit) on a pull request, unless it is a draft or the release one.
+"""Enable auto-merge (merge commit) on a pull request, unless it is a draft or merged by hand
+(the release one, those of the platform watch).
 
 Usage: automerge.py --pr N [--config ci/circuit.yml]
 """
@@ -17,8 +18,8 @@ def main() -> None:
     pr = gh_json("pr", "view", str(args.pr), "--repo", repo, "--json", "isDraft,labels,autoMergeRequest,state")
     if pr["state"] != "OPEN" or pr["isDraft"]:
         log(f"#{args.pr}: {'draft' if pr['isDraft'] else pr['state'].lower()}, auto-merge not enabled")
-    elif cfg.release_label in labels(pr):
-        log(f"#{args.pr}: release pull request, merged by hand")
+    elif held := sorted(labels(pr) & cfg.by_hand):
+        log(f"#{args.pr}: labelled `{held[0]}`, merged by hand")
     elif pr["autoMergeRequest"]:
         log(f"#{args.pr}: auto-merge already enabled")
     else:

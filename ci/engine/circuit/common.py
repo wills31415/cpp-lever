@@ -28,6 +28,9 @@ class Config:
     release_label: str
     release_workflow: str
     ci_workflow: str
+    watch_branch: str
+    watch_label: str
+    watch_kind: str
 
     def kind(self, name: str) -> Kind:
         return next(k for k in self.kinds if k.name == name)
@@ -35,6 +38,11 @@ class Config:
     @property
     def kind_names(self) -> list[str]:
         return [k.name for k in self.kinds]
+
+    @property
+    def by_hand(self) -> set[str]:
+        """Labels of the pull requests merged by the user only: never auto-merged."""
+        return {self.release_label, self.watch_label}
 
 
 def root() -> Path:
@@ -48,9 +56,10 @@ def load_config(path: str) -> Config:
         Kind(name, v["title"], v["bump"], bool(v.get("fragment_optional", False)))
         for name, v in data["kinds"].items()
     )
-    rel = data["release"]
+    rel, watch = data["release"], data["watch"]
     return Config(data["base"], kinds, data["fragments"], data["changelog"], data["version_file"],
-                  rel["branch"], rel["label"], rel["workflow"], data["ci_workflow"])
+                  rel["branch"], rel["label"], rel["workflow"], data["ci_workflow"],
+                  watch["branch"], watch["label"], watch["kind"])
 
 
 def run(*args: str, check: bool = True, input: str | None = None, env: dict | None = None) -> str:
@@ -93,6 +102,11 @@ def open_prs(repo: str, base: str) -> list[dict]:
 
 def labels(pr: dict) -> set[str]:
     return {label["name"] for label in pr["labels"]}
+
+
+def ensure_label(repo: str, label: str, description: str, color: str = "5319e7") -> None:
+    if label not in gh("label", "list", "--repo", repo, "--limit", "200", "--json", "name", "-q", ".[].name").split("\n"):
+        gh("label", "create", label, "--repo", repo, "--color", color, "--description", description)
 
 
 class Log:

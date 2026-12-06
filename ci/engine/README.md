@@ -40,6 +40,16 @@ uv run --no-project --with-requirements ci/engine/requirements.txt \
 
 Tests: `python -m unittest discover -s ci/engine/tests`.
 
+## Platform watch
+
+`watch.py [--apply]` (charter §7.4): for each toolchain of the Project file not promised as
+`image`, the adapter's watch module (`watch: <file>` in `adapter.yml`) gives the latest stable
+version (`latest(toolchain)`). A newer one than the latest promised version moves that latest
+version only, edited in the Project file text (comments and layout kept); the adapter pins what it
+needs (`pin(toolchain, version, root, promised)`) and the reference inventory is regenerated.
+Without `--apply`, a dry run prints the diff; with it, one pull request per update through the
+circuit helpers, configured by `watch` in `ci/circuit.yml`, never auto-merged.
+
 ## Boundary
 
 The engine is generic, to be extracted into its own repository: nothing under `ci/engine/` names

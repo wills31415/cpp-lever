@@ -22,5 +22,13 @@ release:
   label: release
   workflow: release.yml   # dispatched by the reconciliation when the release PR is stale
 
+# Pull requests opened by the platform watch (charter §7.4) on branches <branch><toolchain>-<version>:
+# merged by the user's decision, never auto-merged, and exempt from the one-pull-request-at-a-time
+# rule (they may wait without blocking the circuit).
+watch:
+  branch: watch/
+  label: watch
+  kind: feature         # kind label of these pull requests (and of their fragment)
+
 # Workflow that tests a pull request (dispatched when a head commit has no run).
 ci_workflow: ci.yml

@@ -3,3 +3,4 @@ tables:
   toolchain: toolchains.yml     # keyed by the toolchain names of the Project file
   arch: architectures.yml       # keyed by the `arch` of the Project platforms
 jobs: jobs.yml                  # unique jobs (charter §7.8)
+watch: watch.py                 # platform watch: latest stable versions and their pins (charter §7.4)

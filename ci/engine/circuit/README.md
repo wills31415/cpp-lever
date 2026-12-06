@@ -6,7 +6,7 @@ enforced by a script or a workflow rather than written down; the repository-spec
 
 | Rule | Automated by |
 |---|---|
-| One pull request open towards the base at a time (the release one aside) | `pr_checks.py`, in the tests of each pull request |
+| One pull request open towards the base at a time (those merged by hand aside: release, platform watch) | `pr_checks.py`, in the tests of each pull request |
 | Exactly one kind label per pull request | `pr_checks.py` |
 | A changelog fragment `<fragments>/<slug>.<kind>.md` per change, matching the label | `pr_checks.py` (optional for kinds marked `fragment_optional`) |
 | Branch up to date with the base | `pr_checks.py` reports it, `reconcile.py` updates the branch |
@@ -24,7 +24,8 @@ All run with Python 3.12 and PyYAML (`ci/engine/requirements.txt`), for example
 - `changes.py --output FILE`: the paths a run must consider, or `ALL`. A pull request is compared
   with its base from their merge base; a dispatched run finds the open pull request of its branch.
 - `pr_checks.py [--pr N]`: the pull request rules above; exits 1 listing every violation.
-- `automerge.py --pr N`: enables auto-merge unless the pull request is a draft or the release one.
+- `automerge.py --pr N`: enables auto-merge unless the pull request is a draft or carries a label
+  merged by hand (the release label, the watch label of `ci/engine/watch.py`).
 - `reconcile.py [--dry-run]`: for each open pull request, reports conflicts, updates a branch that
   is behind, dispatches the CI workflow when the head has no run (pushes made with the workflow
   token trigger no workflow), re-enables auto-merge; dispatches the release workflow when the
