@@ -4,7 +4,11 @@
 #     lever_add_library(<name> LEVEL <N0..N5> STRATUM <M0..M7|P0..P3|substrate|none>
 #                       [DEPENDS <domain>...])
 #
-# creates the interface target lever::<name>; lever::lever aggregates every domain.
+# creates the interface target lever::<name>; lever::lever aggregates every domain. The domain owns
+# include/lever/<name>.hpp and everything under include/lever/<name>/. DEPENDS declares the domains
+# of the same stratum (or both outside the strata) that it may include. lever_finalize() writes
+# these metadata to ${PROJECT_BINARY_DIR}/lever-domains.json, the single source of
+# ci/project/double_rule.py.
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -21,6 +25,9 @@ install(TARGETS lever EXPORT lever-targets)
 
 function(lever_add_library name)
     cmake_parse_arguments(PARSE_ARGV 1 arg "" "LEVEL;STRATUM" "DEPENDS")
+    if(NOT name MATCHES "^[a-z][a-z0-9_]*$")
+        message(FATAL_ERROR "lever_add_library(${name}): the name must match [a-z][a-z0-9_]*")
+    endif()
     if(NOT arg_LEVEL MATCHES "^N[0-5]$")
         message(FATAL_ERROR "lever_add_library(${name}): LEVEL must be N0..N5, got '${arg_LEVEL}'")
     endif()
@@ -33,6 +40,9 @@ function(lever_add_library name)
     set_target_properties(${target} PROPERTIES EXPORT_NAME ${name})
     target_link_libraries(${target} INTERFACE lever)
     foreach(dependency IN LISTS arg_DEPENDS)
+        if(NOT dependency MATCHES "^[a-z][a-z0-9_]*$")
+            message(FATAL_ERROR "lever_add_library(${name}): invalid DEPENDS '${dependency}'")
+        endif()
         target_link_libraries(${target} INTERFACE lever_${dependency})
     endforeach()
     install(TARGETS ${target} EXPORT lever-targets)
@@ -40,12 +50,34 @@ function(lever_add_library name)
     set_property(GLOBAL PROPERTY LEVER_LEVEL_${name} ${arg_LEVEL})
     set_property(GLOBAL PROPERTY LEVER_STRATUM_${name} ${arg_STRATUM})
     set_property(GLOBAL PROPERTY LEVER_DEPENDS_${name} "${arg_DEPENDS}")
+    file(RELATIVE_PATH declared ${PROJECT_SOURCE_DIR} ${CMAKE_CURRENT_LIST_FILE})
+    set_property(GLOBAL PROPERTY LEVER_DECLARED_${name} ${declared})
+endfunction()
+
+# The domains' metadata for the double rule check, sorted by name.
+function(lever_write_domains)
+    get_property(names GLOBAL PROPERTY LEVER_LIBRARIES)
+    list(SORT names)
+    set(entries "")
+    foreach(name IN LISTS names)
+        get_property(level GLOBAL PROPERTY LEVER_LEVEL_${name})
+        get_property(stratum GLOBAL PROPERTY LEVER_STRATUM_${name})
+        get_property(depends GLOBAL PROPERTY LEVER_DEPENDS_${name})
+        get_property(declared GLOBAL PROPERTY LEVER_DECLARED_${name})
+        list(TRANSFORM depends REPLACE "^(.*)$" "\"\\1\"")
+        list(JOIN depends ", " depends)
+        list(APPEND entries "    {\"name\": \"${name}\", \"level\": \"${level}\", \"stratum\": \"${stratum}\", \"depends\": [${depends}], \"declared\": \"${declared}\"}")
+    endforeach()
+    list(JOIN entries ",\n" entries)
+    file(CONFIGURE OUTPUT ${PROJECT_BINARY_DIR}/lever-domains.json @ONLY CONTENT
+         "{\n  \"generated\": \"generated\",\n  \"domains\": [\n${entries}\n  ]\n}\n")
 endfunction()
 
 # Generated headers, installation and package (find_package(lever)).
 function(lever_finalize)
     configure_file(${PROJECT_SOURCE_DIR}/cmake/version.hpp.in
                    ${PROJECT_BINARY_DIR}/generated/lever/core/version.hpp @ONLY)
+    lever_write_domains()
     install(DIRECTORY ${PROJECT_SOURCE_DIR}/include/lever ${PROJECT_BINARY_DIR}/generated/lever
             DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} FILES_MATCHING PATTERN "*.hpp")
     install(EXPORT lever-targets NAMESPACE lever:: DESTINATION ${CMAKE_INSTALL_DATADIR}/lever/cmake)

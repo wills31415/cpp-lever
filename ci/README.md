@@ -10,11 +10,24 @@ independent of the project. Design: charter §6 (process, fluidity) and §7 (CI 
 | **Project** | `project.yml` | what the library promises: platforms, toolchains and versions, variants | the user, only there |
 | **Engine** | `ci/engine/` | generic notions only: platforms, toolchains, variants, property tables, jobs, pools; never a language, a compiler or this project (a test enforces it) | once, extractable into its own repository |
 | **Adapter** | `ci/adapters/cpp/` | the C++ language: toolchain capabilities and pinned images, architecture properties, unique jobs, how to set up, build and select tests | once per language |
-| **Project checks** | `ci/project/` | checks specific to LEVER (prefixed macros…) | with the library |
+| **Project checks** | `ci/project/` | checks specific to LEVER (prefixed macros, double rule…) | with the library |
 | **Platform** | `ci/platform.yml` | provider facts: runners, pools, retirements; each fact dated and sourced | read-only, updated by the platform watch |
 
 `ci/circuit.yml` holds the repository's circuit values (kinds of change, fragments, release
 branch); `.github/workflows/` only wires the layers together.
+
+## Double rule
+
+`ci/project/double_rule.py` checks the double rule of charter §5.1 on the include graph of
+`include/lever/`, in the Architecture job, blocking: no include from a higher stratum (within a
+stratum, and between two core or two substrate domains, only through `DEPENDS`, without cycle);
+core and substrate include only core (substrate also substrate); N1 and N2 ignore each other; N1,
+N4 and N5 include no N3 header except a named specialization, an include line ending with
+`// lever: specialization`; every header belongs to a declared domain (`lever/<name>.hpp` and
+`lever/<name>/…`); the include graph of the headers has no cycle. The domains come from CMake, the single source: `lever_add_library` records
+level, stratum and `DEPENDS`, and the configure step writes `lever-domains.json` in the build
+tree. Indicators (depth of the domain graph, strongly connected components of the header graph,
+headers per domain) are printed and shown in the step summary, non-blocking.
 
 ## Determinism
 
@@ -77,5 +90,7 @@ run times, the critical path and the measured peak of simultaneous jobs.
 ```sh
 uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/inventory.py show
 python3 -m unittest discover -s ci/adapters/cpp/tests
+python3 -m unittest discover -s ci/project/tests
+cmake -S . -B build/headers -G Ninja && python3 ci/project/double_rule.py --domains build/headers/lever-domains.json
 uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/watch.py   # dry run
 ```

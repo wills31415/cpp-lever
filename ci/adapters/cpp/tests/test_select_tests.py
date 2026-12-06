@@ -1,11 +1,12 @@
 """Test selection by the include graph, on the repository's own tests."""
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from select_tests import select  # noqa: E402
+from select_tests import include_directives, select  # noqa: E402
 
 
 class Selection(unittest.TestCase):
@@ -28,6 +29,16 @@ class Selection(unittest.TestCase):
 
     def test_package_consumer_is_not_a_test_source(self):
         self.assertEqual(select(["tests/package/consumer.cpp"]), [])
+
+
+class Directives(unittest.TestCase):
+    def test_line_numbers_and_whole_lines(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "x.hpp"
+            path.write_text('#pragma once\n\n\n#include <lever/core.hpp>  // why\n#include <vector>\n# include "y.hpp"')
+            found = [(d.line, d.library, d.relative, d.text) for d in include_directives(path)]
+        self.assertEqual(found, [(4, "lever/core.hpp", "", "#include <lever/core.hpp>  // why"),
+                                 (6, "", "y.hpp", '# include "y.hpp"')])
 
 
 if __name__ == "__main__":
