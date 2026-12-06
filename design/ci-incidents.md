@@ -187,3 +187,39 @@ reviewed at the end of each work session.
   two cases, `static_assert`s and designators were all right; the loop over every case was not.
 - **Action**: beta and Fisher F build every member in the initializer list (design/decisions.md S24).
 - **Status**: closed (probe run 47657542862: the vectors pass on MSVC Release).
+
+## 2026-12-06 — branch `mdarray-axes` (before #41), MSVC: C2248 in position comparisons
+
+- **Symptom**: the three MSVC jobs failed to compile `include/lever/mdarray/position.hpp` (C2248,
+  `values_` private) on the branch's full run (47639487105); Clang and GCC were green.
+- **Cause**: hidden friends of one specialization (`mdposition<N, I>`, `mddisplacement<N, D>`) read the
+  private members of another specialization (other component type); the standard does not allow it,
+  MSVC enforces it.
+- **Action**: comparisons and the position difference read the public components
+  (`component_unchecked`); the pitfall added to the transplant instructions.
+- **Status**: closed (run 47640195994 green, then #41).
+
+## 2026-12-06 — branch `sets` (before #42), MSVC: C4146 and C2131
+
+- **Symptom**: run 47640483872: Release and Verification · MSVC failed on `sets/interval.hpp` (C4146,
+  unary minus on an unsigned type); after the fix, run 47641408987: Verification · MSVC failed on a
+  `static_assert` of `tests/measure_theory/measures.cpp` (C2131, "allocated storage not deallocated").
+- **Cause**: C4146 in the dead branch of a `?:` for unsigned types; C2131 from the constant evaluation
+  of MSVC's debug runtime with a `?:` between two exact values (`rational`) in the affine map, isolated
+  by checking each measure in its own `static_assert`.
+- **Action**: `if constexpr` for the unsigned case; `if` instead of `?:` between values of
+  non-trivially destructible types; both pitfalls added to the transplant instructions.
+- **Status**: closed (run 47642020714 green, then #42).
+
+## 2026-12-06 — branch `mdarray-masks` (before #44), Release and FMA: optimizer warnings as errors
+
+- **Symptom**: run 47645468959 of the branch: every Release and FMA job of Clang, Apple Clang and GCC 16
+  failed; the debug builds (local and CI) were green. Clang: "loop not vectorized" (`-Wpass-failed`)
+  at the user's call site; GCC 16 (`-O2 -march=x86-64-v3`): `-Warray-bounds` on a 6-term operand.
+- **Cause**: the forced vectorization hint applied to mask loops, which branch (integers compared on
+  their values); GCC's false positive on the dead 8-accumulator version of a pairwise leaf. The
+  transplant had been validated in debug builds only.
+- **Action**: no forced hint for truth values; the false positive silenced around `pairwise_leaf`
+  (design/decisions.md S22); every transplant now also validates a local Release build and the FMA
+  job's flags in the GCC 16 container.
+- **Status**: closed (run 47646495331 green, then #44).
