@@ -889,9 +889,9 @@ constexpr bool reads_elsewhere(Target const& target, Rhs const& rhs) {
             if (static_cast<void const*>(leaf.first()) == lo) {
                 std::ptrdiff_t leaf_steps[Axes::size == 0 ? 1 : Axes::size]{};
                 leaf.template steps<Axes>(leaf_steps);
-                bool same = true;
-                for (std::size_t k = 0; k < Axes::size; ++k) same = same && leaf_steps[k] == target_steps[k];
-                if (same) return;
+                bool identical = true;
+                for (std::size_t k = 0; k < Axes::size; ++k) identical = identical && leaf_steps[k] == target_steps[k];
+                if (identical) return;
             }
             if constexpr (leaf_type::is_owned_leaf) {
                 return;
@@ -992,8 +992,8 @@ constexpr void indexed_leaf<Source, Extents, Layout, Slots...>::write_rows(Rhs c
     steps<axes_list>(steps_of_target);
     // A static length is a constant of the loop (a row of 3 components: unrolled).
     constexpr std::size_t inner_static = static_length_of<Inner, typename Ctx::statics>::value;
-    std::ptrdiff_t const inner_length =
-        inner_static != dynamic_extent ? static_cast<std::ptrdiff_t>(inner_static) : lengths.n[inner_place];
+    std::ptrdiff_t inner_length = lengths.n[inner_place];
+    if constexpr (inner_static != dynamic_extent) inner_length = static_cast<std::ptrdiff_t>(inner_static);
     std::ptrdiff_t const inner_step = steps_of_target[inner_place];
     axis_positions<count> row{};
     do {

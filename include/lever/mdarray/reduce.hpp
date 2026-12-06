@@ -30,8 +30,9 @@
 #    define LEVER_MDARRAY_NOINLINE __attribute__((noinline))
 #    define LEVER_MDARRAY_INLINE __attribute__((always_inline)) inline
 #elif defined(_MSC_VER)
+// Not __forceinline: a function MSVC does not inline anyway is warning C4714 (/W4).
 #    define LEVER_MDARRAY_NOINLINE __declspec(noinline)
-#    define LEVER_MDARRAY_INLINE __forceinline
+#    define LEVER_MDARRAY_INLINE inline
 #else
 #    define LEVER_MDARRAY_NOINLINE
 #    define LEVER_MDARRAY_INLINE inline

@@ -44,53 +44,53 @@ static_assert(!has_unary_plus<lever::mdaxis<lever::axes::tags::i>> && has_unary_
 
 // Each concept takes the arrays as template parameters: an invalid statement makes it false.
 template <class M, class V>
-constexpr bool rules(M& m, V& v) {
+constexpr bool rules(M& mat, V& vec) {
     using namespace lever::axes;
     // Valid statements.
-    static_assert(requires { m[i, k] = m[i, j] * m[j, k]; });
-    static_assert(requires { v[i] = lever::sum(j)(m[i, j]); });
-    static_assert(requires { v[i] = v[i] / lever::sum(j)(v[j]); });
-    static_assert(requires { m[i, j] = v[i] * v[j]; });
-    static_assert(requires { m[i, j] += v[i]; });
+    static_assert(requires { mat[i, k] = mat[i, j] * mat[j, k]; });
+    static_assert(requires { vec[i] = lever::sum(j)(mat[i, j]); });
+    static_assert(requires { vec[i] = vec[i] / lever::sum(j)(vec[j]); });
+    static_assert(requires { mat[i, j] = vec[i] * vec[j]; });
+    static_assert(requires { mat[i, j] += vec[i]; });
     // Guard (1): an axis absent on the left appears only once on the right.
-    static_assert(!requires { v[i] = m[i, j]; });
-    static_assert(!requires { m[i, j] += v[k]; });
+    static_assert(!requires { vec[i] = mat[i, j]; });
+    static_assert(!requires { mat[i, j] += vec[k]; });
     // Guard (2): j twice in a function argument and once elsewhere.
     auto const f = lever::vectorize([](double x) { return x; });
-    static_assert(!requires { v[i] = f(m[i, j] * v[j]) * v[j]; });
-    static_assert(requires { v[i] = f(m[i, j]) * v[j]; });
+    static_assert(!requires { vec[i] = f(mat[i, j] * vec[j]) * vec[j]; });
+    static_assert(requires { vec[i] = f(mat[i, j]) * vec[j]; });
     // Guard (3): an axis bound by a reduction reused on the left or outside it.
-    static_assert(!requires { m[i, j] = lever::sum(j)(m[i, j]); });
-    static_assert(!requires { v[i] = lever::sum(j)(m[i, j]) * v[j]; });
+    static_assert(!requires { mat[i, j] = lever::sum(j)(mat[i, j]); });
+    static_assert(!requires { vec[i] = lever::sum(j)(mat[i, j]) * vec[j]; });
     // Lengths: an axis that labels no dimension of an array.
-    static_assert(!requires { v[i] = v[i] * (j + j); });
+    static_assert(!requires { vec[i] = vec[i] * (j + j); });
     // A whole array does not mix with the index notation.
-    static_assert(!requires { v[i] = v * v[i]; });
-    static_assert(!requires { v[i] + m; });
+    static_assert(!requires { vec[i] = vec * vec[i]; });
+    static_assert(!requires { vec[i] + mat; });
     // Named expressions and targets.
-    static_assert(!requires(decltype(v[i] * 2)& named) { v[i] = named; });
-    static_assert(!requires(decltype(v[i] * 2)& named) { named + v[i]; });
-    static_assert(!requires(decltype(v[i])& target) { target = v[i] * 2; });
-    static_assert(!requires(decltype(v[i] * v[i])& named) { static_cast<double>(named); });
+    static_assert(!requires(decltype(vec[i] * 2)& named) { vec[i] = named; });
+    static_assert(!requires(decltype(vec[i] * 2)& named) { named + vec[i]; });
+    static_assert(!requires(decltype(vec[i])& target) { target = vec[i] * 2; });
+    static_assert(!requires(decltype(vec[i] * vec[i])& named) { static_cast<double>(named); });
     // No arithmetic on axes inside brackets, no unary plus.
-    static_assert(!requires { v[i + 1]; });
+    static_assert(!requires { vec[i + 1]; });
     // Rank: as many slots as dimensions.
-    static_assert(!requires { m[i]; } && !requires { v[i, j]; });
+    static_assert(!requires { mat[i]; } && !requires { vec[i, j]; });
     return true;
 }
 
 template <class M, class I>
-constexpr bool narrowing(M& m, I& n) {
+constexpr bool narrowing(M& mat, I& ints) {
     using namespace lever::axes;
-    static_assert(requires { m[i, j] = 1.0; });
-    static_assert(!requires { n[i] = m[i, 0] * 2; }, "double into int: refused (S19)");
-    static_assert(!requires { m[i, j] = n[i] * n[j]; }, "int into double: narrowing (S19)");
-    static_assert(requires { n[i] = n[i] * 2; });
+    static_assert(requires { mat[i, j] = 1.0; });
+    static_assert(!requires { ints[i] = mat[i, 0] * 2; }, "double into int: refused (S19)");
+    static_assert(!requires { mat[i, j] = ints[i] * ints[j]; }, "int into double: narrowing (S19)");
+    static_assert(requires { ints[i] = ints[i] * 2; });
     return true;
 }
 
 template <class S>
-constexpr bool static_lengths(S& a) {
+constexpr bool static_extents_rule(S& a) {
     using namespace lever::axes;
     static_assert(!requires { a[i, j] = a[j, i]; }, "2 x 3 against 3 x 2: refused at compile time");
     static_assert(requires { a[i, j] = a[i, j] * 2; });
@@ -107,6 +107,6 @@ int main() {
     integers n(3);
     LEVER_TEST_CHECK(rules(m, v));
     LEVER_TEST_CHECK(narrowing(m, n));
-    LEVER_TEST_CHECK(static_lengths(s));
+    LEVER_TEST_CHECK(static_extents_rule(s));
     return LEVER_TEST_RESULT();
 }

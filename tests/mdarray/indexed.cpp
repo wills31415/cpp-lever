@@ -56,24 +56,24 @@ void products() {
     c[i, k] = a[i, j] * b[j, k];
     for (std::size_t x = 0; x < rows; ++x)
         for (std::size_t z = 0; z < columns; ++z) {
-            T s = T(0);
-            for (std::size_t y = 0; y < inner; ++y) s += a[x, y] * b[y, z];
-            LEVER_TEST_CHECK(c[x, z] == s);
+            T acc = T(0);
+            for (std::size_t y = 0; y < inner; ++y) acc += a[x, y] * b[y, z];
+            LEVER_TEST_CHECK(c[x, z] == acc);
         }
     auto const square = make_matrix<T>(inner, inner, 3);
     auto const x = make_matrix<T>(inner, 1, 4), w = make_matrix<T>(inner, 1, 5);
     lever::mdarray<T, lever::dims<1>> y(inner);
     y[p] = square[p, q] * x[q, 0] + w[p, 0];
     T bilinear_expected = T(0), norm_expected = T(0), trace_expected = T(0);
-    for (std::size_t r = 0; r < inner; ++r) {
-        T s = T(0);
+    for (std::size_t row = 0; row < inner; ++row) {
+        T acc = T(0);
         for (std::size_t t = 0; t < inner; ++t) {
-            s += square[r, t] * x[t, 0];
-            bilinear_expected += x[r, 0] * square[r, t] * w[t, 0];
+            acc += square[row, t] * x[t, 0];
+            bilinear_expected += x[row, 0] * square[row, t] * w[t, 0];
         }
-        LEVER_TEST_CHECK(y[r] == s + w[r, 0]);
-        norm_expected += x[r, 0] * x[r, 0];
-        trace_expected += square[r, r];
+        LEVER_TEST_CHECK(y[row] == acc + w[row, 0]);
+        norm_expected += x[row, 0] * x[row, 0];
+        trace_expected += square[row, row];
     }
     T const norm = x[i, 0] * x[i, 0];
     T const trace = square[i, i];
@@ -83,7 +83,7 @@ void products() {
 
 // Diagonal, broadcasting, rows scaled, sections, compound assignments, axes as values, δ.
 void elementwise() {
-    using namespace lever::axes;
+    auto [i, j, k] = lever::axis<3>();
     std::size_t const n = 6;
     matrix const a = make_matrix(n, n, 1);
     vector d(n);
@@ -137,7 +137,7 @@ void elementwise() {
 
 // Fields: computed at each point p.
 void fields() {
-    using namespace lever::axes;
+    auto [p, i, j, q] = lever::axis<4>();
     std::size_t const points = 11, n = 3;
     cube const g = make_cube(points, n, n, 1), du = make_cube(points, n, n, 2);
     matrix const v = make_matrix(points, n, 3), u = make_matrix(points, n, 4);
@@ -183,7 +183,7 @@ void fields() {
 
 // Functions of the user and explicit reductions along axes.
 void functions_and_reductions() {
-    using namespace lever::axes;
+    auto [i, j] = lever::axis<2>();
     std::size_t const n = 7;
     vector const x = make_vector(n, 1), y = make_vector(n, 2);
     auto const f = lever::vectorize([](double t) { return t * t + 1.0; });
@@ -233,7 +233,7 @@ void functions_and_reductions() {
 // The fixed order (charter §2.3): an implicit sum is the pairwise tree of lever::sum, bit for bit,
 // on values that are not dyadic (1000 terms: blocks and the tree of their combination).
 void order() {
-    using namespace lever::axes;
+    auto i = lever::axis();
     std::size_t const n = 1000;
     vector x(n), y(n);
     for (std::size_t a = 0; a < n; ++a) {
@@ -249,7 +249,7 @@ void order() {
 
 // Aliasing (charter §2.1): read at the element written, in place; elsewhere, a temporary first.
 void aliasing() {
-    using namespace lever::axes;
+    auto [i, j, k] = lever::axis<3>();
     matrix m{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
     matrix const original = m;
     double const* const storage = m.data();
@@ -273,7 +273,7 @@ void aliasing() {
 
 // Temporaries, views, layouts, shapes.
 void others() {
-    using namespace lever::axes;
+    auto [i, j, k] = lever::axis<3>();
     auto make = [] { return matrix{{1, 2}, {3, 4}}; };
     vector y(2);
     vector const x{};
@@ -301,7 +301,7 @@ void others() {
 
 // Static extents: entirely constexpr.
 constexpr bool constant() {
-    using namespace lever::axes;
+    auto [i, j, k] = lever::axis<3>();
     using m3 = lever::mdarray<int, lever::extents<std::size_t, 3, 3>>;
     m3 const a{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
     m3 c;

@@ -120,16 +120,16 @@ struct r {};
 struct s {};
 } // namespace tags
 
-inline constexpr mdaxis<tags::i> i;
-inline constexpr mdaxis<tags::j> j;
-inline constexpr mdaxis<tags::k> k;
-inline constexpr mdaxis<tags::l> l;
-inline constexpr mdaxis<tags::m> m;
-inline constexpr mdaxis<tags::n> n;
-inline constexpr mdaxis<tags::p> p;
-inline constexpr mdaxis<tags::q> q;
-inline constexpr mdaxis<tags::r> r;
-inline constexpr mdaxis<tags::s> s;
+inline constexpr mdaxis<tags::i> i{};
+inline constexpr mdaxis<tags::j> j{};
+inline constexpr mdaxis<tags::k> k{};
+inline constexpr mdaxis<tags::l> l{};
+inline constexpr mdaxis<tags::m> m{};
+inline constexpr mdaxis<tags::n> n{};
+inline constexpr mdaxis<tags::p> p{};
+inline constexpr mdaxis<tags::q> q{};
+inline constexpr mdaxis<tags::r> r{};
+inline constexpr mdaxis<tags::s> s{};
 } // namespace axes
 
 } // namespace lever
