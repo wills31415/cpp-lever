@@ -119,3 +119,16 @@ reviewed at the end of each work session.
   defaults (`/DWIN32 /D_WINDOWS /EHsc /GR`); no test had used exceptions before.
 - **Action**: the adapter restores the MSVC defaults in front of each variant's flags.
 - **Status**: watched (next MSVC run of the integer branch).
+
+## 2026-12-06 — PR #31, Verification · MSVC: a hang counted as a termination, then a 60-minute timeout
+
+- **Symptom**: the job exceeded its 60-minute limit in "Build and test"; each
+  `fpa.subnormals_refused.*` test took exactly 120 s and "passed", and the new-test repetition (×5)
+  multiplied it. The same job took 7 minutes on the branch before (no repetition there).
+- **Cause**: the debug C runtime of MSVC shows a dialog box on `abort()`; only the contract test
+  suppressed it (incident of PR #1). The termination script killed the hung test at its 120 s
+  timeout and counted the kill as the expected termination.
+- **Action**: every MSVC test executable reports `abort()` on stderr (`tests/support/
+  windows_abort.cpp`, linked by `lever_test_options`); a timeout is now a failure of a termination
+  test, never a pass.
+- **Status**: watched (next MSVC run).
