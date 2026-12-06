@@ -46,15 +46,19 @@ class Reconciler:
                         lambda: gh("workflow", "run", workflow, "--repo", self.repo, "--ref", ref))
 
     def has_run(self, sha: str) -> bool | None:
-        """Whether the CI workflow has a run for `sha` (None if the workflow does not exist)."""
+        """Whether the CI workflow has a run for `sha` (None if the workflow does not exist).
+
+        A run waiting for approval (`action_required`: pull requests opened by the workflow token)
+        does not count: it never starts by itself, the dispatched run does.
+        """
         try:
             data = gh_api(f"repos/{self.repo}/actions/workflows/{quote(self.cfg.ci_workflow)}/runs"
-                          f"?head_sha={sha}&per_page=1")
+                          f"?head_sha={sha}&per_page=20")
         except RuntimeError as e:
             if "404" in str(e):
                 return None
             raise
-        return data["total_count"] > 0
+        return any(run["conclusion"] != "action_required" for run in data["workflow_runs"])
 
     def rerun_if_rules_fixed(self, n: int, head: str) -> None:
         """Re-run the latest run of `head` if it failed only on the pull request rules, now met."""

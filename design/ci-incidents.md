@@ -88,3 +88,13 @@ reviewed at the end of each work session.
   barrier that precedes the restore: it must be computed under the flushing mode. GCC 16 passes
   from `-O0` to `-O3`, with and without sanitizers.
 - **Status**: closed (run 47595143510: 25 jobs green).
+
+## 2026-12-06 — Release PR #12: CI run waiting for approval
+
+- **Symptom**: the CI run of the release PR, opened by the workflow token, ended
+  `action_required` (waiting for an approval that nobody gives); the reconciliation counted it as
+  a run and dispatched nothing.
+- **Cause**: GitHub holds `pull_request` runs triggered by the Actions bot for approval.
+- **Action**: run dispatched by hand once; `reconcile.py` no longer counts `action_required` runs,
+  so it dispatches the CI itself.
+- **Status**: closed with this change.
