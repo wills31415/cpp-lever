@@ -35,6 +35,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
       - name: Start
         env:
           GH_TOKEN: ${{ github.token }}
@@ -51,6 +53,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
       - name: Report
         env:
           GH_TOKEN: ${{ github.token }}

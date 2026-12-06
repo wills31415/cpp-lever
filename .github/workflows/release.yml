@@ -32,6 +32,7 @@ jobs:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v10.4.2
         with:
+          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
           python-version: '3.12'
       - name: Update the release pull request or publish
         env:
