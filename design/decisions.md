@@ -635,3 +635,123 @@ measure before choosing: operators that reuse an rvalue operand's storage (`(a +
 into the temporary), the smaller change; or lazy expressions owning their operands (§4.2), which
 also fuse loops and matter most for large dynamic arrays (mdarray). Deferred to the first dynamic
 array, where the difference is largest; Kⁿ stays eager.
+
+## S13 — `elementary`: correctly rounded elementary functions, transplanted (2026-12-06)
+
+**Placement** (charter §5.1–§5.2). The domain `elementary` (`<lever/elementary.hpp>`, N3
+Realizations, M4 Analysis): the functions realize the elementary functions of analysis on the
+number types float and double, so they are realizers of ef at N3, in the stratum of their
+mathematics, M4 (exp and log are defined by series and their inverses, sin and cos as well). It
+includes only the substrate (`fpa`, `bigint`, outside the strata: no `DEPENDS`); the double rule
+holds (`ci/project/double_rule.py`: 0 violation). The shorter name `elementary` clashes with
+nothing. Its means, by what they are:
+
+- Ziv's multiprecision fixed point, `fixed<L>` with `round_nearest<T>` (`<lever/fpa/fixed_point.hpp>`,
+  namespace `lever::fpa::detail`): multiple-precision arithmetic that rounds to binary formats is
+  floating-point arithmetic in the Handbook's sense (Muller et al., 2018), so it is a means of the
+  substrate `fpa`, as in the old code; `<lever/fpa.hpp>` does not include it (S4), so fpa's probe
+  does not change.
+- Double-double values, the rounding test and the narrowing to binary32 stay in
+  `lever::elementary::detail` (`detail/primitives.hpp`): only this domain uses them. They move to
+  the substrate when a second domain needs them (the special functions, a domain of M4 that will
+  declare `DEPENDS elementary` or take them from fpa).
+
+**Interface.** `lever::exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `pow`, `sin`,
+`cos`, `tan`, `atan`, `atan2`, in namespace `lever` with the names and argument order of `<cmath>`,
+so that the future overloads for `real`, certified numbers or matrices share the notation. Two plain
+overloads per function, `double` and `float` (`pow` and `atan2`: two arguments of one type): an
+integer or a `long double` argument alone is ambiguous, hence refused (the image of an integer is a
+real number, charter §5.5; long double has no correctly rounded version), and `using namespace
+lever` makes `exp(2.0)` ambiguous with `::exp` of `<math.h>` instead of silently calling a function
+that is not correctly rounded. Wide contracts, `noexcept`, `constexpr`.
+
+**Guarantee** (charter §2.1, §2.3 R3): every result is the exact value rounded to nearest, ties to
+even (IEEE 754-2019 §9.2, recommended operations): unique, hence the same bits on every compiler,
+platform, option set and in constant evaluation; the guarantee "exact" of §2.2 (bit for bit). The
+exact cases are exact (exp2(n), log2(2^n), log10(10^n), every pow that is a floating-point number,
+and its exact midpoints, ties to even). Exceptional values follow IEEE 754 §9.2.1 and Annex F of C
+(documented in each header); a NaN argument gives a NaN. Floating-point exception flags are not part
+of the guarantee. The headers document guarantee, domain, cost and exceptional values (§4.9).
+
+**Method** (Ziv, 1991). A fast phase computes the value in double-double with a proven relative
+error ε (2^−64 to 2^−61 by function, the old analyses kept with their margins) and returns h when
+h + (l ± ε|h|) both round to h; otherwise an accurate phase encloses the value in fixed point
+(L = 2, 4, 6, 12, 16 words of 64 bits, up to 1008 fraction bits) with a rigorous bound and raises
+the precision until both ends round alike; pow first detects exact midpoints, where Ziv's loop
+would not stop. binary32: the correct rounding in binary64 rounded to binary32 is correct unless
+that binary64 is exactly a binary32 midpoint; then the accurate phase rounds to binary32 directly.
+Measured cost (Apple Clang 21, `-O2`, x86-64 without FMA, Dekker's products): exp 22 ns, log 17 ns,
+sin 32 ns, atan 30 ns, pow 69 ns per call, against 4 to 16 ns for Apple's libm (not correctly
+rounded); the accurate phase, rare, 0.4 to 2.2 µs.
+
+**§4.1 protections**: every header computing in floating point is a protected region
+(`LEVER_FPA_PROTECTED_BEGIN`/`_END`), the products whose rounded value an algorithm uses go through
+`unfused_mul`, and the error bounds of the fast phases hold with or without contraction (they are
+established operation by operation). `elementary` joins `LEVER_UNDETECTABLE_OPTIONS_DOMAINS`: its
+tests run a second time under Clang's undetectable options and pass; with the regions emptied, the
+three tests fail under those options at `-O2` (Apple Clang 21: pow, exp2, log1p and atan2 wrong),
+which shows that the variant sees a missing protection. The detectable options are refused through
+`<lever/elementary.hpp>` (`elementary.floating_refused.*`), and every public function calls
+`require_subnormals()`: under FTZ/DAZ it refuses to run (`elementary.subnormals_refused.{exp,sin,pow}`).
+
+**Changed from the old code** (`wsl::elementary_functions`, tag v0.6.0, its `wsl::exact` paths):
+
+- Only the correctly rounded functions are public. The old untagged functions (approximate, below
+  0.51 ulp, 1.5 to 4 times faster) are not transplanted: the charter carries the guarantee in the
+  type (§2.1), and an approximate variant needs a design of its own (a tag, a namespace, or an
+  approximate number type), the user's decision. The kernels used only by the approximate paths
+  (`scale_exp`, `exp_finish`, `log_kernel`…) are not transplanted.
+- 128-bit integers made portable: Payne–Hanek's product, the reduction of the accurate phase and
+  the exact midpoints of pow use bigint's double-word product; `std::array` became built-in arrays;
+  the two tables of the bits of 2/π became one (`two_over_pi_words`, 2560 bits).
+- A bug, found by the reference vectors: the accurate phase dropped the sign of a negative result
+  that underflows to zero (`atan2(−2^−1074, 2^900)` gave +0 instead of −0; IEEE 754 gives an inexact
+  zero the sign of the exact value).
+- The binary32 midpoint test is written on bits and covers the overflow threshold 0x1.ffffffp127
+  (the old one computed with the neighbours and missed it); the narrowing to binary32 maps values
+  beyond its range to ±∞ explicitly (C++ leaves that conversion undefined).
+- NaN propagation is valid in constant evaluation (an operation producing a NaN is no constant
+  expression for Clang): the NaN argument itself there, `x + x` at run time.
+- Not transplanted: `sqrt` (it is `fpa::sqrt`, correctly rounded by IEEE 754; the notation `root<2>`
+  of charter §5.5 comes with the notation of powers), `cbrt` and `hypot` (charter §5.5: no `cbrt`,
+  `root<3>` instead; both wait for that notation), the overloads on `wsl::real` and
+  `wsl::certified` (with those types), the mixed overloads of `<cmath>` (an integer computed as a
+  double).
+
+**References** (charter §2.2, rank 1). `tools/references/elementary.py` computes with mpmath 1.4.1
+(the current release on PyPI, 2026-03-15), pinned by inline script metadata (PEP 723), so that
+`uv run` installs it: the tables of the implementation (identical to the old ones, value for value)
+and `tests/elementary/vectors.hpp` (604 KB, 13 562 cases, bit patterns): for each function and
+format a deterministic spread over its domain (special values, subnormals, overflow and underflow
+thresholds, table boundaries, near multiples of π/2, the worst case of trigonometric reduction
+6381956970095103 · 2^797), and the hard cases, the binary64 arguments nearest to a midpoint among
+100 000 draws (within about 2^−11 ulp, where the fast phase leaves the decision to the accurate
+one). Each value is decided as in Ziv's method, at a precision P and 2P (both must round alike and
+the value lie farther than 2^(24 − 2P) from a midpoint, otherwise P doubles); exact values are
+rounded from integers; exceptional values by rules written in the script. 39 s on a laptop. The
+References job runs the generators that declare requirements under `uv run --no-project` (uv
+pinned), the others with `python3`. The durable content-addressed reference store of charter §7.6
+needs a dedicated GitHub release, the user's decision: not created; the committed vectors stand in
+for it until then.
+
+**Tests.** The vectors at run time, and every 23rd one in constant evaluation, one case per
+constant evaluation (each fits within 30 000 of Clang's steps, below MSVC's default limit); rank 2:
+the fast phase against the accurate phase called directly on random arguments of every function and
+format (about 150 000 comparisons), and the fixed point's rounding against the processor's
+conversions; rank 3: exp2(n) and log2(2^n) for every n of both formats, log10(10^n), integer powers,
+the symmetries of sin, cos, tan, atan and atan2, the exceptional values and signs of zero. They pass
+with Apple Clang 21 (local build with `-DLEVER_WERROR=ON`, `build.sh release` with the
+undetectable-options variant, `build.sh fma`) and GCC 16 (`-O1`, AddressSanitizer and UBSan,
+contracts enforced, `-Werror`; and `-O2 -march=x86-64-v3 -ffp-contract=fast`: the same bits with
+fused multiply-adds). MSVC is checked by the CI only.
+
+**Compile time** (GCC 14, `ci/project/compile_budget.yml`): the probe of `<lever/elementary.hpp>`
+costs 811.1 M instructions (library cost 791.8 M, of which fpa's headers about 290 M), 28 % of the
+N3 budget, which is kept.
+
+Set aside: `lever::elementary::exp` (a namespace the notation does not need; the future overloads
+on other number types belong to `lever::exp`); constrained templates `template <binary_format T> T
+exp(T)` (`using namespace lever` would then prefer `::exp(double)`, a non-template, silently);
+binary32 algorithms of their own (faster, but a second implementation to prove; the binary64 path
+and the midpoint test give the correct rounding at once); references computed at build time (the
+old way, not versioned): every job would need mpmath, and charter §7.6 asks for stored references.

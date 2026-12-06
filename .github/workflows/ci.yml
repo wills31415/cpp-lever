@@ -257,20 +257,29 @@ jobs:
     timeout-minutes: ${{ fromJSON(needs.plan.outputs.unique).references.timeout }}
     steps:
       - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
       - name: Committed vectors are what their generators write
-        # Every tools/references/<family>.py regenerates its vectors in memory and compares them
-        # with the committed file (--check, exit 1 if they differ); standard library only, on the
-        # host runner (its python3).
+        # Every tools/references/<family>.py regenerates its files in memory and compares them
+        # with the committed ones (--check, exit 1 if they differ). A generator that declares its
+        # requirements (inline script metadata, PEP 723: `# /// script`, pinned versions) runs
+        # under uv, which installs them; the others use the standard library and the host's python3.
         run: |
           status=0
           for generator in tools/references/*.py; do
             echo "::group::$generator --check"
-            python3 "$generator" --check || status=1
+            if grep -q '^# /// script$' "$generator"; then
+              uv run --no-project "$generator" --check || status=1
+            else
+              python3 "$generator" --check || status=1
+            fi
             echo "::endgroup::"
           done
           exit $status
-      # The reference store (charter §7.6) comes with the first domain that needs mpmath values.
-      - run: echo "No family needs the reference store (mpmath) yet; nothing to compute."
+      # The durable reference store (charter §7.6) needs a dedicated release, the user's decision:
+      # until then, the families that need mpmath commit their vectors (design/decisions.md S13).
+      - run: echo "No reference store yet; the mpmath vectors are committed and checked above."
 
   package:
     name: ${{ fromJSON(needs.plan.outputs.unique).package.name }}

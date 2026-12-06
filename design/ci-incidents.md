@@ -44,7 +44,7 @@ reviewed at the end of each work session.
   platform watch need it.
 - **Action**: enabling it is the owner's decision (left to the user). Meanwhile `release.py` ends
   with a warning that says what to enable, instead of failing every reconciliation.
-- **Status**: open (waiting for the setting).
+- **Status**: closed (setting enabled by the user; the release PR #12 opened by itself).
 
 ## 2026-12-06 — PR #2: Python bytecode caches committed
 
@@ -73,7 +73,7 @@ reviewed at the end of each work session.
   `Summary` is not an option: a skipped required check counts as passed.
 - **Action**: no CI run on label events; a label change starts the reconciliation, which re-runs
   the same run when it failed only on the pull request rules and these now pass.
-- **Status**: watched (first PR opened with a label after this change).
+- **Status**: closed (every PR since #5 opened with its label ran CI once per commit).
 
 ## 2026-12-06 — PR #10, Verification · GCC 16 (x86-64 and arm64): flush not detected
 
@@ -109,7 +109,7 @@ reviewed at the end of each work session.
   `pull_request` run, and dispatched one.
 - **Action**: before dispatching, the reconciliation waits up to 60 s for a run of the head to show
   up.
-- **Status**: watched.
+- **Status**: closed (no duplicate run since, PRs #24 to #31).
 
 ## 2026-12-06 — integer branch, MSVC: exceptions without unwind semantics
 
@@ -118,7 +118,25 @@ reviewed at the end of each work session.
 - **Cause**: `ci/adapters/cpp/build.sh` passes `-DCMAKE_CXX_FLAGS=…`, which replaces CMake's MSVC
   defaults (`/DWIN32 /D_WINDOWS /EHsc /GR`); no test had used exceptions before.
 - **Action**: the adapter restores the MSVC defaults in front of each variant's flags.
-- **Status**: watched (next MSVC run of the integer branch).
+- **Status**: closed (run 47609740035, MSVC green).
+
+## 2026-12-06 — elementary branch: references that depend on the machine
+
+- **Symptom**: the References job regenerated `tests/elementary/vectors.hpp` and found it different
+  from the committed file, generated on macOS.
+- **Cause**: the generator chose some cases with the platform's libm (`2.0 ** t`, which calls C
+  `pow`, and `math.log`): glibc and macOS differ by an ulp on some arguments, so the cases differed.
+- **Action**: those calls go through mpmath, correctly rounded, the same everywhere; one line of the
+  vectors changed. Rule for every generator: only exact or correctly rounded operations choose cases.
+- **Status**: closed (run 47620887713: References green).
+
+## 2026-12-06 — elementary branch, MSVC: another NaN at compile time
+
+- **Symptom**: `static_assert`s comparing NaN bit patterns failed with MSVC only (binary32 results).
+- **Cause**: narrowing a binary64 NaN with `static_cast<float>` in constant evaluation gave MSVC a
+  NaN with other bits than the hardware conversion (charter R3: same bits everywhere).
+- **Action**: `to_float` narrows a NaN bit by bit with the hardware's rule (sign and the 23 leading
+  fraction bits, quiet bit set).
 
 ## 2026-12-06 — PR #31, Verification · MSVC: a hang counted as a termination, then a 60-minute timeout
 
@@ -131,4 +149,4 @@ reviewed at the end of each work session.
 - **Action**: every MSVC test executable reports `abort()` on stderr (`tests/support/
   windows_abort.cpp`, linked by `lever_test_options`); a timeout is now a failure of a termination
   test, never a pass.
-- **Status**: watched (next MSVC run).
+- **Status**: closed (run 47620887713, MSVC green).

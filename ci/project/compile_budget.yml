@@ -27,6 +27,8 @@ arch: x86_64
 #                                         123.2 M with the compile-time ratio only, S7a; N3 kept: 51 % of it)
 #   linear (N4)                 168.9 M  (2026-12-06, built-in array: 420.8 M with <array>, design/decisions.md S8)
 #   quantity (N5)               158.9 M  (2026-12-06, dimensions, quantity, SI units, design/decisions.md S9)
+#   elementary (N3)             811.1 M  (2026-12-06, library cost: 791.8 M; correctly rounded exp, log, sin…,
+#                                         design/decisions.md S13; N3 kept: 28 % of it)
 # A level without a budget has no domain yet: the check fails for a domain of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
 N0: 260_000_000
