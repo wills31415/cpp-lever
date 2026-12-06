@@ -36,6 +36,7 @@ jobs:
       unique: ${{ steps.inventory.outputs.unique }}
       selection: ${{ steps.selection.outputs.selection }}
       tests: ${{ steps.selection.outputs.tests }}
+      cache_run: ${{ steps.cache.outputs.run }}
     env:
       PY: uv run --no-project --with-requirements ci/engine/requirements.txt python
       GH_TOKEN: ${{ github.token }}
@@ -64,6 +65,20 @@ jobs:
           python3 ci/adapters/cpp/select_tests.py "$RUNNER_TEMP/changed.txt" "$RUNNER_TEMP/selection.txt"
           { echo "selection<<END_OF_SELECTION"; cat "$RUNNER_TEMP/selection.txt"; echo "END_OF_SELECTION"; } >> "$GITHUB_OUTPUT"
           echo "tests=$([[ -s $RUNNER_TEMP/selection.txt ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Inherited cache
+        # Charter §7.6: each PR leaves its compiler cache as artifacts; the next one starts from
+        # those of the last merged PR (the second parent of the merge commit at the tip of main).
+        # No job after a merge.
+        id: cache
+        run: |
+          head=$(git rev-parse --verify -q origin/main^2 || true)
+          run=""
+          if [[ -n $head ]]; then
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$head&status=success" \
+                    --jq '.workflow_runs[0].id // empty')
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Last merged PR head: ${head:-none}; its successful CI run: ${run:-none (cold cache)}"
       - name: Inventory (reference)
         # The inventory is a function of the Project file and the declared tables; a change of
         # the promise must show in ci/inventory.txt (charter §7.8).
@@ -96,11 +111,41 @@ jobs:
       - name: Toolchain
         if: needs.plan.outputs.tests == 'true'
         run: ci/adapters/cpp/setup.sh ${{ matrix.toolchain }} ${{ matrix.version }}
+      # Compiler cache (charter §7.6), where the toolchain declares the capability.
+      - name: Compiler cache
+        if: needs.plan.outputs.tests == 'true' && contains(matrix.capabilities, 'compiler-cache')
+        run: ci/adapters/cpp/ccache.sh
+      - name: Inherited cache
+        if: needs.plan.outputs.tests == 'true' && contains(matrix.capabilities, 'compiler-cache') && needs.plan.outputs.cache_run != ''
+        continue-on-error: true   # a missing cache slows the build down, it never blocks it
+        timeout-minutes: 3
+        uses: actions/download-artifact@v8
+        with:
+          name: ccache-${{ matrix.id }}
+          path: .ccache
+          run-id: ${{ needs.plan.outputs.cache_run }}
+          github-token: ${{ github.token }}
       - name: Build and test
         if: needs.plan.outputs.tests == 'true'
         run: |
           printf '%s\n' "$SELECTION" > "$RUNNER_TEMP/selection.txt"
           ci/adapters/cpp/build.sh ${{ matrix.variant }} ${{ matrix.toolchain }} "-DLEVER_TEST_SELECTION=$RUNNER_TEMP/selection.txt"
+      - name: Cache hit rate
+        # Measured for information, never a condition.
+        if: always() && needs.plan.outputs.tests == 'true' && contains(matrix.capabilities, 'compiler-cache')
+        run: |
+          ccache --show-stats | tee "$RUNNER_TEMP/ccache.txt"
+          echo "ccache, ${{ matrix.name }}: $(grep -E 'Hits:' "$RUNNER_TEMP/ccache.txt" | head -1 | xargs)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Cache for the next PR
+        if: always() && needs.plan.outputs.tests == 'true' && contains(matrix.capabilities, 'compiler-cache')
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: ccache-${{ matrix.id }}
+          path: .ccache
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: ignore
 
   architecture:
     name: ${{ fromJSON(needs.plan.outputs.unique).architecture.name }}
