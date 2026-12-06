@@ -22,6 +22,10 @@ from common import Log, gh, gh_api, gh_json, labels, load_config, open_prs, repo
 from fragments import parse_fragment_name
 
 
+# Name of the CI step that runs these rules (the reconciliation re-runs a run that failed only there).
+RULES_STEP = "Circuit rules"
+
+
 def find_pr(repo: str) -> int | None:
     event_path = os.environ.get("GITHUB_EVENT_PATH")
     if event_path and os.path.exists(event_path):
