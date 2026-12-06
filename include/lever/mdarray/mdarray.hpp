@@ -295,11 +295,49 @@ public:
         return storage_.data()[mapping_(i...)];
     }
 
-    // i lies in the index set (always checked).
+    // The index notation (<lever/mdarray/indexed.hpp>): m[i, j], m[i, 0] with axes and integers,
+    // an expression of the statement where it is written (narrow contract: every integer lies in
+    // its dimension). A temporary array is moved into the expression, which owns it.
+    template <class... S>
+        requires(sizeof...(S) == rank() && detail::md::with_axes<S...>)
+    constexpr auto operator[](S const&... slots) & {
+        return detail::md::make_borrowed_leaf(view(), slots...);
+    }
+    template <class... S>
+        requires(sizeof...(S) == rank() && detail::md::with_axes<S...>)
+    constexpr auto operator[](S const&... slots) const& {
+        return detail::md::make_borrowed_leaf(view(), slots...);
+    }
+    template <class... S>
+        requires(sizeof...(S) == rank() && detail::md::with_axes<S...>)
+    constexpr auto operator[](S const&... slots) && {
+        return detail::md::make_owned_leaf(detail::md::move(*this), slots...);
+    }
+    template <class... S>
+        requires(sizeof...(S) == rank() && detail::md::with_axes<S...>)
+    constexpr auto operator[](S const&... slots) const&& {
+        return detail::md::make_owned_leaf(mdarray(*this), slots...);
+    }
+
+    // The element at position p (narrow contract: p lies in the index set).
+    template <class J>
+    constexpr reference operator[](mdposition<rank(), J> const& p) {
+        return storage_.data()[mapping_.offset(detail::md::make_position(extents(), p))];
+    }
+    template <class J>
+    constexpr const_reference operator[](mdposition<rank(), J> const& p) const {
+        return storage_.data()[mapping_.offset(detail::md::make_position(extents(), p))];
+    }
+
+    // i, or p, lies in the index set (always checked).
     template <detail::md::index_integer... I>
         requires(sizeof...(I) == rank())
     constexpr bool contains(I... i) const noexcept {
         return extents().contains(i...);
+    }
+    template <class J>
+    constexpr bool contains(mdposition<rank(), J> const& p) const noexcept {
+        return extents().contains(p);
     }
 
     // --- Views: of an array that outlives them (none of a temporary) -------------------------------

@@ -1762,3 +1762,198 @@ the cost rule of charter §4.4).
 `lever::shape_mismatch`, a second exception type of the library (the open question of S6); the
 refusal of narrowing into a result (`lever::mdarray<double, …> c = int_array + 1` is refused; with
 deduction, `lever::mdarray c = int_array + 1` is an array of ints).
+
+## S21 — `mdarray`, continued: positions and displacements, axes and the index notation, reductions along axes (2026-12-06)
+
+**Placement.** The same domain (`<lever/mdarray.hpp>`, N2, substrate, `core` only; double rule: 0
+violation). New headers: `position.hpp` (positions, displacements, the Euclidean division of machine
+integers), `axes.hpp` (axes), `indexed.hpp` (the index notation and the reductions along axes);
+internal `detail/typelist.hpp` (lists of types for the algebra of axes) and `detail/indexed_fwd.hpp`
+(what arrays and views declare of the notation to offer `m[i, j]`, without an include cycle).
+
+**Positions and displacements** (D1 to D28 of the old design, kept unless said below). The affine
+model of `std::chrono`: `lever::mdposition<N, IndexType = std::size_t>`, a point of ℕᴺ ⊂ ℤᴺ;
+`lever::mddisplacement<N, DiffType = std::ptrdiff_t>`, a vector of the ℤ-module ℤᴺ; position −
+position = displacement, position ± displacement = position; `d ± e`, `−d`, and `*`, `/`, `%` by an
+integer (truncation towards zero, as `chrono::duration`); everything else is absent (`p + q`, `−p`,
+`p + 1`, `++p`, rank mismatches, a displacement taken for a position: refused, tested through the
+traits). Exactly N components, of any integer type, explicit in rank 1 (an integer is not a
+displacement); from a built-in array of N components; deduction to `std::size_t` and
+`std::ptrdiff_t`; implicit conversions between component types only when lossless. `filled(k)`,
+`unit(k)`, `p[k]`, `first<K>()`, `last<K>()`, `concat`; `==` and `<=>` lexicographic on the
+mathematical values (never the trap −1 < 0u), `all_less` and `all_less_equal` componentwise;
+`norm1`, `norm_inf`, `norm2_squared`; `div_euclid`, `rem_euclid` componentwise. Index sets:
+`extents::contains(p)`, `contains(p, d)` (p + d ∈ E without forming p + d); `wrap(p, d, E)`,
+`wrap(p, E)` (periodic boundary, the torus), `clamp(p, d, E)`, `clamp(p, E)` (replicated boundary);
+`m[p]`, `v[p]` and `contains(p)` on arrays and views.
+
+Contracts (charter §4.4): every result that may not be representable has a narrow contract through
+`LEVER_PRE` (a component of a position nonnegative and representable, every sum, difference,
+product and quotient representable, a divisor nonzero, an extent nonzero for `wrap` and `clamp`),
+never `noexcept`; the checks are written without `__builtin_*_overflow` (MSVC has none) and tested
+at the limits of `std::ptrdiff_t` (−2⁶³ from a product of magnitude max + 1, from a difference of
+positions). Changed from the old code: `div_euclid` and `rem_euclid` of machine integers accept any
+k ≠ 0, with 0 ≤ r < |k|, the definition of `lever::integer`'s (S6; the old ones required k > 0);
+no `std::array`, `std::span`, `std::format`, `std::hash`, `<<`, tuple protocol, `to_array()` or
+`get<K>` (their headers do not fit the probe, and `std::tuple_size` cannot be specialized without
+`<utility>`): to add with a binding header if needed.
+
+**Axes.** `lever::mdaxis<Id>`: no value, an identity (its type), neither copied nor moved.
+`lever::axis()` and `auto [i, j, k] = lever::axis<3>();` (1 to 6 axes, an aggregate unpacked by a
+structured binding, without `<tuple>`) create distinct axes at each call (a lambda as the default
+template argument); `lever::axes::i` … `s`, predefined, for `using namespace lever::axes;` in a
+function. Labels (`axis<"mu">()`) are not transplanted (they need `std::string_view`; the type of a
+predefined axis names it in messages).
+
+**The index notation** (V2 to V4, V8, V9, L1 to L14 of the old design). `m[i, j]`, `m[1, j]` (a
+section; an integer out of its dimension violates a narrow contract) on arrays and views: an
+expression of its statement. The left-hand side decides: an axis present on the left is never
+summed; an axis absent on the left is summed over the smallest subexpression that holds all its
+occurrences (`n2[p] = g[p, i, j] * v[p, i] * v[p, j]`: Σⱼ (Σᵢ g v_i) v_j). Broadcasting
+(`c[i, j] = a[i] + b[j]`, `y[i] = 0.0`), the diagonal (`A[i, i] = 1.0`, `d[i] = A[i, i]`), compound
+assignments as the expanded form (`y[i, j] *= w[i]`), axes as values (positions of type
+`std::ptrdiff_t`: `h[i, j] = 1.0 / (i + j + 1)`; `−i` allowed, `+i` reserved), `lever::kronecker(i,
+j)` (`int`, or `kronecker<T>`), `lever::vectorize(f)` on indexed operands (its arguments are scopes
+for guard 2), scalars (`double s = x[i] * x[i]`, `double t = A[i, i]`). Reductions along axes:
+`lever::sum(j)(…)`, `sum(i, j)(…)`, `prod`, `min`, `max`, with the meaning of S19's reductions (sum
+0 and product 1 when empty; min and max: a narrow contract, at least one term; a NaN wins); a
+reduction whose body has no other axis is computed at once and gives a value (`auto d =
+lever::sum(i)(x[i] * y[i]);`, `soft[i] = f(x[i]) / lever::sum(j)(f(x[j]))`), otherwise it is an
+expression of its statement.
+
+The two worlds (V8) stay apart: a whole array or a whole-array expression does not mix with the
+index notation (`v * x[i]` is refused: index it).
+
+**Rules, refused at compile time** (charter §4.4, level 1: "impossible by construction: index-free
+notation, Einstein notation, indices drawn from the array"; level 2 for lengths). Each refusal is the
+absence of the operation — a deleted overload whose template parameter names the rule, so the traits
+say it (`requires { r[i] = a[i, j]; }` is false) and the message names it (GCC prints the
+parameter; Clang shows it in the note on the deleted declaration; MSVC is only required to name the
+deleted function): (1) an axis absent on the left appears at least twice on the right
+(`an_axis_absent_on_the_left_appears_once_on_the_right_write_it_on_the_left_or_reduce_it`): a
+forgotten axis is never summed silently; (2) a summed axis does not have two occurrences in one
+argument of a function and others elsewhere (ambiguous scope); (3) an axis bound by a reduction
+appears neither on the left nor outside it; every axis labels a dimension of some array (its
+length); static extents labelled by one axis agree (`a[i, j] = a[j, i]` on a 2 × 3 array). Dynamic
+extents labelled by one axis that differ throw `lever::shape_mismatch` (charter §4.4 case 3, as S19's
+shapes; the old design made it a precondition), checked once per statement. As in S19, a value is
+written only into elements it converts to without narrowing: `A[i, i] = 1.0` for doubles, not `= 1`
+(the open question of S19 applies here too). Declared limit (as the old V9): the reuse of the axis of
+an entirely bound reduction elsewhere in the statement is not detected (`y[i] = sum(i)(x[i]) * x[i]`
+compiles: the reduction is a value by then).
+
+**Lazy expressions: S19's rule.** An index expression borrows the arrays and views it reads (a
+temporary array, `f()[i, j]`, is moved into it) and is computed where it is written: by the
+assignment to a target, by the conversion to a scalar, or by a reduction. A named expression is
+refused as an operand, a right-hand side, a function argument, a reduction body and in a conversion
+to a scalar; a named target (`auto t = c[i, k]; t = …;`) is refused too
+(`a_named_target_is_refused_write_m_i_j_equals_the_expression`).
+
+**Order of sums** (charter §2.3, R2 by construction). An implicit sum, `lever::sum(j)` and
+`lever::prod(j)` take their terms in row-major order of their axes (in the order of first
+appearance, or as written) and combine them by the pairwise tree of S19 (blocks of at most 128
+terms, a tree that depends on the number of terms only): `double d = x[i] * y[i]` gives the bits of
+`lever::sum(x * y)` (tested on 1 000 terms that are not dyadic). `pairwise_leaf`, the leaf of the
+tree, is now a function of its own (inline, no call out of line): the same operations in the same
+order.
+
+**Aliasing** (charter §2.1: excluded or detected). Once per statement, each leaf of the right-hand
+side is compared with the target: the same first element and the same step along every axis of the
+statement (`x[i, j] = x[i, j] * 2 + 1`, compound assignments) is read at the element written,
+computed in place; otherwise, if the element ranges overlap (`m[i, j] = m[j, i]`,
+`m[i, k] = m[i, j] * b[j, k]`, a shifted view of the same storage), the statement computes into a
+temporary, then writes. During constant evaluation, any other storage counts as overlapping (S19).
+
+**Evaluation.** One loop nest per statement: the axes of the left in row-major order, the innermost
+along the contiguous dimension of the target (its first axis in `layout_left`, its last otherwise);
+each sum computed at its focus by the pairwise tree, each leaf reading `p[o + Σ positions · steps]`.
+Three choices, measured (Apple Clang 21, `-O2`, i7-9750H): (a) a statement whose sums all have at
+most 128 terms (the product of the lengths of its summed axes) is evaluated without any call: a
+functor that reaches the out-of-line half of the pairwise sum escapes, and every position written
+through it would live in memory, the operands' steps reloaded at every term (sums of 3 terms: 4.5
+times slower); (b) static extents fix the length of the sums and of the innermost loop at compile
+time (3 × 3 tensors unrolled); (c) the independence hint of S19 only on statements without sums
+(with a sum per element, Clang would vectorize across elements by gathers). Integer operands of a
+floating-point operation are converted explicitly in the operations of both worlds (the same value
+as the usual arithmetic conversion, without a `-Wconversion` warning on `0.5 * i` in every
+instantiation).
+
+**Pit of success** (charter §4.5), `tools/mdarray/index_notation.cpp`, Apple Clang 21, `-O2`,
+i7-9750H, nanoseconds per term (best of five, three runs; the machine was shared, ±15 %). *Length*:
+`c[i, k] = a[i, j] * b[j, k];` against three nested loops, an accumulator and two index expressions.
+*Speed*:
+
+| Statement | size | lever | hand-written loop | ratio |
+|---|---|---|---|---|
+| matrix product `c[i, k] = a[i, j] * b[j, k]` | 64³ | 0.54–0.59 | 0.75–0.84 (i, k, j) | 0.71–0.72 |
+| | 192³ | 0.79–0.92 | 0.90–1.13 (i, k, j) | 0.82–1.00 |
+| | 512³ | 1.42–1.48 | 1.39–1.49 (i, k, j) | 1.00–1.02 |
+| | 64³ to 512³ | | 0.26–0.36 (i, j, k: rows of b) | 1.7–5.2 |
+| matrix × vector `y[i] = a[i, j] * x[j]` | 1000 × 10³ | 0.50–0.72 | 0.96–1.25 | 0.52–0.60 |
+| | 1000 × 10⁵ | 0.92–1.00 | 1.16–1.36 | 0.69–0.80 |
+| dot product `double s = x[i] * y[i]` | 10³ | 0.50–0.59 | 1.02–1.19 | 0.48–0.49 |
+| | 10⁵ | 0.61–0.76 | 0.98–1.22 | 0.62 |
+| axpy `y[i] = alpha * x[i] + y[i]` | 10³ | 0.36–0.42 | 0.25–0.30 | 1.41–1.43 |
+| | 10⁵ | 0.37–0.45 | 0.35–0.43 | 1.04–1.06 |
+| field `n2[p] = g[p, i, j] * v[p, i] * v[p, j]`, static 3 | 10⁵ points | 6.3–6.6 per point | 5.3–5.8 | 1.13–1.24 |
+| the same, dynamic extents | 10⁵ points | 34.3 per point | 4.5–5.5 | 6.3–7.6 |
+
+What the figures say: a statement with sums runs at the speed of the loop that writes its formula (a
+sum per element, in order), faster where the 8 accumulators of the pairwise sum overlap the latency
+of the additions (matrix × vector, dot product); the hand-written loop that reorders the matrix
+product into rows of b (each element accumulated along j in the same order, vectorized across k) is
+1.7 to 5.2 times faster: the old repository's lanes (8 consecutive elements of the innermost axis at
+once) and cache blocking reached 0.2 times the naive loop, not transplanted yet. Small sums of
+dynamic length (a field of 3 × 3 tensors with dynamic extents) cost 6 to 8 times the hand-written
+loop, where the old fixed-step plans reached 2: also not transplanted yet. axpy at 10³ pays the
+statement's fixed cost (lengths, aliasing check: about 100 ns). The results agree with the
+hand-written loop to the last bits where the order is the same (relative differences ≤ 4 · 10⁻¹⁴
+where it is not). *Error message*: guard (1), `r[i] = a[i, j];`, gives with Apple Clang 21
+`overload resolution selected deleted operator '='`, then the note `candidate function [with R = …,
+an_axis_absent_on_the_left_appears_once_on_the_right_write_it_on_the_left_or_reduce_it = void] has
+been explicitly deleted` (tested by the compile-fail test `mdarray.axis_summed_once_refused`).
+
+**Compile time** (GCC 14, `ci/project/compile_budget.yml`, pinned container): the probe of
+`<lever/mdarray.hpp>` costs 375.9 M instructions (library cost 356.6 M), against 250.5 M before
+(+125 M: the class templates of the notation, the algebra of axes, positions): 20 % of the N2 budget
+(1.9 G), which is kept. `<compare>` (for `<=>`) is the only standard header added.
+
+**Verification** (charter §2.2). `tests/mdarray/position.cpp` (the affine model through the traits,
+every operation at compile time, the limits of `std::ptrdiff_t`, the Euclidean division against
+a = q · k + r for both signs of k, `contains`, `wrap`, `clamp`), `indexed.cpp` (every example of the
+old design's table of sums against the hand-written loop, on dyadic doubles — exact whatever the
+order and the contraction — and on `lever::rational`; broadcasting, the diagonal, sections, compound
+assignments, axes as values, δ, functions, reductions along axes, the order of sums bit for bit
+against `lever::sum`, aliasing in place and through a temporary, temporaries, views, `layout_left`
+targets, dynamic lengths that differ, static extents, constant evaluation), `indexed_rules.cpp`
+(every rule through the traits: the guards, lengths, the two worlds, named expressions and targets,
+narrowing, arithmetic on axes, the identity of axes in a function, a template and constant
+evaluation) and the compile-fail test `mdarray.axis_summed_once_refused`. They pass with Apple Clang
+21 (local build with `-DLEVER_WERROR=ON -DLEVER_CHECK_HEADERS=ON`, all tests, the headers on their
+own) and GCC 16 (`-O1`, AddressSanitizer and UBSan, `_GLIBCXX_ASSERTIONS`, contracts enforced,
+`-Werror`, the headers on their own). MSVC is checked by the CI only.
+
+**Changed from the old code** (`wsl::mdarray`, tag v0.6.0): besides the points above, the
+evaluation is written anew, smaller (the old `indexed.hpp` had an environment path and a
+fixed-step plan path, about 2 300 lines; here one path, about 1 100 lines): positions in registers
+and steps per leaf, as the old plans, without their lanes, cache blocking and copies; the modes
+(fast, reproducible) and exact sums `sum(j, wsl::exact)` are not transplanted (S19: the
+reproducible mode was removed by the old decision 51); `count`, `all`, `any`, `argmin`, `argmax`
+along axes wait for comparisons.
+
+**Remaining**: comparisons and masks in both worlds (`a[i] < b[i]`, a sum of booleans refused,
+Iverson brackets `(a[i] < b[i]) * x[i]`, `where(c, x, y)`, `all`, `any`, `count`, `argmin`,
+`argmax`, elementwise `min` and `max`, `max(x, 0)`; for whole arrays, a notation that keeps `==`
+regular, S19); indexing a whole-array expression (`(a + b)[i]`); lanes and cache blocking of the
+matrix product, fixed-step plans for small sums of dynamic length (the gaps measured above);
+labelled axes (`axis<"mu">()`); the multiple axis (`r[I] = a[I, j]`, deferred by the old L11); the
+tuple protocol, `std::format`, `std::hash` and `<<` of positions (a binding header); views of
+sections, slices, `roll`, `shift` (with the remaining items of S19: `at()`, `submdspan`, exact sums
+through `fpa`, the execution layer, `std::mdspan` interoperability, the functions of `<cmath>`
+elementwise).
+
+**Open, for the user**: the identity of axes rests on a lambda in a default template argument, distinct
+at each call with Apple Clang 21 and GCC 16 (tested); MSVC is checked by the CI only — should it
+conflate two calls, the test fails to compile, never a silent sum; narrowing in index statements
+(`A[i, i] = 1` refused for an array of doubles, the rule of S19); the reuse of the axis of an
+entirely bound reduction, not detected (the old V9).

@@ -1,0 +1,1126 @@
+// The index notation (design/decisions.md S21): statements written with axes, as on the
+// blackboard; the left-hand side decides which axes are summed.
+//
+//     using namespace lever::axes;
+//     c[i, k] = a[i, j] * b[j, k];          // j absent on the left: summed (a matrix product)
+//     y[i] = A[i, j] * x[j] + b[i];         double n2 = x[i] * x[i];      double t = A[i, i];
+//     A[i, i] = 1.0;  y[i, j] *= w[i];      r[i] = lever::sum(j)(a[i, j]);
+//     h[i, j] = 1.0 / (i + j + 1);          s[i, j] = e[k, k] * lever::kronecker(i, j);
+//
+// The left-hand side decides: an axis present on the left is never summed, it is a loop axis,
+// elementwise through every operation; an axis absent on the left is summed over the smallest
+// subexpression that holds all its occurrences. A scalar has a left-hand side without axes
+// (`double s = …`). An axis of the left absent on the right is broadcast (`y[i] = 0.0`); an axis
+// repeated on the left denotes the diagonal (`A[i, i] = 1.0`). Guards, refused at compile time,
+// each with a message naming its rule: (1) an axis absent on the left appears at least twice on
+// the right (otherwise reduce it explicitly, `lever::sum(j)(…)`): a forgotten axis is never summed
+// silently; (2) a summed axis does not have both two occurrences in one argument of a function and
+// others elsewhere (ambiguous scope); (3) an axis bound by a reduction appears neither on the left
+// nor outside the reduction; every axis labels a dimension of some array (its length), and static
+// extents labelled by one axis agree. Dynamic extents labelled by one axis that differ throw
+// lever::shape_mismatch, checked once per statement (the result does not exist, charter §4.4).
+//
+// Lazy, used where written: `a[i, j] * b[j, k]` is an expression of its statement, computed by the
+// assignment to `c[i, k]`, by the conversion to a scalar, or by a reduction, in one loop nest
+// without temporary arrays. It borrows the arrays it reads (a temporary array is moved into it);
+// a named expression, or a named target `auto t = c[i, k];`, is refused at compile time (S19).
+//
+// Sums are taken in a fixed order (charter §2.3): the terms in row-major order of the summed axes
+// (in the order of their first appearance), combined by the pairwise tree of
+// <lever/mdarray/reduce.hpp>, whose leaves are blocks of at most 128 terms: R2 by construction.
+// Aliasing between the target and the operands (charter §2.1) is detected once per statement: an
+// operand that reads the target's storage elsewhere than at the element written makes the
+// statement compute into a temporary first. A value is written only into elements it converts to
+// without narrowing (S19): `A[i, i] = 1.0`, not `= 1`, for an array of doubles.
+#pragma once
+
+#include <lever/core/contract.hpp>
+#include <lever/mdarray/axes.hpp>
+#include <lever/mdarray/detail/base.hpp>
+#include <lever/mdarray/detail/indexed_fwd.hpp>
+#include <lever/mdarray/detail/typelist.hpp>
+#include <lever/mdarray/expression.hpp>
+#include <lever/mdarray/extents.hpp>
+#include <lever/mdarray/mdarray.hpp>
+#include <lever/mdarray/reduce.hpp>
+#include <lever/mdarray/view.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <type_traits>
+
+// The independence hint asks Clang for vectorization, and Clang warns where it is impossible (a
+// sum in the loop, elements that are not machine numbers): expected.
+#if defined(__clang__)
+#    pragma clang diagnostic push
+#    pragma clang diagnostic ignored "-Wpass-failed"
+#endif
+
+namespace lever {
+
+namespace detail::md {
+
+// --- The data of a statement: positions and lengths of its axes ---------------------------------
+
+template <std::size_t A>
+struct axis_positions {
+    std::ptrdiff_t v[A == 0 ? 1 : A]{};
+};
+
+template <std::size_t A>
+struct axis_lengths {
+    std::ptrdiff_t n[A == 0 ? 1 : A]{};
+    bool known[A == 0 ? 1 : A]{};
+
+    // Every dimension an axis labels has its length (L5 of the old design): the result does not
+    // exist otherwise.
+    constexpr void bind(std::size_t place, std::ptrdiff_t length) {
+        if (known[place]) {
+            if (n[place] != length) throw shape_mismatch();
+        } else {
+            n[place] = length;
+            known[place] = true;
+        }
+    }
+};
+
+// The static facts of a statement: its axes (the left-hand side's first), the axes summed
+// implicitly, the occurrences of the right-hand side outside explicit reductions; Small: every
+// sum and product of the statement has at most pairwise_block terms (one leaf of the pairwise
+// tree, computed inline: the statement's loops then make no call, and the compiler keeps the
+// operands in registers; measured 4.5 times faster on sums of 3 terms, S21).
+// Statics: the static extents labelled by the axes (static_length), which fix the length of a sum
+// at compile time (3 × 3 tensors: unrolled).
+template <class Axes, class Summed, class Root, class Statics = tlist<>, bool Small = false>
+struct context {
+    using axes = Axes;
+    using summed = Summed;
+    using root = Root;
+    using statics = Statics;
+    static constexpr std::size_t size = Axes::size;
+    static constexpr bool small = Small;
+    using small_context = context<Axes, Summed, Root, Statics, true>;
+};
+
+// --- Slots of a bracket ----------------------------------------------------------------------------
+
+template <class Id>
+struct axis_slot {
+    using id = Id;
+};
+struct fixed_slot {};
+
+template <class S>
+struct slot_of {
+    using type = fixed_slot;
+};
+template <class S>
+    requires axis_like<S>
+struct slot_of<S> {
+    using type = axis_slot<typename std::remove_cvref_t<S>::id_type>;
+};
+
+template <class Slot>
+struct slot_axes {
+    using type = tlist<>;
+};
+template <class Id>
+struct slot_axes<axis_slot<Id>> {
+    using type = tlist<Id>;
+};
+
+template <class Id, std::size_t E>
+struct static_length {
+    using id = Id;
+    static constexpr std::size_t value = E;
+};
+
+// The static extents labelled by the axes of a bracket, from dimension R on.
+template <class Extents, std::size_t R, class... Slots>
+struct leaf_static_lengths {
+    using type = tlist<>;
+};
+template <class Extents, std::size_t R, class First, class... Rest>
+struct leaf_static_lengths<Extents, R, First, Rest...> {
+    using rest = typename leaf_static_lengths<Extents, R + 1, Rest...>::type;
+    using type = rest;
+};
+template <class Extents, std::size_t R, class Id, class... Rest>
+struct leaf_static_lengths<Extents, R, axis_slot<Id>, Rest...> {
+    using rest = typename leaf_static_lengths<Extents, R + 1, Rest...>::type;
+    static constexpr std::size_t extent = Extents::static_extent(R);
+    using type = std::conditional_t<extent == dynamic_extent, rest, tconcat_t<tlist<static_length<Id, extent>>, rest>>;
+};
+
+// --- Common base of the nodes --------------------------------------------------------------------
+
+template <class Node>
+class indexed_base;
+template <class Source, class Extents, class Layout, class... Slots>
+class indexed_leaf;
+template <class T>
+class indexed_scalar;
+template <class Id>
+class indexed_axis;
+template <class Op, class... Children>
+class indexed_node;
+
+// Anything else is a scalar, the same at every position. A whole array does not mix with the
+// index notation (the two worlds: index it, a[i, j]).
+template <class T>
+concept indexed_scalar_operand = !indexed<T> && !axis_like<T> && !array_like<T> && !expression<T> &&
+                                 !is_extents<std::remove_cvref_t<T>> && !is_mdposition<std::remove_cvref_t<T>> &&
+                                 !is_mddisplacement<std::remove_cvref_t<T>>;
+
+// An unnamed expression of the index notation, or an axis (a name, taken as its positions).
+template <class T>
+concept indexed_operand = (indexed<T> && !std::is_lvalue_reference_v<T>) || axis_like<T>;
+
+template <class T>
+concept indexed_operand_rhs = indexed_operand<T> || indexed_scalar_operand<T>;
+
+template <class... T>
+concept indexed_operands = (indexed_operand<T> || ...) && (indexed_operand_rhs<T> && ...);
+
+template <class T>
+concept named_indexed = indexed<T> && std::is_lvalue_reference_v<T>;
+
+template <class... T>
+concept refused_indexed_operands = (named_indexed<T> || ...) && ((indexed_operand_rhs<T> || named_indexed<T>) && ...);
+
+template <class... T>
+concept mixed_worlds = ((indexed<T> || axis_like<T>) || ...) && ((array_like<T> || expression<T>) || ...);
+
+template <class T>
+constexpr auto to_indexed(T&& t) {
+    using U = std::remove_cvref_t<T>;
+    if constexpr (indexed<U>) {
+        return U(md::move(t));
+    } else if constexpr (axis_like<U>) {
+        return indexed_axis<typename U::id_type>();
+    } else {
+        return indexed_scalar<U>(md::forward<T>(t));
+    }
+}
+
+template <class T>
+using indexed_t = decltype(to_indexed(declval<T>()));
+
+template <class T>
+using indexed_value_t = typename indexed_t<T>::value_type;
+
+template <class Op, class... T>
+concept indexed_applies = requires(Op const& op, indexed_value_t<T> const&... v) { op(v...); };
+
+template <class Op, class... T>
+constexpr auto make_indexed_node(Op op, T&&... t) {
+    return indexed_node<Op, indexed_t<T>...>(md::move(op), to_indexed(md::forward<T>(t))...);
+}
+
+template <class Ctx, class Node, class P, class L>
+constexpr decltype(auto) evaluate(Node const& node, P const& positions, L const& lengths);
+
+template <class Node>
+constexpr auto evaluate_scalar(Node const& node);
+
+// A value the conversion of an expression to a scalar may produce (not an array, an expression or
+// an axis).
+template <class T>
+concept scalar_target = !indexed<T> && !axis_like<T> && !array_like<T> && !expression<T> && !std::is_reference_v<T>;
+
+// The verdict of a statement: 0 if valid, otherwise the rule it breaks (statement, below).
+template <class Lhs, class LhsStatic, class Rhs>
+struct statement;
+
+template <class Lhs, class LhsStatic, class Rhs>
+inline constexpr int verdict = statement<Lhs, LhsStatic, Rhs>::verdict;
+
+// The deleted overloads of a statement that breaks a rule: the name of the template parameter is
+// the message (printed by GCC; shown by Clang in the note on the deleted declaration).
+#define LEVER_MDARRAY_REFUSED_STATEMENTS(declaration, applies, condition)                                        \
+    template <class R, class an_axis_bound_by_a_reduction_appears_again_on_the_left_or_outside_it = void>         \
+        requires(applies && (condition) == 1)                                                                     \
+    declaration = delete;                                                                                         \
+    template <class R,                                                                                            \
+              class an_axis_absent_on_the_left_appears_once_on_the_right_write_it_on_the_left_or_reduce_it = void> \
+        requires(applies && (condition) == 2)                                                                     \
+    declaration = delete;                                                                                         \
+    template <class R, class a_summed_axis_appears_twice_in_a_function_argument_and_elsewhere_rename_one = void>   \
+        requires(applies && (condition) == 3)                                                                     \
+    declaration = delete;                                                                                         \
+    template <class R, class an_axis_labels_no_dimension_of_an_array_its_length_is_unknown = void>               \
+        requires(applies && (condition) == 4)                                                                     \
+    declaration = delete;                                                                                         \
+    template <class R, class an_axis_labels_static_extents_that_differ = void>                                   \
+        requires(applies && (condition) == 5)                                                                     \
+    declaration = delete;
+
+template <class Node>
+class indexed_base : public indexed_tag, public mdops::operand {
+public:
+    // A left-hand side without axes: `double s = x[i] * x[i];` (every axis is summed).
+    template <class T>
+        requires(scalar_target<T> && verdict<tlist<>, tlist<>, Node> == 0 &&
+                 converts_without_narrowing<decltype(evaluate_scalar(declval<Node const&>())), T>)
+    constexpr operator T() && {
+        return T{evaluate_scalar(static_cast<Node const&>(*this))};
+    }
+
+    LEVER_MDARRAY_REFUSED_STATEMENTS(operator R() &&, scalar_target<R>, (verdict<tlist<>, tlist<>, Node>))
+
+    // A named expression is refused (S19): write the statement where the expression is used.
+    template <class a_named_expression_is_refused_write_the_statement_where_it_is_used>
+        requires scalar_target<a_named_expression_is_refused_write_the_statement_where_it_is_used>
+    operator a_named_expression_is_refused_write_the_statement_where_it_is_used() const& = delete;
+};
+
+// --- Leaves --------------------------------------------------------------------------------------
+
+// The elements of a view, borrowed (the array outlives the statement).
+template <class T>
+struct borrowed {
+    T* pointer;
+    constexpr T* data() const noexcept { return pointer; }
+    static constexpr bool is_owned = false;
+};
+
+// A temporary array, moved into the expression, which owns it: never the target's storage.
+template <class Array>
+struct owned {
+    Array array;
+    constexpr typename Array::element_type const* data() const noexcept { return array.data(); }
+    static constexpr bool is_owned = true;
+};
+
+// m[i, 0, k]: the elements p[o + Σ_a pos(axis_a) · s_a], the integers folded into o.
+template <class Source, class Extents, class Layout, class... Slots>
+class indexed_leaf : public indexed_base<indexed_leaf<Source, Extents, Layout, Slots...>> {
+public:
+    using element_type = std::remove_pointer_t<decltype(declval<Source const&>().data())>;
+    using value_type = std::remove_cv_t<element_type>;
+    using occurrences = tconcat_t<typename slot_axes<Slots>::type...>;
+    using children = tlist<>;
+    using bound = tlist<>;
+    using provided = tunique_t<occurrences>;
+    using static_lengths = typename leaf_static_lengths<Extents, 0, Slots...>::type;
+    using layout_type = Layout;
+    static constexpr bool is_function = false;
+    static constexpr std::size_t axis_count = occurrences::size;
+    static constexpr bool writable = !Source::is_owned && !std::is_const_v<element_type>;
+    static constexpr bool is_owned_leaf = Source::is_owned;
+
+    // The slots of the view's dimensions: integers (narrow contract: each lies in its dimension)
+    // and axes.
+    template <class Mapping, class... S>
+        requires(sizeof...(S) == sizeof...(Slots) && sizeof...(S) > 0)
+    constexpr indexed_leaf(Source source, Mapping const& mapping, S const&... slots) : source_(md::move(source)) {
+        std::size_t rank = 0, axis = 0;
+        (place_slot(mapping, rank++, axis, slots), ...);
+    }
+
+    indexed_leaf(indexed_leaf const&) = delete;
+    constexpr indexed_leaf(indexed_leaf&&) = default;
+    indexed_leaf& operator=(indexed_leaf const&) & = delete;
+    constexpr ~indexed_leaf() = default;
+
+    template <class Ctx, class P, class L>
+    LEVER_MDARRAY_INLINE constexpr element_type& compute(P const& positions, L const&) const {
+        return source_.data()[offset_ + displacement<typename Ctx::axes>(positions)];
+    }
+
+    // The place, in the elements, of the positions of the axes of the statement (Axes).
+    template <class Axes, class P>
+    constexpr std::ptrdiff_t displacement(P const& positions) const noexcept {
+        std::ptrdiff_t d = 0;
+        for (std::size_t a = 0; a < axis_count; ++a) d += positions.v[places<Axes, occurrences>::value[a]] * stride_[a];
+        return d;
+    }
+
+    template <class Axes, class L>
+    constexpr void bind(L& lengths) const {
+        for (std::size_t a = 0; a < axis_count; ++a) lengths.bind(places<Axes, occurrences>::value[a], extent_[a]);
+    }
+
+    // The step of each axis of the statement in the elements (a repeated axis: the sum of its
+    // strides, the diagonal).
+    template <class Axes>
+    constexpr void steps(std::ptrdiff_t* out) const noexcept {
+        for (std::size_t k = 0; k < Axes::size; ++k) out[k] = 0;
+        for (std::size_t a = 0; a < axis_count; ++a) out[places<Axes, occurrences>::value[a]] += stride_[a];
+    }
+
+    // The first element read, and one past the last (an empty range when an extent is 0).
+    constexpr element_type* first() const noexcept { return source_.data() + offset_; }
+    constexpr element_type* end() const noexcept {
+        std::ptrdiff_t last = 0;
+        for (std::size_t a = 0; a < axis_count; ++a) {
+            if (extent_[a] == 0) return first();
+            last += (extent_[a] - 1) * stride_[a];
+        }
+        return first() + last + 1;
+    }
+
+    template <class F>
+    constexpr void for_each_leaf(F&& f) const {
+        f(*this);
+    }
+
+    // The same elements, read only (the left-hand side of a compound assignment, reread).
+    constexpr auto reread() const {
+        using reader = indexed_leaf<borrowed<element_type const>, Extents, Layout, Slots...>;
+        return reader(borrowed<element_type const>{source_.data()}, *this);
+    }
+
+    // --- The target of a statement: m[i, j] = … ------------------------------------------------
+
+    template <class R>
+        requires(writable && indexed_operand_rhs<R> &&
+                 verdict<tunique_t<occurrences>, static_lengths, indexed_t<R>> == 0 &&
+                 converts_without_narrowing<indexed_value_t<R>, value_type>)
+    constexpr void operator=(R&& rhs) && {
+        assign(to_indexed(md::forward<R>(rhs)));
+    }
+
+    LEVER_MDARRAY_REFUSED_STATEMENTS(void operator=(R&&) &&, (writable && indexed_operand_rhs<R>),
+                                     (verdict<tunique_t<occurrences>, static_lengths, indexed_t<R>>))
+
+    // A named target, or a named expression on the right, is refused (S19).
+    template <class a_named_target_is_refused_write_m_i_j_equals_the_expression>
+    void operator=(a_named_target_is_refused_write_m_i_j_equals_the_expression&&) & = delete;
+    template <class R, class a_named_expression_is_refused_write_the_statement_where_it_is_used = void>
+        requires named_indexed<R>
+    void operator=(R&&) && = delete;
+
+    // m[i, j] op= e is m[i, j] = m[i, j] op e (an axis of the left is never summed).
+#define LEVER_MDARRAY_TARGET_COMPOUND(symbol, functor)                                                             \
+    template <class R>                                                                                              \
+        requires(writable && indexed_operand_rhs<R> &&                                                              \
+                 requires(indexed_leaf&& target, R&& rhs) {                                                         \
+                     md::move(target) = make_indexed_node(functor{}, target.reread(), md::forward<R>(rhs));         \
+                 })                                                                                                 \
+    constexpr void operator symbol##=(R&& rhs) && {                                                                 \
+        md::move(*this) = make_indexed_node(functor{}, reread(), md::forward<R>(rhs));                              \
+    }
+    LEVER_MDARRAY_TARGET_COMPOUND(+, add_op)
+    LEVER_MDARRAY_TARGET_COMPOUND(-, subtract_op)
+    LEVER_MDARRAY_TARGET_COMPOUND(*, multiply_op)
+    LEVER_MDARRAY_TARGET_COMPOUND(/, divide_op)
+#undef LEVER_MDARRAY_TARGET_COMPOUND
+
+private:
+    template <class, class, class, class...>
+    friend class indexed_leaf;
+
+    // A reader of the same elements.
+    template <class Other>
+    constexpr indexed_leaf(Source source, Other const& other) : source_(md::move(source)), offset_(other.offset_) {
+        for (std::size_t a = 0; a < axis_count; ++a) {
+            stride_[a] = other.stride_[a];
+            extent_[a] = other.extent_[a];
+        }
+    }
+
+    template <class Mapping, class S>
+    constexpr void place_slot(Mapping const& mapping, std::size_t rank, std::size_t& axis, S const& slot) {
+        auto const extent = static_cast<std::ptrdiff_t>(mapping.extents().extent(rank));
+        auto const stride = static_cast<std::ptrdiff_t>(mapping.stride(rank));
+        if constexpr (axis_like<S>) {
+            stride_[axis] = stride;
+            extent_[axis] = extent;
+            ++axis;
+        } else {
+            LEVER_PRE(fits<std::ptrdiff_t>(slot) && static_cast<std::ptrdiff_t>(slot) < extent);
+            offset_ += static_cast<std::ptrdiff_t>(slot) * stride;
+        }
+    }
+
+    template <class Rhs>
+    constexpr void assign(Rhs const& rhs) const;
+    template <class Ctx, class Lhs, class Outer, class Inner, class Rhs, class L>
+    constexpr void write_rows(Rhs const& rhs, L const& lengths, std::size_t total) const;
+
+    Source source_;
+    std::ptrdiff_t offset_ = 0;
+    std::ptrdiff_t stride_[axis_count == 0 ? 1 : axis_count]{};
+    std::ptrdiff_t extent_[axis_count == 0 ? 1 : axis_count]{};
+};
+
+// A scalar, the same at every position.
+template <class T>
+class indexed_scalar : public indexed_base<indexed_scalar<T>> {
+public:
+    using value_type = T;
+    using occurrences = tlist<>;
+    using children = tlist<>;
+    using bound = tlist<>;
+    using provided = tlist<>;
+    using static_lengths = tlist<>;
+    static constexpr bool is_function = false;
+
+    constexpr explicit indexed_scalar(T v) : value_(md::move(v)) {}
+    indexed_scalar(indexed_scalar const&) = delete;
+    constexpr indexed_scalar(indexed_scalar&&) = default;
+
+    template <class Ctx, class P, class L>
+    constexpr T const& compute(P const&, L const&) const noexcept {
+        return value_;
+    }
+    template <class Axes, class L>
+    constexpr void bind(L&) const noexcept {}
+    template <class F>
+    constexpr void for_each_leaf(F&&) const noexcept {}
+
+private:
+    T value_;
+};
+
+// An axis taken as a value: its positions 0, …, n − 1, of a signed type (i − j is exact).
+template <class Id>
+class indexed_axis : public indexed_base<indexed_axis<Id>> {
+public:
+    using value_type = std::ptrdiff_t;
+    using occurrences = tlist<Id>;
+    using children = tlist<>;
+    using bound = tlist<>;
+    using provided = tlist<>;
+    using static_lengths = tlist<>;
+    static constexpr bool is_function = false;
+
+    constexpr indexed_axis() noexcept = default;
+    indexed_axis(indexed_axis const&) = delete;
+    constexpr indexed_axis(indexed_axis&&) noexcept = default;
+
+    template <class Ctx, class P, class L>
+    constexpr std::ptrdiff_t compute(P const& positions, L const&) const noexcept {
+        return positions.v[tindex_v<Id, typename Ctx::axes>];
+    }
+    template <class Axes, class L>
+    constexpr void bind(L&) const noexcept {}
+    template <class F>
+    constexpr void for_each_leaf(F&&) const noexcept {}
+};
+
+// δ: 1 where the positions of the two axes are equal, 0 elsewhere.
+template <class First, class Second, class T>
+class indexed_kronecker : public indexed_base<indexed_kronecker<First, Second, T>> {
+public:
+    using value_type = T;
+    using occurrences = tlist<First, Second>;
+    using children = tlist<>;
+    using bound = tlist<>;
+    using provided = tlist<>;
+    using static_lengths = tlist<>;
+    static constexpr bool is_function = false;
+
+    constexpr indexed_kronecker() noexcept = default;
+    indexed_kronecker(indexed_kronecker const&) = delete;
+    constexpr indexed_kronecker(indexed_kronecker&&) noexcept = default;
+
+    template <class Ctx, class P, class L>
+    constexpr T compute(P const& positions, L const&) const {
+        using axes_list = typename Ctx::axes;
+        return positions.v[tindex_v<First, axes_list>] == positions.v[tindex_v<Second, axes_list>] ? T(1) : T(0);
+    }
+    template <class Axes, class L>
+    constexpr void bind(L&) const noexcept {}
+    template <class F>
+    constexpr void for_each_leaf(F&&) const noexcept {}
+};
+
+// --- Operations ----------------------------------------------------------------------------------
+
+// A function of the user (vectorize): its arguments are scopes for guard (2).
+template <class F>
+struct function_op {
+    F f;
+    static constexpr bool is_function = true;
+    template <class... T>
+    constexpr auto operator()(T const&... t) const -> decltype(f(t...)) {
+        return f(t...);
+    }
+};
+
+template <class Op>
+inline constexpr bool op_is_function = requires { Op::is_function; };
+
+template <class Op, class... Children>
+class indexed_node : public indexed_base<indexed_node<Op, Children...>> {
+public:
+    using children = tlist<Children...>;
+    using occurrences = tconcat_t<typename Children::occurrences...>;
+    using bound = tconcat_t<typename Children::bound...>;
+    using provided = tunique_t<tconcat_t<typename Children::provided...>>;
+    using static_lengths = tconcat_t<typename Children::static_lengths...>;
+    using value_type = std::remove_cvref_t<decltype(declval<Op const&>()(declval<typename Children::value_type const&>()...))>;
+    static constexpr bool is_function = op_is_function<Op>;
+
+    constexpr indexed_node(Op op, Children&&... c) : op_(md::move(op)), children_(md::move(c)...) {}
+    indexed_node(indexed_node const&) = delete;
+    constexpr indexed_node(indexed_node&&) = default;
+
+    template <class Ctx, class P, class L>
+    LEVER_MDARRAY_INLINE constexpr auto compute(P const& positions, L const& lengths) const {
+        return children_.apply([&](auto const&... c) { return op_(evaluate<Ctx>(c, positions, lengths)...); });
+    }
+    template <class Axes, class L>
+    constexpr void bind(L& lengths) const {
+        children_.apply([&](auto const&... c) {
+            (c.template bind<Axes>(lengths), ...);
+            return 0;
+        });
+    }
+    template <class F>
+    constexpr void for_each_leaf(F&& f) const {
+        children_.apply([&](auto const&... c) {
+            (c.for_each_leaf(f), ...);
+            return 0;
+        });
+    }
+
+private:
+    Op op_;
+    operands<Children...> children_;
+};
+
+// --- Reductions along axes -----------------------------------------------------------------------
+
+struct sum_kind {};
+struct prod_kind {};
+struct min_kind {};
+struct max_kind {};
+
+template <class Kind, class V>
+struct reduced {
+    using type = V;
+};
+template <class V>
+struct reduced<sum_kind, V> {
+    using type = std::remove_cvref_t<decltype(declval<V const&>() + declval<V const&>())>;
+};
+template <class V>
+struct reduced<prod_kind, V> {
+    using type = std::remove_cvref_t<decltype(declval<V const&>() * declval<V const&>())>;
+};
+
+// The reduction of f(positions) along the axes Along of the statement: their positions in
+// row-major order (the order of Along); sums and products by the pairwise tree, min and max in
+// that order (a NaN wins).
+// The static extent labelled by the axis Id among Statics, or dynamic_extent.
+template <class Id, class Statics>
+struct static_length_of {
+    static constexpr std::size_t value = dynamic_extent;
+};
+template <class Id, class First, class... Rest>
+struct static_length_of<Id, tlist<First, Rest...>> {
+    static constexpr std::size_t value =
+        std::is_same_v<typename First::id, Id> ? First::value : static_length_of<Id, tlist<Rest...>>::value;
+};
+
+// The number of terms of a reduction along Along, when every length is static; 0 otherwise.
+template <class Statics, class Along>
+struct static_total;
+template <class Statics, class... Id>
+struct static_total<Statics, tlist<Id...>> {
+    static constexpr bool known = ((static_length_of<Id, Statics>::value != dynamic_extent) && ...);
+    static constexpr std::size_t value = known ? (std::size_t{1} * ... * static_length_of<Id, Statics>::value) : 0;
+};
+
+template <class Kind, class Ctx, class Along, class P, class L, class F>
+LEVER_MDARRAY_INLINE constexpr auto reduce_along(P const& positions, L const& lengths, F const& f) {
+    constexpr std::size_t count = Along::size;
+    constexpr auto const& where = places<typename Ctx::axes, Along>::value;
+    constexpr std::size_t known_total = static_total<typename Ctx::statics, Along>::value;
+    std::size_t total = known_total;
+    if constexpr (known_total == 0) {
+        total = 1;
+        for (std::size_t k = 0; k < count; ++k) total *= static_cast<std::size_t>(lengths.n[where[k]]);
+    }
+    auto const term = [&f, &lengths, start = positions](std::size_t t) -> decltype(auto) {
+        P q = start;
+        if constexpr (count == 1) {
+            static_cast<void>(lengths);
+            q.v[where[0]] = static_cast<std::ptrdiff_t>(t);
+        } else {
+            for (std::size_t k = count; k-- > 0;) {
+                auto const n = static_cast<std::size_t>(lengths.n[where[k]]);
+                q.v[where[k]] = static_cast<std::ptrdiff_t>(t % n);
+                t /= n;
+            }
+        }
+        return f(q);
+    };
+    using value_alias = std::remove_cvref_t<decltype(f(positions))>;
+    using result = typename reduced<Kind, value_alias>::type;
+    if constexpr (std::is_same_v<Kind, sum_kind> || std::is_same_v<Kind, prod_kind>) {
+        using op_type = std::conditional_t<std::is_same_v<Kind, sum_kind>, add_op, multiply_op>;
+        if (total == 0) return std::is_same_v<Kind, sum_kind> ? result() : result(1);
+        if constexpr (Ctx::small) {
+            return pairwise_leaf<result>(term, 0, total, op_type{});
+        } else {
+            return pairwise<result>(term, 0, total, op_type{});
+        }
+    } else {
+        LEVER_PRE(total > 0);
+        result m = term(0);
+        for (std::size_t t = 1; t < total; ++t) {
+            if constexpr (std::is_same_v<Kind, min_kind>) {
+                m = minimum_op{}(m, static_cast<result>(term(t)));
+            } else {
+                m = maximum_op{}(m, static_cast<result>(term(t)));
+            }
+        }
+        return m;
+    }
+}
+
+// Every sum and product of a statement has at most pairwise_block terms: the product of the
+// lengths of its summed and bound axes bounds each of them.
+template <class Ctx, class Lhs, class L>
+constexpr bool small_sums(L const& lengths) noexcept {
+    using reduced_axes = tminus_t<typename Ctx::axes, Lhs>;
+    constexpr auto const& where = places<typename Ctx::axes, reduced_axes>::value;
+    std::size_t total = 1;
+    for (std::size_t k = 0; k < reduced_axes::size; ++k) {
+        total *= static_cast<std::size_t>(lengths.n[where[k]]);
+        if (total > pairwise_block) return false;
+    }
+    return true;
+}
+
+template <class Kind, class Bound, class Child>
+class indexed_reduction : public indexed_base<indexed_reduction<Kind, Bound, Child>> {
+public:
+    using children = tlist<Child>;
+    using occurrences = tminus_t<typename Child::occurrences, Bound>;
+    using bound = tconcat_t<typename Child::bound, Bound>;
+    using provided = typename Child::provided;
+    using static_lengths = typename Child::static_lengths;
+    using value_type = typename reduced<Kind, typename Child::value_type>::type;
+    static constexpr bool is_function = false;
+
+    constexpr explicit indexed_reduction(Child&& child) : child_(md::move(child)) {}
+    indexed_reduction(indexed_reduction const&) = delete;
+    constexpr indexed_reduction(indexed_reduction&&) = default;
+
+    template <class Ctx, class P, class L>
+    LEVER_MDARRAY_INLINE constexpr auto compute(P const& positions, L const& lengths) const {
+        return reduce_along<Kind, Ctx, Bound>(positions, lengths,
+                                              [&](P const& q) -> decltype(auto) { return evaluate<Ctx>(child_, q, lengths); });
+    }
+    template <class Axes, class L>
+    constexpr void bind(L& lengths) const {
+        child_.template bind<Axes>(lengths);
+    }
+    template <class F>
+    constexpr void for_each_leaf(F&& f) const {
+        child_.for_each_leaf(f);
+    }
+
+private:
+    Child child_;
+};
+
+// --- The implicit sums: at the focus of each summed axis -----------------------------------------
+
+// The children of a node, as a list (leaves have none).
+template <class Node>
+struct children_of {
+    using type = typename Node::children;
+};
+
+// Node is the focus of the summed axis Id: it holds all its occurrences, and no child holds them
+// all (the smallest subexpression that holds them).
+template <class Id, class Node, class Root>
+struct is_focus;
+template <class Id, class Node, class Root, class Children>
+struct is_focus_impl;
+template <class Id, class Node, class Root, class... C>
+struct is_focus_impl<Id, Node, Root, tlist<C...>> {
+    static constexpr std::size_t total = tcount<Id, Root>;
+    static constexpr bool value =
+        tcount<Id, typename Node::occurrences> == total && ((tcount<Id, typename C::occurrences> < total) && ...);
+};
+template <class Id, class Node, class Root>
+struct is_focus : is_focus_impl<Id, Node, Root, typename Node::children> {};
+
+template <class Node, class Ctx, class Summed>
+struct focus_impl;
+template <class Node, class Ctx, class... S>
+struct focus_impl<Node, Ctx, tlist<S...>> {
+    using type = tconcat_t<std::conditional_t<is_focus<S, Node, typename Ctx::root>::value, tlist<S>, tlist<>>...>;
+};
+template <class Node, class Ctx>
+using focus_t = typename focus_impl<Node, Ctx, typename Ctx::summed>::type;
+
+template <class Ctx, class Node, class P, class L>
+LEVER_MDARRAY_INLINE constexpr decltype(auto) evaluate(Node const& node, P const& positions, L const& lengths) {
+    using here = focus_t<Node, Ctx>;
+    if constexpr (here::size == 0) {
+        return node.template compute<Ctx>(positions, lengths);
+    } else {
+        return reduce_along<sum_kind, Ctx, here>(
+            positions, lengths, [&](P const& q) -> decltype(auto) { return node.template compute<Ctx>(q, lengths); });
+    }
+}
+
+// --- The rules of a statement --------------------------------------------------------------------
+
+// Guard (2): no summed axis has two occurrences in one argument of a function and others outside.
+template <class Node, class Root, class Summed>
+struct scope_ok;
+template <class Node, class Root, class Summed, class Children>
+struct scope_ok_impl;
+template <class Node, class Root, class... S, class... C>
+struct scope_ok_impl<Node, Root, tlist<S...>, tlist<C...>> {
+    template <class Arg>
+    static constexpr bool argument_ok =
+        ((!(tcount<S, typename Arg::occurrences> >= 2 && tcount<S, Root> > tcount<S, typename Arg::occurrences>)) && ...);
+    static constexpr bool value =
+        (!Node::is_function || (argument_ok<C> && ...)) && (scope_ok<C, Root, tlist<S...>>::value && ...);
+};
+template <class Node, class Root, class Summed>
+struct scope_ok : scope_ok_impl<Node, Root, Summed, typename Node::children> {};
+
+// Static extents labelled by one axis agree.
+template <class A, class B>
+inline constexpr bool lengths_agree = !std::is_same_v<typename A::id, typename B::id> || A::value == B::value;
+template <class L>
+struct static_lengths_ok;
+template <>
+struct static_lengths_ok<tlist<>> {
+    static constexpr bool value = true;
+};
+template <class X, class... Rest>
+struct static_lengths_ok<tlist<X, Rest...>> {
+    static constexpr bool value = (lengths_agree<X, Rest> && ...) && static_lengths_ok<tlist<Rest...>>::value;
+};
+
+template <class L, class S>
+inline constexpr bool disjoint = tintersect_t<L, S>::size == 0;
+template <class L, class S>
+inline constexpr bool included = tminus_t<L, S>::size == 0;
+
+template <class Root, class... S>
+constexpr bool each_twice(tlist<S...>) noexcept {
+    return ((tcount<S, Root> >= 2) && ...);
+}
+
+template <class Lhs, class LhsStatic, class Rhs>
+struct statement {
+    using root = typename Rhs::occurrences;
+    using bound = tunique_t<typename Rhs::bound>;
+    using summed = tminus_t<tunique_t<root>, Lhs>;
+    using axes = tunique_t<tconcat_t<Lhs, root, bound>>;
+    using ctx = context<axes, summed, root, tconcat_t<LhsStatic, typename Rhs::static_lengths>>;
+    using provided = tunique_t<tconcat_t<Lhs, typename Rhs::provided>>;
+
+    static constexpr bool bound_ok = disjoint<bound, tconcat_t<Lhs, root>>;
+    static constexpr bool twice_ok = each_twice<root>(summed{});
+    static constexpr bool function_ok = scope_ok<Rhs, root, summed>::value;
+    static constexpr bool provided_ok = included<axes, provided>;
+    static constexpr bool static_ok = static_lengths_ok<tconcat_t<LhsStatic, typename Rhs::static_lengths>>::value;
+
+    // 0: valid; otherwise the first rule broken, in the order of the most precise message.
+    static constexpr int verdict = !bound_ok      ? 1
+                                   : !twice_ok    ? 2
+                                   : !function_ok ? 3
+                                   : !provided_ok ? 4
+                                   : !static_ok   ? 5
+                                                  : 0;
+};
+
+template <class Node>
+constexpr auto evaluate_scalar(Node const& node) {
+    using ctx = typename statement<tlist<>, tlist<>, Node>::ctx;
+    axis_lengths<ctx::size> lengths;
+    node.template bind<typename ctx::axes>(lengths);
+    axis_positions<ctx::size> const positions{};
+    if (small_sums<ctx, tlist<>>(lengths)) {
+        using value_alias = decltype(evaluate<ctx>(node, positions, lengths));
+        return static_cast<std::remove_cvref_t<value_alias>>(evaluate<typename ctx::small_context>(node, positions, lengths));
+    }
+    return evaluate<ctx>(node, positions, lengths);
+}
+
+// vectorize(f)(x[i], y[j]): a function node (declared in indexed_fwd.hpp). Its operands follow the
+// rules of the operators: unnamed expressions, axes and scalars.
+template <class F, class... T>
+constexpr auto make_function_node(F const& f, T&&... t) {
+    static_assert(!refused_indexed_operands<T...>, "lever: a named expression is refused; write the statement where it is used");
+    static_assert(!mixed_worlds<T...>, "lever: a whole array does not mix with the index notation; index it, a[i, j]");
+    static_assert(indexed_applies<function_op<F>, T...>, "lever: the function does not apply to the elements");
+    return make_indexed_node(function_op<F>{f}, md::forward<T>(t)...);
+}
+
+// --- The leaves of arrays and views (declared in indexed_fwd.hpp) --------------------------------
+
+template <class View, class... S>
+constexpr auto make_borrowed_leaf(View const& view, S const&... slots) {
+    using leaf = indexed_leaf<borrowed<typename View::element_type>, typename View::extents_type, typename View::layout_type,
+                              typename slot_of<S>::type...>;
+    return leaf(borrowed<typename View::element_type>{view.data_handle()}, view.mapping(), slots...);
+}
+
+template <class Array, class... S>
+constexpr auto make_owned_leaf(Array&& array, S const&... slots) {
+    using array_type = std::remove_cvref_t<Array>;
+    using leaf = indexed_leaf<owned<array_type>, typename array_type::extents_type, typename array_type::layout_type,
+                              typename slot_of<S>::type...>;
+    auto const mapping = array.mapping();
+    return leaf(owned<array_type>{md::move(array)}, mapping, slots...);
+}
+
+// --- Aliasing between the target and the operands (charter §2.1) ----------------------------------
+
+// Some leaf reads the target's storage elsewhere than at the element written: not the same first
+// element and steps along the axes of the statement, and the ranges overlap. During constant
+// evaluation unrelated pointers cannot be ordered: there any other leaf counts as overlapping.
+template <class Axes, class Target, class Rhs>
+constexpr bool reads_elsewhere(Target const& target, Rhs const& rhs) {
+    std::ptrdiff_t target_steps[Axes::size == 0 ? 1 : Axes::size]{};
+    target.template steps<Axes>(target_steps);
+    void const* const lo = target.first();
+    void const* const hi = target.end();
+    bool elsewhere = false;
+    rhs.for_each_leaf([&](auto const& leaf) {
+        using leaf_type = std::remove_cvref_t<decltype(leaf)>;
+        if constexpr (requires { leaf.first(); }) {
+            if (elsewhere || lo == hi || leaf.first() == leaf.end()) return;
+            if (static_cast<void const*>(leaf.first()) == lo) {
+                std::ptrdiff_t leaf_steps[Axes::size == 0 ? 1 : Axes::size]{};
+                leaf.template steps<Axes>(leaf_steps);
+                bool identical = true;
+                for (std::size_t k = 0; k < Axes::size; ++k) identical = identical && leaf_steps[k] == target_steps[k];
+                if (identical) return;
+            }
+            if constexpr (leaf_type::is_owned_leaf) {
+                return;
+            } else {
+                if (std::is_constant_evaluated()) {
+                    elsewhere = true;
+                    return;
+                }
+                auto const leaf_lo = reinterpret_cast<std::uintptr_t>(static_cast<void const*>(leaf.first()));
+                auto const leaf_hi = reinterpret_cast<std::uintptr_t>(static_cast<void const*>(leaf.end()));
+                elsewhere = leaf_lo < reinterpret_cast<std::uintptr_t>(hi) && reinterpret_cast<std::uintptr_t>(lo) < leaf_hi;
+            }
+        }
+    });
+    return elsewhere;
+}
+
+// The next row of the left-hand side: the outer axes in row-major order; false after the last.
+template <class Outer, class P, class L, class W>
+LEVER_MDARRAY_INLINE constexpr bool next_row(P& row, L const& lengths, W const& outer_where) noexcept {
+    for (std::size_t k = Outer::size; k-- > 0;) {
+        if (++row.v[outer_where[k]] < lengths.n[outer_where[k]]) return true;
+        row.v[outer_where[k]] = 0;
+    }
+    return false;
+}
+
+// --- The statement m[i, j] = e ---------------------------------------------------------------------
+
+template <class Source, class Extents, class Layout, class... Slots>
+template <class Rhs>
+constexpr void indexed_leaf<Source, Extents, Layout, Slots...>::assign(Rhs const& rhs) const {
+    using lhs = tunique_t<occurrences>;
+    using ctx = typename statement<lhs, static_lengths, Rhs>::ctx;
+    using axes_list = typename ctx::axes;
+    constexpr std::size_t count = ctx::size;
+    axis_lengths<count> lengths;
+    bind<axes_list>(lengths);
+    rhs.template bind<axes_list>(lengths);
+
+    // The innermost loop runs along the contiguous dimension of the target: its first axis in
+    // layout_left, its last otherwise.
+    using inner_axis = std::conditional_t<std::is_same_v<Layout, layout_left>, typename tfirst<lhs>::type, typename tlast<lhs>::type>;
+    constexpr std::size_t inner_place = tindex_v<inner_axis, axes_list>;
+    using outer = tminus_t<lhs, tlist<inner_axis>>;
+    constexpr auto const& outer_where = places<axes_list, outer>::value;
+    constexpr std::size_t outer_count = outer::size;
+
+    std::ptrdiff_t steps_of_target[count == 0 ? 1 : count]{};
+    steps<axes_list>(steps_of_target);
+    std::ptrdiff_t const inner_length = lengths.n[inner_place];
+    std::ptrdiff_t const inner_step = steps_of_target[inner_place];
+    std::size_t total = static_cast<std::size_t>(inner_length);
+    for (std::size_t k = 0; k < outer_count; ++k) total *= static_cast<std::size_t>(lengths.n[outer_where[k]]);
+    if (total == 0) return;
+
+    if (!reads_elsewhere<axes_list>(*this, rhs)) {
+        if constexpr (tminus_t<axes_list, lhs>::size == 0) {
+            write_rows<ctx, lhs, outer, inner_axis>(rhs, lengths, total);
+        } else {
+            if (small_sums<ctx, lhs>(lengths)) {
+                write_rows<typename ctx::small_context, lhs, outer, inner_axis>(rhs, lengths, total);
+            } else {
+                write_rows<ctx, lhs, outer, inner_axis>(rhs, lengths, total);
+            }
+        }
+    } else {
+        // Computed into a temporary first, then written (the operands read the target elsewhere).
+        heap_storage<value_type> computed(total);
+        std::size_t next = 0;
+        axis_positions<count> row{};
+        do {
+            axis_positions<count> here = row;
+            for (std::ptrdiff_t t = 0; t < inner_length; ++t) {
+                here.v[inner_place] = t;
+                computed.data()[next++] = static_cast<value_type>(evaluate<ctx>(rhs, here, lengths));
+            }
+        } while (next_row<outer>(row, lengths, outer_where));
+        next = 0;
+        row = axis_positions<count>{};
+        do {
+            element_type* const out = first() + displacement<axes_list>(row);
+            for (std::ptrdiff_t t = 0; t < inner_length; ++t) out[t * inner_step] = computed.data()[next++];
+        } while (next_row<outer>(row, lengths, outer_where));
+    }
+}
+
+// Every element of the left-hand side, computed in place. Each row works on a local copy of the
+// positions, which the compiler keeps in registers; no lambda, so that nothing is called per row.
+template <class Source, class Extents, class Layout, class... Slots>
+template <class Ctx, class Lhs, class Outer, class Inner, class Rhs, class L>
+constexpr void indexed_leaf<Source, Extents, Layout, Slots...>::write_rows(Rhs const& rhs, L const& lengths, std::size_t) const {
+    using axes_list = typename Ctx::axes;
+    constexpr std::size_t count = Ctx::size;
+    constexpr std::size_t inner_place = tindex_v<Inner, axes_list>;
+    constexpr auto const& outer_where = places<axes_list, Outer>::value;
+    std::ptrdiff_t steps_of_target[count == 0 ? 1 : count]{};
+    steps<axes_list>(steps_of_target);
+    // A static length is a constant of the loop (a row of 3 components: unrolled).
+    constexpr std::size_t inner_static = static_length_of<Inner, typename Ctx::statics>::value;
+    std::ptrdiff_t inner_length = lengths.n[inner_place];
+    if constexpr (inner_static != dynamic_extent) inner_length = static_cast<std::ptrdiff_t>(inner_static);
+    std::ptrdiff_t const inner_step = steps_of_target[inner_place];
+    axis_positions<count> row{};
+    do {
+        axis_positions<count> here = row;
+        element_type* const out = first() + displacement<axes_list>(here);
+        if constexpr (Ctx::summed::size == 0 && tminus_t<axes_list, Lhs>::size == 0) {
+            // Elementwise: the iterations are independent in memory (checked by the caller), which
+            // the compiler cannot prove for y[i] = a * x[i] + y[i].
+            LEVER_MDARRAY_INDEPENDENT_LOOP
+            for (std::ptrdiff_t t = 0; t < inner_length; ++t) {
+                here.v[inner_place] = t;
+                out[t * inner_step] = static_cast<value_type>(evaluate<Ctx>(rhs, here, lengths));
+            }
+        } else {
+            // A sum per element: vectorized inside the sum (its 8 accumulators); across the
+            // elements, Clang would read the operands by gathers, slower than this loop.
+            for (std::ptrdiff_t t = 0; t < inner_length; ++t) {
+                here.v[inner_place] = t;
+                out[t * inner_step] = static_cast<value_type>(evaluate<Ctx>(rhs, here, lengths));
+            }
+        }
+    } while (next_row<Outer>(row, lengths, outer_where));
+}
+
+// --- Reducers: lever::sum(j)(…) ------------------------------------------------------------------
+
+template <class Kind, class Bound>
+struct axis_reducer {
+    // The reduction along the bound axes. Entirely bound (no other axis in e: `sum(i)(x[i] * y[i])`),
+    // it is computed at once and gives a value; otherwise it is an expression of its statement.
+    template <class E>
+        requires indexed_operand<E>
+    constexpr auto operator()(E&& e) const {
+        using node = indexed_reduction<Kind, Bound, indexed_t<E>>;
+        if constexpr (included<typename indexed_t<E>::occurrences, Bound>) {
+            static_assert(verdict<tlist<>, tlist<>, node> != 4,
+                          "lever: an axis labels no dimension of an array, its length is unknown");
+            static_assert(verdict<tlist<>, tlist<>, node> != 5, "lever: an axis labels static extents that differ");
+            return evaluate_scalar(node(to_indexed(md::forward<E>(e))));
+        } else {
+            return node(to_indexed(md::forward<E>(e)));
+        }
+    }
+
+    template <class E, class a_named_expression_is_refused_write_the_statement_where_it_is_used = void>
+        requires named_indexed<E>
+    void operator()(E&&) const = delete;
+};
+
+template <class... A>
+concept distinct_axes = (axis_like<A> && ...) && tunique_t<tlist<typename std::remove_cvref_t<A>::id_type...>>::size == sizeof...(A);
+
+} // namespace detail::md
+
+// --- Operators, found by argument-dependent lookup for nodes and axes only ------------------------
+
+namespace detail::mdops {
+
+#define LEVER_MDARRAY_INDEXED_BINARY(symbol, functor)                                                               \
+    template <class A, class B>                                                                                     \
+        requires md::indexed_operands<A, B> && md::indexed_applies<md::functor, A, B>                               \
+    constexpr auto operator symbol(A&& a, B&& b) {                                                                  \
+        return md::make_indexed_node(md::functor{}, md::forward<A>(a), md::forward<B>(b));                          \
+    }                                                                                                               \
+    template <class A, class B, class a_named_expression_is_refused_write_the_statement_where_it_is_used = void>    \
+        requires md::refused_indexed_operands<A, B>                                                                 \
+    auto operator symbol(A&&, B&&) = delete;                                                                        \
+    template <class A, class B, class a_whole_array_does_not_mix_with_the_index_notation_index_it_a_i_j = void>     \
+        requires md::mixed_worlds<A, B>                                                                             \
+    auto operator symbol(A&&, B&&) = delete;
+
+LEVER_MDARRAY_INDEXED_BINARY(+, add_op)
+LEVER_MDARRAY_INDEXED_BINARY(-, subtract_op)
+LEVER_MDARRAY_INDEXED_BINARY(*, multiply_op)
+LEVER_MDARRAY_INDEXED_BINARY(/, divide_op)
+#undef LEVER_MDARRAY_INDEXED_BINARY
+
+// −x[i], −i (+i is reserved: not defined).
+template <class A>
+    requires md::indexed_operands<A> && md::indexed_applies<md::negate_op, A>
+constexpr auto operator-(A&& a) {
+    return md::make_indexed_node(md::negate_op{}, md::forward<A>(a));
+}
+template <class A, class a_named_expression_is_refused_write_the_statement_where_it_is_used = void>
+    requires md::refused_indexed_operands<A>
+auto operator-(A&&) = delete;
+
+} // namespace detail::mdops
+
+// --- Reductions along axes, δ ----------------------------------------------------------------------
+
+// lever::sum(j)(e), sum(i, j)(e): Σ over the positions of the bound axes (row-major, in the order
+// given), by the pairwise tree; 0 when empty. prod: Π, 1 when empty. min, max: narrow contract,
+// at least one position; a NaN wins.
+template <class... A>
+    requires(sizeof...(A) > 0 && detail::md::distinct_axes<A...>)
+constexpr auto sum(A const&...) noexcept {
+    return detail::md::axis_reducer<detail::md::sum_kind, detail::md::tlist<typename A::id_type...>>{};
+}
+template <class... A>
+    requires(sizeof...(A) > 0 && detail::md::distinct_axes<A...>)
+constexpr auto prod(A const&...) noexcept {
+    return detail::md::axis_reducer<detail::md::prod_kind, detail::md::tlist<typename A::id_type...>>{};
+}
+template <class... A>
+    requires(sizeof...(A) > 0 && detail::md::distinct_axes<A...>)
+constexpr auto min(A const&...) noexcept {
+    return detail::md::axis_reducer<detail::md::min_kind, detail::md::tlist<typename A::id_type...>>{};
+}
+template <class... A>
+    requires(sizeof...(A) > 0 && detail::md::distinct_axes<A...>)
+constexpr auto max(A const&...) noexcept {
+    return detail::md::axis_reducer<detail::md::max_kind, detail::md::tlist<typename A::id_type...>>{};
+}
+
+// δᵢⱼ: 1 where i and j are at the same position, 0 elsewhere; of type int, or T. An occurrence of
+// each axis (guard 1 counts it).
+template <class T = int, class A, class B>
+    requires(detail::md::axis_like<A> && detail::md::axis_like<B>)
+constexpr auto kronecker(A const&, B const&) noexcept {
+    return detail::md::indexed_kronecker<typename A::id_type, typename B::id_type, T>();
+}
+
+} // namespace lever
+
+#undef LEVER_MDARRAY_REFUSED_STATEMENTS
+
+#if defined(__clang__)
+#    pragma clang diagnostic pop
+#endif

@@ -66,6 +66,15 @@ constexpr position<Extents> make_position(I... i) noexcept {
     return p;
 }
 
+// The indices of a lever::mdposition (narrow contract: it lies in the index set).
+template <class Extents, class J>
+constexpr position<Extents> make_position(Extents const& e, mdposition<Extents::rank(), J> const& p) {
+    LEVER_PRE(e.contains(p));
+    position<Extents> q{};
+    for (std::size_t r = 0; r < Extents::rank(); ++r) q.values[r] = static_cast<typename Extents::index_type>(p.component_unchecked(r));
+    return q;
+}
+
 } // namespace detail::md
 
 template <class Extents>

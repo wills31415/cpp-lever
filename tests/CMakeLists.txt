@@ -214,6 +214,10 @@ lever_add_compile_fail_test(real.floating_mix_refused real/floating_mix_refused.
 # A named lazy expression is refused (design/decisions.md S19).
 lever_add_compile_fail_test(mdarray.named_expression_refused mdarray/named_expression_refused.cpp
                             EXPECT "a_named_expression_is_refused|attempting to reference a deleted function")
+# An axis absent on the left that appears once on the right is never summed silently (guard 1 of
+# the index notation, design/decisions.md S21).
+lever_add_compile_fail_test(mdarray.axis_summed_once_refused mdarray/axis_summed_once_refused.cpp
+                            EXPECT "an_axis_absent_on_the_left_appears_once_on_the_right|attempting to reference a deleted function")
 
 # Charter §4.1: every detectable value-changing option is refused, one test per option. Each
 # entry is "<name>:<options>"; GCC applies -fassociative-math only with -fno-signed-zeros
