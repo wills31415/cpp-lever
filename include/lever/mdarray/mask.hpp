@@ -122,10 +122,10 @@ constexpr auto not_equal(A&& a, B&& b) {
 }
 template <class A, class B, class a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression = void>
     requires detail::md::refused_operands<A, B>
-auto equal(A&&, B&&) = delete;
+void equal(A&&, B&&) = delete;
 template <class A, class B, class a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression = void>
     requires detail::md::refused_operands<A, B>
-auto not_equal(A&&, B&&) = delete;
+void not_equal(A&&, B&&) = delete;
 
 // --- where, min, max: in both worlds ---------------------------------------------------------------
 
@@ -176,25 +176,25 @@ constexpr auto max(A&& a, B&& b) {
 // value where a mask is expected.
 template <class Truth, class A, class B, class a_named_expression_is_refused_write_the_expression_where_it_is_used = void>
     requires(detail::md::refused_operands<Truth, A, B> || detail::md::refused_indexed_operands<Truth, A, B>)
-auto where(Truth&&, A&&, B&&) = delete;
+void where(Truth&&, A&&, B&&) = delete;
 template <class Truth, class A, class B, class a_whole_array_does_not_mix_with_the_index_notation_index_it_a_i_j = void>
     requires detail::md::mixed_worlds<Truth, A, B>
-auto where(Truth&&, A&&, B&&) = delete;
+void where(Truth&&, A&&, B&&) = delete;
 template <class A, class B, class a_named_expression_is_refused_write_the_expression_where_it_is_used = void>
     requires(detail::md::refused_operands<A, B> || detail::md::refused_indexed_operands<A, B>)
-auto min(A&&, B&&) = delete;
+void min(A&&, B&&) = delete;
 template <class A, class B, class a_whole_array_does_not_mix_with_the_index_notation_index_it_a_i_j = void>
     requires detail::md::mixed_worlds<A, B>
-auto min(A&&, B&&) = delete;
+void min(A&&, B&&) = delete;
 template <class A, class B, class a_named_expression_is_refused_write_the_expression_where_it_is_used = void>
     requires(detail::md::refused_operands<A, B> || detail::md::refused_indexed_operands<A, B>)
-auto max(A&&, B&&) = delete;
+void max(A&&, B&&) = delete;
 template <class A, class B, class a_whole_array_does_not_mix_with_the_index_notation_index_it_a_i_j = void>
     requires detail::md::mixed_worlds<A, B>
-auto max(A&&, B&&) = delete;
+void max(A&&, B&&) = delete;
 template <class Truth, class A, class B, class the_condition_of_where_is_a_mask_not_one_truth_value = void>
     requires detail::md::one_truth_value_for_a_mask<Truth, A, B>
-auto where(Truth&&, A&&, B&&) = delete;
+void where(Truth&&, A&&, B&&) = delete;
 
 // --- Reductions of masks and positions of extrema, of whole arrays ---------------------------------
 

@@ -346,9 +346,10 @@ public:
     constexpr extents_type const& extents() const noexcept { return extents_; }
 
     // An expression is not one truth value: `if (a < b)` is refused (S22); say which is meant,
-    // lever::all(a < b), lever::any(a < b), or a == b for the equality of two arrays.
+    // lever::all(a < b), lever::any(a < b), or a == b for the equality of two arrays. (GCC prints the
+    // parameter; Clang shows the line of the declaration, hence the comment on it.)
     template <class an_expression_is_not_one_truth_value_reduce_it_with_all_any_or_count = void>
-    explicit operator bool() const = delete;
+    explicit operator bool() const = delete; // an expression is not one truth value: lever::all, any or count
 
     // The value at a position of the index set.
     template <class P>
