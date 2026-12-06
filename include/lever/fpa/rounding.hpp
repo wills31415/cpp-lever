@@ -172,8 +172,9 @@ constexpr T add(T a, T b, D = {}) noexcept {
             // An exactly zero sum: −0 toward −∞, except (+0) + (+0); −0 everywhere for (−0) + (−0).
             if constexpr (std::is_same_v<D, toward_negative_t>) {
                 return is_zero(a) && is_zero(b) && !sign_bit(a) && !sign_bit(b) ? T(0) : -T(0);
+            } else {
+                return r; // (an `else`: MSVC C4702 flags a return after a taken `if constexpr`)
             }
-            return r;
         }
         return directed<D>(r, gap);
     }
