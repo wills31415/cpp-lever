@@ -20,8 +20,10 @@ arch: x86_64
 #   core (N0)                   129.7 M  (library cost: 110.5 M)
 #   algebra (N1)                112.1 M  (2026-12-06, without the conformance suites: see design/decisions.md S4)
 #   bigint (N2)                 942.4 M  (library cost: 923.1 M; <vector> alone: 769.7 M)
+#   integer (N3)               1433.7 M  (library cost: 1414.5 M; <stdexcept>, for std::domain_error: 413 M; S6)
 # A level without a budget has no domain yet: the check fails for a domain of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
 N0: 260_000_000
 N1: 220_000_000
 N2: 1_900_000_000
+N3: 2_900_000_000

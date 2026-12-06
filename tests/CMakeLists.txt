@@ -96,6 +96,13 @@ lever_add_test(core/contract_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "con
 lever_add_test(core/contract_enforce.cpp NAME core.contract_quick_enforce SEMANTIC quick_enforce TERMINATES)
 lever_add_test(bigint/subtract_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: b <= \\*this")
 lever_add_test(bigint/divide_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: !b.is_zero\\(\\)")
+lever_add_test(integer/divide_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: !b.is_zero\\(\\)")
+lever_add_test(integer/power_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: k >= 0")
+
+# Mixing a floating-point value with an integer is refused, and the message says why (the name of
+# the deleted overload's parameter; MSVC is only required to name the deleted function).
+lever_add_compile_fail_test(integer.floating_mix_refused integer/floating_mix_refused.cpp
+                            EXPECT "floating_point_values_do_not_mix_with_exact_integers|attempting to reference a deleted function")
 
 # Charter §4.1: every detectable value-changing option is refused, one test per option. Each
 # entry is "<name>:<options>"; GCC applies -fassociative-math only with -fno-signed-zeros
