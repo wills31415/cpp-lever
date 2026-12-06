@@ -48,7 +48,7 @@ background:
 timeouts:
   runs: 20
   factor: 3
-  floor_minutes: 10
+  floor_minutes: 30     # history of small builds: a floor that a cold cache or a larger PR fits under
   ceiling_minutes: 60
   default_minutes: 60
   idle_step: Nothing to test
