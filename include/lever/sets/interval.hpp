@@ -23,7 +23,8 @@
 // Bounds: their type T must have a decidable total order (std::totally_ordered: bool comparisons), so
 // that emptiness, inclusion and equality are decided; real numbers as bounds wait for a notion of
 // their own. A value converts to T implicitly, never from a floating-point type to an integer type or
-// to a narrower floating-point type (that conversion would change the set silently). ±∞ of a
+// to a narrower floating-point type, and between machine numbers only when every value converts exactly
+// (an int bound for interval<double>, not for interval<float>: write 0.0f). ±∞ of a
 // floating-point type means an unbounded side, like sets::infinity; +∞ as a lower bound or −∞ as an
 // upper bound give the empty set ({x : +∞ ≤ x} is empty). A NaN bound is a precondition violation.
 //
@@ -43,7 +44,6 @@
 #include <lever/sets/infinity.hpp>
 
 #include <concepts>
-#include <limits>
 #include <type_traits>
 
 namespace lever::sets {
@@ -66,19 +66,74 @@ concept interval_bound = std::same_as<T, std::remove_cvref_t<T>> && std::regular
 
 namespace detail {
 
+// What the interval needs of <limits>, which costs 58 M instructions of compile time (GCC 14), a
+// quarter of the N1 budget: +∞ of a floating-point type (the intrinsic of every compiler of the CI,
+// which their <limits> use), the extremes of an integer type, the rank of a floating-point type.
+template <std::floating_point F>
+constexpr F floating_infinity() noexcept {
+    if constexpr (std::same_as<F, float>) {
+        return __builtin_huge_valf();
+    } else {
+        return static_cast<F>(__builtin_huge_val()); // +∞ converts exactly to long double
+    }
+}
+
+// Neither a NaN nor ±∞.
+template <std::floating_point F>
+constexpr bool finite(F value) noexcept {
+    return value == value && value != floating_infinity<F>() && value != -floating_infinity<F>();
+}
+
+template <std::integral I>
+constexpr I largest() noexcept {
+    using U = std::make_unsigned_t<I>;
+    return std::is_signed_v<I> ? static_cast<I>(static_cast<U>(static_cast<U>(~U(0)) >> 1)) : static_cast<I>(~U(0));
+}
+
+template <std::integral I>
+constexpr I smallest() noexcept {
+    return std::is_signed_v<I> ? static_cast<I>(-largest<I>() - 1) : I(0);
+}
+
+template <class F>
+inline constexpr int floating_rank = std::same_as<F, float> ? 1 : std::same_as<F, double> ? 2 : 3;
+
 template <class A>
 inline constexpr bool is_open_bound = false;
 template <class U>
 inline constexpr bool is_open_bound<open_bound<U>> = true;
 
-// A value that converts to the bound type T without changing it silently: never from a floating-point
-// type to an integer type, nor to a floating-point type with fewer digits; never a bool.
+// Significant binary digits: of an integer type, and of the significand of a floating-point type
+// (53 for long double, the least among the platforms: binary64 on MSVC).
+template <class I>
+inline constexpr int integer_digits = static_cast<int>(sizeof(I) * 8) - (std::is_signed_v<I> ? 1 : 0);
+template <class F>
+inline constexpr int significand_digits = std::same_as<F, float> ? 24 : 53;
+
+// A machine number that converts to the machine number T without changing its value, whatever the
+// value: an integer into a wider integer type of the same signedness or a wider signed one (no
+// narrowing), an integer into a floating-point type whose significand holds it (int into double, not
+// into float), a floating-point value into a type at least as wide.
+template <class A, class T>
+inline constexpr bool exact_machine_conversion = [] {
+    if constexpr (std::integral<A> && std::integral<T>) {
+        return requires(A const& value) { T{value}; };
+    } else if constexpr (std::integral<A> && std::floating_point<T>) {
+        return integer_digits<A> <= significand_digits<T>;
+    } else if constexpr (std::floating_point<A> && std::floating_point<T>) {
+        return floating_rank<A> <= floating_rank<T>;
+    } else {
+        return false; // a floating-point value into an integer type
+    }
+}();
+
+// A value that converts to the bound type T without changing it silently: between machine numbers,
+// an exact conversion; otherwise an implicit one (an int into a rational); never a bool.
 template <class A, class T>
 concept bound_value =
     !std::same_as<std::remove_cvref_t<A>, bool> && std::convertible_to<A const&, T> &&
-    !(std::floating_point<std::remove_cvref_t<A>> && !std::floating_point<T>) &&
-    !(std::floating_point<std::remove_cvref_t<A>> && std::floating_point<T> &&
-      (std::numeric_limits<std::remove_cvref_t<A>>::digits > std::numeric_limits<T>::digits));
+    (!std::is_arithmetic_v<std::remove_cvref_t<A>> || !std::is_arithmetic_v<T> ||
+     exact_machine_conversion<std::remove_cvref_t<A>, T>);
 
 // What the constructor takes for a bound: a value, sets::open(value), ±sets::infinity.
 template <class A, class T>
@@ -168,8 +223,7 @@ public:
             return result(false);
         }
         if constexpr (std::floating_point<U>) {
-            if (!(element == element) || element == std::numeric_limits<U>::infinity() ||
-                element == -std::numeric_limits<U>::infinity()) {
+            if (!detail::finite(element)) {
                 return result(false); // NaN and ±∞ are no points of the line
             }
         }
@@ -241,10 +295,10 @@ private:
             result.open = true;
             return result;
         } else {
-            T const value = argument;
+            T const value = static_cast<T>(argument);
             if constexpr (std::floating_point<T>) {
                 LEVER_PRE(value == value); // a bound is a number, not a NaN
-                if (value == std::numeric_limits<T>::infinity() || value == -std::numeric_limits<T>::infinity()) {
+                if (value == detail::floating_infinity<T>() || value == -detail::floating_infinity<T>()) {
                     beyond = beyond || ((value > T(0)) == is_lower);
                     return side{T{}, true, true};
                 }
@@ -257,7 +311,7 @@ private:
         LEVER_PRE(!empty_);
         if constexpr (std::floating_point<T>) {
             if (which.infinite) {
-                return is_upper ? std::numeric_limits<T>::infinity() : -std::numeric_limits<T>::infinity();
+                return is_upper ? detail::floating_infinity<T>() : -detail::floating_infinity<T>();
             }
         } else {
             LEVER_PRE(!which.infinite);
@@ -299,7 +353,7 @@ private:
     // In ℤ, whether value + 1 (above) or value − 1 (below) is a value of T.
     static constexpr bool has_neighbour(T const& value, bool above) {
         if constexpr (std::integral<T>) {
-            return above ? value != std::numeric_limits<T>::max() : value != std::numeric_limits<T>::min();
+            return above ? value != detail::largest<T>() : value != detail::smallest<T>();
         } else {
             return true;
         }

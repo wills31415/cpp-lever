@@ -49,6 +49,21 @@ static_assert(integers(open(int_max), sets::infinity).subset_of(integers(int_max
 static_assert(!integers(int_max, sets::infinity).subset_of(integers(open(int_max), sets::infinity)));
 static_assert(integers(open(int_max - 1), sets::infinity) == integers(int_max, sets::infinity));
 static_assert(integers(int_min, 0) != integers(-sets::infinity, 0) && integers(int_min, 0).contains(int_min));
+// The limits of every integer type, and the infinities of every floating-point type.
+static_assert(!sets::interval<unsigned>(open(4294967295u), sets::infinity).is_empty());
+static_assert(sets::interval<unsigned>(open(4294967294u), sets::infinity) == sets::interval<unsigned>(4294967295u, sets::infinity));
+static_assert(!sets::interval<short>(-sets::infinity, open(short(-32768))).is_empty());
+static_assert(sets::interval<short>(-sets::infinity, open(short(-32767))) == sets::interval<short>(-sets::infinity, short(-32768)));
+using bytes = sets::interval<unsigned char>;
+static_assert(bytes(open(std::uint8_t(0)), std::uint8_t(3)) == bytes(std::uint8_t(1), std::uint8_t(3)));
+static_assert(!std::constructible_from<bytes, int, int> && std::constructible_from<sets::interval<long long>, int, unsigned>);
+static_assert(sets::interval<float>(0.0f, std::numeric_limits<float>::infinity()) == sets::interval<float>(0.0f, sets::infinity));
+static_assert(sets::interval<float>(0.0f, sets::infinity).upper() == std::numeric_limits<float>::infinity());
+static_assert(sets::interval<long double>(0.5L, std::numeric_limits<long double>::infinity()).upper() ==
+              std::numeric_limits<long double>::infinity());
+static_assert(!sets::interval<long double>::entire().contains(-std::numeric_limits<long double>::infinity()));
+static_assert(std::constructible_from<sets::interval<long double>, double, float>);
+static_assert(!std::constructible_from<sets::interval<double>, long double, double>);
 // Inclusion, equality, intersection, convex hull.
 static_assert(reals(open(0), 1).subset_of(reals(0, 1)) && !reals(0, 1).subset_of(reals(open(0), 1)));
 static_assert(reals::empty().subset_of(reals(5, 6)) && !reals(5, 6).subset_of(reals::empty()));
@@ -64,7 +79,9 @@ static_assert(std::regular<reals> && std::regular<sets::interval<integer>> && st
 
 // Bounds that would change silently are refused: from a floating-point value into an int, into a
 // narrower floating-point type; bool; NaN is a precondition (tests/sets/preconditions.cpp).
-static_assert(std::constructible_from<reals, int, double> && std::constructible_from<sets::interval<float>, float, int>);
+static_assert(std::constructible_from<reals, int, double> && std::constructible_from<sets::interval<float>, float, short>);
+static_assert(!std::constructible_from<sets::interval<float>, float, int> && !std::constructible_from<reals, long long, int>);
+static_assert(!std::constructible_from<integers, unsigned, int> && !std::constructible_from<integers, long long, int>);
 static_assert(!std::constructible_from<integers, double, int> && !std::constructible_from<integers, int, double>);
 static_assert(!std::constructible_from<sets::interval<float>, double, float>);
 static_assert(!std::constructible_from<sets::interval<rational>, double, int>);

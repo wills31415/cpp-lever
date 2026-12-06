@@ -36,7 +36,6 @@
 #include <lever/sets/interval.hpp>
 
 #include <concepts>
-#include <limits>
 
 namespace lever::measure_theory {
 
@@ -91,8 +90,7 @@ public:
 
     constexpr explicit dirac_measure(T const& location) : point_(location) {
         if constexpr (std::floating_point<T>) {
-            LEVER_PRE(point_ == point_ && point_ != std::numeric_limits<T>::infinity() &&
-                      point_ != -std::numeric_limits<T>::infinity());
+            LEVER_PRE(sets::detail::finite(point_));
         }
     }
 

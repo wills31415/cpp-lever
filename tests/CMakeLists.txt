@@ -169,7 +169,7 @@ foreach(case "1:nan_bound:value == value" "2:unbounded_lower:!which\\.infinite" 
                    DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1} TERMINATES EXPECT "contract violated: ${CMAKE_MATCH_3}")
 endforeach()
 foreach(case "1:negative_mass:!\\(value_ < K\\(0\\)\\)" "2:negative_factor:!\\(value_ < K\\(0\\)\\)"
-             "3:zero_slope:!\\(slope_ == K\\(0\\)\\)" "4:infinite_value:!infinite_" "5:nan_point:point_ == point_")
+             "3:zero_slope:!\\(slope_ == K\\(0\\)\\)" "4:infinite_value:!infinite_" "5:nan_point:sets::detail::finite\\(point_\\)")
     string(REGEX MATCH "^([0-9]+):([a-z_]+):(.*)$" _ "${case}")
     lever_add_test(measure_theory/preconditions.cpp NAME measure_theory.precondition.${CMAKE_MATCH_2} SEMANTIC enforce
                    DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1} TERMINATES EXPECT "contract violated: ${CMAKE_MATCH_3}")
