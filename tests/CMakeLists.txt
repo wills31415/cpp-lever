@@ -162,9 +162,9 @@ lever_add_test(random/preconditions.cpp NAME random.precondition.uniform_below_i
 lever_add_test(random/preconditions.cpp NAME random.precondition.bernoulli_rational SEMANTIC enforce
                DEFINITIONS LEVER_TEST_CASE=6 TERMINATES EXPECT "contract violated: sign\\(p\\) >= 0 && p <= rational\\(1\\)")
 
-# Charter §4.1: in an environment that flushes subnormals to zero, fpa, the elementary functions and
-# certified numbers refuse to run; one case per kind of entry point. The test switches the processor's mode: x86-64
-# and ARM64 only (tests/support/flush.hpp).
+# Charter §4.1: in an environment that flushes subnormals to zero, fpa, the elementary functions,
+# certified numbers and the special functions refuse to run; one case per kind of entry point. The
+# test switches the processor's mode: x86-64 and ARM64 only (tests/support/flush.hpp).
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|arm64|aarch64|ARM64)$")
     foreach(case "1:two_sum" "2:add" "3:successor" "4:sum")
         string(REGEX MATCH "^([0-9]+):([a-z_]+)$" _ "${case}")
@@ -184,7 +184,7 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|arm64|aarch64|ARM64)$")
                        DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1}
                        TERMINATES EXPECT "flushes subnormal numbers to zero")
     endforeach()
-    foreach(case "1:erfc" "2:tgamma")
+    foreach(case "1:erfc" "2:tgamma" "3:gamma_q" "4:ibeta" "5:cyl_bessel_i")
         string(REGEX MATCH "^([0-9]+):([a-z_]+)$" _ "${case}")
         lever_add_test(special/subnormals_refused.cpp NAME special.subnormals_refused.${CMAKE_MATCH_2}
                        DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1}
@@ -270,6 +270,18 @@ foreach(entry IN LISTS LEVER_STATISTICAL_TESTS)
     lever_add_test(${CMAKE_MATCH_1} DEFINITIONS LEVER_STATISTICAL_HYPOTHESES=${CMAKE_MATCH_2}
                    LEVER_STATISTICAL_FAMILY=${lever_statistical_family} LEVER_STATISTICAL_ALPHA=${LEVER_STATISTICAL_ALPHA})
 endforeach()
+
+# The incomplete gamma and beta functions, their inverses and I_ν take up to 16 million of Clang's
+# steps in constant evaluation (an inverse: a Newton iteration of continued fractions), beyond the
+# default limits of Clang (2^20 steps) and MSVC (design/decisions.md S18); GCC's default (2^33
+# operations) suffices. Their tests check a stride of the vectors in constant evaluation, so they
+# raise the limits.
+set(lever_long_constant_evaluation special/incomplete_gamma.cpp special/beta.cpp special/bessel.cpp)
+if(MSVC)
+    set_source_files_properties(${lever_long_constant_evaluation} PROPERTIES COMPILE_OPTIONS /constexpr:steps1000000000)
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    set_source_files_properties(${lever_long_constant_evaluation} PROPERTIES COMPILE_OPTIONS -fconstexpr-steps=100000000)
+endif()
 
 # Every other test source is an ordinary test.
 file(GLOB_RECURSE sources RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp)
