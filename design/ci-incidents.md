@@ -251,5 +251,5 @@ continues as the first `ci-anomaly` issue and will be archived with it.
   head). The app's key never reaches code under review (`ci/engine/secret_scope.py`, in the plan
   job); auto-merge is for authors with write access, never a bot. `ci/engine/circuit/README.md`,
   "The circuit's writer".
-- **Status**: watched: fix written, to be confirmed by the next release PR's runs starting without
-  approval.
+- **Status**: watched, carried over to issue #54 (the living record since S25): to be confirmed by the
+  next release PR's runs starting without approval.
