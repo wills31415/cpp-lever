@@ -67,10 +67,10 @@ struct vector_case_samples {
     samples<V, SampleV> vectors;
     samples<K, SampleK> scalars;
 
-    vector_case_samples(SampleV const& sample_vector, SampleK const& sample_scalar, std::uint64_t seed,
+    vector_case_samples(SampleV const& draw_vector, SampleK const& draw_scalar, std::uint64_t seed,
                         std::size_t index)
-        : vectors(sample_vector, seed, 6 * std::uint64_t(index)),
-          scalars(sample_scalar, seed, 6 * std::uint64_t(index) + 3) {}
+        : vectors(draw_vector, seed, 6 * std::uint64_t(index)),
+          scalars(draw_scalar, seed, 6 * std::uint64_t(index) + 3) {}
 
     std::string where() const {
         return "the vectors of indices " + vectors.indices() + " and the scalars of indices " + scalars.indices();
@@ -177,15 +177,15 @@ report check_field(Sample sample, options const& opts = {}) {
     });
 }
 
-// V over K: vectors drawn by `sample_vector`, scalars by `sample_scalar`, both functions of an index
+// V over K: vectors drawn by `draw_vector`, scalars by `draw_scalar`, both functions of an index
 // taken by value, as above.
 template <class V, class K, class SampleV, class SampleK>
     requires vector_space<V, K>
-report check_vector_space(SampleV sample_vector, SampleK sample_scalar, options const& opts = {}) {
+report check_vector_space(SampleV draw_vector, SampleK draw_scalar, options const& opts = {}) {
     return detail::run_cases(
         opts,
         [&](std::size_t i) {
-            return detail::vector_case_samples<V, K, SampleV, SampleK>(sample_vector, sample_scalar, opts.seed, i);
+            return detail::vector_case_samples<V, K, SampleV, SampleK>(draw_vector, draw_scalar, opts.seed, i);
         },
         [](auto const& s) { return detail::vector_space_laws<V, K>(s); });
 }
