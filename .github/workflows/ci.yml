@@ -33,6 +33,8 @@ jobs:
     outputs:
       config: ${{ steps.inventory.outputs.config }}
       unique: ${{ steps.inventory.outputs.unique }}
+      selection: ${{ steps.selection.outputs.selection }}
+      tests: ${{ steps.selection.outputs.tests }}
     env:
       PY: uv run --no-project --with-requirements ci/engine/requirements.txt python
       GH_TOKEN: ${{ github.token }}
@@ -45,11 +47,20 @@ jobs:
         run: |
           $PY -m unittest discover -s ci/engine/tests
           $PY -m unittest discover -s ci/engine/circuit/tests
+          python3 -m unittest discover -s ci/adapters/cpp/tests
       - name: Circuit rules
         # One kind label, a changelog fragment, one PR at a time, branch up to date (charter §7.2).
         run: $PY ci/engine/circuit/pr_checks.py
       - name: Changed files
         run: $PY ci/engine/circuit/changes.py --output "$RUNNER_TEMP/changed.txt"
+      - name: Test selection
+        # The content of each job is G(Project file, diff): the tests whose include closure meets
+        # the change (charter §7.5); the inventory does not change.
+        id: selection
+        run: |
+          python3 ci/adapters/cpp/select_tests.py "$RUNNER_TEMP/changed.txt" "$RUNNER_TEMP/selection.txt"
+          { echo "selection<<END_OF_SELECTION"; cat "$RUNNER_TEMP/selection.txt"; echo "END_OF_SELECTION"; } >> "$GITHUB_OUTPUT"
+          echo "tests=$([[ -s $RUNNER_TEMP/selection.txt ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Inventory (reference)
         # The inventory is a function of the Project file and the declared tables; a change of
         # the promise must show in ci/inventory.txt (charter §7.8).
@@ -70,12 +81,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.config) }}
+    env:
+      SELECTION: ${{ needs.plan.outputs.selection }}
     steps:
+      # A job without a concerned test still exists and ends at once (charter §7.8).
+      - name: Nothing to test
+        if: needs.plan.outputs.tests != 'true'
+        run: echo "No test is concerned by this change."
       - uses: actions/checkout@v7
+        if: needs.plan.outputs.tests == 'true'
       - name: Toolchain
+        if: needs.plan.outputs.tests == 'true'
         run: ci/adapters/cpp/setup.sh ${{ matrix.toolchain }} ${{ matrix.version }}
       - name: Build and test
-        run: ci/adapters/cpp/build.sh ${{ matrix.variant }} ${{ matrix.toolchain }}
+        if: needs.plan.outputs.tests == 'true'
+        run: |
+          printf '%s\n' "$SELECTION" > "$RUNNER_TEMP/selection.txt"
+          ci/adapters/cpp/build.sh ${{ matrix.variant }} ${{ matrix.toolchain }} "-DLEVER_TEST_SELECTION=$RUNNER_TEMP/selection.txt"
 
   architecture:
     name: ${{ fromJSON(needs.plan.outputs.unique).architecture.name }}
@@ -106,12 +128,21 @@ jobs:
     env:
       TOOLCHAIN: ${{ fromJSON(needs.plan.outputs.unique).concurrency.toolchain }}
       VERSION: ${{ fromJSON(needs.plan.outputs.unique).concurrency.version }}
+      SELECTION: ${{ needs.plan.outputs.selection }}
     steps:
+      - name: Nothing to test
+        if: needs.plan.outputs.tests != 'true'
+        run: echo "No test is concerned by this change."
       - uses: actions/checkout@v7
+        if: needs.plan.outputs.tests == 'true'
       - name: Toolchain
+        if: needs.plan.outputs.tests == 'true'
         run: ci/adapters/cpp/setup.sh "$TOOLCHAIN" "$VERSION"
       - name: ThreadSanitizer
-        run: ci/adapters/cpp/build.sh thread "$TOOLCHAIN"
+        if: needs.plan.outputs.tests == 'true'
+        run: |
+          printf '%s\n' "$SELECTION" > "$RUNNER_TEMP/selection.txt"
+          ci/adapters/cpp/build.sh thread "$TOOLCHAIN" "-DLEVER_TEST_SELECTION=$RUNNER_TEMP/selection.txt"
 
   references:
     name: ${{ fromJSON(needs.plan.outputs.unique).references.name }}
