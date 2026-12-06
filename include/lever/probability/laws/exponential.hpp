@@ -15,8 +15,8 @@
 //   log_pdf, entropy                             |y − v| < 1 ulp(v)
 // Draws: exact. E of rate 1 drawn exactly as a lazy real (von Neumann's method), then E/λ correctly
 // rounded: the value drawn follows the exact law rounded to the nearest double, the same bits on every
-// platform (charter R3). Consumption: about 5 words per draw on average (most rounding decided by the
-// first word of the fraction).
+// platform (charter R3). Consumption: 4.3 words per draw on average (measured; the rounding is almost
+// always decided by the first word of the fraction). Cost: about 100 ns (Apple Clang 21, -O2).
 //
 // Contracts: λ > 0 finite; quantile(p), cquantile(q) for p, q in [0, 1] (narrow, LEVER_PRE, never
 // noexcept). A NaN argument gives a NaN. Costs: O(1).

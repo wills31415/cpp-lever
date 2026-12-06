@@ -9,6 +9,7 @@
 #include "../random/scripted.hpp"
 #include "../support/check.hpp"
 
+#include <bit>
 #include <cstdint>
 #include <type_traits>
 #include <vector>
@@ -40,6 +41,35 @@ constexpr bool constant_evaluation() {
     return ok && omega.size() == 2;
 }
 static_assert(constant_evaluation());
+
+// Fingerprints of the exact draws (charter R3, R4): the same values on every platform, compiler and
+// option set, and in constant evaluation; a change of these bits is a change of the library's results,
+// recorded in the changelog.
+struct fingerprint {
+    double z, e;
+    std::int64_t b;
+};
+constexpr fingerprint fingerprints[] = {
+    {0x1.290bd2f1a1f7dp+0, 0x1.e2b682aec744fp+0, 19},  {-0x1.fb6b172121bc8p+0, 0x1.a2db45caa8a5fp+2, 11},
+    {-0x1.6cf21650f432ep+0, 0x1.b33af3c0fb713p+0, 11}, {0x1.f8e14bd87b213p-1, 0x1.88f45a37efabfp+0, 13},
+    {-0x1.a151089eb212ep+1, 0x1.83001d56ec06cp+2, 15}, {0x1.c6dcb1e551bdcp+2, 0x1.80b4652ae7633p+2, 20},
+};
+
+// The outcome i; the binomial law over rational (exact rationals, many steps) at run time only, for
+// the compilers' step limits.
+constexpr bool fingerprint_holds(std::uint64_t i, bool with_rationals) {
+    philox4x64 g(2026);
+    prob::space omega;
+    prob::variable const Z(omega, laws::normal({.mean = 1, .stddev = 3}));
+    prob::variable const E(omega, laws::exponential({.rate = 0.1}));
+    prob::variable const B(omega, laws::binomial<rational>({.trials = 50, .p = rational(2, 7)}));
+    prob::outcome const w(omega, g.substream(i));
+    return std::bit_cast<std::uint64_t>(Z(w)) == std::bit_cast<std::uint64_t>(fingerprints[i].z) &&
+           std::bit_cast<std::uint64_t>(E(w)) == std::bit_cast<std::uint64_t>(fingerprints[i].e) &&
+           (!with_rationals || B(w) == fingerprints[i].b);
+}
+static_assert(fingerprint_holds(0, false) && fingerprint_holds(1, false) && fingerprint_holds(2, false));
+static_assert(fingerprint_holds(3, false) && fingerprint_holds(4, false) && fingerprint_holds(5, false));
 
 // Expressions: one value type, one space; no division of integers.
 template <class A, class B>
@@ -131,6 +161,9 @@ int main() {
     for (int k = 0; k < 20; ++k) {
         std::uint64_t const at[] = {~std::uint64_t{0} - ((std::uint64_t{1} << (63 - k)) - 1)};
         LEVER_TEST_CHECK(draw_from(half, at, read) == k + 1 && read == 1);
+    }
+    for (std::uint64_t i = 0; i < 6; ++i) {
+        LEVER_TEST_CHECK(fingerprint_holds(i, true)); // at run time, with the rationals
     }
     return LEVER_TEST_RESULT();
 }
