@@ -69,12 +69,12 @@ constexpr double scale_exact(double x, int n) noexcept {
     return x * power_of_two_exact(n);
 }
 
-// A constant c = integer + Σ w_i 2^(−64 (i + 1)) (16 words) as a fixed-point number: the words
+// A constant c = whole + Σ w_i 2^(−64 (i + 1)) (16 words) as a fixed-point number: the words
 // shifted by 16 bits (W = c · 2^F, F = 64 L − 16).
 template <int L>
-constexpr fixed<L> from_words(std::int64_t integer, std::uint64_t const (&w)[16]) noexcept {
+constexpr fixed<L> from_words(std::int64_t whole, std::uint64_t const (&w)[16]) noexcept {
     static_assert(L <= 16, "the constants hold 16 words (1024 bits)");
-    fixed<L> r = from_integer<L>(integer);
+    fixed<L> r = from_integer<L>(whole);
     for (int i = 0; i < L; ++i) {
         r.w[i] |= (i == 0 ? 0u : w[i - 1] << 48) | (w[i] >> 16);
     }
