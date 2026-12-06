@@ -1,1 +1,0 @@
-The `rational` domain, first part: `lever::ratio`, an exact compile-time rational usable as a template argument (normalized fraction of `std::int64_t`, consteval arithmetic and order, overflow and division by zero are compile errors), and the literal `_q` in `lever::literals` (`pow<1/3_q>`).

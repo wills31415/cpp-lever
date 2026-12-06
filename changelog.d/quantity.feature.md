@@ -1,1 +1,0 @@
-`lever::quantity`: physical quantities `quantity<D, K>` over any field K, with dimensions as compile-time values with exact rational exponents (`lever::dimension`, `pow<y>`, `root<y>`), sums only within one dimension, integer powers of quantities, and the coherent units of the SI (SI Brochure, 9th edition, 2019) in `lever::si`.
