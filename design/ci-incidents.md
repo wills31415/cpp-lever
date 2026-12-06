@@ -24,3 +24,12 @@ reviewed at the end of each work session.
   `ctest --timeout 300` and a 120 s timeout in `cmake/expect_termination.cmake`, so a hanging test
   fails instead of holding the job until its 60-minute limit.
 - **Status**: closed (run 47591720105: Verification · MSVC green).
+
+## 2026-12-06 — PR #2, Release · Clang 18 (both architectures): module scanning
+
+- **Symptom**: every compilation failed at `CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS-NOTFOUND`; Clang 23,
+  GCC and Apple Clang passed. Not seen in PR #1, whose bootstrap sample had no Clang 18 job.
+- **Cause**: with C++20 or later and Ninja, CMake scans sources for modules by default and needs
+  `clang-scan-deps`, which Ubuntu ships in `clang-tools-18`, not in `clang-18`.
+- **Action**: `CMAKE_CXX_SCAN_FOR_MODULES OFF` (no modules, charter §5.4).
+- **Status**: watched (confirm on the next run).
