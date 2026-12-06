@@ -5,6 +5,7 @@
 
 #include "../support/check.hpp"
 #include "check.hpp"
+#include "vectors.hpp"
 
 #include <limits>
 
