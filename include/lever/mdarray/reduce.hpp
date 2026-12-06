@@ -52,6 +52,14 @@ constexpr T pairwise_split(X const& x, std::size_t begin, std::size_t end, Op op
 // terms in order, otherwise 8 interleaved accumulators. Inlined into its caller, and never calls
 // out of line: the small sums of the index notation (3 terms at each point of a field) keep their
 // operands in registers (measured 5 times faster, S21).
+// GCC's vectorizer versions the 8-accumulator loop and, when it knows the size of an operand's
+// storage (6 terms, say) but not the length n that guards the loop, reports the dead version's
+// reads as out of bounds (-Warray-bounds, -O2 -march=x86-64-v3): a false positive in the user's
+// code, silenced here, where it arises.
+#if defined(__GNUC__) && !defined(__clang__)
+#    pragma GCC diagnostic push
+#    pragma GCC diagnostic ignored "-Warray-bounds"
+#endif
 template <class T, class X, class Op>
 LEVER_MDARRAY_INLINE constexpr T pairwise_leaf(X const& x, std::size_t begin, std::size_t end, Op op) {
     std::size_t const n = end - begin;
@@ -71,6 +79,9 @@ LEVER_MDARRAY_INLINE constexpr T pairwise_leaf(X const& x, std::size_t begin, st
     for (; k < end; ++k) s = op(s, x(k));
     return s;
 }
+#if defined(__GNUC__) && !defined(__clang__)
+#    pragma GCC diagnostic pop
+#endif
 
 // op over x(begin), …, x(end − 1), end > begin, in the order of the tree; its recursive half stays
 // out of line.
@@ -160,6 +171,10 @@ concept refused_reduction = named_expression<A>;
 template <class A>
 using reduction_value_t = std::remove_cvref_t<decltype(declval<row_major<operand_t<A>> const&>()(std::size_t{}))>;
 
+// A reduction of truth values (a mask): counted, never summed (design/decisions.md S22).
+template <class A>
+concept truth_reduction = reducible<A> && std::is_same_v<reduction_value_t<A>, bool>;
+
 struct minimum_op {
     template <class T>
     constexpr T operator()(T const& a, T const& b) const {
@@ -186,8 +201,8 @@ struct maximum_op {
 // Σ of the elements, in the order of the tree above; T() for no element. The type is that of a
 // sum of two elements.
 template <class A>
-    requires detail::md::reducible<A> &&
-             requires(detail::md::reduction_value_t<A> const& x) { x + x; }
+    requires(detail::md::reducible<A> && !detail::md::truth_reduction<A> &&
+             requires(detail::md::reduction_value_t<A> const& x) { x + x; })
 constexpr auto sum(A&& a) {
     auto const source = detail::md::make_operand(detail::md::forward<A>(a));
     detail::md::row_major<decltype(source)> const x(source);
@@ -199,8 +214,8 @@ constexpr auto sum(A&& a) {
 
 // Π of the elements, in the order of the tree above; T(1) for no element.
 template <class A>
-    requires detail::md::reducible<A> &&
-             requires(detail::md::reduction_value_t<A> const& x) { x * x; }
+    requires(detail::md::reducible<A> && !detail::md::truth_reduction<A> &&
+             requires(detail::md::reduction_value_t<A> const& x) { x * x; })
 constexpr auto prod(A&& a) {
     auto const source = detail::md::make_operand(detail::md::forward<A>(a));
     detail::md::row_major<decltype(source)> const x(source);
@@ -253,5 +268,14 @@ void min(A&&) = delete;
 template <class A, class a_named_expression_is_refused_reduce_the_expression_where_it_is_written = void>
     requires detail::md::refused_reduction<A>
 void max(A&&) = delete;
+
+// A sum or a product of truth values is refused (S22): lever::count(m) counts them, lever::all(m)
+// and lever::any(m) say whether every one or some one holds.
+template <class A, class a_sum_of_truth_values_is_refused_count_them_with_lever_count = void>
+    requires detail::md::truth_reduction<A>
+void sum(A&&) = delete;
+template <class A, class a_product_of_truth_values_is_refused_use_lever_all = void>
+    requires detail::md::truth_reduction<A>
+void prod(A&&) = delete;
 
 } // namespace lever

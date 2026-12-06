@@ -28,6 +28,10 @@ constexpr auto make_borrowed_leaf(View const& view, S const&... slots);
 template <class Array, class... S>
 constexpr auto make_owned_leaf(Array&& array, S const&... slots);
 
+// (a + b)[i, j]: a whole-array expression read at the positions of the axes (indexed.hpp).
+template <class Expression, class... S>
+constexpr auto make_expression_leaf(Expression&& e, S const&... slots);
+
 // vectorize(f)(x[i], …): indexed.hpp.
 template <class F, class... T>
 constexpr auto make_function_node(F const& f, T&&... t);

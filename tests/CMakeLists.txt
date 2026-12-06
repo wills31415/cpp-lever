@@ -136,6 +136,8 @@ lever_add_test(bigint/subtract_precondition.cpp SEMANTIC enforce TERMINATES EXPE
 lever_add_test(bigint/divide_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: !b.is_zero\\(\\)")
 lever_add_test(linear/vector_index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: i < n")
 lever_add_test(mdarray/index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: extents_\\.contains")
+lever_add_test(mdarray/argmin_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: n > 0")
+lever_add_test(mdarray/expression_index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: fits<index_alias>")
 lever_add_test(integer/divide_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: !b.is_zero\\(\\)")
 lever_add_test(integer/power_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: k >= 0")
 lever_add_test(fpa/fast_two_sum_precondition.cpp SEMANTIC enforce TERMINATES
@@ -247,6 +249,12 @@ lever_add_compile_fail_test(mdarray.named_expression_refused mdarray/named_expre
 # the index notation, design/decisions.md S21).
 lever_add_compile_fail_test(mdarray.axis_summed_once_refused mdarray/axis_summed_once_refused.cpp
                             EXPECT "an_axis_absent_on_the_left_appears_once_on_the_right|attempting to reference a deleted function")
+# A sum of truth values is refused (the sixth rule of the index notation), and a mask is not one
+# truth value (design/decisions.md S22).
+lever_add_compile_fail_test(mdarray.truth_sum_refused mdarray/truth_sum_refused.cpp
+                            EXPECT "a_sum_of_truth_values_is_refused_use_lever_count_all_or_any|attempting to reference a deleted function")
+lever_add_compile_fail_test(mdarray.mask_truth_value_refused mdarray/mask_truth_value_refused.cpp
+                            EXPECT "an_expression_is_not_one_truth_value_reduce_it_with_all_any_or_count|an expression is not one truth value|attempting to reference a deleted function")
 
 # Charter §4.1: every detectable value-changing option is refused, one test per option. Each
 # entry is "<name>:<options>"; GCC applies -fassociative-math only with -fno-signed-zeros
