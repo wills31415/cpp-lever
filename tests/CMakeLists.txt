@@ -222,6 +222,25 @@ foreach(case "1:sum:ratio_overflows_std_int64" "2:product:ratio_overflows_std_in
                                 OPTIONS -DLEVER_TEST_CASE=${CMAKE_MATCH_1} EXPECT "${CMAKE_MATCH_3}")
 endforeach()
 
+# Statistical tests (charter §2.2 rank 4, §7.3 R5; tests/support/statistics.hpp, design/decisions.md
+# S16). The hypotheses of the session are counted here: each entry is "<path>:<hypotheses>", and the
+# family-wise level of the session, LEVER_STATISTICAL_ALPHA, is shared among the executables in
+# proportion to their hypotheses (Holm's procedure within each). An executable fails if it tests
+# another number of hypotheses than it declares. The total counts every declared test, selected or
+# not: the level of a test does not depend on the selection.
+set(LEVER_STATISTICAL_ALPHA 0.001)
+set(LEVER_STATISTICAL_TESTS "random/statistics.cpp:21")
+set(lever_statistical_family 0)
+foreach(entry IN LISTS LEVER_STATISTICAL_TESTS)
+    string(REGEX MATCH "^(.+):([0-9]+)$" _ "${entry}")
+    math(EXPR lever_statistical_family "${lever_statistical_family} + ${CMAKE_MATCH_2}")
+endforeach()
+foreach(entry IN LISTS LEVER_STATISTICAL_TESTS)
+    string(REGEX MATCH "^(.+):([0-9]+)$" _ "${entry}")
+    lever_add_test(${CMAKE_MATCH_1} DEFINITIONS LEVER_STATISTICAL_HYPOTHESES=${CMAKE_MATCH_2}
+                   LEVER_STATISTICAL_FAMILY=${lever_statistical_family} LEVER_STATISTICAL_ALPHA=${LEVER_STATISTICAL_ALPHA})
+endforeach()
+
 # Every other test source is an ordinary test.
 file(GLOB_RECURSE sources RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp)
 get_property(declared GLOBAL PROPERTY LEVER_DECLARED_TESTS)
