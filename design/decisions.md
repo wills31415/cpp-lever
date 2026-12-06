@@ -2494,8 +2494,8 @@ their own bounds.
 
 ## S24 — `probability`, continued: the gamma family of laws — gamma, χ², beta, Student, Fisher (2026-12-06)
 
-**Placement** (charter §5.1–§5.2). Five laws join the domain `probability` of S23 (N3, M6), each in its
-header under `<lever/probability/laws/…>`, all included by `<lever/probability.hpp>`: `gamma`,
+**Placement** (charter §5.1–§5.2). Five laws join the domain `probability` of S23 (N3, M6), each in
+its header under `<lever/probability/laws/…>`, all included by `<lever/probability.hpp>`: `gamma`,
 `chi_squared`, `beta`, `student_t` and `fisher_f`. Their means are two headers of the domain's
 `detail`: `detail/gamma.hpp` (the exponent of Loader's generalized Poisson mass, Stirling's error
 differentiated δ', the beta law's entropy, Marsaglia and Tsang's draw) and `detail/beta.hpp` (the
@@ -2504,8 +2504,8 @@ the prefix x^a (1 − x)^b / B(a, b), and log(s B(s, t)) accurate relatively to 
 incomplete gamma and beta functions of `special` (S18), which the domain already included: no new
 dependency, no new standard header. The double rule holds (0 violation, 19 domains).
 
-**The laws, over double only.** Their distribution functions are real numbers (P(a, x), I_x(a, b)):
-no law over an exact field yet (as the exponential and normal laws, S23). Parameters by designated
+**The laws, over double only.** Their distribution functions are real numbers (P(a, x), I_x(a, b)): no
+law over an exact field yet (as the exponential and normal laws, S23). Parameters by designated
 initializers and a deduction guide to the law over double, as in S23:
 
 | Law | parameters | over double | draw |
@@ -2522,10 +2522,10 @@ computed exactly (`detail::exact_value`) and rounded once, or by one IEEE operat
 same (a/λ, 6/a, 12/k, k − 2); the skewnesses, square roots of rationals, in double-double with one
 rounding (the old code computed them, and the beta and Fisher kurtoses, in plain double, without a
 bound); each header states the range its vectors cover (gamma: shapes from 10^−300 to 10^6, rates from
-10^−200 to 10^100, quantiles for shapes from 2^−30 to 2^12; χ²: k from 2^−59 to 2^21; beta: shapes from
-2^−30 to 10^8, quantiles up to 2^12; Student: ν from 2^−20 to 2^30; Fisher: d₁, d₂ from 2^−20 to 2^30;
-quantiles of the last three up to 2^13). An entropy that vanishes cannot be bounded relatively (the
-beta law of shapes 1 and 1: 2^−75 instead of 0, the sum of its terms in double-double): where it
+10^−200 to 10^100, quantiles for shapes from 2^−30 to 2^12; χ²: k from 2^−59 to 2^21; beta: shapes
+from 2^−30 to 10^8, quantiles up to 2^12; Student: ν from 2^−20 to 2^30; Fisher: d₁, d₂ from 2^−20 to
+2^30; quantiles of the last three up to 2^13). An entropy that vanishes cannot be bounded relatively
+(the beta law of shapes 1 and 1: 2^−75 instead of 0, the sum of its terms in double-double): where it
 vanishes, its bound is 2^−70 absolutely, as `lbeta` near B = 1 (S18).
 
 **Draws: approximate, said so.** The old code drew the gamma family approximately (no exact draw:
@@ -2533,10 +2533,10 @@ vanishes, its bound is 2^−70 absolutely, as `lbeta` near B = 1 (S18).
 ziggurat is not transplanted (S23): the normal values are the exact draws of the normal law, rounded,
 so a gamma value costs about one exact normal draw (0.25 µs for a ≥ 1, 0.33 µs below; beta 0.55 µs,
 Student and Fisher 0.5 µs; Apple Clang 21, `-O2`); the old approximate elementary functions of the
-draws (`pm::log`, `pm::exp`) are the correctly rounded ones. `L::exact_draw` is false for all five: the
-decisions of rejection are taken on rounded values (R1; the draws are written with unfused products
-in protected regions, and are tested equal at run time and in constant evaluation, but R3 is not
-claimed).
+draws (`pm::log`, `pm::exp`) are the correctly rounded ones. `L::exact_draw` is false for all five:
+the decisions of rejection are taken on rounded values (R1; the draws are written with unfused
+products in protected regions, and are tested equal at run time and in constant evaluation, but R3 is
+not claimed).
 
 **Erlang not transplanted, Fisher instead.** The old `erlang` is gamma(k, λ) for its functions, but
 its draw is exact: a lazy sum of k exact exponential values, correctly rounded (the old
@@ -2553,13 +2553,13 @@ fisher_f}`, tag v0.6.0):
   fisher_f}`). The degrees of freedom of χ², Student and Fisher are at least 2^−1021, so that their
   halves are exact (the old code rounded k/2 silently for an odd subnormal k, and refused χ²(2^−1074)
   with the gamma law's message, its k/2 rounded to 0).
-- The gamma law takes its rate only (`.rate`); the old `.scale` and exact ratios (`exact_rate`) stay in
-  S23's remaining list.
+- The gamma law takes its rate only (`.rate`); the old `.scale` and exact ratios (`exact_rate`) stay
+  in S23's remaining list.
 - Defects found, all present in the old code:
   - P(a, λx) and Q(a, λx) took the incomplete gamma function at the rounded product λx, which is 0
     below the subnormals: P(10^−3, 2^−1080) = 0.47 came out 0. Below λx = 2^−1000, P = (λx)^a/Γ(1 + a)
-    within 2^−1000, Q = −expm1 of its logarithm (and for a below 2^−800, the products taken on a·2^400,
-    so that they stay exact: Q(10^−300, 10^−305) was one ulp off on the first try).
+    within 2^−1000, Q = −expm1 of its logarithm (and for a below 2^−800, the products taken on
+    a·2^400, so that they stay exact: Q(10^−300, 10^−305) was one ulp off on the first try).
   - The quantiles of Student's and Fisher's laws in a far tail (the variable below 2^−960) took
     log s + log B(s, t), which cancels for a small s and is accurate to 2^−63 absolutely, then divided
     by s: F(2^−20, 3) was 3 ulps off at q = 3·10^−4. log(s B(s, t)) is now log Γ(1 + s) + log Γ(t) −
@@ -2574,40 +2574,46 @@ fisher_f}`, tag v0.6.0):
 **Verification** (charter §2.2). Rank 1: `tools/references/probability.py` gains five families (35
 tables, 3 617 cases; `tests/probability/vectors.hpp` now 758 KB, 7 799 cases, 83 tables; the generator
 takes 1 min 49 s instead of 15 s). The distribution functions and quantiles come from the incomplete
-gamma and beta functions of `tools/references/special.py`, each taken on the side that stays small:
-Q for a tiny shape is 1 − P there, which cancels, so mpmath's `gammainc` gives it directly; Fisher's
-in the variable u or 1 − u that stays below 1/2. A trap found and handled in the generator: a value far
+gamma and beta functions of `tools/references/special.py`, each taken on the side that stays small: Q
+for a tiny shape is 1 − P there, which cancels, so mpmath's `gammainc` gives it directly; Fisher's in
+the variable u or 1 − u that stays below 1/2. A trap found and handled in the generator: a value far
 below the subnormals (P(10^6, 23) = e^(−9.7·10^6)) formed its exact rational of a huge exponent (6 GB
 and minutes); it is rounded to ±0 directly, as `special.py` does. Every one of the 3 617 results is
-the correct rounding (Apple Clang 21, Debug and Release; GCC 16 below); `vectors_gamma.cpp` checks them
-at run time and every 23rd case in constant evaluation (its steps raised as for `special`'s inverses,
-and those of `gamma_family.cpp`, whose draws and identities are evaluated at compile time). Rank 3
-(`gamma_family.cpp`): the moments against `lever::rational`; χ²(k) = gamma(k/2, 1/2) bit for bit; I_x(α,
-β) = 1 − I_(1−x)(β, α) and the reflected densities bit for bit; beta(1, 1) the uniform law; the
-symmetry of Student's law bit for bit; 1/X of law F(d₂, d₁), T² of law F(1, ν); gamma(1, λ) against the
-exponential law; the round trips through the quantiles; the ends and NaN; the draws in their supports,
-the same at run time and in constant evaluation. Rank 4: nine hypotheses more in
+the correct rounding (Apple Clang 21, Debug and Release; GCC 16 below); `vectors_gamma.cpp` checks
+them at run time and every 23rd case in constant evaluation (its steps raised as for `special`'s
+inverses, and those of `gamma_family.cpp`, whose draws and identities are evaluated at compile time).
+Rank 3 (`gamma_family.cpp`): the moments against `lever::rational`; χ²(k) = gamma(k/2, 1/2) bit for
+bit; I_x(α, β) = 1 − I_(1−x)(β, α) and the reflected densities bit for bit; beta(1, 1) the uniform
+law; the symmetry of Student's law bit for bit; 1/X of law F(d₂, d₁), T² of law F(1, ν); gamma(1, λ)
+against the exponential law; the round trips through the quantiles; the ends and NaN; the draws in
+their supports, the same at run time and in constant evaluation. Rank 4: nine hypotheses more in
 `probability/statistics.cpp` (26), one per regime of each draw (a ≥ 1 and a < 1, the logarithms of the
 beta and Fisher draws, ν < 2 for Student). §4.1: two subnormal refusals more
 (`probability.subnormals_refused.{gamma,beta}`), and the undetectable-options variant of every new
-test passes.
+test passes. They pass with Apple Clang 21 (Debug and Release, `-DLEVER_WERROR=ON
+-DLEVER_CHECK_HEADERS=ON`, all 250 tests and the headers on their own) and GCC 16 (`-O1`,
+AddressSanitizer and UBSan, `_GLIBCXX_ASSERTIONS`, contracts enforced, `-Werror`: the 31 tests of the
+domain and the headers on their own; and the new tests with `-O2 -march=x86-64-v3 -ffp-contract=fast
+-Werror`: every result of the gamma family still the correct rounding). MSVC is checked by the CI
+only: `gamma_family.cpp` raises its constant-evaluation steps with `vectors_gamma.cpp`, no library
+local takes a name of the tests.
 
 **Compile time** (GCC 14, `ci/project/compile_budget.yml`, pinned container): the probe of
 `<lever/probability.hpp>` costs 2079.1 M instructions (library cost 2059.9 M), 66.8 M more than S23's
 2012.3 M, 72 % of the N3 budget (2.9 G), which is kept: the five laws add only their own code (the
 incomplete functions of `special` and the natural numbers of `bigint` were already paid).
 
-**Open, for the user**: (1) the gamma law by its rate only (`.rate`; `.scale` and exact ratios of
-the old `exact_rate` not yet); (2) the beta law's shapes read by `a()` and `b()` (a member cannot be
-named `beta`), as in the old code; (3) degrees of freedom of at least 2^−1021 (halves exact) rather
-than any positive double; (4) the draws of the family on exact normal values (about 0.25 µs a gamma
-value, the cost of one exact normal draw; the same bits at run time and in constant evaluation)
-until a fast normal variant has its name (S23, open point 2); (5) Erlang's exact draw (lazy sums of
-exact exponentials) as the next step of this family, or another law first.
+**Open, for the user**: (1) the gamma law by its rate only (`.rate`; `.scale` and exact ratios of the
+old `exact_rate` not yet); (2) the beta law's shapes read by `a()` and `b()` (a member cannot be named
+`beta`), as in the old code; (3) degrees of freedom of at least 2^−1021 (halves exact) rather than any
+positive double; (4) the draws of the family on exact normal values (about 0.25 µs a gamma value, the
+cost of one exact normal draw; the same bits at run time and in constant evaluation) until a fast
+normal variant has its name (S23, open point 2); (5) Erlang's exact draw (lazy sums of exact
+exponentials) as the next step of this family, or another law first.
 
 **Remaining** (precisely, beyond S23's list): Erlang's law with its exact draw (lazy sums, the old
 `detail/lazy_sum.hpp`); `.scale` for the gamma law; the laws of the family over an exact field (their
-functions in `lever::real`); a uniform expansion of the incomplete beta function for large shapes (S18),
-which would extend the beta, Student and Fisher ranges beyond 10^8 and 2^30; the remaining laws of the
-old code (lognormal, Cauchy, Weibull, Laplace, logistic, Pareto, the noncentral and the discrete
-families, the multivariate laws…).
+functions in `lever::real`); a uniform expansion of the incomplete beta function for large shapes
+(S18), which would extend the beta, Student and Fisher ranges beyond 10^8 and 2^30; the remaining laws
+of the old code (lognormal, Cauchy, Weibull, Laplace, logistic, Pareto, the noncentral and the
+discrete families, the multivariate laws…).
