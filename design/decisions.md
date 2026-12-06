@@ -463,6 +463,147 @@ default waits for `lever::rational`); a public constructor from K (the unit woul
 unit` says it); refusing quantities over Z/pZ (a field is a field; physics over a finite field is
 odd but exact, and it is the only exact field of the skeleton today).
 
+## S10 — `fpa`: floating-point arithmetic, transplanted (2026-12-06)
+
+**Domain.** `lever::fpa` in `<lever/fpa.hpp>` (N2, substrate, `DEPENDS bigint`: the double-word
+product of `<lever/bigint/word.hpp>`, portable to MSVC, rather than a 128-bit integer of its own),
+the theory of binary floating-point numbers (Muller et al., *Handbook of Floating-Point
+Arithmetic*, 2nd ed., 2018) for `float` (binary32) and `double` (binary64), `binary_format<T>`:
+
+- representation (`<lever/fpa/representation.hpp>`): `exponent`, `ulp` (Goldberg), `successor`,
+  `predecessor` (nextUp, nextDown), written on the bit patterns;
+- error-free transformations (`error_free.hpp`): `two_sum` (Knuth), `fast_two_sum` (Dekker),
+  `two_product` (hardware fma, or Dekker's product with Veltkamp's splitting: the same bits),
+  `unfused_mul`, results as `rounded_with_error<T>`;
+- directed rounding without touching the rounding mode (`rounding.hpp`, charter §4.8): `add`,
+  `subtract`, `multiply`, `divide`, `sqrt`, `round<T>` in the directions `to_nearest`,
+  `toward_zero`, `toward_positive`, `toward_negative`: the result to nearest, then the sign of its
+  exact error (an error-free transformation, or a long accumulator near the subnormals) chooses
+  the neighbour; everything constexpr (an integer square root in constant evaluation);
+- correctly rounded sums (`sum.hpp`): `sum(range, direction)` over Kulisch's long accumulator in
+  Neal's small superaccumulator form, his large superaccumulator beyond 16384 terms of a range of
+  known size (the same bits); the accumulators are means, in `detail` (`accumulator.hpp`).
+
+**Contracts.** `fast_two_sum` (|a| ≥ |b| or a = 0) and `two_product` (a finite product and, unless
+a factor is zero, exponent(a) + exponent(b) ≥ −969 in binary64, −101 in binary32, so that the
+error is a floating-point number) have narrow contracts: `LEVER_PRE`, not `noexcept` (Lakos rule),
+both tested to terminate under `enforce`. Every other function has a wide contract and is
+`noexcept`, except `sum`, which may allocate the large accumulator. `two_sum` is wide: for a sum
+that overflows or a non-finite operand, `rounded` is the IEEE 754 sum and `error` is NaN.
+
+**Charter §4.1, per compiler** (`<lever/fpa/environment.hpp>`, included by every fpa header):
+
+| | Detectable options | Clang's undetectable options | Contraction into an fma |
+|---|---|---|---|
+| GCC | refused (`<lever/core/floating.hpp>`, which fpa includes) | none: GCC announces them | `unfused_mul` |
+| Clang, Apple Clang | `-ffast-math`, `-ffinite-math-only` refused | protected regions | `unfused_mul` |
+| MSVC | `/fp:fast` refused | none | `fp_contract(off)` in the regions |
+
+- *Protected regions.* Every fpa header is enclosed in `LEVER_FPA_PROTECTED_BEGIN` / `_END`. Clang:
+  `#pragma float_control(precise, on, push)`, which clears the fast-math flags of every operation
+  written in the region (LLVM keeps them per instruction, so they stay cleared once inlined into
+  code compiled with the options; the inliner also clears the caller's function-level flags), then
+  `#pragma clang fp contract(off)`, since `float_control` re-enables contraction within an
+  expression; `float_control(pop)` restores the includer's settings, contraction included
+  (checked on the IR: `a * b + c` after the pop is still an `fmuladd` under `-ffp-contract=on`).
+  MSVC: `float_control(precise, on, push)` and `fp_contract(off)`; its float_control stack does not
+  hold `fp_contract`, which the end restores from `_M_FP_CONTRACT` (defined under `/fp:contract`).
+  `fenv_access` is not needed: fpa neither reads nor changes the floating-point environment (the
+  subnormal check reads volatile values). GCC has no pragma that keeps inlining
+  (`#pragma GCC optimize` prevents it); its options are all detectable, and refused.
+- *Contraction.* Under `-ffp-contract=fast`, LLVM's code generator fuses a product and a sum
+  whatever the pragma says (measured with Apple Clang 21: `a * b + c` written under
+  `fp contract(off)` becomes `vfmadd213sd` with `-march=x86-64-v3`), and so does GCC. Every product
+  whose rounded value an algorithm relies on (Veltkamp's splitting, the products of Dekker's
+  product and of the directed operations) goes through `detail::unfused_mul`, an empty asm
+  statement that hides the product from the optimizer, at no cost in instructions. MSVC has no
+  inline assembly on x86-64: there the `fp_contract(off)` of the region is what holds (checked by
+  the MSVC FMA job, `/fp:contract`, not locally).
+- *Excess precision* (x87): `__FLT_EVAL_METHOD__ != 0` is refused; `float` and `double` must be
+  IEEE 754 binary32 and binary64 (`static_assert`).
+
+**Undetectable-options variant** (charter §4.1: "a CI job compiling the `fpa` tests under the
+undetectable options"). `tests/CMakeLists.txt` builds every test of the domains listed in
+`LEVER_UNDETECTABLE_OPTIONS_DOMAINS` (`fpa`) a second time, as `<name>.undetectable_options`, with
+`-fassociative-math -freciprocal-math -fno-signed-zeros -fno-trapping-math -ffp-contract=fast`,
+with Clang and Apple Clang only, labelled `floating-options`: they run in the Release jobs of the
+latest versions, with the refusal tests, and must pass; `build.sh` does not even build them
+elsewhere (`-DLEVER_UNDETECTABLE_OPTIONS_TESTS=OFF`). No new job: the inventory is unchanged. The
+variant was checked to catch a missing protection: with the regions emptied, `error_free`,
+`rounding` and `rounding_modes` fail under the options at `-O2` (Apple Clang 21), while
+`representation` and `sum`, written on bits, pass. The refusal tests of the detectable options now
+include `<lever/fpa.hpp>` too (`fpa.floating_refused.*`). GCC with the same options is refused at
+compile time and needs no variant.
+
+**Subnormals** (charter §4.1: "a single check, before any exact or certified function, that
+refuses"). Every public function of fpa calls `detail::require_subnormals()`: the environment is
+examined once per program, at the first call (`lever::subnormals_preserved()` in a function-local
+static), and when it flushes subnormals to zero (FTZ/DAZ), fpa refuses to run: the program prints
+why and terminates. Later calls cost a load and a branch; constant evaluation skips the check;
+internal calls go through unchecked functions of `detail`. `unfused_mul` alone does not check: it
+claims nothing but the absence of fusion. The functions written on bit patterns check too, although
+their algorithm needs no arithmetic: the compiler assumes gradual underflow and LLVM turns a test
+of the bits (|x| = 0) into a floating-point comparison, which a processor that reads subnormals as
+zero gets wrong (measured with Apple Clang 21 at `-O2`: `ucomisd` against zero; under DAZ,
+`successor(2⁻¹⁰⁷⁴)` gave 2⁻¹⁰⁷⁴). Declared limit: a mode set after the first call (in that thread or
+in another) is not seen. Tested: `fpa.subnormals_refused.{two_sum,add,successor,sum}` switch the
+processor to FTZ/DAZ and must terminate with the message (x86-64 and ARM64; the mode switch moved
+from the core test to `tests/support/flush.hpp`). The rounding mode is assumed to be the default one
+(to nearest, ties to even) and is not checked: fpa never changes it.
+
+**Changed from the old code** (`wsl::floating_point_arithmetic`, tag v0.6.0):
+
+- MSVC is supported (the old code refused every compiler but GCC and Clang): the protected regions
+  above; no `__int128` (bigint's portable double-word product for the accumulator; `add_at` on
+  64-bit words; the constant-evaluation square root on 64-bit words, its remainder staying below
+  2^56); `std::sqrt` and Dekker's product instead of `__builtin_sqrt` and `__builtin_fma`.
+- The local protections of charter §4.1 (the old code refused `-ffast-math` and
+  `-ffinite-math-only` only, and relied on the asm barrier).
+- A bug: `two_product` with a zero factor and the other beyond 2^995 gave a NaN error on the path
+  without fma (Veltkamp's splitting overflowed: x86-64 without FMA, and constant evaluation); a
+  zero factor now gives (a·b, +0). Found by the reference vectors.
+- Narrow contracts made explicit (`fast_two_sum`, `two_product`), the old `noexcept` removed; the
+  directed operations check the product is finite before calling `two_product`.
+- Representation and the classifications of the directed operations read bit patterns (`exponent`
+  no longer compares with 0).
+- `sum` takes any range with member `begin()` and `end()`, and arrays, braced lists included
+  (`fpa::sum({a, b, c})`), without `<ranges>` (`std::ranges::input_range`) and `<memory>`
+  (`std::make_unique`): alone they cost 1.69 G and 3.33 G instructions of compile time (GCC 14),
+  each beyond the N2 budget; the large accumulator is owned by a local object that deletes it.
+- The exponent bounds of `two_product` (−969, −101) are kept; the exact ones are emin + p − 1
+  (−970, −103).
+- Not transplanted: Ziv's multiprecision fixed point (`detail/fixed_point.hpp`), used only by the
+  elementary functions, and the parts of `detail/primitives.hpp` shared with the special functions
+  (double-double, scaling by powers of two, Payne–Hanek's 128-bit integers, mixed arguments): they
+  come with the domains that use them.
+
+**Verification.** `tools/references/fpa.py` writes `tests/fpa/vectors.hpp` (210 KB, bit patterns)
+from exact values (`fractions.Fraction`, `math.isqrt` for √) rounded by the script in the four
+directions, overflow and signed zeros included (rank 1): representation, `two_sum`,
+`two_product`, the five directed operations on 160 pairs per format (special values, ties,
+cancellations, subnormals, overflow), `round<float>`, and sums of up to 13 terms. The script's
+rounding is itself checked against Python's (`float(Fraction)`, `math.fsum`, `math.nextafter`,
+`math.ulp`, `math.frexp`). The tests check the tables at run time and in constant evaluation (by
+chunks: each a constant evaluation of its own, as compilers bound the steps of one); the old tests
+are transplanted as rank 2 and 3 checks: representation against `<cmath>`, directed rounding
+against the processor set to each rounding mode (`fesetround`, `#pragma fenv_access(on)` for
+MSVC), error-free transformations and sums checked exactly by the long accumulator, the
+accumulators against `lever::integer` (instead of `__int128`). They pass under GCC 16 (`-O1`,
+sanitizers, `enforce`; and `-O2 -march=x86-64-v3 -ffp-contract=fast`, the FMA variant: the same
+bits) and Apple Clang 21 (Release with the undetectable-options variant, FMA, and both together).
+
+**Compile time** (GCC 14, `ci/project/compile_budget.yml`): the probe of `<lever/fpa.hpp>` costs
+309.0 M instructions, 16 % of the N2 budget, which is kept; it cost 380.8 M with `<utility>`
+(for `std::declval` alone, replaced by a declared function in `detail`).
+
+Set aside: checking only the functions computed by the processor (the bit-level ones are not
+immune, above); `lever::subnormals_preserved()` at every call (producing a subnormal costs a
+microcode assist of the order of a hundred cycles on x86-64, more than the operations themselves);
+a narrow contract on the environment (`LEVER_PRE` is ignored in release builds: a flushing
+environment would go unnoticed, where the charter says "refuses"); an exception (the functions are
+`noexcept`, and the environment is not a value); `#pragma GCC optimize("fp-contract=off")`
+(prevents inlining).
+
 ## S11 — Precompiled headers: measured, not adopted yet (2026-12-06)
 
 Charter §7.3: "precompiled headers: measured on the skeleton; if adopted, only stable ones, added

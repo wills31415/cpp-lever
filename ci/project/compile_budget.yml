@@ -19,6 +19,7 @@ arch: x86_64
 #   baseline (no LEVER header)   19.2 M
 #   core (N0)                   129.7 M  (library cost: 110.5 M)
 #   bigint (N2)                 942.4 M  (library cost: 923.1 M; <vector> alone: 769.7 M)
+#   fpa (N2)                    309.0 M  (2026-12-06, library cost: 289.8 M; design/decisions.md S10; N2 kept: 16 % of it)
 #   integer (N3)               1433.7 M  (library cost: 1414.5 M; <stdexcept>, for std::domain_error: 413 M; S6)
 #   algebra (N1)                112.1 M  (2026-12-06, without the conformance suites: see design/decisions.md S4;
 #                                         112.6 M with the vector space structure)

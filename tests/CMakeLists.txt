@@ -2,11 +2,13 @@
 # core.contract_observe). Every tests/<domain>/*.cpp is a test on its own: adding one touches no
 # build file. Only tests that need options are declared, before the automatic registration:
 #
-#     lever_add_test(<path> [NAME <name>] [SEMANTIC <semantic>] [TERMINATES [EXPECT <regex>]])
+#     lever_add_test(<path> [NAME <name>] [SEMANTIC <semantic>] [DEFINITIONS <definition>...]
+#                    [TERMINATES [EXPECT <regex>]])
 #     lever_add_compile_fail_test(<name> <path> EXPECT <regex> [LABEL <label>] OPTIONS <option>...)
 #
-# Labels: src=<path> on every test; floating-options on the refusal tests of §4.1, which the CI
-# runs in the Release jobs of the latest versions only (charter §7.8).
+# Labels: src=<path> on every test; floating-options on the tests of §4.1 (the refusal tests and
+# the undetectable-options variants below), which the CI runs in the Release jobs of the latest
+# versions only (charter §7.8).
 
 # Test selection (charter §7.5): LEVER_TEST_SELECTION names a file listing the test sources to
 # build (ci/adapters/cpp/select_tests.py, from the include graph), or ALL; unset means all.
@@ -30,13 +32,34 @@ function(lever_test_options target)
     set_target_properties(${target} PROPERTIES COMPILE_WARNING_AS_ERROR ${LEVER_WERROR})
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8)
+        # No dialog box on abort(): a terminating test reports on stderr instead of hanging.
+        get_target_property(type ${target} TYPE)
+        if(type STREQUAL "EXECUTABLE")
+            target_sources(${target} PRIVATE ${PROJECT_SOURCE_DIR}/tests/support/windows_abort.cpp)
+        endif()
     else()
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
     endif()
 endfunction()
 
+# Charter §4.1: Clang announces neither -fassociative-math, -freciprocal-math, -fno-signed-zeros,
+# -fno-trapping-math nor -ffp-contract=fast (no macro that <lever/core/floating.hpp> could refuse);
+# the protected regions of the fpa headers keep their results exact under them
+# (<lever/fpa/environment.hpp>). Every test of the domains listed here is therefore built a second
+# time with these options, as <name>.undetectable_options (label floating-options), and must pass.
+# GCC announces the same options by macros and is refused at compile time instead; MSVC has no
+# such options besides /fp:fast, refused too.
+set(LEVER_UNDETECTABLE_OPTIONS -fassociative-math -freciprocal-math -fno-signed-zeros -fno-trapping-math
+    -ffp-contract=fast)
+set(LEVER_UNDETECTABLE_OPTIONS_DOMAINS fpa)
+option(LEVER_UNDETECTABLE_OPTIONS_TESTS "Build the tests of charter 4.1 under Clang's undetectable options" ON)
+set(lever_undetectable_options_variant FALSE)
+if(LEVER_UNDETECTABLE_OPTIONS_TESTS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT MSVC)
+    set(lever_undetectable_options_variant TRUE)
+endif()
+
 function(lever_add_test path)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "TERMINATES" "NAME;SEMANTIC;EXPECT" "")
+    cmake_parse_arguments(PARSE_ARGV 1 arg "TERMINATES" "NAME;SEMANTIC;EXPECT" "DEFINITIONS")
     set_property(GLOBAL APPEND PROPERTY LEVER_DECLARED_TESTS ${path})
     lever_is_selected(${path} selected)
     if(NOT selected)
@@ -48,29 +71,43 @@ function(lever_add_test path)
         string(REGEX REPLACE "\\.cpp$" "" name ${path})
         string(REPLACE "/" "." name ${name})
     endif()
-    add_executable(${name} ${path})
-    lever_test_options(${name})
-    # A test that names its contract semantic keeps it; the others follow the build's.
-    # (Compared as strings: "ignore" is a false constant for if().)
-    if("${arg_SEMANTIC}" STREQUAL "")
-        set(arg_SEMANTIC "${LEVER_CONTRACT_SEMANTIC}")
+    set(targets ${name})
+    string(REGEX MATCH "^[^/]+" domain ${path})
+    if(lever_undetectable_options_variant AND domain IN_LIST LEVER_UNDETECTABLE_OPTIONS_DOMAINS)
+        list(APPEND targets ${name}.undetectable_options)
     endif()
-    if(NOT "${arg_SEMANTIC}" STREQUAL "")
-        string(TOUPPER ${arg_SEMANTIC} semantic)
-        target_compile_definitions(${name} PRIVATE LEVER_CONTRACT_SEMANTIC=LEVER_CONTRACT_${semantic})
-    endif()
-    if(arg_TERMINATES)
-        set(expect "")
-        if(arg_EXPECT)
-            set(expect -DEXPECT=${arg_EXPECT})
+    foreach(target IN LISTS targets)
+        add_executable(${target} ${path})
+        lever_test_options(${target})
+        target_compile_definitions(${target} PRIVATE ${arg_DEFINITIONS})
+        # The source label lets the CI repeat the tests a PR adds or changes (charter §7.3).
+        set(labels "src=${path}")
+        if(target MATCHES "\\.undetectable_options$")
+            target_compile_options(${target} PRIVATE ${LEVER_UNDETECTABLE_OPTIONS})
+            list(APPEND labels floating-options)
         endif()
-        add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${name}> ${expect}
-                 -P ${PROJECT_SOURCE_DIR}/cmake/expect_termination.cmake)
-    else()
-        add_test(NAME ${name} COMMAND ${name})
-    endif()
-    # The source label lets the CI repeat the tests a PR adds or changes (charter §7.3).
-    set_tests_properties(${name} PROPERTIES LABELS "src=${path}")
+        # A test that names its contract semantic keeps it; the others follow the build's.
+        # (Compared as strings: "ignore" is a false constant for if().)
+        set(semantic_name "${arg_SEMANTIC}")
+        if("${semantic_name}" STREQUAL "")
+            set(semantic_name "${LEVER_CONTRACT_SEMANTIC}")
+        endif()
+        if(NOT "${semantic_name}" STREQUAL "")
+            string(TOUPPER ${semantic_name} semantic)
+            target_compile_definitions(${target} PRIVATE LEVER_CONTRACT_SEMANTIC=LEVER_CONTRACT_${semantic})
+        endif()
+        if(arg_TERMINATES)
+            set(expect "")
+            if(arg_EXPECT)
+                set(expect -DEXPECT=${arg_EXPECT})
+            endif()
+            add_test(NAME ${target} COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${target}> ${expect}
+                     -P ${PROJECT_SOURCE_DIR}/cmake/expect_termination.cmake)
+        else()
+            add_test(NAME ${target} COMMAND ${target})
+        endif()
+        set_tests_properties(${target} PROPERTIES LABELS "${labels}")
+    endforeach()
 endfunction()
 
 # Compile-fail test: the target is excluded from the build; building it must fail with a message
@@ -99,6 +136,24 @@ lever_add_test(bigint/divide_precondition.cpp SEMANTIC enforce TERMINATES EXPECT
 lever_add_test(linear/vector_index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: i < n")
 lever_add_test(integer/divide_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: !b.is_zero\\(\\)")
 lever_add_test(integer/power_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: k >= 0")
+lever_add_test(fpa/fast_two_sum_precondition.cpp SEMANTIC enforce TERMINATES
+               EXPECT "contract violated: detail::fast_two_sum_applies\\(a, b\\)")
+lever_add_test(fpa/two_product_precondition.cpp SEMANTIC enforce TERMINATES
+               EXPECT "contract violated: detail::two_product_applies\\(a, b\\)")
+
+# Charter §4.1: in an environment that flushes subnormals to zero, fpa refuses to run; one case
+# per kind of entry point. The test switches the processor's mode: x86-64 and ARM64 only
+# (tests/support/flush.hpp).
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|arm64|aarch64|ARM64)$")
+    foreach(case "1:two_sum" "2:add" "3:successor" "4:sum")
+        string(REGEX MATCH "^([0-9]+):([a-z_]+)$" _ "${case}")
+        lever_add_test(fpa/subnormals_refused.cpp NAME fpa.subnormals_refused.${CMAKE_MATCH_2}
+                       DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1}
+                       TERMINATES EXPECT "flushes subnormal numbers to zero")
+    endforeach()
+else()
+    set_property(GLOBAL APPEND PROPERTY LEVER_DECLARED_TESTS fpa/subnormals_refused.cpp)
+endif()
 
 # Mixing a floating-point value with an integer is refused, and the message says why (the name of
 # the deleted overload's parameter; MSVC is only required to name the deleted function).
@@ -119,14 +174,17 @@ else()
                           "reciprocal_math:-freciprocal-math" "no_signed_zeros:-fno-signed-zeros")
     endif()
 endif()
-foreach(case IN LISTS cases)
-    string(REGEX MATCH "^([a-z_]+):(.*)$" _ "${case}")
-    separate_arguments(options NATIVE_COMMAND "${CMAKE_MATCH_2}")
-    # The refusal must name the first option of the case, not merely any refused option.
-    list(GET options 0 refused)
-    lever_add_compile_fail_test(core.floating_refused.${CMAKE_MATCH_1} core/floating_refused.cpp
-                                OPTIONS ${options} EXPECT "C\\+\\+ LEVER refuses ${refused}"
-                                LABEL floating-options)
+# The refusal is checked through core's header and through fpa's, which must include it.
+foreach(domain core fpa)
+    foreach(case IN LISTS cases)
+        string(REGEX MATCH "^([a-z_]+):(.*)$" _ "${case}")
+        separate_arguments(options NATIVE_COMMAND "${CMAKE_MATCH_2}")
+        # The refusal must name the first option of the case, not merely any refused option.
+        list(GET options 0 refused)
+        lever_add_compile_fail_test(${domain}.floating_refused.${CMAKE_MATCH_1} ${domain}/floating_refused.cpp
+                                    OPTIONS ${options} EXPECT "C\\+\\+ LEVER refuses ${refused}"
+                                    LABEL floating-options)
+    endforeach()
 endforeach()
 
 # The compile-time ratio (design/decisions.md S7a): leaving the range or dividing by zero during

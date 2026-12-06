@@ -64,8 +64,9 @@ host runner, blocking: a new family needs no change of the CI. The reference sto
 - **Content of a job** = G(Project file, diff): `ci/adapters/cpp/select_tests.py` keeps the tests
   whose include closure meets the change; a job with nothing to test still exists and ends at once.
 - Within a job: the tests a PR adds or changes run 5 more times (flaky tests show up before the
-  merge); the floating-point option tests (§4.1) run in the Release jobs of the latest versions
-  only (§7.8).
+  merge); the floating-point option tests (§4.1: the refusals of the detectable options, and the
+  fpa tests built a second time under Clang's undetectable ones) run in the Release jobs of the
+  latest versions only (§7.8), and the second build is not made elsewhere.
 - No hidden input: explicit versions, declared properties, pinned images (Linux); the provider
   images of macOS and Windows cannot be pinned (declared limit).
 
