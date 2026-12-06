@@ -9,19 +9,8 @@ Usage: automerge.py --pr N [--config ci/circuit.yml]
 """
 
 import argparse
-from urllib.parse import quote
 
-from common import Log, gh, gh_api, gh_json, labels, load_config, repository
-
-# Roles of the repository that may merge (the `role_name`, or the legacy `permission`, of
-# GET repos/{repo}/collaborators/{login}/permission).
-WRITERS = frozenset({"admin", "maintain", "write"})
-
-
-def is_bot(author: dict) -> bool:
-    login = author.get("login") or ""
-    return bool(author.get("is_bot")) or author.get("type") == "Bot" \
-        or login.startswith("app/") or login.endswith("[bot]")
+from common import Log, author_permission, gh, gh_json, has_write, is_bot, labels, load_config, repository
 
 
 def author_may_merge(author: dict, permission: dict | None) -> tuple[bool, str]:
@@ -30,8 +19,7 @@ def author_may_merge(author: dict, permission: dict | None) -> tuple[bool, str]:
     login = author.get("login") or "unknown"
     if is_bot(author):
         return False, f"opened by the bot `{login}`, merged by hand"
-    roles = {(permission or {}).get("role_name"), (permission or {}).get("permission")}
-    if roles & WRITERS:
+    if has_write(permission):
         return True, f"`{login}` has write access"
     return False, (f"`{login}` has no write access ({(permission or {}).get('role_name') or 'unknown'}), "
                    "auto-merge not enabled")
@@ -47,17 +35,6 @@ def decide(pr: dict, by_hand: set[str], permission: dict | None) -> tuple[bool, 
     if pr["autoMergeRequest"]:
         return False, "auto-merge already enabled"
     return author_may_merge(pr["author"], permission)
-
-
-def author_permission(repo: str, author: dict) -> dict | None:
-    """The author's permission on the repository; None for a bot (never asked) or no answer."""
-    if is_bot(author):
-        return None
-    try:
-        return gh_api(f"repos/{repo}/collaborators/{quote(author['login'])}/permission")
-    except RuntimeError as e:
-        print(f"permission of `{author['login']}` not readable: {e}")
-        return None
 
 
 def needs_permission(pr: dict, by_hand: set[str]) -> bool:

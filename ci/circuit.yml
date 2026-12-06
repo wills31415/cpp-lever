@@ -68,16 +68,26 @@ images:
   issue: "Platform watch: runner images"
   label: watch
 
-# Anomalies of the CI itself (ci/engine/circuit/anomalies.py, step "CI anomalies logged" of the plan
-# job): timeouts, unstable verdicts, manual re-runs, duplicate runs, green pull requests blocked.
-# Each is keyed by a run id; one not cited in `log` fails the plan job, so the entry is written
-# before the next merge. Only runs created after `since` (earlier history is logged by pull
-# request) and within `window_days` are read. A pull request green, up to date and with auto-merge
-# enabled is blocked when it is not merged within `blocked_minutes` (on the history of 2026-12-06,
-# auto-merge took 2 to 7 s; the one blocked PR, #41, waited 10.5 min). The required checks and the
-# up-to-date rule are read from the rules of `base`.
+# Anomalies of the CI itself (ci/engine/circuit/anomalies.py, incidents.py): timeouts, unstable
+# verdicts, manual re-runs, duplicate runs, green pull requests blocked. Each is found when it
+# happens (the end of a CI run; the reconciliation for an open pull request blocked; a daily sweep
+# over `sweep_days` for a missed event) and recorded as one issue labelled `label`, with sections
+# Symptom, Cause and Action; a new occurrence of an open issue's kind and subject (job, or pull
+# request) is a comment. Only the issues opened by `bots` (the workflow token's bot, which the
+# detector writes as) or by a person with write access count. Closing an issue means explained;
+# the CI of the release pull request fails in `Summary` while a counted one is open. Each release
+# appends the issues closed since to `archive`. Runs created before `since` are never read (that
+# history is in the archive, written by hand); `--report` reads `window_days`. A pull request
+# green, up to date and with auto-merge enabled is blocked when it is not merged within
+# `blocked_minutes` (on the history of 2026-12-06, auto-merge took 2 to 7 s; the one blocked PR,
+# #41, waited 10.5 min). The required checks and the up-to-date rule are read from the rules of
+# `base`.
 anomalies:
-  log: design/ci-incidents.md
+  label: ci-anomaly
+  archive: design/ci-incidents.md
+  bots: ["github-actions[bot]"]
+  reconcile_workflow: reconcile.yml   # dispatched when the last anomaly issue is closed
   since: "2026-12-06T14:28:00Z"
   window_days: 14
+  sweep_days: 3
   blocked_minutes: 5

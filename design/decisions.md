@@ -2625,3 +2625,75 @@ loop over the reference vectors; the debug build, constant evaluation and every 
 right. Bisected on a probe branch (neither the `static_assert`s nor the other laws were involved). The
 two laws now build every member in the initializer list, the checks first through the first member's
 initializer; the vectors pass on MSVC Release.
+
+## S25 — CI anomalies: captured as issues when they happen, archived at release, gated at the release (2026-12-06, decided by the user)
+
+**The problem.** Until now, the plan job of every CI run scanned 14 days of the provider's history
+(`ci/engine/circuit/anomalies.py`) and failed while the run id of an anomaly of the CI itself was not
+cited in `design/ci-incidents.md`. A stopgap: a pull request's verdict depended on the history, not on
+its commit; the same history was read again by every run, against the rule "each check runs once,
+where it is cheapest" (charter §6, fluidity); and an anomaly was captured only when the next pull
+request tripped over it.
+
+**Decisions.**
+
+1. **Detect at the event.** When a CI run completes (`workflow_run`), the detector analyses that run
+   and its siblings on the same head commit (plus the newer runs of its branch, which tell a
+   cancellation by concurrency from a timeout), with the pure signal functions and exemptions already
+   tested (timeout, unstable verdict, re-run, duplicate). An open pull request left blocked (green,
+   up to date, auto-merge enabled, not merged within 5 minutes) is found by the reconciliation, which
+   already reads every open pull request, its head's run and its auto-merge state every 15 minutes:
+   no new trigger, and the candidates only cost a read. A **daily sweep** of the detector over the
+   last 3 days backs both up: it catches an event that was not delivered, a detector that failed,
+   and a pull request blocked then merged between two reconciliations. It is idempotent: each
+   occurrence carries a hidden marker (run, kind, subject), and the sweep never reports what an issue
+   or a comment already records, nor a run the archive cites.
+2. **Capture as issues.** One issue per anomaly, labelled `ci-anomaly` (`anomalies.label`), with
+   `## Symptom` prefilled (kind, run link, attempt and event, head commit, pull request, job, detail
+   or annotation) and empty `## Cause` and `## Action`; a defect found by reading is opened by hand
+   from the issue template "CI anomaly". **No flood**: a new occurrence of the kind of an open issue
+   on the same subject (the job; the pull request for a blocked one) is a comment of that issue, with
+   its facts and its marker, not a new issue; a recurring timeout of one job stays one conversation.
+   **Closing means explained**: an issue closed with an empty Cause or Action is reopened with a
+   comment naming what is missing (on the `issues` event, from the default branch's code; the release
+   workflow applies the same check before archiving, for a closure that started no workflow).
+3. **Archive at release.** The release pull request appends to `design/ci-incidents.md` one entry per
+   anomaly issue closed and not yet archived (title, date, link to the issue, Symptom, later
+   occurrences, Cause, Action, status with the closing pull request or commit), in the style of the
+   entries written by hand, which stay as they are.
+4. **Gate at the release, in `Summary`.** The CI of the release pull request (label `release.label`),
+   and of it only, fails while an anomaly issue is open, listing them, at the `Release gate` step of
+   its last and only required job: the matrix keeps its green verdicts. Closing the last open issue
+   dispatches the reconciliation, which re-runs the failed jobs of that run (`gh run rerun --failed`:
+   `Summary` alone) as the circuit's writer; the reconciliation also does so on its own schedule, so
+   a closure seen while the run was still in progress is not lost. Ordinary pull requests are never
+   affected. A gate failure is exempt from the detector's signals (not a verdict of the commit), and
+   its re-run is not an anomaly.
+5. **Outsiders cannot block a release.** The repository is public, and an issue template applies its
+   label for anyone. Only the issues opened by the circuit's bots (`anomalies.bots`: the workflow
+   token's bot, which the detector writes as, decision 8 of the brief: issues and comments need not
+   start workflows) or by a person with write access (admin, maintain or write, the rule of
+   auto-merge, now in `common.py`) count for the gate and the archive; another's is commented once
+   and ignored. The markers that silence the detector count only when a counted author wrote them,
+   so a forged marker can neither hide an anomaly nor absorb it. An author whose permission cannot
+   be read counts for the gate (it fails closed).
+
+**Why issues are the living record and the file the archive.** An anomaly lives: it is noticed,
+discussed, recurs, gets a cause, then an action, then a confirmation. An issue holds that life where
+it happens (links to runs, comments, the pull request that closes it) and needs no commit for each
+step: no pull request, no CI run, no one-at-a-time slot spent to record a fact about the CI. The file
+keeps what must outlive the provider: the history in git, versioned with the code it explains and
+readable without the provider's API. Assembled from the closed issues at each release, as the
+CHANGELOG is from its fragments, it is written once, by a script, with no double entry: the issue is
+the only place a person writes.
+
+**Why the gate is at the release.** A pull request's verdict must depend on its commit only: an
+unexplained anomaly is a fact about the CI, not about the change under review, and blocking every
+pull request on it stalled unrelated work (and depended on the history, read again by each run).
+The release is the moment the project vouches for its state: there, and only there, every known
+defect of the CI must be explained. It sits in `Summary` rather than the plan so that lifting it
+re-runs one cheap job, never the matrix.
+
+**Kept.** `anomalies.py --report` as a local tool over `window_days` (each anomaly with the issue that
+records it), and the signals' unit tests. Removed: the plan job's step "CI anomalies logged" and its
+`checks: read` permission (`issues: read` stays, for the gate in `Summary`).

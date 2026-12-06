@@ -85,29 +85,44 @@ fixture workflows in `tests/test_secret_scope.py`. Why: `circuit/README.md`, the
 
 ## CI anomalies
 
-`circuit/anomalies.py [--report] [--since ISO]` finds the defects of the CI itself (never a run that
-fails because of the code) in the provider's history and fails while the incident log does not
-cite their run ids; it runs in the plan job, right after the circuit rules, so an entry is written
-before the next merge. Signals, each keyed by a run id:
+`circuit/anomalies.py` finds the defects of the CI itself (never a run that fails because of the
+code) when they happen, and records each one as an issue (`circuit/incidents.py`; the rules of
+those issues: `circuit/README.md`, "Anomaly issues"). No pull request's verdict depends on it.
+
+- `--run ID`, at the end of each CI run (workflow `CI anomalies`, on `workflow_run`): that run, its
+  siblings on the same head commit, and the newer runs of its branch (which tell a cancellation
+  from a timeout); every signal but `blocked`.
+- The reconciliation, every 15 minutes: an open pull request left blocked (`blocked_open`).
+- `--sweep`, daily: every signal over the last `sweep_days`, for an event that was missed or a
+  detector that failed. Idempotent: an occurrence whose marker an issue or a comment holds, or
+  whose run the archive cites, is never reported again.
+- `--report [--since ISO]`, a local tool: every anomaly over `window_days`, each with the issue that
+  records it (or `NOT RECORDED`); writes nothing.
+
+Each occurrence (run, kind, subject: the job, else the pull request) becomes a new issue, or a
+comment of the open issue of the same kind and subject (no flood). `--dry-run` only prints.
+Signals, each keyed by a run id:
 
 - **timeout**: a job stopped at its time limit (reported `cancelled`, with the provider's
-  annotation); a cancellation by a newer run of the branch, by hand or by the background rule is
-  not one;
+  annotation, quoted in the issue); a cancellation by a newer run of the branch, by hand or by the
+  background rule is not one;
 - **unstable**: the same job on the same head commit both succeeded and failed, across runs or
-  attempts (failures at the circuit rules or at this check, and a failed required check that only
-  aggregates other failures, are not verdicts of the commit); key: each failing run;
-- **rerun**: a run attempt > 1 whose previous attempt failed elsewhere than at the circuit rules;
+  attempts (failures at the circuit rules or at the release gate, and a failed required check that
+  only aggregates other failures, are not verdicts of the commit); key: each failing run;
+- **rerun**: a run attempt > 1 whose previous attempt failed elsewhere than at the circuit rules or
+  the release gate (those are re-run by the reconciliation);
 - **duplicate**: a head commit tested again after its `pull_request` run (a second one, or a
   dispatch); dispatches before the pull request and runs held for approval are normal;
 - **blocked**: a pull request green on a head up to date with the base (when the rules require
   it), with auto-merge enabled, not merged within `blocked_minutes`; key: the green run.
 
-Configuration in the `anomalies` section of `ci/circuit.yml` (log, `since`, `window_days`,
-`blocked_minutes`); the required checks and the up-to-date rule come from the rules of the base.
-Only runs created after `since` and within the window are listed; jobs, annotations, pull request
-events and comparisons are read only where a signal needs them. The detection is a pure function of
-the history, tested in `circuit/tests/test_anomalies.py`. `--report` prints every anomaly, logged or
-not, and never fails (before a push, or with an earlier `--since` to audit the history).
+Configuration in the `anomalies` section of `ci/circuit.yml` (`label`, `archive`, `bots`,
+`reconcile_workflow`, `since`, `window_days`, `sweep_days`, `blocked_minutes`); the required checks
+and the up-to-date rule come from the rules of the base. Runs created before `since` are never
+read; jobs, annotations, pull request events and comparisons are read only where a signal needs
+them. The detection is a pure function of the history, tested in `circuit/tests/test_anomalies.py`;
+the issues (body, markers, new issue or comment, closing check, who counts, gate, archive) in
+`circuit/tests/test_incidents.py`.
 
 ## Boundary
 

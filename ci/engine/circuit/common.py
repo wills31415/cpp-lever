@@ -5,6 +5,7 @@ import os
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import quote
 
 import yaml
 
@@ -129,12 +130,40 @@ def repository() -> str:
 
 
 def open_prs(repo: str, base: str) -> list[dict]:
-    fields = "number,title,author,headRefName,headRefOid,isDraft,labels,mergeable,autoMergeRequest,isCrossRepository"
+    fields = ("number,title,author,headRefName,headRefOid,isDraft,labels,mergeable,autoMergeRequest,"
+              "isCrossRepository,createdAt")
     return gh_json("pr", "list", "--repo", repo, "--base", base, "--state", "open", "--limit", "100", "--json", fields)
 
 
 def labels(pr: dict) -> set[str]:
     return {label["name"] for label in pr["labels"]}
+
+
+# Roles of the repository that may write (the `role_name`, or the legacy `permission`, of
+# GET repos/{repo}/collaborators/{login}/permission).
+WRITERS = frozenset({"admin", "maintain", "write"})
+
+
+def is_bot(author: dict) -> bool:
+    login = author.get("login") or ""
+    return bool(author.get("is_bot")) or author.get("type") == "Bot" \
+        or login.startswith("app/") or login.endswith("[bot]")
+
+
+def has_write(permission: dict | None) -> bool:
+    """Whether an answer of the collaborator permission endpoint grants write access."""
+    return bool({(permission or {}).get("role_name"), (permission or {}).get("permission")} & WRITERS)
+
+
+def author_permission(repo: str, author: dict) -> dict | None:
+    """The author's permission on the repository; None for a bot (never asked) or no answer."""
+    if is_bot(author):
+        return None
+    try:
+        return gh_api(f"repos/{repo}/collaborators/{quote(author['login'])}/permission")
+    except RuntimeError as e:
+        print(f"permission of `{author['login']}` not readable: {e}")
+        return None
 
 
 def ensure_label(repo: str, label: str, description: str, color: str = "5319e7") -> None:

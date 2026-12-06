@@ -7,7 +7,8 @@ Stateless and idempotent: everything is derived from the tip of the base branch.
    among their kinds). None releasable -> close the release pull request if open. Otherwise build
    one commit on the base (version file, changelog section prepended, fragments deleted),
    force-push it to the release branch if it changed, and create or update the pull request. It is
-   never auto-merged.
+   never auto-merged. The same commit appends to the archive of CI incidents one entry per counted
+   anomaly issue closed and not yet archived (incidents.py).
 The push, the pull request's creation and the tag are made as the circuit's writer (common.py):
 its push and its pull request start the pull request's workflows by themselves, nothing is
 dispatched. The commit's author and committer come from the environment (GIT_AUTHOR_NAME, ...,
@@ -22,6 +23,7 @@ import os
 import tempfile
 from pathlib import PurePosixPath
 
+import incidents
 from common import Log, ensure_label, gh, gh_json, gh_write, git, git_push, load_config, repository
 from fragments import (Fragment, assemble_section, bump, extract_section, format_version,
                        insert_section, parse_fragment_name, parse_version, release_level)
@@ -105,7 +107,22 @@ def build_commit(base: str, message: str, writes: dict[str, str], removals: list
         return git("commit-tree", tree, "-p", base, "-m", message, env=env)
 
 
-def update_release_pr(cfg, repo: str, base: str, log, dry: bool) -> None:
+def archive(inc, repo: str, base: str, log, dry: bool) -> dict[str, str]:
+    """The archive of CI incidents with one entry per counted anomaly issue closed and not yet
+    archived; an issue closed with an empty Cause or Action (closed silently, by a token whose
+    events start no workflow) is reopened instead."""
+    current = show(base, inc.archive) or ""
+    text, done, incomplete = incidents.assemble(current, incidents.records(repo, inc.label),
+                                                incidents.Trust(repo, inc.bots))
+    for r in incomplete:
+        incidents.reopen(repo, inc, r, log, dry)
+    if not done:
+        return {}
+    log(f"`{inc.archive}`: {len(done)} closed anomaly issue(s) archived ({', '.join(f'#{r.number}' for r in done)})")
+    return {inc.archive: text}
+
+
+def update_release_pr(cfg, repo: str, base: str, log, dry: bool, inc=None) -> None:
     fragments = pending_fragments(cfg, base, log)
     level = release_level(cfg.kind(f.kind).bump for f in fragments)
     pr = release_pr(cfg, repo)
@@ -124,8 +141,10 @@ def update_release_pr(cfg, repo: str, base: str, log, dry: bool) -> None:
     section = assemble_section(version, date, fragments, [(k.name, k.title) for k in cfg.kinds])
     header = f"# Changelog\n\nAssembled at each release from the fragments in `{cfg.fragments}/`.\n"
     changelog = insert_section(show(base, cfg.changelog) or "", section, header)
-    commit = build_commit(base, f"Release {version}",
-                          {cfg.version_file: version + "\n", cfg.changelog: changelog},
+    writes = {cfg.version_file: version + "\n", cfg.changelog: changelog}
+    if inc is not None:
+        writes.update(archive(inc, repo, base, log, dry))
+    commit = build_commit(base, f"Release {version}", writes,
                           [f"{cfg.fragments}/{f.slug}.{f.kind}.md" for f in fragments])
     log(f"release {version} ({level}) from {len(fragments)} fragment(s)")
 
@@ -167,7 +186,7 @@ def main() -> None:
     git("fetch", "--no-tags", "origin", f"+refs/heads/{cfg.base}:refs/remotes/origin/{cfg.base}")
     base = git("rev-parse", f"origin/{cfg.base}")
     publish(cfg, repo, base, log, args.dry_run)
-    update_release_pr(cfg, repo, base, log, args.dry_run)
+    update_release_pr(cfg, repo, base, log, args.dry_run, incidents.load(args.config))
 
 
 if __name__ == "__main__":

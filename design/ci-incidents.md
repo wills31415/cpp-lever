@@ -1,16 +1,31 @@
 # CI incidents
 
-Every defect of the CI or of the circuit themselves, logged as soon as it is noticed: a wrong
-verdict (a failure that is not the code's, a pass that should have failed), a hang or a timeout, a
-missing, duplicated or lost run, a merge blocked or let through wrongly, a gap a check should have
-covered. A run that fails because the code is wrong is the CI doing its job: its lesson goes with the
-code (design/decisions.md), not here. Each entry: where, symptom (with figures), cause, action, status
-(open, watched, closed). Open and watched entries are reviewed at the end of each work session.
+The archive of every defect of the CI or of the circuit themselves: a wrong verdict (a failure that
+is not the code's, a pass that should have failed), a hang or a timeout, a missing, duplicated or
+lost run, a merge blocked or let through wrongly, a gap a check should have covered. A run that
+fails because the code is wrong is the CI doing its job: its lesson goes with the code
+(design/decisions.md), not here.
 
-The plan job of every CI run finds the anomalies of the CI itself in the provider's history
-(`ci/engine/circuit/anomalies.py`: timeouts, unstable verdicts, manual re-runs, duplicate runs,
-green pull requests blocked) and fails while one of them is not explained here: an entry cites the
-run ids it explains, one or several (`anomalies.py --report` lists them before a push).
+**The living record is an issue, this file is its archive** (design/decisions.md, S25). Each defect
+is one issue labelled `ci-anomaly` (`anomalies.label` in `ci/circuit.yml`), with three sections:
+Symptom, Cause, Action.
+
+- The detector opens it when the anomaly happens (`ci/engine/circuit/anomalies.py`: at the end of
+  each CI run; the reconciliation for an open pull request left blocked; a daily sweep for a missed
+  event), with the Symptom prefilled; a new occurrence of the same kind on the same job (or pull
+  request) is a comment of the open issue. A defect found by reading is opened by hand from the
+  issue template "CI anomaly".
+- Closing an issue means it is explained: one closed with an empty Cause or Action is reopened.
+- The CI of the release pull request, and of it only, fails while an issue is open; closing the
+  last one re-runs its `Summary` job.
+- Each release appends here, in the release pull request, one entry per issue closed since the
+  previous one, not yet archived (title, date, link to the issue, Symptom, Cause, Action, status
+  with the closing reference). Only the issues opened by the circuit or by a person with write
+  access count, for the gate and here. A correction is a new issue, not an edit of an entry.
+
+The entries before the first archived issue were written by hand, before the issues (the detector
+never reports a run id they cite). The last of them, the release PR #12 entry, watched when this changed,
+continues as the first `ci-anomaly` issue and will be archived with it.
 
 ## 2026-12-06 — PR #1, Verification · MSVC: compiler flags rewritten into paths
 
@@ -236,5 +251,5 @@ run ids it explains, one or several (`anomalies.py --report` lists them before a
   head). The app's key never reaches code under review (`ci/engine/secret_scope.py`, in the plan
   job); auto-merge is for authors with write access, never a bot. `ci/engine/circuit/README.md`,
   "The circuit's writer".
-- **Status**: watched: fix written, to be confirmed by the next release PR's runs starting without
-  approval.
+- **Status**: watched, carried over to issue #54 (the living record since S25): to be confirmed by the
+  next release PR's runs starting without approval.

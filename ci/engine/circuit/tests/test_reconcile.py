@@ -7,8 +7,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from incidents import GATE_STEP  # noqa: E402
 from pr_checks import RULES_STEP  # noqa: E402
-from reconcile import failed_only_at_rules, run_state  # noqa: E402
+from reconcile import failed_only_at, failed_only_at_rules, run_state  # noqa: E402
 
 
 def run(event, status="completed", conclusion="success"):
@@ -67,6 +68,23 @@ class FailedOnlyAtRules(unittest.TestCase):
 
     def test_nothing_failed(self):
         self.assertFalse(failed_only_at_rules([job("Plan", "success")], REQUIRED))
+
+
+class FailedOnlyAtTheGate(unittest.TestCase):
+    def test_summary_failed_only_at_the_gate(self):
+        # The release pull request: the matrix green, Summary's gate holds it: re-run Summary.
+        jobs = [job("Plan", "success"), job("Release · X", "success"), job("Summary", "failure", GATE_STEP)]
+        self.assertTrue(failed_only_at(jobs, REQUIRED, {GATE_STEP}))
+        self.assertFalse(failed_only_at_rules(jobs, REQUIRED))
+
+    def test_gate_and_a_failure_of_the_code(self):
+        jobs = [job("Plan", "success"), job("Release · X", "failure", "Build and test"),
+                job("Summary", "failure", "Summary", GATE_STEP)]
+        self.assertFalse(failed_only_at(jobs, REQUIRED, {GATE_STEP}))
+
+    def test_summary_failed_on_its_own_verdict(self):
+        jobs = [job("Plan", "success"), job("Summary", "failure", "Summary", GATE_STEP)]
+        self.assertFalse(failed_only_at(jobs, REQUIRED, {GATE_STEP}))
 
 
 if __name__ == "__main__":

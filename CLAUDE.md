@@ -32,7 +32,10 @@ decision follows it. `design/charter.fr.md` is its French translation.
   workflow; a written rule is a last resort and signals an automation to do.
 - **Fluidity** (charter §6): each check runs once, where it is cheapest; prepare the next step
   while CI runs.
-- Every abnormal CI or circuit event is logged as soon as it is noticed (cause, action, status).
+- Every defect of the CI or of the circuit themselves (not a failure of the code) becomes a
+  `ci-anomaly` issue as soon as it is noticed: the detector opens most of them, the others are opened
+  by hand from the issue template; Cause and Action are written in the issue before it is closed; a
+  release waits while one is open, and archives the closed ones in `design/ci-incidents.md`.
 
 ## Circuit (charter §7.2)
 
