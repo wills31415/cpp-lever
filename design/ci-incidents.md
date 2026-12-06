@@ -163,7 +163,8 @@ reviewed at the end of each work session.
   as its run was green. Until then, a PR the reconciliation updates gets the author's commit (merge
   `main` locally rather than wait for the bot). The durable choice (the rule, or the identity the
   reconciliation updates branches with) is a repository setting, the user's decision.
-- **Status**: worked around; durable fix awaiting the user's decision.
+- **Status**: closed (2026-12-06): the user removed the extra approval for unattributed changes
+  from the ruleset of `main`; a branch the reconciliation updates merges on a green run.
 
 ## 2026-12-06 — PR #42: a merge of `main` committed with its conflicts unresolved
 

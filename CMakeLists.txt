@@ -35,6 +35,7 @@ add_subdirectory(include/lever/quantity)
 add_subdirectory(include/lever/elementary)
 add_subdirectory(include/lever/special)
 add_subdirectory(include/lever/random)
+add_subdirectory(include/lever/probability)
 
 lever_finalize()
 

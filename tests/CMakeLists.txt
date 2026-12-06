@@ -52,7 +52,7 @@ endfunction()
 # such options besides /fp:fast, refused too.
 set(LEVER_UNDETECTABLE_OPTIONS -fassociative-math -freciprocal-math -fno-signed-zeros -fno-trapping-math
     -ffp-contract=fast)
-set(LEVER_UNDETECTABLE_OPTIONS_DOMAINS fpa elementary certified special real)
+set(LEVER_UNDETECTABLE_OPTIONS_DOMAINS fpa elementary certified special real probability)
 option(LEVER_UNDETECTABLE_OPTIONS_TESTS "Build the tests of charter 4.1 under Clang's undetectable options" ON)
 set(lever_undetectable_options_variant FALSE)
 if(LEVER_UNDETECTABLE_OPTIONS_TESTS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT MSVC)
@@ -177,6 +177,15 @@ foreach(case "1:negative_mass:!\\(value_ < K\\(0\\)\\)" "2:negative_factor:!\\(v
                    DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1} TERMINATES EXPECT "contract violated: ${CMAKE_MATCH_3}")
 endforeach()
 
+# The narrow contracts of lever::probability, one case per kind (design/decisions.md S23).
+foreach(case "1:binomial:q\\.trials >= 0 && q\\.p >= 0 && q\\.p <= 1" "2:geometric:q\\.p > 0 && q\\.p <= 1"
+             "3:normal:q\\.stddev > 0" "4:quantile:p >= 0 && p <= 1" "5:discrete_uniform:q\\.lower <= q\\.upper"
+             "6:exact_parameter:!\\(q\\.p < P\\(0\\)\\) && !\\(P\\(1\\) < q\\.p\\)" "7:outcome_space:w\\.of\\(\\) == space_"
+             "8:expression_space:x\\.of\\(\\) == y\\.of\\(\\)" "9:integer_overflow:a <= largest_of<T>\\(\\) - b")
+    string(REGEX MATCH "^([0-9]+):([a-z_]+):(.*)$" _ "${case}")
+    lever_add_test(probability/preconditions.cpp NAME probability.precondition.${CMAKE_MATCH_2} SEMANTIC enforce
+                   DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1} TERMINATES EXPECT "contract violated: .*${CMAKE_MATCH_3}")
+endforeach()
 # Charter §4.1: in an environment that flushes subnormals to zero, fpa, the elementary functions,
 # certified numbers and the special functions refuse to run; one case per kind of entry point. The
 # test switches the processor's mode: x86-64 and ARM64 only (tests/support/flush.hpp).
@@ -205,6 +214,12 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|arm64|aarch64|ARM64)$")
                        DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1}
                        TERMINATES EXPECT "flushes subnormal numbers to zero")
     endforeach()
+    foreach(case "1:normal" "2:geometric")
+        string(REGEX MATCH "^([0-9]+):([a-z_]+)$" _ "${case}")
+        lever_add_test(probability/subnormals_refused.cpp NAME probability.subnormals_refused.${CMAKE_MATCH_2}
+                       DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1}
+                       TERMINATES EXPECT "flushes subnormal numbers to zero")
+    endforeach()
     foreach(case "1:read" "2:floating")
         string(REGEX MATCH "^([0-9]+):([a-z_]+)$" _ "${case}")
         lever_add_test(real/subnormals_refused.cpp NAME real.subnormals_refused.${CMAKE_MATCH_2}
@@ -213,7 +228,8 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|arm64|aarch64|ARM64)$")
     endforeach()
 else()
     set_property(GLOBAL APPEND PROPERTY LEVER_DECLARED_TESTS fpa/subnormals_refused.cpp elementary/subnormals_refused.cpp
-                 certified/subnormals_refused.cpp special/subnormals_refused.cpp real/subnormals_refused.cpp)
+                 certified/subnormals_refused.cpp special/subnormals_refused.cpp real/subnormals_refused.cpp
+                 probability/subnormals_refused.cpp)
 endif()
 
 # Mixing a floating-point value with an integer is refused, and the message says why (the name of
@@ -253,8 +269,8 @@ else()
     endif()
 endif()
 # The refusal is checked through core's header, and through fpa's, elementary's, certified's,
-# special's and real's, which must include it.
-foreach(domain core fpa elementary certified special real)
+# special's, real's and probability's, which must include it.
+foreach(domain core fpa elementary certified special real probability)
     foreach(case IN LISTS cases)
         string(REGEX MATCH "^([a-z_]+):(.*)$" _ "${case}")
         separate_arguments(options NATIVE_COMMAND "${CMAKE_MATCH_2}")
@@ -284,7 +300,7 @@ endforeach()
 # another number of hypotheses than it declares. The total counts every declared test, selected or
 # not: the level of a test does not depend on the selection.
 set(LEVER_STATISTICAL_ALPHA 0.001)
-set(LEVER_STATISTICAL_TESTS "random/statistics.cpp:21")
+set(LEVER_STATISTICAL_TESTS "random/statistics.cpp:21" "probability/statistics.cpp:17")
 set(lever_statistical_family 0)
 foreach(entry IN LISTS LEVER_STATISTICAL_TESTS)
     string(REGEX MATCH "^(.+):([0-9]+)$" _ "${entry}")
