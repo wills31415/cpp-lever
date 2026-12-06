@@ -114,13 +114,13 @@ class row_major {
 public:
     using extents_type = typename Operand::extents_type;
 
-    constexpr explicit row_major(Operand const& operand) : operand_(operand), extents_(operand.extents()) {}
+    constexpr explicit row_major(Operand const& source) : source_(source), extents_(source.extents()) {}
 
     constexpr std::size_t size() const noexcept { return static_cast<std::size_t>(extents_.size()); }
 
     constexpr decltype(auto) operator()(std::size_t k) const {
         if constexpr (Operand::template flat_for<layout_right>) {
-            return operand_.flat(k);
+            return source_.flat(k);
         } else {
             // The position of rank k, from the last index to the first.
             position<extents_type> p{};
@@ -129,12 +129,12 @@ public:
                 p.values[r] = static_cast<typename extents_type::index_type>(k % n);
                 k /= n;
             }
-            return operand_.at(p);
+            return source_.at(p);
         }
     }
 
 private:
-    Operand const& operand_;
+    Operand const& source_;
     extents_type extents_;
 };
 
@@ -177,8 +177,8 @@ template <class A>
     requires detail::md::reducible<A> &&
              requires(detail::md::reduction_value_t<A> const& x) { x + x; }
 constexpr auto sum(A&& a) {
-    auto const operand = detail::md::make_operand(detail::md::forward<A>(a));
-    detail::md::row_major<decltype(operand)> const x(operand);
+    auto const source = detail::md::make_operand(detail::md::forward<A>(a));
+    detail::md::row_major<decltype(source)> const x(source);
     using V = detail::md::reduction_value_t<A>;
     using T = std::remove_cvref_t<decltype(detail::md::declval<V const&>() + detail::md::declval<V const&>())>;
     if (x.size() == 0) return T();
@@ -190,8 +190,8 @@ template <class A>
     requires detail::md::reducible<A> &&
              requires(detail::md::reduction_value_t<A> const& x) { x * x; }
 constexpr auto prod(A&& a) {
-    auto const operand = detail::md::make_operand(detail::md::forward<A>(a));
-    detail::md::row_major<decltype(operand)> const x(operand);
+    auto const source = detail::md::make_operand(detail::md::forward<A>(a));
+    detail::md::row_major<decltype(source)> const x(source);
     using V = detail::md::reduction_value_t<A>;
     using T = std::remove_cvref_t<decltype(detail::md::declval<V const&>() * detail::md::declval<V const&>())>;
     if (x.size() == 0) return T(1);
@@ -203,8 +203,8 @@ template <class A>
     requires detail::md::reducible<A> &&
              requires(detail::md::reduction_value_t<A> const& x) { x < x; }
 constexpr auto min(A&& a) {
-    auto const operand = detail::md::make_operand(detail::md::forward<A>(a));
-    detail::md::row_major<decltype(operand)> const x(operand);
+    auto const source = detail::md::make_operand(detail::md::forward<A>(a));
+    detail::md::row_major<decltype(source)> const x(source);
     using T = detail::md::reduction_value_t<A>;
     std::size_t const n = x.size();
     LEVER_PRE(n > 0);
@@ -218,8 +218,8 @@ template <class A>
     requires detail::md::reducible<A> &&
              requires(detail::md::reduction_value_t<A> const& x) { x < x; }
 constexpr auto max(A&& a) {
-    auto const operand = detail::md::make_operand(detail::md::forward<A>(a));
-    detail::md::row_major<decltype(operand)> const x(operand);
+    auto const source = detail::md::make_operand(detail::md::forward<A>(a));
+    detail::md::row_major<decltype(source)> const x(source);
     using T = detail::md::reduction_value_t<A>;
     std::size_t const n = x.size();
     LEVER_PRE(n > 0);

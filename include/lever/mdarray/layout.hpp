@@ -61,7 +61,7 @@ struct position {
 template <class Extents, index_integer... I>
 constexpr position<Extents> make_position(I... i) noexcept {
     position<Extents> p{};
-    std::size_t r = 0;
+    [[maybe_unused]] std::size_t r = 0; // unused in rank 0
     ((p.values[r++] = static_cast<typename Extents::index_type>(i)), ...);
     return p;
 }

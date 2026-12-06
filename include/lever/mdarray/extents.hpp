@@ -154,7 +154,7 @@ public:
     template <detail::md::index_integer... I>
         requires(sizeof...(I) == sizeof...(Extents))
     constexpr bool contains(I... indices) const noexcept {
-        rank_type r = 0;
+        [[maybe_unused]] rank_type r = 0; // unused in rank 0
         bool inside = true;
         ((inside = inside && detail::md::fits<index_type>(indices) && static_cast<index_type>(indices) < extent_unchecked(r++)),
          ...);
