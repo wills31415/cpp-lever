@@ -1045,3 +1045,219 @@ the old error measure in ulps of the rounded result (it differs from ulp(v) just
 only, and the definition on the real value is the Handbook's); vectors holding the offset of v as a
 double (the tests would compute in floating point, under the very options they check); constrained
 templates and integer overloads (the reasons of S13).
+
+## S19 — `mdarray`: multidimensional arrays, transplanted; lazy expressions measured and decided (2026-12-06)
+
+**Placement** (charter §5.1). The domain `mdarray` (`<lever/mdarray.hpp>`, N2 Substrate, outside the
+strata, no `DEPENDS`): charter §5.1 names it in the substrate, and its requirements on the elements
+are syntactic (`+`, `*`, `==`), as in the standard and in the old design (V6: independent of the
+structures); it includes `core` only (double rule: 0 violation). Headers: `extents.hpp`,
+`layout.hpp`, `view.hpp`, `mdarray.hpp`, `expression.hpp`, `reduce.hpp`; internal means in
+`lever::detail::md`. The operators live in `lever::detail::mdops`, which only arrays, views and
+expressions associate with (an empty base class), so that argument-dependent lookup never offers them
+for the other types of `lever` (`rational + rational` does not see them).
+
+**Interface** (the decisions of the old design document kept unless said below):
+
+- `lever::extents<I, n…>`, `lever::dextents<I, R>`, `lever::dims<R, I = std::size_t>` (C++26, P2389),
+  `lever::dynamic_extent`; `layout_right`, `layout_left`, `layout_stride` and their mappings: the names
+  and meaning of `<mdspan>` (A5 of the old design: types of our own, because `m[i, j]` with axes needs
+  them and GCC 14 has no `<mdspan>`). Addition: `extents::contains(i…)`, always checked.
+- `lever::mdarray_view<T, E, L>`: the meaning of `std::mdspan` with its default accessor, named
+  "view" (charter §4.2: every returned object is regular or named "view"): a pointer and a mapping;
+  copying it copies the reference; no equality.
+- `lever::mdarray<T, E, L>`: owning, regular (deep copy, assignment, `==` returning `bool`: the same
+  extents and equal elements, whatever the layouts). Storage: a built-in array when every extent is
+  static (no allocation, entirely constexpr: 3 × 3 tensors), the heap otherwise (`new T[n]()`,
+  constexpr as a transient allocation); layouts `layout_right` (default) and `layout_left` only (an
+  owning array is exhaustive). Nested literals from rank 2 (`{{1, 2}, {3, 4}}`; not in rank 1, where
+  `{3}` would read as an element or an extent). Views of an array only from an lvalue: `view() &&` and
+  the conversion of an rvalue are deleted (a view of a temporary would dangle: excluded by
+  construction). A moved-from array with dynamic extents is empty.
+- Expressions (`<lever/mdarray/expression.hpp>`): `+ − × /` between arrays, views and expressions of
+  one rank, scalars applied at every position, unary `−` and `+`, `+= −= *= /=`, and
+  `lever::vectorize(f)` for any function (the old I11; a plain call when no argument is an array).
+  `lever::mdarray c = a * b + 1;` deduces the element type and the extents (a static extent wins).
+- Reductions (`<lever/mdarray/reduce.hpp>`): `lever::sum`, `prod`, `min`, `max` of arrays, views and
+  expressions (`lever::sum(x * y)`: a dot product without a temporary array).
+
+**Contracts and errors** (charter §4.4). Narrow contracts with `LEVER_PRE`, never `noexcept`: element
+access (`m[i, j]`: the position lies in the index set; tested to terminate under `enforce`), extents
+nonnegative and representable, static extents matching, `extent(r)` with r < rank, rectangular
+literals, a nonempty array for `min` and `max`. Shapes: static extents that differ are refused at
+compile time (a constraint: `requires { a + b; }` is false, the traits do not lie); dynamic extents
+that differ leave the result absent (case 3), and the check, one comparison per dimension, is
+negligible beside the operation, hence always made (cost rule): it throws `lever::shape_mismatch`,
+derived from `std::exception` like `lever::undecidable` (S14), without `<stdexcept>`. Assigning an
+expression gives the array the value and the shape of the expression (`c = a + b` is
+`c = mdarray(a + b)`), as the copy assignment of a regular type does (the old I13 refused another
+shape). Elements are never narrowed: an expression converts into an array of T only if `T{v}` is
+valid (an expression of doubles does not become an array of ints).
+
+**Aliasing** (charter §2.1: excluded or detected). Assigning an expression to an array computes in
+place, in one loop, when every operand either lies outside the array's storage or reads it at the
+positions written (the same pointer and the same mapping: `x = x * 2 + y`, `x += y`); otherwise (a
+transposed or shifted view of the result: `x = t + 0` with t the transposed view of x, `x += t`) it
+computes into new storage, then moves it in (I12 of the old design, kept). The check compares address
+ranges (`std::uintptr_t`, without `<functional>`); during constant evaluation, where unrelated
+pointers cannot be ordered, any other storage counts as overlapping. The fused loop carries an
+independence hint (`#pragma clang loop vectorize(assume_safety)`, `GCC ivdep`, MSVC `loop(ivdep)`),
+true once the check has passed: without it `x = x + s * y` stays scalar (measured: 2 times the
+hand-written loop at 10³ elements).
+
+**Reductions in a fixed order** (charter §2.3, R2 by construction). The values are taken in row-major
+order of their positions, whatever the layout, and combined by NumPy's pairwise summation (the old
+I9): below 8 terms in order; up to 128, 8 interleaved accumulators combined as a balanced tree; beyond,
+two halves, the first a multiple of 8. The tree depends on n only; its leaves are blocks of at most
+128 consecutive terms (a constant, never a function of the number of cores), so an execution layer
+can compute them in any order on any number of threads and combine them by the same tree:
+`detail::md::pairwise_leaves` and `pairwise_combine` give that structure. The library has no
+execution layer yet (it comes as its own step, with the parallel paths of the solvers); the test
+`mdarray.reproducibility` plays its part with `std::thread`: 1, 2 and 4 threads, each taking every
+T-th leaf, give the bits of `lever::sum` for 10³ to 10⁶ terms. Changed from the old code: a sum or a
+product starts from its first term instead of 0 (the sum of {−0} is −0, as in IEEE 754 and
+`math.fsum`), and sums are not marked `fp contract(fast)` (the old decision 51): the compiler's
+contraction setting applies, the same for a given build (R1, R3).
+
+**Lazy expressions: measured; the fallback of charter §4.2 adopted.** S12 deferred the decision to
+the first dynamic array. `tools/mdarray/lazy_expressions.cpp` measures `r = a + b + c` and
+`x = x + s * y` (the result also an operand) on arrays of 10³ to 10⁷ doubles, and `r = a + b + c` on
+10³ to 10⁶ `lever::rational`, in five forms against the hand-written loop: (a) eager operators, (b)
+eager operators that add into an rvalue operand's storage (`(a + b) + c`), (c) lazy expressions that
+own their operands over copy-on-write storage (atomic count), fused, (d) lazy expressions that borrow
+their operands, fused, and `lever::mdarray` as implemented (the form (d)); and writing every element
+through `r[i] = a[i]`, uniquely owned against copy on write (the count tested at every write, or a
+flag of the handle tested first). Apple Clang 21, `-O2`, i7-9750H, best of three rounds, ns per
+element (allocations per statement in parentheses):
+
+| Statement | n | hand | (a) eager | (b) reuse | (c) owning | (d) borrowing | lever |
+|---|---|---|---|---|---|---|---|
+| `r = a + b + c` | 10³ | 0.36 | 1.04 (2) | 0.82 (1) | 0.37 | 0.33 | 0.34 |
+| | 10⁵ | 0.77 | 1.72 (2) | 1.35 (1) | 0.76 | 0.78 | 0.77 |
+| | 10⁷ | 2.43 | 6.57 (2) | 4.30 (1) | 2.09 | 2.04 | 2.02 |
+| `x = x + s * y` | 10³ | 0.28 | 0.86 (2) | 0.61 (1) | 0.51 | 0.25 | 0.30 |
+| | 10⁵ | 0.50 | 1.54 (2) | 1.13 (1) | 0.67 | 0.48 | 0.50 |
+| | 10⁷ | 1.22 | 5.54 (2) | 3.98 (1) | 1.43 | 1.32 | 1.34 |
+
+| `r[i] = a[i]`, every element | n | uniquely owned | lever | copy on write (count) | copy on write (flag) |
+|---|---|---|---|---|---|
+| | 10³ | 0.17 | 0.16 | 3.43 | 1.60 |
+| | 10⁵ | 0.40 | 0.42 | 3.61 | 1.66 |
+| | 10⁷ | 1.21 | 1.21 | 3.52 | 1.97 |
+
+GCC 16.2 (`-O2`, pinned container, 2 CPUs: noisier, up to 10⁶ elements for its memory) agrees: eager
+1.9 to 5.0 times the hand-written loop, reuse 1.6 to 2.3 times, both lazy forms at its speed or
+faster, `lever` 0.5 to 0.9 times (the hand-written loop through `owned<T>::operator[]` is not
+vectorized by GCC, the independence hint vectorizes `lever`'s); element writes on copy-on-write
+storage 3.0 to 8.9 times slower (count), 1.8 to 4.3 times (flag).
+
+With `lever::rational` the arithmetic of the elements dominates: 1 000 to 1 450 ns per element for
+every form, the differences within the noise of the runs (±20 %); the eager form makes 19.7
+allocations per element against 17.7 for the hand-written loop and both lazy forms (18.7 for the reuse
+form), as S12 measured on Kⁿ (+16 %).
+
+What the figures say:
+
+1. Fusion is what matters. The eager form costs 2.2 to 5.2 times the hand-written loop, the reuse form
+   1.7 to 3.4 times (fewer allocations, the same extra passes over memory); both lazy forms run at the
+   speed of the hand-written loop, without allocation; `lever::mdarray` matches it on every row.
+2. Owning costs what the laziness does not repay. For an expression to own its operands without
+   copying them, arrays must share their storage and copy it on write, so every write through `m[i]`
+   must first check that the storage is not shared: element loops become 3 to 20 times slower (count),
+   1.6 to 9 times with a flag of the handle; compilers cannot hoist the check out of the loop (the copy
+   it may trigger changes the storage). That loop is the hand-written code of charter §4.5, the
+   reference of the pit of success, and the cost falls on every array of every program; the gain, a
+   named expression that behaves like an array, is what `lever::mdarray c = a + b;` already gives at
+   the same length. The fused loops of (c) and (d) run alike (the gap of (c) on `x = x + s * y` is the
+   independence hint missing from its measuring code, not the ownership).
+3. Copy on write also brings atomic counts (an array copied to another thread), copies across memory
+   spaces once the GPU comes (charter §1: memory space as a parameter), and a subtler aliasing check
+   (shared storage would be the normal case).
+
+**Decision: the fallback of charter §4.2.** Expressions borrow the arrays and views they read and are
+computed where they are written, by the array that receives them (`lever::mdarray c = …`, `c = …`,
+`c += …`) or by a reduction (`lever::sum(x * y)`), in one loop; arrays stay uniquely owned and
+regular, with no check on element writes. A temporary array operand (`f() + a`) is moved into the
+expression, which owns it. **A named expression is refused at compile time**: every use of an lvalue
+expression — as an operand, to construct or assign an array, in a reduction — is a deleted overload
+whose template parameter names the rule
+(`a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression`, printed by GCC; Clang
+shows the deleted declaration, which carries it). Declared limit: C++ cannot refuse the declaration
+`auto e = a + b;` itself (guaranteed copy elision materializes the prvalue without a constructor, and a
+deleted destructor would refuse the temporaries too); `e` is then unusable, and `std::move(e)` remains
+an explicit escape, valid while the arrays `e` reads live (the old L2). The text of charter §4.2
+describes the owning form first: settling it on its fallback is the user's decision to confirm. Kⁿ
+(S8) stays eager: its vectors allocate nothing over fields of machine words, and S12 measured +16 %
+over `rational`.
+
+**Pit of success** (charter §4.5). *Length*: `lever::mdarray c = a * b + 1;` against an allocation,
+two nested loops and an index expression per operand. *Speed*: the row `lever` above. *Error message*:
+using a named expression, `auto e = a + b; lever::mdarray<double, lever::dims<1>> const c = e;`, gives
+with GCC 16 `use of deleted function 'lever::mdarray<…>::mdarray(a_named_expression_is_refused_name_
+the_array_mdarray_c_equals_expression&&) [with a_named_expression_is_refused_… = lever::detail::md::
+elementwise<lever::detail::md::add_op, …>]'`, and with Apple Clang 21 `conversion function from
+'elementwise<…>' to 'const lever::mdarray<double, lever::dims<1>>' invokes a deleted function`, then
+the note `has been explicitly marked deleted here` whose excerpt shows the parameter's name. A 2 × 3
+array plus a 3 × 2 one (static extents) gives `invalid operands to binary expression`, the constraint
+`shapes_agree` named in the notes.
+
+**Changed from the old code** (`wsl::mdarray`, tag v0.6.0):
+
+- Names: `mdspan` becomes `mdarray_view` (charter §4.2), `to_mdspan()` becomes `view()`, of lvalues
+  only; no `Container` parameter (P1684): the storage is the domain's own (a built-in array or the
+  heap), without `std::array`, `std::vector` and `<memory>`; no `std::mdspan` interoperability yet.
+- `==` returns `bool` (a regular type) instead of a mask; elementwise comparisons, masks, `where`,
+  `all`, `any`, `count` are not transplanted (they wait for a notation that keeps `==` regular).
+- Narrow contracts through `LEVER_PRE` (the old `precondition` was `noexcept` and aborted with a
+  message in French); the old `noexcept` on narrow functions is gone (Lakos rule); shapes that differ
+  throw instead of violating a precondition; no narrowing into the result.
+- Expressions: the old ones held views of every array operand; a temporary array is now owned. The
+  old fast mode's `fp contract(fast)` marks and the lanes of the old reproducible mode (removed by the
+  old decision 51) are not transplanted.
+- Assigning an expression of another shape gives that shape (the old code refused it).
+
+**Compile time** (GCC 14, `ci/project/compile_budget.yml`, pinned container): the probe of
+`<lever/mdarray.hpp>` costs 250.5 M instructions (library cost 231.2 M, of which `core` about 113 M),
+13 % of the N2 budget (1.9 G), which is kept. The standard headers of the old code would not fit:
+`<memory>` alone costs 3.33 G, `<vector>` 770 M, `<array>` 343 M (S8), `<utility>` 200 M (for
+`std::move`, `std::forward` and `std::index_sequence`); the domain uses `<type_traits>`,
+`<initializer_list>`, `<exception>`, `<cstdint>` and `<cstddef>`, with a minimal tuple of its own for
+the operands and its own `move`, `forward` and `declval`.
+
+**Verification** (charter §2.2). Ranks 2 and 3, no reference vectors (the arithmetic is the
+elements'): `tests/mdarray/extents.cpp` (the formulas of the three layouts, at compile time),
+`array.cpp` (construction, regularity, views of lvalues only, layouts compared position by position,
+`lever::rational` elements), `expression.cpp` (every operation against the hand-written loop on
+doubles and rationals, scalars, shapes, aliasing with transposed and shifted views, refusal of named
+expressions through the traits, constant evaluation), `reduce.cpp` (the error of the pairwise sum
+against the exact sum in `lever::rational`, within (32 + ⌈log₂ n⌉) u Σ|xᵢ|; the same bits for every
+layout and for a fused expression and the array it computes; the leaves combined by the tree equal the
+sum for every n up to 300, then every 97th up to 5 000; NaN, −0, exact sums), `reproducibility.cpp`
+(R2 above), `index_enforce.cpp` and the compile-fail test `mdarray.named_expression_refused`. They pass
+with Apple Clang 21 (local build with `-DLEVER_WERROR=ON -DLEVER_CHECK_HEADERS=ON`, all tests) and GCC
+16 (`-O1`, AddressSanitizer and UBSan, `_GLIBCXX_ASSERTIONS`, contracts enforced, `-Werror`, the
+headers on their own). MSVC is checked by the CI only.
+
+**Remaining** (the old code had about 8 700 lines with its tests; about 1 600 are transplanted or
+rewritten): positions and displacements (`mdposition`, `mddisplacement`, `wrap`, `clamp`, `concat`,
+norms; D1 to D28 of the old design); the world of axes (`m[i, j]`, sums decided by the left-hand side,
+broadcasting, `kronecker`, reductions along axes, and the fixed-step plans, lanes and cache blocking
+of the old `indexed.hpp`, about 2 300 lines); the functions of `<cmath>` elementwise (through the
+correctly rounded functions of `elementary`, N3, which the substrate cannot include: a binding header,
+or `vectorize` meanwhile); comparisons, masks, `where`, `all`, `any`, `count`, `argmin`, `argmax`,
+elementwise `min` and `max`; `at()` (checked access); slicing views (`submdspan`), `roll`, `shift`;
+assigning expressions to views; custom accessors and `std::mdspan` interoperability; exact sums
+through `fpa`'s long accumulator; the execution layer (threads, then GPU); faster reductions of
+layouts other than row-major (one division per term today).
+
+Set aside: lazy expressions owning their operands (above); eager operators, with or without reuse
+(2.2 to 5.2 and 1.7 to 3.4 times the hand-written loop); `std::vector` storage (770 M instructions of
+compile time); `lever::mdspan` as the name of the view (not named "view", charter §4.2); `==` as a
+mask (not regular); refusing an expression of another shape in an assignment (the copy assignment of
+a regular type replaces the shape); a narrow contract for shapes that differ (the check is negligible,
+the cost rule of charter §4.4).
+
+**Open, for the user**: confirming the fallback of charter §4.2 (above) and updating its text;
+`lever::shape_mismatch`, a second exception type of the library (the open question of S6); the
+refusal of narrowing into a result (`lever::mdarray<double, …> c = int_array + 1` is refused; with
+deduction, `lever::mdarray c = int_array + 1` is an array of ints).
