@@ -40,3 +40,23 @@ background:
   idle_hours: 2
   every_hours: 24
   issue_label: background
+
+# Timeouts per job computed on the history (charter §7.3, ci/engine/timeouts.py): over the last
+# `runs` successful runs of the CI workflow, clamp(ceil(factor x longest run time), floor, ceiling)
+# minutes; a job without history gets the default. A job where `idle_step` ran did nothing (no
+# concerned test) and is not a sample.
+timeouts:
+  runs: 20
+  factor: 3
+  floor_minutes: 10
+  ceiling_minutes: 60
+  default_minutes: 60
+  idle_step: Nothing to test
+
+# Provider images that cannot be pinned (charter §7.8, ci/engine/images.py): each job outside a
+# container uploads an artifact <artifact><job id> describing its runner image; the daily watch
+# logs every change as a comment of one issue.
+images:
+  artifact: image-
+  issue: "Platform watch: runner images"
+  label: watch

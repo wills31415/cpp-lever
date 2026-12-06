@@ -35,8 +35,9 @@ uv run --no-project --with-requirements ci/engine/requirements.txt \
   demand per pool against its capacity, with a `WARNING` line when a pool is exceeded.
 - `write`: writes the reference inventory `ci/inventory.txt`.
 - `check`: recomputes it and compares; on a difference, prints a unified diff and exits 1.
-- `matrix`: JSON matrices `config` and `unique` for the workflow; also written to
-  `$GITHUB_OUTPUT` when it is set.
+- `matrix [--timeouts FILE]`: JSON matrices `config` and `unique` for the workflow, each job with
+  its `timeout` in minutes (from the file of `timeouts.py`, else the declared default); also
+  written to `$GITHUB_OUTPUT` when it is set.
 
 Tests: `python -m unittest discover -s ci/engine/tests`.
 
@@ -49,6 +50,22 @@ version only, edited in the Project file text (comments and layout kept); the ad
 needs (`pin(toolchain, version, root, promised)`) and the reference inventory is regenerated.
 Without `--apply`, a dry run prints the diff; with it, one pull request per update through the
 circuit helpers, configured by `watch` in `ci/circuit.yml`, never auto-merged.
+
+## Timeouts
+
+`timeouts.py [--output FILE]` (charter §7.3): over the jobs of the last `runs` successful runs of
+the CI workflow (read-only API), each job name gets `clamp(ceil(factor × longest run time),
+floor_minutes, ceiling_minutes)`, or `default_minutes` without a sample; a job where `idle_step`
+ran is not a sample. Rule in the `timeouts` section of `ci/circuit.yml`. An unreadable history
+gives the default to every job, with a warning, never an error.
+
+## Provider images
+
+`images.py [--dry-run]` (charter §7.8): reads the image records (`images.artifact` prefix) of the
+latest successful CI run, keeps the newest image per runner label, and logs each change (other
+image name, or newer version) as a comment of one issue (`images.issue`, label `images.label`),
+created when missing. Each comment carries the state in a hidden marker; an API failure is
+reported, never fatal.
 
 ## Boundary
 

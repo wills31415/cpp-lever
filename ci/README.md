@@ -60,6 +60,25 @@ that moves the latest promised version only (the oldest is the user's choice), p
 and regenerates the inventory. It is labelled `watch`: never auto-merged, merging is the user's
 decision; closing it declines that version for good. Without `--apply`, a dry run prints the diff.
 
+## Provider images
+
+The macOS and Windows images of the provider cannot be pinned (declared limit of R1, charter
+§7.8): every configuration job outside a container writes its image (`ImageOS`, `ImageVersion`)
+to the run summary and to an artifact `image-<job id>`. Each day, after the toolchain watch,
+`ci/engine/images.py` compares the newest image of each runner in the latest successful CI run
+with the last one logged, and logs a change as a comment of the issue "Platform watch: runner
+images" (label `watch`; its first comment lists every runner). An older version is not a change
+(gradual rollouts); an API failure is reported, never fatal. `--dry-run` prints the comment.
+
+## Timeouts
+
+Each job's timeout is computed on its history (charter §7.3): `ci/engine/timeouts.py` reads the
+jobs of the last successful CI runs and gives `clamp(ceil(factor × longest run time), floor,
+ceiling)` minutes, or the default for a job without history (rule in the `timeouts` section of
+`ci/circuit.yml`; a job that had nothing to test is not a sample). The plan job passes them to
+`inventory.py matrix --timeouts` and prints the table; they are content, not inventory. When the
+history cannot be read, every job gets the default and the summary says so.
+
 ## Inherited compiler cache
 
 Each configuration job of a PR leaves its ccache directory as an artifact; the next PR starts from
@@ -93,4 +112,6 @@ python3 -m unittest discover -s ci/adapters/cpp/tests
 python3 -m unittest discover -s ci/project/tests
 cmake -S . -B build/headers -G Ninja && python3 ci/project/double_rule.py --domains build/headers/lever-domains.json
 uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/watch.py   # dry run
+uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/images.py --dry-run
+uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/timeouts.py
 ```

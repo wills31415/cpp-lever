@@ -92,10 +92,22 @@ jobs:
         # The inventory is a function of the Project file and the declared tables; a change of
         # the promise must show in ci/inventory.txt (charter §7.8).
         run: $PY ci/engine/inventory.py check
+      - name: Timeouts
+        # Charter §7.3: each job's timeout is computed on the history of its successful runs
+        # (rule in ci/circuit.yml). Content, not inventory. Never fails the plan: without a
+        # history, every job gets the default.
+        run: |
+          if ! $PY ci/engine/timeouts.py --output "$RUNNER_TEMP/timeouts.json"; then
+            rm -f "$RUNNER_TEMP/timeouts.json"
+            echo "::warning::Timeouts not computed; every job gets the default."
+            printf '%s\n' "### Timeouts" "" "> Not computed (see the Plan log): every job gets the default." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Inventory
         id: inventory
         run: |
-          $PY ci/engine/inventory.py matrix > /dev/null
+          timeouts=()
+          if [[ -s $RUNNER_TEMP/timeouts.json ]]; then timeouts=(--timeouts "$RUNNER_TEMP/timeouts.json"); fi
+          $PY ci/engine/inventory.py matrix "${timeouts[@]}" > /dev/null
           $PY ci/engine/inventory.py show --markdown >> "$GITHUB_STEP_SUMMARY"
           $PY ci/engine/inventory.py show
 
@@ -104,7 +116,7 @@ jobs:
     needs: plan
     runs-on: ${{ matrix.runner }}
     container: ${{ matrix.container }}
-    timeout-minutes: 60
+    timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.config) }}
@@ -113,6 +125,29 @@ jobs:
       REPEAT_SOURCES: ${{ needs.plan.outputs.repeat }}
       LATEST: ${{ matrix.latest }}
     steps:
+      # The provider images outside a container cannot be pinned (charter §7.8): each job records
+      # its image, and the platform watch logs every change (ci/engine/images.py). Informative only.
+      - name: Runner image
+        if: matrix.container == ''
+        continue-on-error: true
+        env:
+          JOB: ${{ matrix.name }}
+          RUNNER_LABEL: ${{ matrix.runner }}
+        run: |
+          json() { local s=${1//\\/\\\\}; printf '"%s"' "${s//\"/\\\"}"; }
+          printf '{"job": %s, "runner": %s, "image": %s, "version": %s}\n' "$(json "$JOB")" \
+            "$(json "$RUNNER_LABEL")" "$(json "${ImageOS:-unknown}")" "$(json "${ImageVersion:-unknown}")" \
+            > "$RUNNER_TEMP/image.json"
+          echo "Runner image, $JOB: ${ImageOS:-unknown} ${ImageVersion:-unknown} (\`$RUNNER_LABEL\`)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Runner image record
+        if: matrix.container == ''
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: image-${{ matrix.id }}
+          path: ${{ runner.temp }}/image.json
+          retention-days: 14
+          if-no-files-found: ignore
       # A job without a concerned test still exists and ends at once (charter §7.8).
       - name: Nothing to test
         if: needs.plan.outputs.tests != 'true'
@@ -163,7 +198,7 @@ jobs:
     needs: plan
     runs-on: ${{ fromJSON(needs.plan.outputs.unique).architecture.runner }}
     container: ${{ fromJSON(needs.plan.outputs.unique).architecture.container }}
-    timeout-minutes: 30
+    timeout-minutes: ${{ fromJSON(needs.plan.outputs.unique).architecture.timeout }}
     env:
       TOOLCHAIN: ${{ fromJSON(needs.plan.outputs.unique).architecture.toolchain }}
       VERSION: ${{ fromJSON(needs.plan.outputs.unique).architecture.version }}
@@ -188,7 +223,7 @@ jobs:
     needs: plan
     runs-on: ${{ fromJSON(needs.plan.outputs.unique).concurrency.runner }}
     container: ${{ fromJSON(needs.plan.outputs.unique).concurrency.container }}
-    timeout-minutes: 60
+    timeout-minutes: ${{ fromJSON(needs.plan.outputs.unique).concurrency.timeout }}
     env:
       TOOLCHAIN: ${{ fromJSON(needs.plan.outputs.unique).concurrency.toolchain }}
       VERSION: ${{ fromJSON(needs.plan.outputs.unique).concurrency.version }}
@@ -213,7 +248,7 @@ jobs:
     name: ${{ fromJSON(needs.plan.outputs.unique).references.name }}
     needs: plan
     runs-on: ${{ fromJSON(needs.plan.outputs.unique).references.runner }}
-    timeout-minutes: 30
+    timeout-minutes: ${{ fromJSON(needs.plan.outputs.unique).references.timeout }}
     steps:
       # The reference store (charter §7.6) comes with the first domain that needs mpmath values.
       - run: echo "No reference family is declared yet; nothing to compute."
@@ -223,7 +258,7 @@ jobs:
     needs: plan
     runs-on: ${{ fromJSON(needs.plan.outputs.unique).package.runner }}
     container: ${{ fromJSON(needs.plan.outputs.unique).package.container }}
-    timeout-minutes: 30
+    timeout-minutes: ${{ fromJSON(needs.plan.outputs.unique).package.timeout }}
     env:
       TOOLCHAIN: ${{ fromJSON(needs.plan.outputs.unique).package.toolchain }}
       VERSION: ${{ fromJSON(needs.plan.outputs.unique).package.version }}
