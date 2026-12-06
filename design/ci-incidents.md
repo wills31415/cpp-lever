@@ -166,9 +166,11 @@ run ids it explains, one or several (`anomalies.py --report` lists them before a
   reconciliation updated the branch and dispatched CI on the new head, and `Summary` passed on that
   head (run 47640992529, 11:00:26); the PR stayed `BLOCKED` with auto-merge enabled (10.5 minutes
   between that green run and the merge, which needed the commit below).
-- **Cause**: the ruleset of `main` requires extra approval for unattributed changes; the head commit
-  of the update is written by `github-actions[bot]` (the reconciliation's `GITHUB_TOKEN`), so the
-  PR waits for an approval that no one in the circuit gives.
+- **Cause** (corrected after the release PR's block, see that entry): the update pushed by
+  `github-actions[bot]` (the reconciliation's `GITHUB_TOKEN`) started a `pull_request` run waiting for
+  approval (47640900909), and the run the reconciliation dispatched instead (47640992529) does not
+  count for the pull request's required check. The extra approval for unattributed changes, removed
+  from the ruleset, was not the blocker.
 - **Action**: a commit by the PR's author on top of the bot's merge (this entry): #41 merged as soon
   as its run was green. Until then, a PR the reconciliation updates gets the author's commit (merge
   `main` locally rather than wait for the bot). The durable choice (the rule, or the identity the
@@ -215,15 +217,16 @@ run ids it explains, one or several (`anomalies.py --report` lists them before a
 
 ## 2026-12-06 — release PR #12: green in a dispatched run, blocked as a pull request
 
-- **Symptom**: #12 (opened and updated by the workflow token) shows `BLOCKED` while `Summary` succeeded
-  on its head 3bdccb9 in run 47664221617, dispatched by the reconciliation; its two `pull_request`
-  runs (CI 47664222900, Circuit 47664222969) wait for approval (`action_required`), and the PR has no
-  check rollup at all.
-- **Cause** (probable, to confirm): the required check is satisfied only by a run of the pull
-  request's own event; a dispatched run on the same commit does not count for the PR. If so, the
-  entry of #41 names the wrong cause: #41 was also green only through a dispatched run (47640992529)
-  and merged once the author's push started a `pull_request` run; the extra approval for unattributed
-  changes, since removed, may not have been the blocker.
-- **Action**: for 0.1.0, the user approves the waiting runs; then the circuit's design must change
-  (the reconciliation's dispatch cannot unblock a PR): to be decided once the cause is confirmed.
+- **Symptom**: #12 (opened and updated by the workflow token) showed `BLOCKED` while `Summary`
+  succeeded on its head 3bdccb9 in run 47664221617, dispatched by the reconciliation; its two
+  `pull_request` runs (CI 47664222900, Circuit 47664222969) waited for approval (`action_required`).
+- **Cause** (confirmed): a required check is satisfied, for a pull request, only by a run of the pull
+  request's own event; a run dispatched on the same commit does not count. Once the user approved the
+  waiting runs of the next head 2a55482 (CI 47668705862, Circuit 47668705883), #12 became `CLEAN` and
+  was merged (0.1.0 published, 15:58 UTC). A push by the workflow token (the release branch, or the
+  reconciliation's update of a branch) starts `pull_request` runs that wait for approval: the
+  reconciliation's dispatch can never unblock such a pull request. This was also the cause for #41
+  (see its entry).
+- **Action**: 0.1.0 merged after the user's approval of the runs. The circuit's fix depends on the
+  identity that pushes (a repository setting or secret, the user's decision): open until decided.
 - **Status**: open.
