@@ -163,3 +163,14 @@ reviewed at the end of each work session.
   (the rule, or the identity the reconciliation updates branches with) is a repository setting, the
   user's decision.
 - **Status**: open.
+
+## 2026-12-06 — PR #42: a merge of `main` committed with its conflicts unresolved
+
+- **Symptom**: the merge of `main` into `sets` (before opening #42) stopped on two conflicts
+  (`ci/project/compile_budget.yml`, `design/decisions.md`); the next scripted `git commit -a`
+  committed the merge with its markers, and it was pushed with the PR. Nothing in the CI looked for
+  them.
+- **Action**: auto-merge disabled on #42 at once, the conflicts resolved in a new commit (both sides
+  kept, S20 then S21); `ci/engine/conflict_markers.sh` now runs first in the plan job and fails on
+  any committed marker.
+- **Status**: closed once the check is merged.
