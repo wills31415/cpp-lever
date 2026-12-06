@@ -755,3 +755,129 @@ exp(T)` (`using namespace lever` would then prefer `::exp(double)`, a non-templa
 binary32 algorithms of their own (faster, but a second implementation to prove; the binary64 path
 and the midpoint test give the correct rounding at once); references computed at build time (the
 old way, not versioned): every job would need mpmath, and charter §7.6 asks for stored references.
+
+## S15 — `special`: special functions with published bounds, transplanted (2026-12-06)
+
+S14 is reserved for a step prepared in parallel.
+
+**Placement** (charter §5.1–§5.2). The domain `special` (`<lever/special.hpp>`, N3 Realizations, M4
+Analysis): the realizers of the special functions (charter §5.1, "realizers of ef and sf") for the
+number types float and double, in the stratum of their mathematics, M4, like `elementary`. It
+builds on the double-double kernels of the elementary functions (the reduction of exp, the logarithm,
+the sine and cosine kernels): the same stratum, hence `DEPENDS elementary` (the double rule holds: 0
+violation). `special` rather than the old `special_functions`: shorter, the usual name of the
+subject (Abramowitz and Stegun, the DLMF), and it clashes with nothing. Its means stay in
+`lever::special::detail` (`detail/primitives.hpp`): the kernels of exp with a double-double argument
+and a single rounding (`exp_parts_of`, `scale_exp`, from the old approximate exponential, which only
+these functions use) and `scaled_once`.
+
+**Interface.** `lever::erf`, `erfc`, `erf_inv`, `erfc_inv` (DLMF 7), `lever::tgamma`, `lgamma`,
+`digamma` (DLMF 5), in namespace `lever` with the names of `<cmath>` where it has them and of
+Boost.Math otherwise (`erf_inv`, `erfc_inv`, `digamma`), for the reasons of S13 (the future overloads
+on `real` or certified numbers share the notation). Two plain overloads, `double` and `float`,
+`noexcept`, `constexpr`, wide contracts; an integer or a `long double` argument alone is ambiguous,
+hence refused (the old code computed integers and mixed arguments as double, and deleted
+`long double`).
+
+**Guarantees, unchanged from the old code and now published in each header** (charter §2.1: a
+forward bound, on the result, in ulps of the exact value v, Goldberg's ulp of a real number):
+
+| Function | double | float |
+|---|---|---|
+| `erf`, `erfc`, `erf_inv`, `erfc_inv`, `tgamma`; `lgamma` and `digamma` for x > 0 | \|y − v\| < 0.51 ulp(v) | \|y − v\| < (1/2 + 2⁻²⁸) ulp(v) |
+| `lgamma`, `digamma` for x < 0 | \|y − v\| < 0.51 ulp(v), or \|y − v\| < 2⁻⁵⁸ | \|y − v\| < (1/2 + 2⁻²⁸) ulp(v) + 2⁻⁵⁸ |
+
+The double bound is **measured, not proven**: the kernels have error analyses (about 2⁻⁶⁰ relatively
+before the final rounding), but no proof covers every argument; it is the bound the old tests checked
+(0.51 ulp), tested now on the reference vectors and on a random campaign (below). The float bound
+follows from it (the double result rounded once: correctly rounded unless v lies within 2⁻²⁸ ulp of a
+midpoint of two floats); for x < 0, the float bound of lgamma and digamma is the double one plus that
+rounding (the old code published none). Near the zeros of lgamma and ψ on the negative axis, the
+reflection formula subtracts nearly equal terms: the result is accurate in absolute value only, and
+may be wrong in most of its bits; a local expansion around each zero would remove the limit (about
+thirty zeros a double can approach), not done. Reproducibility: the same bits for the same build
+(R1); from one compiler, platform or option set to another, the same result up to the bound (R3),
+not the same bits: contraction into fused multiply-adds is allowed where the bound survives it (GCC
+fuses within the headers under `-ffp-contract=fast`; the bounds hold, measured below). Exceptional
+values follow Annex F of C where it defines the function (erf, erfc, lgamma, tgamma), and the old
+rules elsewhere (the poles of ψ: digamma(±0) = ∓∞, NaN at the negative integers; erf_inv(±1) = ±∞,
+erfc_inv(0) = +∞, erfc_inv(2) = −∞, NaN outside the domains); a NaN argument gives a NaN.
+
+**§4.1 protections**: every header computing in floating point is a protected region, and `special`
+joins `LEVER_UNDETECTABLE_OPTIONS_DOMAINS`: its tests run a second time under Clang's undetectable
+options and pass. The variant sees a missing protection: with the three regions of `special` emptied,
+erf, erfc, erf_inv, erfc_inv, tgamma and digamma fail under those options at `-O2` (Apple Clang 21:
+5 to 403 binary64 results outside the bound per function). The detectable options are refused through
+`<lever/special.hpp>` (`special.floating_refused.*`), and every public function calls
+`require_subnormals()`: under FTZ/DAZ it refuses to run (`special.subnormals_refused.{erfc,tgamma}`).
+
+**Changed from the old code** (`wsl::special_functions`, `error_functions.hpp` and `gamma.hpp`, tag
+v0.6.0):
+
+- The tables (the expansions of F(x) = e^(x²) erfc(x) by pieces, of lgamma by pieces, Stirling's
+  series, ψ near its positive zero and its asymptotic series, the initial approximations of erf⁻¹)
+  are identical, value for value; their generator asserts each truncation bound before writing.
+- The old approximate `log`, `exp`, `log1p` and `sqrt` that the algorithms called become the
+  correctly rounded ones of `elementary` and `fpa`: an error no larger, at most other bits within the
+  bound.
+- Two defects found by the reference vectors, both present in the old code (the same results):
+  - digamma of x < 0 formed cos(π r) as sin(π (1/2 − |r|)), exact for |r| ≥ 1/4 only (Sterbenz):
+    below, 1/2 − |r| was rounded, up to 0.67 ulp of the result (x = −0x1.68a84ed63759dp−3); the
+    cosine kernel is now used there (`cos_pi`);
+  - erf and erf_inv of tiny arguments scaled a double-double sum back by 2⁻²⁰⁰ after rounding it,
+    which rounds twice when the result is subnormal (erf_inv(2⁻¹⁰²²) was one subnormal ulp off);
+    `scaled_once` rounds once.
+- Constant evaluation: an overflow is no constant expression for GCC (Clang accepts ±∞): 1/x for
+  |x| ≤ 2⁻¹⁰²⁴ in tgamma and digamma is written out as ±∞, and the asymptotic series of ψ no longer
+  squares y beyond 2⁵⁰⁰.
+- Not transplanted, the next step: the incomplete gamma functions (`gamma_p`, `gamma_q` and their
+  inverses, with Temme's uniform expansion), `beta` and `lbeta`, the incomplete beta functions
+  (`ibeta`, `ibetac` and their inverses), the modified Bessel function `cyl_bessel_i`, and the means
+  they share (`detail/extended.hpp`, double-double with a separate exponent; `detail/loader.hpp`,
+  Loader's saddle-point decomposition): about 2 500 lines and three generated tables. The overloads
+  on `wsl::real` and `wsl::certified` (`numbers.hpp`) wait for those types.
+
+**References** (charter §2.2, rank 1). `tools/references/special.py` computes with mpmath 1.4.1,
+pinned by inline script metadata (PEP 723), and reuses the formats, the exact rounding and the
+counter-based streams of `tools/references/elementary.py`: the two tables and
+`tests/special/vectors.hpp` (658 KB, 13 314 cases; 28 s on a laptop). The vectors of an approximate
+function cannot be single bit patterns: each case holds the argument, the correct rounding of the
+value and how many floating-point numbers below and above it the published bound accepts (0 and 0
+for exceptional values and exact cases), computed with exact rationals; the tests compare ordered
+bit patterns only, so that no floating-point operation of the test is involved. Each value is
+evaluated at 192 and 384 bits, and both must give the same answer (otherwise the precision doubles).
+Points: a deterministic spread over each domain (the piece boundaries of the tables, around 1 and 2,
+the zeros of lgamma and ψ on the negative axis and the positive zero of ψ, near the poles, subnormal
+arguments and results, the overflow thresholds, the factorials), chosen with exact or correctly
+rounded operations only (`ldexp` and mpmath, never Python's float `**`: the incident of the
+elementary branch).
+
+**Tests.** The vectors at run time, and every 23rd case in constant evaluation; rank 3: exceptional
+values and signs of zero (`static_assert`), the oddness of erf, erf + erfc = 1 and erfc(x) + erfc(−x)
+= 2, round trips through the inverses, the exact factorials Γ(n) = (n − 1)! up to 22!, the sign of Γ
+on the negative axis, and the recurrences of Γ, ψ and lgamma. On the vectors (Apple Clang 21,
+`-O2`), every binary32 result is the correct rounding; in binary64, all but 1 of erfc's, 2 of
+erf_inv's, 52 of lgamma's and 55 of digamma's (those near the negative zeros), all within the bound.
+A random campaign beyond the vectors (5 000 arguments per range, against mpmath) measured the largest
+errors: erf 0.5002 ulp, erfc 0.5051, erf_inv and erfc_inv 0.5042, lgamma 0.5004 (x in [0, 12]),
+tgamma 0.5068 (x in [0, 171]) and 0.5037 (x in [−170, 0]), digamma 0.5046 (x in [0, 30]); for x < 0,
+nothing beyond the bounds of lgamma and digamma. They pass with Apple Clang 21 (local build with
+`-DLEVER_WERROR=ON`, `build.sh release` with the undetectable-options variant, `build.sh fma`) and GCC
+16 (`-O1`, AddressSanitizer and UBSan, contracts enforced, `-Werror`; and `-O2 -march=x86-64-v3
+-ffp-contract=fast`, fused multiply-adds within the bounds). MSVC is checked by the CI only.
+
+**Compile time** (GCC 14, `ci/project/compile_budget.yml`): the probe of `<lever/special.hpp>` costs
+942.8 M instructions (library cost 923.6 M, of which `elementary`'s about 792 M), 33 % of the N3
+budget, which is kept.
+
+**Open, for the user.** S13 left the design of approximate variants to the user (a tag, a namespace
+or an approximate number type), for functions that have a correctly rounded version. The special
+functions have only an approximate one: they are published in `lever` with their bound in each
+header, so that `lever::erf` reads like `lever::exp`. When a correctly rounded version comes (Ziv's
+method, as in S13), it replaces the approximate one under the same name: the guarantee only grows.
+
+Set aside: correctly rounded special functions now (an accurate phase per function: a larger step);
+the old error measure in ulps of the rounded result (it differs from ulp(v) just below a power of two
+only, and the definition on the real value is the Handbook's); vectors holding the offset of v as a
+double (the tests would compute in floating point, under the very options they check); constrained
+templates and integer overloads (the reasons of S13).

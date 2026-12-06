@@ -197,7 +197,8 @@ constexpr double_double digamma_asymptotic_double_double(double y) noexcept {
         auto const [p, p_error] = two_product(h, y);
         h_lo = ((0.5 - p) - p_error) / y;
     }
-    double const z = 1.0 / (y * y);
+    // 1/y² (0 beyond 2^500, where y² would overflow: an overflow is no constant expression for GCC).
+    double const z = y < 0x1p500 ? 1.0 / (y * y) : 0.0;
     constexpr int terms = static_cast<int>(sizeof(digamma_asymptotic) / sizeof(digamma_asymptotic[0]));
     double series = digamma_asymptotic[terms - 1];
     for (int k = terms - 2; k >= 0; --k) {

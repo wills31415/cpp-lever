@@ -78,7 +78,13 @@ class Stream(ef.Stream):
 
 
 def pow2(t) -> float:
+    """2^t correctly rounded (mpmath), t any double: never the platform's libm (C pow)."""
     return ef.pow2(t)
+
+
+def two(n: int) -> float:
+    """2^n exactly, n an integer (ldexp scales; Python's float ** would call C pow)."""
+    return math.ldexp(1.0, n)
 
 
 def double_double(v) -> tuple[float, float]:
@@ -548,13 +554,13 @@ def near_zeros(f: Format, roots) -> list[float]:
         base = f.value(round_dyadic(f, *from_mpf(root))[0])
         xs += neighbours(f, base)
         for e in ((20, 30, 40, 45) if f is BINARY64 else (10, 14, 17, 20)):
-            xs += [base + 2.0 ** -e, base - 2.0 ** -e]
+            xs += [base + two(-e), base - two(-e)]
     return xs
 
 
 def edges(f: Format) -> list[float]:
     tiny = f.value(1)
-    smallest_normal = 2.0 ** f.emin
+    smallest_normal = two(f.emin)
     largest = f.value(f.infinity - 1)
     values = [0.0, tiny, smallest_normal, largest, 1.0, 0.5, 2.0, INF, NAN]
     return values + [-v for v in values if not math.isnan(v)]
@@ -583,13 +589,13 @@ def points(name: str, f: Format, s: Stream) -> list[float]:
         xs += [-6.0, -5.9, 0.25, -0.25, 27.0, 27.2, 27.3, 28.0, 30.0, 1e300]
     elif name == "erf_inv":
         xs += [s.uniform(-1, 1) for _ in range(count(700))]
-        xs += [s.sign() * (1 - 2.0 ** -k) for k in range(1, 54 if double else 25)]
+        xs += [s.sign() * (1 - two(-k)) for k in range(1, 54 if double else 25)]
         xs += [s.log_uniform(-60 if double else -30, -1) for _ in range(count(150))]
         xs += [0.5, -0.5, math.nextafter(0.5, 1), math.nextafter(0.5, 0), 1e-300 if double else 1e-40, 1.5, -INF]
     elif name == "erfc_inv":
         xs += [s.uniform(0, 2) for _ in range(count(400))]
         xs += [pow2(-s.uniform(1, 1074 if double else 149)) for _ in range(count(400))]
-        xs += [2 - 2.0 ** -k for k in range(1, 53 if double else 24)]
+        xs += [2 - two(-k) for k in range(1, 53 if double else 24)]
         xs += [0.5, 1.5, math.nextafter(2.0, 0), math.nextafter(1.0, 0), math.nextafter(1.0, 2), -0.5, 2.5]
     elif name == "lgamma":
         xs += [pow2(s.uniform(-60, 1000) if double else s.uniform(-30, 120)) for _ in range(count(500))]
@@ -607,7 +613,7 @@ def points(name: str, f: Format, s: Stream) -> list[float]:
         xs += [-pow2(s.uniform(-60, 50) if double else s.uniform(-30, 20)) for _ in range(count(150))]
         roots = zeros(lambda t: log_abs_gamma(t), (-2.457, -2.747, -3.143, -3.955, -4.039, -4.999, -5.0001, -6.0001, -9.0001))
         xs += near_zeros(f, roots)
-        xs += [-0.5, -1.5, -2.5, -1e-300 if double else -1e-40, -2.0 ** 51 - 0.5 if double else -2.0 ** 22 - 0.5]
+        xs += [-0.5, -1.5, -2.5, -1e-300 if double else -1e-40, -two(51) - 0.5 if double else -two(22) - 0.5]
     elif name == "tgamma":
         top = 171.62 if double else 35.04
         xs += [s.uniform(0, top) for _ in range(count(600))]
@@ -637,7 +643,7 @@ def points(name: str, f: Format, s: Stream) -> list[float]:
                 xs.append(x)
         xs += [-pow2(s.uniform(-60, 50) if double else s.uniform(-30, 20)) for _ in range(count(150))]
         xs += near_zeros(f, zeros(mp.digamma, (-0.5, -1.6, -2.6, -3.6, -9.7)))
-        xs += [-1e-300 if double else -1e-40, -2.0 ** 51 - 0.5 if double else -2.0 ** 22 - 0.5]
+        xs += [-1e-300 if double else -1e-40, -two(51) - 0.5 if double else -two(22) - 0.5]
     else:
         raise ValueError(name)
     return xs + edges(f)

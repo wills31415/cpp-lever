@@ -29,6 +29,8 @@ arch: x86_64
 #   quantity (N5)               158.9 M  (2026-12-06, dimensions, quantity, SI units, design/decisions.md S9)
 #   elementary (N3)             811.1 M  (2026-12-06, library cost: 791.8 M; correctly rounded exp, log, sin…,
 #                                         design/decisions.md S13; N3 kept: 28 % of it)
+#   special (N3)                942.8 M  (2026-12-06, library cost: 923.6 M, elementary's included; erf, lgamma…
+#                                         with published bounds, design/decisions.md S15; N3 kept: 33 % of it)
 # A level without a budget has no domain yet: the check fails for a domain of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
 N0: 260_000_000
