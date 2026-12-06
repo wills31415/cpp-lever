@@ -91,13 +91,15 @@ char const* ring_laws(S const& s) {
 
 } // namespace detail
 
+// The sample generator is taken by value: a function name decays to a pointer (a reference to a
+// function type would carry a meaningless `const`, which MSVC reports as C4180).
 template <ring T, class Sample>
-report check_ring(Sample const& sample, options const& opts = {}) {
+report check_ring(Sample sample, options const& opts = {}) {
     return detail::run<T>(sample, opts, [](auto const& s) { return detail::ring_laws<T>(s); });
 }
 
 template <commutative_ring T, class Sample>
-report check_commutative_ring(Sample const& sample, options const& opts = {}) {
+report check_commutative_ring(Sample sample, options const& opts = {}) {
     return detail::run<T>(sample, opts, [](auto const& s) -> char const* {
         if (char const* broken = detail::ring_laws<T>(s)) return broken;
         if (detail::value<T>(s.a * s.b) != detail::value<T>(s.b * s.a)) return "commutativity of *";
@@ -106,7 +108,7 @@ report check_commutative_ring(Sample const& sample, options const& opts = {}) {
 }
 
 template <field T, class Sample>
-report check_field(Sample const& sample, options const& opts = {}) {
+report check_field(Sample sample, options const& opts = {}) {
     return detail::run<T>(sample, opts, [](auto const& s) -> char const* {
         if (char const* broken = detail::ring_laws<T>(s)) return broken;
         T const zero(0), one(1);
