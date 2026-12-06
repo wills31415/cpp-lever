@@ -52,7 +52,7 @@ int main() {
 #ifdef LEVER_TEST_FLUSH
     auto const saved = get_mode();
     set_mode(saved | flush_bits);
-    bool const detected = !lever::subnormals_preserved();
+    volatile bool const detected = !lever::subnormals_preserved(); // stored before the restore
     set_mode(saved);
     LEVER_TEST_CHECK(detected);
     LEVER_TEST_CHECK(lever::subnormals_preserved());

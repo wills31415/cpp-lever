@@ -82,5 +82,9 @@ reviewed at the end of each work session.
 - **Cause (probable)**: the compiler does not model the floating-point mode as a dependency
   (GCC ignores `FENV_ACCESS`); without a barrier it may move the check's volatile reads across
   `_mm_setcsr` / `msr fpcr`.
-- **Action**: compiler memory barriers around the mode switch in the test.
+- **Action**: compiler memory barriers around the mode switch were not enough (reproduced in
+  the pinned GCC 16 image: `-O1` fails, `-O0` and `-O2` pass; the assembly shows the check's
+  arithmetic placed independently of `ldmxcsr`). The result is now stored in a `volatile` before the
+  barrier that precedes the restore: it must be computed under the flushing mode. GCC 16 passes
+  from `-O0` to `-O3`, with and without sanitizers.
 - **Status**: watched (confirm on the next run).
