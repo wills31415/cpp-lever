@@ -62,18 +62,35 @@ if [[ $variant != release || ${LATEST:-false} != true ]]; then
     args+=(-DLEVER_UNDETECTABLE_OPTIONS_TESTS=OFF)
 fi
 REPEAT=5
+test_timeout=300   # seconds per test (ctest --timeout)
 
 set -x
 cmake -S . -B "$build" "${generator[@]}" -DCMAKE_BUILD_TYPE=$type "-DCMAKE_CXX_FLAGS=$flags" "${args[@]}" "$@"
 cmake --build "$build" --config $type --parallel 4
-ctest --test-dir "$build" -C $type --output-on-failure --parallel 4 --no-tests=$no_tests --timeout 300 \
-      --output-junit junit.xml ${filter[@]+"${filter[@]}"}
+status=0
+ctest --test-dir "$build" -C $type --output-on-failure --parallel 4 --no-tests=$no_tests --timeout $test_timeout \
+      --output-junit junit.xml ${filter[@]+"${filter[@]}"} || status=$?
 set +x
+
+# A test past half of its limit has a thin margin: the runner's variance may make it time out (issue
+# #56). Reported as a warning on the run, failed or not, so that the margin is seen before it breaks.
+if [[ -f $build/junit.xml ]]; then
+    awk -v limit="$test_timeout" '
+        match($0, /<testcase name="[^"]*"/) { name = substr($0, RSTART + 16, RLENGTH - 17) }
+        match($0, / time="[0-9.]+"/) {
+            t = substr($0, RSTART + 7, RLENGTH - 8) + 0
+            if (name != "" && t > limit / 2) {
+                printf "::warning title=Slow test::%s took %.0f s, more than half of its %d s limit\n", name, t, limit
+            }
+            name = ""
+        }' "$build/junit.xml"
+fi
+(( status == 0 )) || exit $status
 
 # New or changed tests, again and again: a flaky test fails one of the runs.
 sources=$(printf '%s\n' "${REPEAT_SOURCES:-}" | sed '/^$/d' | sed 's/[.]/\\./g' | paste -sd '|' -)
 if [[ -n $sources ]]; then
     echo "Repeating the new or changed tests $REPEAT times: $sources"
-    ctest --test-dir "$build" -C $type --output-on-failure --timeout 300 --no-tests=ignore \
+    ctest --test-dir "$build" -C $type --output-on-failure --timeout $test_timeout --no-tests=ignore \
           -L "^src=($sources)\$" ${filter[@]+"${filter[@]}"} --repeat until-fail:$REPEAT
 fi

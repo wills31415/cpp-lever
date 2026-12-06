@@ -302,7 +302,12 @@ endforeach()
 # another number of hypotheses than it declares. The total counts every declared test, selected or
 # not: the level of a test does not depend on the selection.
 set(LEVER_STATISTICAL_ALPHA 0.001)
-set(LEVER_STATISTICAL_TESTS "random/statistics.cpp:21" "probability/statistics.cpp:26")
+# The probability laws' tests are split by family (issue #56): each stays far below ctest's per-test
+# limit in the slowest configuration (MSVC's debug build with AddressSanitizer), and ctest runs them
+# in parallel.
+set(LEVER_STATISTICAL_TESTS "random/statistics.cpp:21" "probability/statistics_discrete.cpp:8"
+    "probability/statistics_exact.cpp:3" "probability/statistics_continuous.cpp:12"
+    "probability/statistics_variables.cpp:3")
 set(lever_statistical_family 0)
 foreach(entry IN LISTS LEVER_STATISTICAL_TESTS)
     string(REGEX MATCH "^(.+):([0-9]+)$" _ "${entry}")
