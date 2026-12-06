@@ -263,8 +263,8 @@ constexpr auto make_operand(T&& t) {
     } else if constexpr (is_mdarray<U>) {
         return view_leaf<typename U::const_view_type>{t.view()};
     } else if constexpr (is_view<U>) {
-        using V = mdarray_view<typename U::element_type const, typename U::extents_type, typename U::layout_type>;
-        return view_leaf<V>{V(t)};
+        using view_alias = mdarray_view<typename U::element_type const, typename U::extents_type, typename U::layout_type>;
+        return view_leaf<view_alias>{view_alias(t)};
     } else {
         return scalar_leaf<U>{t};
     }

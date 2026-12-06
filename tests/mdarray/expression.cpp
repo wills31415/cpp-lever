@@ -72,7 +72,9 @@ lever::mdarray<T, D2> loop(std::size_t m, std::size_t n, F f) {
 
 template <class T>
 T value(std::size_t i, std::size_t j, int k) {
-    return T(static_cast<int>((7 * i + 13 * j + 5 * static_cast<std::size_t>(k)) % 23) - 11) / T(k + 2);
+    // Dyadic values with few bits: every product is exact, so a fused multiply-add (arm64's baseline,
+    // contracted by Clang) gives the same bits as separate operations, whatever the expression's shape.
+    return T(static_cast<int>((7 * i + 13 * j + 5 * static_cast<std::size_t>(k)) % 23) - 11) / T(1 << (k % 4 + 1));
 }
 
 template <class T>

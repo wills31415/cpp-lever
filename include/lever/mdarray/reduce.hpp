@@ -179,8 +179,8 @@ template <class A>
 constexpr auto sum(A&& a) {
     auto const source = detail::md::make_operand(detail::md::forward<A>(a));
     detail::md::row_major<decltype(source)> const x(source);
-    using V = detail::md::reduction_value_t<A>;
-    using T = std::remove_cvref_t<decltype(detail::md::declval<V const&>() + detail::md::declval<V const&>())>;
+    using value_alias = detail::md::reduction_value_t<A>;
+    using T = std::remove_cvref_t<decltype(detail::md::declval<value_alias const&>() + detail::md::declval<value_alias const&>())>;
     if (x.size() == 0) return T();
     return detail::md::pairwise<T>(x, 0, x.size(), detail::md::add_op{});
 }
@@ -192,8 +192,8 @@ template <class A>
 constexpr auto prod(A&& a) {
     auto const source = detail::md::make_operand(detail::md::forward<A>(a));
     detail::md::row_major<decltype(source)> const x(source);
-    using V = detail::md::reduction_value_t<A>;
-    using T = std::remove_cvref_t<decltype(detail::md::declval<V const&>() * detail::md::declval<V const&>())>;
+    using value_alias = detail::md::reduction_value_t<A>;
+    using T = std::remove_cvref_t<decltype(detail::md::declval<value_alias const&>() * detail::md::declval<value_alias const&>())>;
     if (x.size() == 0) return T(1);
     return detail::md::pairwise<T>(x, 0, x.size(), detail::md::multiply_op{});
 }
