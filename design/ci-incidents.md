@@ -74,3 +74,13 @@ reviewed at the end of each work session.
 - **Action**: no CI run on label events; a label change starts the reconciliation, which re-runs
   the same run when it failed only on the pull request rules and these now pass.
 - **Status**: watched (first PR opened with a label after this change).
+
+## 2026-12-06 — PR #10, Verification · GCC 16 (x86-64 and arm64): flush not detected
+
+- **Symptom**: `core.subnormals` failed only under GCC 16 at `-O1` with sanitizers: the check run
+  after setting the flush-to-zero mode still saw subnormals. Every other configuration passed.
+- **Cause (probable)**: the compiler does not model the floating-point mode as a dependency
+  (GCC ignores `FENV_ACCESS`); without a barrier it may move the check's volatile reads across
+  `_mm_setcsr` / `msr fpcr`.
+- **Action**: compiler memory barriers around the mode switch in the test.
+- **Status**: watched (confirm on the next run).
