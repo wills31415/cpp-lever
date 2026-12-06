@@ -151,8 +151,20 @@ def update_release_pr(cfg, repo: str, base: str, log, dry: bool) -> None:
         gh("pr", "edit", str(pr["number"]), "--repo", repo, "--title", title, "--body", body)
         log(f"#{pr['number']}: release pull request updated")
     else:
-        url = gh("pr", "create", "--repo", repo, "--base", cfg.base, "--head", cfg.release_branch,
-                 "--title", title, "--body", body, "--label", cfg.release_label)
+        try:
+            url = gh("pr", "create", "--repo", repo, "--base", cfg.base, "--head", cfg.release_branch,
+                     "--title", title, "--body", body, "--label", cfg.release_label)
+        except RuntimeError as error:
+            if "not permitted to create" not in str(error):
+                raise
+            # A repository setting, the owner's decision: say what to enable, without failing
+            # every reconciliation until then.
+            log(f"`{cfg.release_branch}` is ready, but the repository does not let workflows create "
+                "pull requests: enable Settings > Actions > General > \"Allow GitHub Actions to create "
+                "and approve pull requests\", or open the pull request by hand.")
+            print(f"::warning title=Release pull request not created::Workflows may not create pull "
+                  f"requests in this repository; `{cfg.release_branch}` is ready.")
+            return
         log(f"release pull request created: {url}")
     if not same:
         # A push made with the workflow token triggers no workflow: start the tests explicitly.

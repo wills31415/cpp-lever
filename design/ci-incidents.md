@@ -33,3 +33,32 @@ reviewed at the end of each work session.
   `clang-scan-deps`, which Ubuntu ships in `clang-tools-18`, not in `clang-18`.
 - **Action**: `CMAKE_CXX_SCAN_FOR_MODULES OFF` (no modules, charter §5.4).
 - **Status**: closed (run 47592170635: 25 jobs green).
+
+## 2026-12-06 — after PR #3, Release: the release pull request is refused
+
+- **Symptom**: the Release workflow (push on `main`, then dispatch by the reconciliation) failed:
+  `GitHub Actions is not permitted to create or approve pull requests (createPullRequest)`.
+  `release/next` was pushed; no pull request.
+- **Cause**: repository setting "Allow GitHub Actions to create and approve pull requests" off
+  (`can_approve_pull_request_reviews: false`). The automatic release PR (charter §7.2) and the
+  platform watch need it.
+- **Action**: enabling it is the owner's decision (left to the user). Meanwhile `release.py` ends
+  with a warning that says what to enable, instead of failing every reconciliation.
+- **Status**: open (waiting for the setting).
+
+## 2026-12-06 — PR #2: Python bytecode caches committed
+
+- **Symptom**: five `__pycache__/*.pyc` files entered `main` with PR #2.
+- **Cause**: `.gitignore` did not list `__pycache__/` before PR #3; the files were added with the
+  engine.
+- **Action**: `__pycache__/` ignored (PR #3), files untracked (this PR).
+- **Status**: closed.
+
+## 2026-12-06 — PR #3: commit pushed after the auto-merge
+
+- **Symptom**: a commit pushed to `circuit` a few seconds after the auto-merge recreated the
+  deleted branch on GitHub, outside any PR.
+- **Cause**: the auto-merge fired on the green `Summary` while the commit was being prepared.
+- **Action**: remote branch deleted; the commit moved to the next PR. Rule kept by construction:
+  once `Summary` is green the PR is finished; later work goes to a new branch.
+- **Status**: closed.
