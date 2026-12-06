@@ -189,7 +189,10 @@ public:
         // 128, 1024: 2^max_exponent is the least power of two that overflows.
         constexpr auto max_exponent = static_cast<std::size_t>(std::numeric_limits<F>::max_exponent);
         constexpr bits sign_bit = bits{1} << (8 * sizeof(F) - 1);
-        constexpr auto infinity = static_cast<bits>(static_cast<bits>(2 * max_exponent - 1) << (precision - 1));
+        // Exponent field all ones, fraction zero (named steps: MSVC C4554 flags `<<` next to `-`).
+        constexpr auto exponent_all_ones = static_cast<bits>(2 * max_exponent - 1);
+        constexpr std::size_t fraction_bits = precision - 1;
+        constexpr auto infinity = static_cast<bits>(exponent_all_ones << fraction_bits);
         if (is_zero()) {
             return F(0);
         }
