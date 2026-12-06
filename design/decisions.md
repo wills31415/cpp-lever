@@ -2133,3 +2133,209 @@ at each call with Apple Clang 21 and GCC 16 (tested); MSVC is checked by the CI 
 conflate two calls, the test fails to compile, never a silent sum; narrowing in index statements
 (`A[i, i] = 1` refused for an array of doubles, the rule of S19); the reuse of the axis of an
 entirely bound reduction, not detected (the old V9).
+
+## S23 — `probability`: the laws as objects and the variables drawn from them, transplanted (2026-12-06)
+
+**Placement** (charter §5.1–§5.2). The domain `probability` (`<lever/probability.hpp>`, N3
+Realizations, M6 Randomness, `DEPENDS random`), the other domain of M6 that S16 announced. It realizes
+the laws of probability on the number types (double, and an exact ordered field such as
+`lever::rational`): N3, like `random`, `special` and `real`. It includes `random` (same stratum:
+declared), `special` and `measure_theory` (M4), `sets` (M0) and the substrate (`bigint` for the lazy
+reals and the exact moments, `fpa`, `generators`). N3 may include the N4 `measure_theory` (the double
+rule forbids N1, N4 and N5 to include N3, not the reverse). It names no concrete number type of N3:
+`lever::rational` is only a template argument of the user's (the laws over an exact field are generic
+over `exact_real<P>`, a `field` with a total order), so the relay does not pull `rational` (S7: 1.48 G
+instructions). The double rule holds (`ci/project/double_rule.py`: 0 violation, 19 domains).
+
+**What a law is** (charter §4.7, admission: the notion of S20's measures, the algorithms of the
+draws). A law of probability on the line is a probability measure: masses, a density with respect to
+a reference measure (`pmf`: counting; `pdf`: Lebesgue), the distribution function F(x) = P(]−∞, x]),
+the survival function, quantiles, moments; no value. A law type names `real_type` (the number type of
+its parameters, probabilities and moments), `value_type` (an integer type for a law on ℤ, its real
+type for a law on ℝ), `exact_draw`, and `support()`, the smallest closed interval of probability 1
+(`sets::interval`). Concepts `probability_law`, `discrete_law`, `continuous_law`, `exact_law`
+(`<lever/probability/law.hpp>`). Parameters by designated initializers, as in the old code
+(`laws::binomial({.trials = 20, .p = 0.3})`), with a deduction guide to the law over double.
+
+- *The measure view.* Over an exact field, a law **is** a measure of `measure_theory`: `L(I)` returns
+  the exact probability of an interval as `extended_nonnegative<P>` (`mass_type = P`), so that it
+  satisfies `measure_theory::measure`, has total mass 1, passes `check_measure` (tested on the four
+  laws on ℤ, the uniform law and a mixture), and every construction of S20 applies: `½·B + ½·G` is the
+  mixture, `pushforward(U, affine_map(2, 1))` the law of 2U + 1 (tested equal to the uniform law on
+  the image), and the uniform law equals `(1/(b − a)) · restriction(lebesgue, [a, b])` on 2 000
+  intervals. The constructions are found by argument-dependent lookup (`using measure_theory::
+  operator*`… in `laws`). Over double, a law is **not** a measure of measure_theory: a double is no
+  ring (S20), and a mass P([a, b]) = F(b) − F(a) formed in floating point would lose its bound by
+  cancellation. Its masses are reached through `cdf` and `ccdf`, each with its published bound; no
+  `L(I)` is offered. Set aside: approximate masses `L(I)` with a bound of their own (the bound of a
+  difference depends on its cancellation; it needs an algorithm per law, with the approximate
+  measures).
+- *Laws are not drawn* (the old decision 72): the algorithm of a law is private, reached by the
+  variables only (`detail::law_access`); `requires { law.sample(g); }` is false.
+
+**Random variables** (`<lever/probability/variable.hpp>`). A variable is a measurable map X : Ω → E:
+`X(ω)` its value at an outcome, `X(g)` its value at a new outcome of g. Revised from the old decisions
+72 and 77, which numbered the variables by a global atomic counter in the order of creation: a global
+state (charter §4.8), and a numbering that depends on the scheduling when variables are created by
+several threads (R1). Here:
+
+- `lever::probability::space` is Ω, a product of independent factors: `variable X(omega, law)` adds a
+  factor; the space numbers its variables in the order of their creation. No global state; the
+  identities depend on the program's order only. A space is neither copied nor moved (two copies would
+  number distinct variables alike). The old decision 77 had set aside an explicit Ω as "one object
+  more for a rare case"; with the global counter gone, it is the faithful notation ("let X, Y be
+  random variables on (Ω, F, P)") and costs one line.
+- `outcome(omega, g)` reads two words of g, its key; the variable of identity i takes its value from
+  the substream i of `philox4x64` keyed by the outcome (substreams distinct by construction, S16;
+  the old outcomes hashed the key and the identity into a SplitMix64 seed: collisions improbable, not
+  impossible). The value of X at ω is a function of (key, i) alone: every occurrence of X in an
+  expression has one value, whatever the order of evaluation or the other variables, so the old
+  machinery that drew each base variable once per evaluation (tuples of optional values) is not
+  needed: an occurrence is drawn again from the same stream and gives the same value. Monte Carlo is
+  R2 by construction: `X(g.substream(i))` depends on (seed, i) only.
+- Expressions `X + Y`, `X − Y`, `X · Y`, `−X`, with constants (`2 * X + 1`, `0.5 * X`), on variables
+  of one space and one value type; `/` for floating-point values only (ℤ is not closed under
+  division). Integer operations have narrow contracts (no overflow); floating-point products are
+  unfused, so that an expression of exactly drawn variables has the same bits everywhere (R3).
+- Contracts: a variable is evaluated at an outcome of its own space, the operands of an expression
+  belong to one space (the address of the space is compared, never dereferenced, and never enters a
+  value).
+
+**Exact and approximate: the guarantee in the type** (charter §2.1; the old decision 57; S13, S15,
+S16). The old operations took tags (`N.mean(wsl::exact)`, refused by a constraint when no exact
+version existed). Here, as S15 for the special functions and S16 for the draws, the guarantee is
+carried by the type and published in each header:
+
+- over an exact field P, every function is exact, its result in P (`binomial<rational>.pmf(3)` is
+  15360/59049; `cdf`, `quantile` decided exactly);
+- over double, each function is correctly rounded or approximate within a published forward bound,
+  each header saying which: the moments that are rational functions of the parameters are computed
+  exactly (`detail::exact_value`, ± n/d · 2^e over `bigint::natural`) and rounded once, hence correctly
+  rounded (the old code computed them in double-double by default, exactly only under the tag); the
+  quantiles of the laws on ℤ are decided exactly or on double-double values; masses, densities,
+  distribution and survival functions and the quantiles of the laws on ℝ are within 0.51 ulp, the
+  logarithms (`log_pmf`, `log_pdf`) and entropies within 1 ulp: the bounds the old tests measured
+  against mpmath, stated only where the reference vectors cover them;
+- draws: `L::exact_draw` says whether a variable of law L is drawn exactly (its value the correct
+  rounding of a value drawn exactly from L, given uniform independent words); otherwise the header
+  names the algorithm (BTRS, PTRS, inversion in floating point). An approximate draw is R1 (same bits
+  for the same build); elsewhere a rejection decided on a rounded value may differ (the old decision
+  51). The old default draw was the fast approximate one (`X(g)`, ziggurat for the normal law) and the
+  exact one took a tag; here the exponential and normal laws are drawn exactly, with no fast variant
+  yet: the shortest writing is the safe one (charter §4.5); a ziggurat variant would be another map
+  Ω → ℝ, whose law is not the rounded normal law, and needs a name of its own (open, below).
+
+**Laws transplanted** (`<lever/probability/laws/…>`), in the order asked: `discrete_uniform`,
+`bernoulli`, `binomial`, `geometric`, `poisson`, `uniform`, `exponential`, `normal` (CR: correctly
+rounded; 0.51 and 1: forward bounds in ulps of the exact value).
+
+| Law | over double | over an exact field | draw over double | draw over P |
+|---|---|---|---|---|
+| `discrete_uniform` {a…b} | mean, variance CR; pmf, cdf, ccdf 0.51; log_pmf, entropy 1; quantile, median exact | all exact; a measure | exact (`uniform_int`) | exact |
+| `bernoulli` on {0, 1} | mean, pmf, cdf, ccdf, variance, log_pmf CR; entropy 1; quantile exact | all exact; a measure | exact (`bernoulli_trial`) | exact (inversion) |
+| `binomial` | mean, variance, excess kurtosis CR; mode exact; skewness, pmf 0.51; log_pmf 1; cdf, ccdf the bound of `ibeta` (0.51, n ≤ 2^20); quantile on double-double | all exact; a measure | approximate: inversion (np′ < 10), BTRS | exact (inversion) |
+| `geometric` (failures) | mean, variance, excess kurtosis CR; pmf, cdf, ccdf 0.51; log_pmf, entropy 1; quantile on double-double | all exact; a measure | approximate: ⌊log U / log(1 − p)⌋ | exact (inversion) |
+| `poisson` | mean, variance, mode, excess kurtosis CR; pmf 0.51; log_pmf 1; cdf, ccdf the bound of `gamma_q`, `gamma_p`; quantile on double-double | — (masses not rational) | approximate: inversion (μ < 10), PTRS | — |
+| `uniform` [a, b] | mean, variance, kurtosis CR; pdf, cdf, ccdf, quantile, cquantile 0.51; log_pdf, entropy 1 | all exact; a measure, λ(I ∩ [a, b])/(b − a) | approximate: a + U(b − a) rounded | not drawn (real values) |
+| `exponential` (rate) | mean, variance CR; pdf, cdf, ccdf, quantile, cquantile, median 0.51; log_pdf, entropy 1 | — | exact (von Neumann, lazy) | — |
+| `normal` (mean, stddev) | mean, variance CR; pdf, cdf, ccdf, quantile, cquantile 0.51; log_pdf, entropy 1 | — | exact (half-normal by rejection, lazy) | — |
+
+On the 4 182 reference vectors every result is in fact the correct rounding (Apple Clang 21, Debug
+and `-O2`; GCC 16, below), as the old measurements found; the published bounds stay those the old
+code measured, which the vectors check.
+
+**The machinery S16 left to this domain** (`detail/lazy.hpp`, `detail/discrete.hpp`): lazy uniform
+reals (the first word inline, the rest as a `bigint::natural`), von Neumann's exact exponential, the
+exact half-normal (an exponential rejection decided by exact interval arithmetic on the words drawn,
+with its double fast path), the correct rounding of μ + σV/Q (a fast path in double-double, decided
+only when the exact path would decide with the same words, so the results and the words read do not
+depend on the path), and the exact inversion of an exact distribution function on a lazy uniform real
+(U < a/b decided on the words, refined otherwise: the exact draws of every law over an exact field).
+Measured (Apple Clang 21, `-O2`, i7-9750H): a normal draw 220 ns and 12.3 words, an exponential draw
+100 ns and 4.3 words; binomial (BTRS) 69 ns, Poisson (PTRS) 52 ns, geometric 28 ns, uniform 19 ns,
+discrete uniform 6 ns. Not transplanted: the ziggurat tables (they serve only the fast approximate
+normal and exponential draws, not offered) and Walker's alias method (categorical laws, not in this
+step).
+
+**Reproducibility** (R1–R5). Exact draws are written on integers, bit patterns and unfused operations
+in protected regions: the same values and the same words read on every platform, compiler and option
+set, and in constant evaluation (fingerprints in `tests/probability/variables.cpp`, checked at run
+time and by `static_assert`). Approximate draws: R1. Functions over double: R1, and R3 up to their
+bounds (contraction is allowed where the bounds survive it, as in S15). R2: variables indexed by their
+identity in counter-based streams. R4: the fingerprints change only with a recorded change.
+
+**Changed from the old code** (`wsl::probability`, tag v0.6.0):
+
+- Errors: invalid parameters and probabilities outside [0, 1] are narrow contracts (`LEVER_PRE`, never
+  `noexcept`) instead of `std::domain_error` (as S16 and S20; no `<stdexcept>`); each kind tested to
+  terminate under `enforce` (`probability.precondition.*`).
+- `bernoulli` takes its values in {0, 1} ⊂ ℤ (the mathematical definition; so a law on ℤ, a measure,
+  the binomial law of one trial) instead of `bool`.
+- The laws over an exact field draw exactly by inversion on lazy uniform reals instead of reading
+  `wsl::real` values; their quantiles accept [0, 1], quantile(0) being the least point of the support.
+- The subnormal environment is checked once when a law over double is constructed, before its
+  preconditions (under DAZ, `q.p > 0` read a subnormal p as 0 and failed first: found by
+  `probability.subnormals_refused.geometric`).
+- NaN arguments give NaN (the old `uniform::pdf(NaN)` gave 0, a NaN swallowed).
+- Defects found, all present in the old code: `log_pmf` of a discrete uniform law of one point and
+  `log_pdf` of a uniform law of width 1 returned −0 instead of +0 (−log 1 written as −entropy());
+  the uniform quantiles were clamped below b where a + p(b − a) rounds to b (one ulp off, found by the
+  vectors; only the draw keeps its value below b); PTRS converted ⌊k⌋ to a 64-bit integer for any k
+  (undefined beyond 2^64, reached for a huge mean): now saturated.
+- Not transplanted in this step: see "Remaining".
+
+**Verification** (charter §2.2). Rank 1: `tools/references/probability.py` (mpmath 1.4.1 pinned by
+PEP 723, `--check` in the References job) writes `tests/probability/vectors.hpp` (407 KB, 4 182 cases,
+48 tables): each case holds the parameters, the argument, the correct rounding and the range of
+doubles the published guarantee accepts (0 and 0 for a correctly rounded or exact function); values
+evaluated at 192 and 384 bits (both must agree, otherwise the precision doubles), the rational ones
+(uniform masses, moments, small binomial and geometric masses) rounded exactly from `Fraction`; the
+incomplete gamma and beta functions of `tools/references/special.py`; points chosen with exact
+operations only. Checked at run time and on every 23rd case in constant evaluation
+(`vectors_discrete.cpp`, `vectors_continuous.cpp`). Rank 3: the laws over `rational` (masses summing
+to 1, F the sum of the masses, quantiles inverting F, moments from the masses), the double laws'
+correctly rounded functions equal to the rounding of the rational ones, the measure view (above),
+symmetries and ends (`discrete.cpp`, `continuous.cpp`); the exact draws on chosen words (a dyadic
+binomial law: the words giving k are exactly those of [F(k − 1) 2^64, F(k) 2^64); von Neumann's
+exponential in constant evaluation); the variables (one value per outcome, the order, the substreams,
+constant evaluation, fingerprints: `variables.cpp`). Rank 4 (the R5 rule of S16): 17 hypotheses in
+`probability/statistics.cpp` (every law's draws through variables, the exact draws over rational,
+sums of independent normal variables, the independence of two variables at one outcome), declared in
+`LEVER_STATISTICAL_TESTS`. §4.1: the domain joins the floating-option refusals
+(`probability.floating_refused.*`), the undetectable-options variant (its tests pass under Clang's
+undetectable options) and the subnormal refusals (`probability.subnormals_refused.{normal,geometric}`).
+They pass with Apple Clang 21 (Debug and Release, `-DLEVER_WERROR=ON -DLEVER_CHECK_HEADERS=ON`, all
+224 tests, the undetectable-options variant and the headers on their own) and GCC 16 (`-O1`,
+AddressSanitizer and UBSan, `_GLIBCXX_ASSERTIONS`, contracts enforced, `-Werror`, the headers on their
+own; and `-O2 -march=x86-64-v3 -ffp-contract=fast -Werror`: the same fingerprints, every vector within
+its bound). MSVC is checked by the CI only: `?:` between exact values is written with `if` (C2131
+under its debug runtime), and no library local takes a name of the tests (C4459).
+
+**Compile time** (GCC 14, `ci/project/compile_budget.yml`, pinned container): the probe of
+`<lever/probability.hpp>` costs 2012.3 M instructions (library cost 1993.1 M), 69 % of the N3 budget
+(2.9 G), which is kept: `special`'s 1071.6 M, and the natural numbers of `bigint` (`<vector>`, about
+770 M) for the lazy reals and the exact moments, are most of it; `lever::rational` is not included
+(the laws over an exact field are generic). The next growth of the domain (gamma, beta, Student) adds
+little (their special functions are already paid); a storage of its own for `bigint::natural` (S5)
+would save about 770 M if N3 ever calls for it.
+
+**Open, for the user**: (1) the space as an explicit object (`variable X(omega, law)`) instead of the
+old implicit global numbering; (2) no fast approximate variant of the exact draws yet (ziggurat):
+its name (a separate law, a draw policy of the variable, a tag), if wanted; (3) `bernoulli` on {0, 1}
+rather than `bool`; (4) a law over double is not a measure of measure_theory (no `L(I)`), its masses
+through `cdf`/`ccdf`; (5) quantile(0) of a law on ℤ is the least point of its support, and
+quantile(1) of a geometric or Poisson law over double the largest value of the integer type (the old
+conventions).
+
+**Remaining** (precisely): the laws gamma, beta, χ², Student t (their old code needs the gamma
+moments and Marsaglia–Tsang's draw, and the incomplete functions of `special`, which exist); float
+laws (`law_real` admits double only); `.scale` and exact ratios for the rate (the old `exact_rate`),
+the normal law given by its variance (`lazy_root`), `param()`; the continuous laws over an exact field
+with real values (exponential, normal over `rational`: functions in `lever::real`, draws as lazy
+reals) and the draws of `uniform<rational>`; Poisson over an exact field; the law of an expression
+(cumulants, E, Var, Cov by linearity, the closed families: affine images of normal laws, sums of
+Poisson, binomial, normal laws), `apply(f, X…)` and functions of variables (exp(X)); mixed value
+types in expressions; truncation, mixtures as laws (normalized measures), products of laws (they need
+boxes, S20); the fast approximate draws (ziggurat) and Walker's alias method; the remaining 40 laws,
+the multivariate and combinatorial laws, stochastic processes; approximate interval masses with
+their own bounds.

@@ -56,6 +56,10 @@ arch: x86_64
 #                                         beyond N1: not used; design/decisions.md S20; N1 kept: 94 % of it)
 #   measure_theory (N4)         218.3 M  (2026-12-06, library cost: 199.1 M; sets and algebra's structures;
 #                                         design/decisions.md S20; N4 kept: 64 % of it)
+#   probability (N3)           2012.3 M  (2026-12-06, library cost: 1993.1 M; special's 1071.6 M, bigint's natural
+#                                         numbers (<vector>, about 770 M) for the lazy reals and the exact moments,
+#                                         measure_theory, random; lever::rational not included; design/decisions.md
+#                                         S23; N3 kept: 69 % of it)
 # A level without a budget has no domain yet: the check fails for a domain of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
 N0: 260_000_000
