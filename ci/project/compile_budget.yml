@@ -41,6 +41,10 @@ arch: x86_64
 #                                         design/decisions.md S16; N2 kept: 12 % of it)
 #   random (N3)                 293.6 M  (2026-12-06, library cost: 274.3 M; the draws over machine types and the
 #                                         generators; S16; N3 kept: 10 % of it)
+#   real (N3)                  1861.3 M  (2026-12-06, library cost: 1842.0 M, over certified's 1542.0 M, of which
+#                                         <atomic> about 230 M; <memory> would add 2.18 G, <mutex> 166 M: not
+#                                         used, S17; <lever/elementary/real.hpp>, outside the domain probes:
+#                                         1917.1 M, <lever/elementary/constants.hpp> 1545.3 M; N3 kept: 64 %)
 # A level without a budget has no domain yet: the check fails for a domain of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
 N0: 260_000_000

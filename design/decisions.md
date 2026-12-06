@@ -1203,3 +1203,194 @@ pull requests (charter R5: fixed); the Kolmogorov–Smirnov test (its exact p-va
 Tsang and Wang's algorithm; the asymptotic one is too coarse to state a level): chi-square on bins
 sees what the draws need; recursive splitting by hashing keys (JAX's `split`: collisions are
 improbable, not impossible) instead of the substream coordinates (distinct by construction).
+
+## S17 — `real`: computable real numbers, transplanted (2026-12-06)
+
+**Placement** (charter §5.1–§5.2). The domain `real` (`<lever/real.hpp>`, N3 Realizations, M2
+Numbers: "ℝ by completion", after `rational`) declares `DEPENDS integer rational certified`: a real is
+born from the exact numbers of its stratum and read as its enclosure in `certified`; it includes
+`logic` (M0) and the substrate (`bigint`, `fpa`). Its engine, ball arithmetic in arbitrary precision
+in the manner of Arb (Johansson, IEEE Trans. Computers, 2017), is a means of the domain
+(`<lever/real/detail/ball.hpp>`, `lever::detail::reals`). The elementary functions on reals and the
+named constants join `elementary` (M4), as S14 did for certified numbers: `<lever/elementary/real.hpp>`
+(the functions, and the constants as reals), `<lever/elementary/constants.hpp>` (the constants in
+float, double and certified), the series in `lever::elementary::detail::balls` (`detail/balls.hpp`):
+exp, log, sin and π belong to analysis, and M4 may include M2. The double rule holds
+(`ci/project/double_rule.py`: 0 violation). Set aside: the functions in `real` (M2 would hold
+analysis); a domain of constants (π is defined by analysis; its float, double and certified forms are
+tables of the same domain).
+
+**Representation.** A real is a pointer to a node of an immutable graph shared by every real that
+refers to it: an exact dyadic value (an integer, a floating-point value, a rational whose denominator
+is a power of 2), a rational n/d, an operation (+ − × ÷, negation, abs, √, an integer power, a
+function of `elementary`) whose children are counted references, or a constant of the library. No
+operation computes: `x = a + b` makes a node. A read evaluates the node as a ball [c ± r], c an exact
+dyadic number (`bigint::natural` mantissa, 64-bit exponent), r an upper bound with a 64-bit mantissa or
++∞, at the precision p = 64 · 2^k of a level k < 9 (ceiling 16 384 bits, about 4 900 digits; the
+constants have two more levels for the reduction of large arguments). Every ball contains the exact
+value for every point of its operands' balls: centers rounded to p bits, and the rounding errors, the
+operands' radii and the series' remainders added to the radius.
+
+**Reads** (charter §2.1, §2.2 "exact"). `static_cast<double>(x)` (or float) is Ziv's strategy on the
+whole graph: the first level whose ball rounds to a single value gives the correct rounding (to
+nearest, ties to even, ±∞ beyond the range as IEEE 754 overflow, subnormals included) of the exact
+value of the whole expression; `lever::undecidable` when the ceiling does not decide (Richardson,
+J. Symbolic Logic 33, 1968: a value exactly halfway between two floating-point numbers and known only
+by balls, a divisor or an argument that may lie outside its domain). An exact zero, and a value whose
+sign is undecided but which rounds to zero, read +0; −0 only for a value certainly negative (the
+convention of S14). A dyadic bound is rounded by `lever::rational`'s correct conversion, on its 127
+leading bits and a sticky bit. `certified<F>(x)` (an explicit conversion of `real`, since `certified`
+does not know `real`) is the tightest enclosure the ceiling proves: two consecutive floating-point
+numbers around the value, the point when the value is a floating-point number known exactly, two ulps
+around a floating-point number equal to the real without proof (√2 · √2); `lever::undecidable` if no
+level bounds the real.
+
+**Comparisons** return `lever::tribool`, from the balls of both sides at each level: decided as soon
+as they separate, or when both are exact (the equality of two exact balls is decided); undecided at
+the ceiling. Exact graphs therefore decide their identities: integers, dyadic values, their sums,
+differences and products, exact quotients, exact square roots (√4 == 2, √(1/4) == 1/2), integer powers,
+and exp(0) == 1, log(1) == 0, sin(0) == 0 (a series of an exactly zero argument has a zero remainder).
+Equal reals known only by balls stay undecided (√2 · √2 == 2, sin(π) == 0, exp(log 7) == 7), and
+distinct ones are decided at the level that separates them (√2² + 2^−10 000 > 2 at 16 384 bits;
+2^−20 000 is beyond the ceiling). No `less(x, y, bits)` with a ceiling of its own (decision 64 of the
+old library): to add when a measured use needs to stop before the ceiling.
+
+**Mixing** (S6, S7, S14). Machine integers, `integer`, `rational` and `ratio` (`1/10_q`) convert
+implicitly and exactly (ℤ ⊂ ℚ ⊂ ℝ); a floating-point value never mixes in `+ − × /`, compound
+assignment or a comparison (deleted overloads, parameter
+`floating_point_values_do_not_mix_with_real_numbers`); `real(x)` takes the exact value of a finite x of
+any binary type that holds 2^64, ±∞ and NaN throw `std::domain_error`. A `certified<F>` operand gives a
+`certified<F>` result (the real enclosed at its tightest, then the certified operation). The functions
+of `elementary` accept exact numbers through the conversion, so `lever::exp(rational(1, 2))` is a real
+(ℚ is not closed under exp), while `lever::exp(2)` stays ambiguous (S13: `int` converts to double and
+to float by standard conversions, both better than to `real`).
+
+**Domains** (charter §4.4 case 3, as S14): an argument certainly outside the domain throws
+`std::domain_error` when read (a division by a real that is exactly 0, √ of a real certainly
+negative, log of a real certainly ≤ 0, atan2(0, 0), a negative power of 0, pow(x, y) with x certainly
+negative or x = 0 and y ≤ 0); an argument whose balls straddle the edge of the domain makes the ball
+unbounded at that level, hence `lever::undecidable` at the ceiling.
+
+**Structures: no field.** ℝ is a field and `real` computes in it exactly, but its equality is not
+decidable: `==` returns a tribool, so `real` is neither `std::regular` nor able to satisfy `field`
+honestly (charter §2.1; the reasoning of S14: copies and assignment are regular, `==` answers the
+question about the numbers). What it guarantees is S14's verdict "certified":
+`check_encloses_field<real>` never refutes an axiom (48 cases: integers, fractions, doubles, square
+roots, multiples of π), and for exact graphs the identities are proven (`tests/real/arithmetic.cpp`).
+`lever::vector<real, n>` is refused, as for certified numbers.
+
+**Thread safety** (decision 70 of the old library; charter R1). As the standard library's types:
+concurrent const operations need no synchronization, even on reals that share nodes. Counts are
+atomic (relaxed increments, acquire-release decrements); each node's ball at a level is computed
+outside any lock and published once by a compare-and-swap of a pointer (the old code: a mutex per
+node and a cache of optionals): two threads may compute the same level, both get the same ball (a
+node's ball depends only on the graph and the level), one is kept. A read gives the same bits whatever
+the threads or the order of reads. Destruction is iterative (a chain of 200 000 nodes is destroyed
+without recursion); evaluation is recursive along the graph (declared limit: a graph millions of nodes
+deep may exhaust the stack when read). Another: the exponents of the balls stay within ±2^60, so that
+no sum of two overflows; a sum, product, quotient or integer power beyond that scale (3 squared 70
+times) is unbounded and its read undecidable, never wrong (found by UBSan: 2^(−2^63) overflowed). The
+constants are static nodes, immortal and not counted,
+constant-initialized (`constinit`): no dynamic initialization, no allocation, their balls kept for the
+program's lifetime and shared by every thread.
+
+**Functions** (`<lever/elementary/real.hpp>`): `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`,
+`log1p`, `pow`, `sin`, `cos`, `tan`, `atan`, `atan2`, overloads in `lever` beside those on float,
+double and certified numbers. The old algorithms: exp by x = k ln 2 + t, t / 2^s, Taylor and s
+squarings; log by j square roots and atanh; sin and cos by quadrant after an exact reduction by π/2
+(π with as many more bits as x has before the point: every double up to 2^1100); atan by j halvings and
+the series; atan2 by quadrant; pow = exp(y log x) with a real exponent (x ≥ 0, x > 0 unless y > 0:
+charter §5.5), and `pow(x, k)` for a machine integer k and any sign of x by squaring, in `real` (an
+integer power is arithmetic). exp2, expm1, log2, log10, log1p and tan are graphs (exp(x ln 2),
+exp(x) − 1, …): one rounding of the whole. Unbounded beyond |x| = 2^60 for exp and 2^1100 for sin and
+cos (the read is then undecidable).
+
+**Constants** (`<lever/elementary/constants.hpp>`): those of `<numbers>` under the same names, as
+variable templates that name their type, `lever::numbers::pi_v<T>` for T = float, double (the correct
+rounding: the values of `<numbers>`), `certified<float>`, `certified<double>` (the tightest enclosure,
+constexpr) and `real` (the number, a constinit immortal node): e, log2e, log10e, pi, inv_pi,
+inv_sqrtpi, ln2, ln10, sqrt2, sqrt3, inv_sqrt3, phi; any other type is refused at compile time. π
+(Machin), ln 2 (2 atanh(1/3)) and e (Σ 1/n!) are computed in fixed point, one division by a word per
+term (O(p²) word operations instead of a ball product per term), and kept for the whole program (the
+old code recomputed π at every sin and cos); the others from them and from the kernels. The float,
+double and certified forms come from a table generated by `tools/references/real.py` (mpmath), checked
+against the reals and against `<numbers>`. In double, 2 · pi_v<double> / 3 is rounded twice;
+static_cast<double>(2 * pi_v<real> / 3) once (0x1.0c152382d7366p+1, where double arithmetic gives
+…65). Not transplanted: Euler's γ (`egamma`, Brent–McMillan: with the special functions on reals); the
+compile-time constant machinery of the old `number/constant.hpp` (a constant evaluated in the type it
+meets, operation by operation, with decimal literals `0.1_q`): it does not serve these constants, whose
+variable templates name the type (charter §2.1: the guarantee is carried by the type), and `_q` is
+already the integer literal of `ratio` (S7a: `1/10_q`).
+
+**Changed from the old code** (`wsl::real`, `real/detail/ball.hpp`, `functions.hpp`, `constants.hpp`,
+tag v0.6.0):
+
+- The engine on `bigint::natural` and `bigint`'s double-word primitives: no `unsigned __int128` (MSVC).
+- A bug: `add_up` counted the smaller bound as one unit of the larger from an exponent gap of 63, where
+  it can reach two units (an upper bound that was not one); the gap is now 64.
+- Exactness: a rounding to p bits that drops only zeros is exact, and the root of a perfect square is
+  exact (the old engine always added an error), so exact graphs decide their identities; the rounding
+  error is half a unit, not one.
+- A sum of two centers far apart (beyond p bits) adds the smaller to the radius instead of shifting
+  by the gap.
+- Every choice of terms and reductions with integers (the old code used `std::log2`, `std::sqrt` and
+  `std::ldexp` on doubles: a libm that differs by platform could change the balls, charter R3).
+- Domains: a division by an exact 0 throws `std::domain_error` (old: undecidable); √ of a ball that
+  straddles 0 is unbounded, hence undecidable at the ceiling (old: [0, √h], the number assumed in the
+  domain: the IEEE 1788 rule S14 set aside); pow(x, y) with an exponent that happens to be an exact
+  integer no longer squares (the result would depend on how y was written, real(2) or √4): `pow(x, k)`
+  takes a machine integer.
+- Comparisons from the balls of both operands (no temporary difference node); the certified
+  enclosure throws `lever::undecidable` when no level is bounded (old: [−∞, +∞]).
+- No `std::shared_ptr`, `std::mutex`, `std::function`, `std::optional`: intrusive counts, a lock-free
+  publication, function pointers, a pointer per level (compile time, below).
+- π, ln 2 and e in fixed point, kept for the program; the constants immortal and constant-initialized.
+- Not transplanted: text and formatting (`to_string`, `std::format`, `<<`: with the formatting of every
+  number type); `real::from_digits` (an exact uniform real whose digits come from a stream: with
+  `random`); the special functions on reals (`erf`, `erfc`, `erf_inv`, `lgamma`, `tgamma`, the Bernoulli
+  numbers, Brent–McMillan's γ) and the special functions on certified numbers computed through balls
+  (`certified_evaluator`): the next step, with `special`; `hypot` and `cbrt` (S13: with `root<n>`); the
+  hooks `real::apply` (the overloads are found by ADL); `less(x, y, bits)` (above).
+
+**Verification** (charter §2.2). Rank 1: `tools/references/real.py` (mpmath 1.4.1, PEP 723, run by the
+References job under uv; 1 s) writes the constant table and `tests/real/vectors.hpp` (112 KB): 240
+pairs of doubles (moderate, cancellations, exact ties of x + y, near the overflow, subnormal products,
+any binade) with the correct rounding in binary64 and binary32 of x + y, x − y, x · y, x / y, √|x| and
+(x + y)/3 − x·y/7, computed with Fractions and an integer square root and rounded by `fpa.py`'s exact
+rounding; 30 arguments for each of the 13 functions (`elementary.py`'s references: Ziv's decision at
+two precisions); 4 expressions of two arguments rounded once (exp(x) sin(y) + 1/3, log(x² + 1) −
+atan(y), √2 π x / 7, cos(x) |y|^(1/3) − e); the convergents p/q < 2^62 of each constant with its side.
+Rank 1 again, against `lever::rational`: the certified enclosures of the arithmetic vectors are the
+tightest ones of the exact values. Rank 2: sin, cos, atan, exp and log of reals at large and extreme
+arguments against the correctly rounded functions on double (S13, another algorithm). Rank 3:
+`check_encloses_field<real>`, the decided identities of exact graphs, the undecided ones and the reads
+that must throw (`tests/real/undecided.cpp`), the domains, copies and moves. Threads: 8 threads read,
+copy and compare one fresh graph whose shared nodes are driven to the ceiling, and read π
+concurrently: the same bits as a single thread. They pass with Apple Clang 21 (local build with
+`-DLEVER_WERROR=ON -DLEVER_CHECK_HEADERS=ON`; `build.sh release` with the undetectable-options variant:
+`real` joins `LEVER_UNDETECTABLE_OPTIONS_DOMAINS`, its headers are a protected region) and GCC 16
+(`-O1`, AddressSanitizer and UBSan, contracts enforced, hardened libstdc++, `-Werror`; the thread test
+under ThreadSanitizer). The detectable options are refused through `<lever/real.hpp>`
+(`real.floating_refused.*`), mixing a double is refused at compile time (`real.floating_mix_refused`),
+and under FTZ/DAZ a read or a birth from a double refuses to run (`real.subnormals_refused.{read,floating}`).
+MSVC is checked by the CI only.
+
+**Cost** (Apple Clang 21, `-O2`, x86-64, a read decided at the first levels): √2 or x·y + 1/3 about
+7 µs, exp 23 µs, sin 29 µs, log 69 µs, atan 96 µs; an undecided comparison evaluates every level:
+√2 · √2 == 2 2.4 ms, sin(π) == 0 0.18 s, exp(log 7) == 7 0.42 s.
+
+**Compile time** (GCC 14, `ci/project/compile_budget.yml`, pinned container): the probe of
+`<lever/real.hpp>` costs 1861.3 M instructions, 64 % of the N3 budget, which is kept: 319 M over
+`certified`'s 1542.0 M, of which `<atomic>` about 230 M (measured over `<lever/certified.hpp>`), the
+domain's own code about 90 M. The standard tools of the old code would not fit: `<memory>`
+(`std::shared_ptr`) adds 2.18 G (3.72 G, beyond N3), `<mutex>` 166 M; hence the intrusive counts and the
+lock-free publication. Measured by hand (not domain probes): `<lever/elementary/real.hpp>` 1917.1 M
+(66 %), `<lever/elementary/constants.hpp>` 1545.3 M; `<lever/elementary.hpp>` is unchanged (811.6 M):
+the functions on float and double do not pay for reals (S4).
+
+**Remaining** (the next steps, in this order): the special functions on reals and Euler's γ, then the
+special functions on certified numbers through balls (`special`); `root<n>`, `pow<y>` with exact
+rational exponents, `hypot` and `cbrt` with the notation of charter §5.5; the exact uniform real of a
+random stream (with `random`); text and formatting of every number type; a comparison with a ceiling
+of its own if a measured use needs it; the constants of Calcium and the symbolic level (charter §5.3,
+outside the skeleton).
