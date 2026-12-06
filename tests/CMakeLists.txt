@@ -3,6 +3,23 @@
 #
 #     lever_add_test(<path> [TERMINATES [EXPECT <regex>]] [DEFINITIONS <def>...])
 
+# Test selection (charter §7.5): LEVER_TEST_SELECTION names a file listing the test sources to
+# build (ci/adapters/cpp/select_tests.py, from the include graph), or ALL; unset means all.
+set(LEVER_TEST_SELECTION "" CACHE FILEPATH "File listing the test sources to build (CI)")
+set(lever_selected ALL)
+if(LEVER_TEST_SELECTION)
+    file(STRINGS ${LEVER_TEST_SELECTION} lever_selected)
+endif()
+
+function(lever_is_selected path variable)
+    file(RELATIVE_PATH relative ${PROJECT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/${path})
+    if("ALL" IN_LIST lever_selected OR relative IN_LIST lever_selected)
+        set(${variable} TRUE PARENT_SCOPE)
+    else()
+        set(${variable} FALSE PARENT_SCOPE)
+    endif()
+endfunction()
+
 function(lever_test_options target)
     target_link_libraries(${target} PRIVATE lever::lever)
     set_target_properties(${target} PROPERTIES COMPILE_WARNING_AS_ERROR ${LEVER_WERROR})
@@ -15,6 +32,10 @@ endfunction()
 
 function(lever_add_test path)
     cmake_parse_arguments(PARSE_ARGV 1 arg "TERMINATES" "NAME;SEMANTIC;EXPECT" "")
+    lever_is_selected(${path} selected)
+    if(NOT selected)
+        return()
+    endif()
     if(arg_NAME)
         set(name ${arg_NAME})
     else()
@@ -48,6 +69,10 @@ endfunction()
 # matching EXPECT. Such tests share the build tree, hence the resource lock.
 function(lever_add_compile_fail_test name path)
     cmake_parse_arguments(PARSE_ARGV 2 arg "" "EXPECT" "OPTIONS")
+    lever_is_selected(${path} selected)
+    if(NOT selected)
+        return()
+    endif()
     add_executable(${name} EXCLUDE_FROM_ALL ${path})
     target_link_libraries(${name} PRIVATE lever::lever)
     target_compile_options(${name} PRIVATE ${arg_OPTIONS})
@@ -78,8 +103,10 @@ endif()
 foreach(case IN LISTS cases)
     string(REGEX MATCH "^([a-z_]+):(.*)$" _ "${case}")
     separate_arguments(options NATIVE_COMMAND "${CMAKE_MATCH_2}")
+    # The refusal must name the first option of the case, not merely any refused option.
+    list(GET options 0 refused)
     lever_add_compile_fail_test(core.floating_refused.${CMAKE_MATCH_1} core/floating_refused.cpp
-                                OPTIONS ${options} EXPECT "C\\+\\+ LEVER refuses")
+                                OPTIONS ${options} EXPECT "C\\+\\+ LEVER refuses ${refused}")
 endforeach()
 
 # Architecture job (charter §7.3): every public header compiles on its own, without PCH.
