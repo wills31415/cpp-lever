@@ -1,0 +1,33 @@
+# Project file: the only CI configuration, written by the user (charter §7.1, §7.7).
+# Every CI job is deduced from this file and the declared tables (charter §7.8):
+# changing the promise means editing this file, never the CI.
+# Versions are explicit strings; a toolchain's oldest version is the first of its list, its latest
+# the last (a single version is both). `image` means the version shipped by the provider image.
+adapter: cpp
+platforms:            # order matters: each unique job runs on the first capable configuration
+  - name: linux-x86_64
+    os: linux
+    arch: x86_64
+    toolchains:
+      - {name: gcc, versions: ["14", "16"]}     # oldest promised (fixes what code may use), latest
+      - {name: clang, versions: ["18", "23"]}
+  - name: linux-arm64
+    os: linux
+    arch: arm64
+    toolchains:
+      - {name: gcc, versions: ["14", "16"]}
+      - {name: clang, versions: ["18", "23"]}
+  - name: macos-x86_64
+    os: macos
+    arch: x86_64
+    toolchains:
+      - {name: apple-clang, versions: [image]}  # the version shipped by the provider image
+  - name: windows-x86_64
+    os: windows
+    arch: x86_64
+    toolchains:
+      - {name: msvc, versions: [image]}
+variants:
+  - {name: release, display: Release, when: always}
+  - {name: verification, display: Verification, when: latest}
+  - {name: fma, display: FMA, when: latest, unless: arch.fma_in_baseline}

@@ -1,0 +1,6 @@
+# Unique jobs (charter §7.8): each runs once, on the first configuration (Project file order)
+# whose compiler has every capability in `requires`.
+architecture: {display: Architecture, requires: []}
+references: {display: References, requires: []}
+concurrency: {display: Concurrency, requires: [thread]}
+package: {display: Package, requires: []}

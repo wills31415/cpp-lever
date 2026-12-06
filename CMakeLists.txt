@@ -4,6 +4,10 @@ cmake_minimum_required(VERSION 3.28)
 file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/VERSION LEVER_VERSION LIMIT_COUNT 1)
 project(lever VERSION ${LEVER_VERSION} LANGUAGES CXX)
 
+# No C++20 modules while Apple Clang is in the CI (charter §5.4): no module scanning, which would
+# also require clang-scan-deps, absent from some Clang packages.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+
 set(LEVER_TOP_LEVEL ${PROJECT_IS_TOP_LEVEL})
 option(LEVER_BUILD_TESTS "Build the tests" ${LEVER_TOP_LEVEL})
 option(LEVER_WERROR "Treat warnings as errors in tests" OFF)

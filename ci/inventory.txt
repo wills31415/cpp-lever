@@ -1,0 +1,37 @@
+# Reference job inventory. Generated: do not edit.
+# Regenerate with: uv run --no-project --with-requirements ci/engine/requirements.txt \
+#   python ci/engine/inventory.py write
+# A test recomputes it from the Project file on each pull request and fails on any
+# difference, so a change to the promise shows the added or removed jobs in this diff.
+# Total: 25 jobs
+
+## Configuration jobs (20)
+Release · GCC 14 · linux-x86_64  [ubuntu-24.04, container gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13]
+Release · GCC 16 · linux-x86_64  [ubuntu-24.04, container gcc:16.2.0@sha256:05005d4d1cb504925eb8241930b9fb8c8ade4b09d031b14943781391d6086cde]
+Verification · GCC 16 · linux-x86_64  [ubuntu-24.04, container gcc:16.2.0@sha256:05005d4d1cb504925eb8241930b9fb8c8ade4b09d031b14943781391d6086cde]
+FMA · GCC 16 · linux-x86_64  [ubuntu-24.04, container gcc:16.2.0@sha256:05005d4d1cb504925eb8241930b9fb8c8ade4b09d031b14943781391d6086cde]
+Release · Clang 18 · linux-x86_64  [ubuntu-24.04, container ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391]
+Release · Clang 23 · linux-x86_64  [ubuntu-24.04, container ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391]
+Verification · Clang 23 · linux-x86_64  [ubuntu-24.04, container ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391]
+FMA · Clang 23 · linux-x86_64  [ubuntu-24.04, container ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391]
+Release · GCC 14 · linux-arm64  [ubuntu-24.04-arm, container gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13]
+Release · GCC 16 · linux-arm64  [ubuntu-24.04-arm, container gcc:16.2.0@sha256:05005d4d1cb504925eb8241930b9fb8c8ade4b09d031b14943781391d6086cde]
+Verification · GCC 16 · linux-arm64  [ubuntu-24.04-arm, container gcc:16.2.0@sha256:05005d4d1cb504925eb8241930b9fb8c8ade4b09d031b14943781391d6086cde]
+Release · Clang 18 · linux-arm64  [ubuntu-24.04-arm, container ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391]
+Release · Clang 23 · linux-arm64  [ubuntu-24.04-arm, container ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391]
+Verification · Clang 23 · linux-arm64  [ubuntu-24.04-arm, container ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391]
+Release · Apple Clang · macos-x86_64  [macos-26-intel]
+Verification · Apple Clang · macos-x86_64  [macos-26-intel]
+FMA · Apple Clang · macos-x86_64  [macos-26-intel]
+Release · MSVC · windows-x86_64  [windows-2025]
+Verification · MSVC · windows-x86_64  [windows-2025]
+FMA · MSVC · windows-x86_64  [windows-2025]
+
+## Unique jobs (4)
+Architecture · GCC 14 · linux-x86_64  [ubuntu-24.04, container gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13]
+References · GCC 14 · linux-x86_64  [ubuntu-24.04, container gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13]
+Concurrency · GCC 14 · linux-x86_64  [ubuntu-24.04, container gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13]
+Package · GCC 14 · linux-x86_64  [ubuntu-24.04, container gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13]
+
+## Engine jobs (1)
+Summary

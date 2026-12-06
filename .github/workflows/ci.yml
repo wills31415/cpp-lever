@@ -27,16 +27,23 @@ jobs:
     outputs:
       config: ${{ steps.inventory.outputs.config }}
       unique: ${{ steps.inventory.outputs.unique }}
+    env:
+      PY: uv run --no-project --with-requirements ci/engine/requirements.txt python
     steps:
       - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Engine tests
+        run: $PY -m unittest discover -s ci/engine/tests
+      - name: Inventory (reference)
+        # The inventory is a function of the Project file and the declared tables; a change of
+        # the promise must show in ci/inventory.txt (charter §7.8).
+        run: $PY ci/engine/inventory.py check
       - name: Inventory
         id: inventory
-        # Bootstrap: a fixed sample of the inventory until the engine computes it from the
-        # Project file.
         run: |
-          echo "config=$(jq -c .config ci/bootstrap-matrix.json)" >> "$GITHUB_OUTPUT"
-          echo "unique=$(jq -c .unique ci/bootstrap-matrix.json)" >> "$GITHUB_OUTPUT"
-          jq -r '.config.include[].name' ci/bootstrap-matrix.json
+          $PY ci/engine/inventory.py matrix > /dev/null
+          $PY ci/engine/inventory.py show --markdown >> "$GITHUB_STEP_SUMMARY"
+          $PY ci/engine/inventory.py show
 
   config:
     name: ${{ matrix.name }}
@@ -90,6 +97,15 @@ jobs:
       - name: ThreadSanitizer
         run: ci/adapters/cpp/build.sh thread "$TOOLCHAIN"
 
+  references:
+    name: ${{ fromJSON(needs.plan.outputs.unique).references.name }}
+    needs: plan
+    runs-on: ${{ fromJSON(needs.plan.outputs.unique).references.runner }}
+    timeout-minutes: 30
+    steps:
+      # The reference store (charter §7.6) comes with the first domain that needs mpmath values.
+      - run: echo "No reference family is declared yet; nothing to compute."
+
   package:
     name: ${{ fromJSON(needs.plan.outputs.unique).package.name }}
     needs: plan
@@ -109,7 +125,7 @@ jobs:
   summary:
     name: Summary
     if: always()
-    needs: [plan, config, architecture, concurrency, package]
+    needs: [plan, config, architecture, references, concurrency, package]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

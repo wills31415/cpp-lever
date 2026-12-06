@@ -1,0 +1,53 @@
+# Platform facts (charter §7.1, level 3): what the provider offers, read-only.
+# Each fact is dated and sourced; update it only when the source changes.
+
+# Runners, keyed by the `os` and `arch` of a Project platform.
+# `containers`: whether a job may run inside a pinned container image on this runner.
+runners:
+  - os: linux
+    arch: x86_64
+    label: ubuntu-24.04
+    pool: all
+    containers: true
+    checked: 2026-12-06
+    source: https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+  - os: linux
+    arch: arm64
+    label: ubuntu-24.04-arm
+    pool: all
+    containers: true
+    checked: 2026-12-06
+    source: https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+  - os: macos
+    arch: x86_64
+    label: macos-26-intel
+    pool: macos
+    containers: false
+    checked: 2026-12-06
+    source: https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+    # macOS 26 on Intel, as in the previous CI of the project. Announced (checked 2026-12-06):
+    # the macOS 15 images retire in 2027 (https://github.com/actions/runner-images/issues/15456);
+    # unverified: the end date of x86-64 macOS runners as a whole (the platform watch tracks it).
+  - os: windows
+    arch: x86_64
+    label: windows-2025
+    pool: all
+    containers: false
+    checked: 2026-12-06
+    source: https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+
+# Job containers require a Linux runner (checked 2026-12-06):
+# https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions
+
+# Concurrency pools of a free public repository. A job counts against its runner's pool and
+# against every parent of that pool.
+pools:
+  all:
+    capacity: 20      # total concurrent jobs
+    checked: 2026-12-06
+    source: https://docs.github.com/en/actions/reference/limits
+  macos:
+    capacity: 5       # concurrent macOS jobs, shared with the total
+    parent: all
+    checked: 2026-12-06
+    source: https://docs.github.com/en/actions/reference/limits
