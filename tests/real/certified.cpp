@@ -11,6 +11,8 @@
 #include "check.hpp"
 #include "vectors.hpp"
 
+#include <type_traits>
+
 namespace {
 
 using lever::certified;
@@ -49,7 +51,8 @@ int main() {
     // A floating-point value known only by balls: two ulps around it at the ceiling.
     real const root = sqrt(real(2));
     certified<double> const almost_two(root * root);
-    LEVER_TEST_CHECK(almost_two.lower() == lever::fpa::predecessor(2.0) && almost_two.upper() == lever::fpa::successor(2.0));
+    LEVER_TEST_CHECK(almost_two.lower() == lever::fpa::predecessor(2.0) &&
+                     almost_two.upper() == lever::fpa::successor(2.0));
     // Irrational: the two neighbours.
     certified<double> const enclosure(root);
     LEVER_TEST_CHECK(enclosure.lower() == 0x1.6a09e667f3bccp+0 && enclosure.upper() == 0x1.6a09e667f3bcdp+0);

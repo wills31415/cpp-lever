@@ -45,7 +45,7 @@ inline real unary(::lever::detail::reals::unary_kernel f, real const& x) {
 }
 
 inline real constant_real(::lever::detail::reals::constant_node const& n) {
-    return ::lever::detail::reals::real_access::constant(n);
+    return real(n);
 }
 
 } // namespace elementary::detail
@@ -53,7 +53,9 @@ inline real constant_real(::lever::detail::reals::constant_node const& n) {
 inline real exp(real const& x) { return elementary::detail::unary(elementary::detail::balls::exp, x); }
 
 // 2^x = e^(x ln 2).
-inline real exp2(real const& x) { return exp(x * elementary::detail::constant_real(elementary::detail::balls::ln2_node)); }
+inline real exp2(real const& x) {
+    return exp(x * elementary::detail::constant_real(elementary::detail::balls::ln2_node));
+}
 
 // e^x − 1, exactly (the read decides it at the precision it needs, also near 0).
 inline real expm1(real const& x) { return exp(x) - 1; }
@@ -61,7 +63,9 @@ inline real expm1(real const& x) { return exp(x) - 1; }
 // x certainly ≤ 0: std::domain_error when read.
 inline real log(real const& x) { return elementary::detail::unary(elementary::detail::balls::log, x); }
 
-inline real log2(real const& x) { return log(x) / elementary::detail::constant_real(elementary::detail::balls::ln2_node); }
+inline real log2(real const& x) {
+    return log(x) / elementary::detail::constant_real(elementary::detail::balls::ln2_node);
+}
 
 inline real log10(real const& x) {
     return log(x) / elementary::detail::constant_real(elementary::detail::balls::ln10_node);
@@ -88,10 +92,12 @@ inline real atan2(real const& y, real const& x) {
 
 // The named constants as reals: immortal nodes, constant-initialized (no dynamic initialization),
 // whose balls are computed once per level for the whole program.
+namespace numbers {
+
 #define LEVER_REAL_CONSTANT(name)                                                                              \
     template <>                                                                                              \
-    inline constinit real const numbers::name##_v<real> =                                                    \
-        ::lever::detail::reals::real_access::constant(elementary::detail::balls::name##_node);
+    inline constinit real const name##_v<real> =                                                             \
+        real(elementary::detail::balls::name##_node);
 LEVER_REAL_CONSTANT(e)
 LEVER_REAL_CONSTANT(log2e)
 LEVER_REAL_CONSTANT(log10e)
@@ -105,5 +111,7 @@ LEVER_REAL_CONSTANT(sqrt3)
 LEVER_REAL_CONSTANT(inv_sqrt3)
 LEVER_REAL_CONSTANT(phi)
 #undef LEVER_REAL_CONSTANT
+
+} // namespace numbers
 
 } // namespace lever

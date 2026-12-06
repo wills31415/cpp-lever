@@ -9,7 +9,7 @@
 //     real const y = sqrt(two) * sqrt(two) - 2;   // nothing is computed: a graph
 //     static_cast<double>(sqrt(two));             // the correct rounding of √2
 //     lever::certified<double>(sqrt(two));        // its tightest enclosure, to compute fast afterwards
-//     sqrt(two) < 1.5_q;                          // lever::tribool: decided (true)
+//     sqrt(two) < 3/2_q;                          // lever::tribool: decided (true)
 //     y == 0;                                     // undecided: equality of reals is not decidable
 //
 // Decidability (Richardson, "Some undecidable problems involving elementary functions of a real
@@ -39,8 +39,8 @@
 // Costs: building a real costs one node (an allocation) per operation, nothing else. A read
 // evaluates the graph at increasing levels until it decides, each node at most once per level (the
 // balls are kept in a cache per level): + − × O(p) to O(p²) word operations at p bits, ÷ and √
-// O(p²); a read that is decided at the first level costs about a microsecond per node. Reading
-// equal reals (an undecided comparison) evaluates every level, up to 16 384 bits.
+// O(p²); a read decided at the first level costs a few microseconds (design/decisions.md S17).
+// Reading equal reals (an undecided comparison) evaluates every level, up to 16 384 bits.
 //
 // Thread safety (design/decisions.md S17, decision 70 of the old library): as the standard
 // library's types: concurrent const operations need no synchronization, even on reals that share
@@ -50,11 +50,11 @@
 // threads (charter R1).
 //
 // Declared limits: evaluation is recursive along the graph (a graph millions of nodes deep may
-// exhaust the stack when read); destruction is not (no limit).
+// exhaust the stack when read); destruction is not (no limit). The balls keep their exponents within
+// ±2^60: a value beyond 2^(±2^60) (3 squared 70 times) is unbounded, its read undecidable.
 #pragma once
 
 #include <lever/certified/certified.hpp>
-#include <lever/core/contract.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/fpa/representation.hpp>
 #include <lever/integer/integer.hpp>
@@ -269,6 +269,15 @@ private:
         std::int64_t const w = p + 16 + 2 * static_cast<std::int64_t>(std::bit_width(exponent_));
         ball result = integer_ball(1);
         ball base = a_->evaluate(level);
+        // |x|^n within the scale of the balls: n · ⌈log2 |x|⌉ and n · ⌊log2 |x|⌋ below 2^60 in magnitude.
+        if (!base.radius.infinite && exponent_ > 1) {
+            std::int64_t const high = upper_abs(base).log2_ceiling();
+            std::int64_t const low = base.center.is_zero() ? 0 : base.center.top();
+            std::int64_t const size = (high > -low ? high : -low) + 1;
+            if (size > 0 && exponent_ > static_cast<std::uint64_t>(largest_exponent / size)) {
+                return ball::unbounded();
+            }
+        }
         for (std::uint64_t e = exponent_; e != 0; e >>= 1) {
             if ((e & 1) != 0) {
                 result = mul(result, base, w);
@@ -395,8 +404,6 @@ bool same_bits(F a, F b) noexcept {
 struct real_access {
     static real unary(unary_kernel f, real const& x);
     static real binary(binary_kernel f, real const& x, real const& y);
-    // A real that refers to an immortal node (a constant of the library).
-    static constexpr real constant(constant_node const& n) noexcept;
     // A real that owns a fresh node (count 1).
     static real adopt(node const* n) noexcept;
     static real power(real const& x, std::uint64_t n, bool reciprocal);
@@ -429,6 +436,10 @@ public:
 
     // A compile-time ratio (1/10_q), exactly.
     real(ratio r) : real(rational(r)) {} // implicit
+
+    // A constant of the library (lever::numbers::pi_v<real>…): an immortal node, without allocation, so
+    // that the constants are constant-initialized (constinit).
+    constexpr explicit real(detail::reals::constant_node const& n) noexcept : node_(&n) {}
 
     // The exact value of a finite floating-point x (a dyadic rational); ±∞ and NaN are not real
     // numbers: std::domain_error.
@@ -638,8 +649,6 @@ inline real detail::reals::real_access::unary(unary_kernel f, real const& x) { r
 inline real detail::reals::real_access::binary(binary_kernel f, real const& x, real const& y) {
     return real::make(f, x, y);
 }
-
-constexpr real detail::reals::real_access::constant(constant_node const& n) noexcept { return real(&n); }
 
 inline real detail::reals::real_access::adopt(node const* n) noexcept { return real(n); }
 

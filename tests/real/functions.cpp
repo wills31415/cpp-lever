@@ -34,7 +34,8 @@ void unary(char const* name, vectors::unary_case const (&cases)[n], Function f) 
     for (auto const& c : cases) {
         std::uint64_t const got = read64(f(real(as_double(c.x))));
         if (got != c.result && ++failures <= 20) {
-            std::fprintf(stderr, "%s(%a): %a, expected %a\n", name, as_double(c.x), as_double(got), as_double(c.result));
+            std::fprintf(stderr, "%s(%a): %a, expected %a\n", name, as_double(c.x), as_double(got),
+                         as_double(c.result));
         }
     }
 }
@@ -79,7 +80,8 @@ void references() {
 
 // Large arguments, against the correctly rounded functions on double (rank 2).
 void large_arguments() {
-    for (double const x : {1e10, -3e15, 12345.678, 0x1.8p60, 1e300, -0x1.ffffffffffffp1000, 6381956970095103.0 * 0x1p797}) {
+    for (double const x :
+         {1e10, -3e15, 12345.678, 0x1.8p60, 1e300, -0x1.ffffffffffffp1000, 6381956970095103.0 * 0x1p797}) {
         LEVER_TEST_CHECK(static_cast<double>(lever::sin(real(x))) == lever::sin(x));
         LEVER_TEST_CHECK(static_cast<double>(lever::cos(real(x))) == lever::cos(x));
         LEVER_TEST_CHECK(static_cast<double>(lever::atan(real(x))) == lever::atan(x));
@@ -110,7 +112,7 @@ void exact_values() {
     LEVER_TEST_CHECK(static_cast<double>(lever::log2(real(1024))) == 10.0);
     LEVER_TEST_CHECK(static_cast<double>(lever::log10(real(1000))) == 3.0);
     LEVER_TEST_CHECK(static_cast<double>(lever::pow(real(8), 1/3_q)) == 2.0);
-    LEVER_TEST_CHECK(static_cast<double>(lever::atan2(real(1), real(1)) * 4) == static_cast<double>(lever::numbers::pi_v<real>));
+    LEVER_TEST_CHECK(static_cast<double>(lever::atan2(real(1), real(1)) * 4) == lever::numbers::pi_v<double>);
     LEVER_TEST_CHECK(static_cast<double>(lever::atan2(real(0), real(-1))) == lever::numbers::pi_v<double>);
     // On exact numbers: a real (ℚ is not closed under exp).
     LEVER_TEST_CHECK(static_cast<double>(lever::exp(lever::rational(1, 2))) == lever::exp(0.5));
@@ -127,8 +129,10 @@ void domains() {
     LEVER_TEST_CHECK(throws<std::domain_error>([] { return static_cast<double>(lever::pow(real(0), real(-1))); }));
     // At the edge of the domain without proof: lever::undecidable.
     LEVER_TEST_CHECK(throws<lever::undecidable>([&] { return static_cast<double>(lever::log(root * root - 2)); }));
-    LEVER_TEST_CHECK(throws<lever::undecidable>([&] { return static_cast<double>(lever::atan2(root * root - 2, real(-1))); }));
-    LEVER_TEST_CHECK(throws<lever::undecidable>([&] { return static_cast<double>(lever::tan(lever::numbers::pi_v<real> / 2)); }));
+    LEVER_TEST_CHECK(
+        throws<lever::undecidable>([&] { return static_cast<double>(lever::atan2(root * root - 2, real(-1))); }));
+    LEVER_TEST_CHECK(
+        throws<lever::undecidable>([] { return static_cast<double>(lever::tan(lever::numbers::pi_v<real> / 2)); }));
 }
 
 } // namespace

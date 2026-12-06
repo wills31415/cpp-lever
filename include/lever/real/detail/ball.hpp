@@ -378,10 +378,20 @@ constexpr int sign_of(ball const& b) {
     return 2;
 }
 
+// The scale of the balls: exponents stay within ±2^60, so that no sum of two overflows. A product or
+// a quotient beyond it (a value near 2^(±2^60)) is unbounded: its read is undecidable, never wrong.
+inline constexpr std::int64_t largest_exponent = std::int64_t{1} << 60;
+
+constexpr bool beyond_scale(ball const& b) noexcept {
+    auto const outside = [](std::int64_t e) { return e > largest_exponent || e < -largest_exponent; };
+    return outside(b.center.e) || (!b.center.is_zero() && outside(b.center.top())) ||
+           (!b.radius.infinite && b.radius.m != 0 && outside(b.radius.e));
+}
+
 // a + b with the center on p bits. When one center lies far below the other's last bit, it joins
 // the radius instead of being added exactly (no shift by a huge exponent gap).
 constexpr ball add(ball const& a, ball const& b, std::int64_t p) {
-    if (a.radius.infinite || b.radius.infinite) {
+    if (a.radius.infinite || b.radius.infinite || beyond_scale(a) || beyond_scale(b)) {
         return ball::unbounded();
     }
     bound const radii = add_up(a.radius, b.radius);
@@ -400,7 +410,7 @@ constexpr ball add(ball const& a, ball const& b, std::int64_t p) {
 
 // |xy − cₐc_b| ≤ |cₐ| r_b + |c_b| rₐ + rₐ r_b.
 constexpr ball mul(ball const& a, ball const& b, std::int64_t p) {
-    if (a.radius.infinite || b.radius.infinite) {
+    if (a.radius.infinite || b.radius.infinite || beyond_scale(a) || beyond_scale(b)) {
         return ball::unbounded();
     }
     auto [c, error] = round(mul(a.center, b.center), p);
@@ -411,7 +421,7 @@ constexpr ball mul(ball const& a, ball const& b, std::int64_t p) {
 
 // a / b; unbounded when b may contain 0 at this precision.
 constexpr ball div(ball const& a, ball const& b, std::int64_t p) {
-    if (a.radius.infinite || b.radius.infinite || b.center.is_zero()) {
+    if (a.radius.infinite || b.radius.infinite || b.center.is_zero() || beyond_scale(a) || beyond_scale(b)) {
         return ball::unbounded();
     }
     dyadic const modulus = make_dyadic(false, b.center.m, b.center.e);  // |c_b|

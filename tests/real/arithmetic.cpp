@@ -82,7 +82,16 @@ void exactness() {
     LEVER_TEST_CHECK(static_cast<double>(pow(sqrt(two), 4)) == 4.0 && static_cast<double>(pow(-sqrt(two), 3)) < 0);
     LEVER_TEST_CHECK(static_cast<double>(pow(real(1/10_q), 300)) == 1e-300);
     LEVER_TEST_CHECK(throws<std::domain_error>([] { return static_cast<double>(pow(real(0), -1)); }));
-    LEVER_TEST_CHECK(static_cast<double>(pow(real(2), std::numeric_limits<std::int64_t>::min())) == 0.0);
+    // Beyond the scale of the balls (exponents of 2^60 bits and more): undecidable, never a wrong value.
+    LEVER_TEST_CHECK(throws<lever::undecidable>(
+        [] { return static_cast<double>(pow(real(2), std::numeric_limits<std::int64_t>::min())); }));
+    LEVER_TEST_CHECK(
+        throws<lever::undecidable>([] { return static_cast<double>(pow(real(3), std::uint64_t{1} << 62)); }));
+    real square = 3;
+    for (int i = 0; i < 70; ++i) {
+        square = square * square; // 3^(2^70)
+    }
+    LEVER_TEST_CHECK(throws<lever::undecidable>([&] { return static_cast<double>(square); }));
 }
 
 void mixing() {

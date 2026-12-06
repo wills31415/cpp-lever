@@ -89,7 +89,7 @@ constexpr std::int64_t nearest_integer(dyadic const& x) {
     } else {
         auto const shift = static_cast<std::size_t>(-x.e);
         natural const kept = x.m >> shift;
-        magnitude = (kept.is_zero() ? 0 : kept.words()[0]) + (x.m.bit(shift - 1) ? 1 : 0);
+        magnitude = (kept.is_zero() ? word{0} : kept.words()[0]) + (x.m.bit(shift - 1) ? word{1} : word{0});
     }
     auto const k = static_cast<std::int64_t>(magnitude);
     return x.negative ? -k : k;
@@ -218,7 +218,7 @@ inline ball exp(ball const& x, std::int64_t p) {
     // k = the integer nearest to c · log2(e), with log2(e) on 64 bits (any k is correct; a near one
     // makes t small).
     constexpr word log2_e = 0xB8AA'3B29'5C17'F0BC; // ⌊2^63 log2 e⌉
-    std::int64_t const k = nearest_integer(::lever::detail::reals::mul(x.center, make_dyadic(false, natural(log2_e), -63)));
+    std::int64_t const k = nearest_integer(mul(x.center, make_dyadic(false, natural(log2_e), -63)));
     ball t = x;
     if (k != 0) {
         t = add(x, -mul(integer_ball(k), ln2_at(w + extra), w + extra), w + extra);
@@ -325,7 +325,9 @@ inline ball sin_cos(ball const& x, std::int64_t p, bool cosine) {
     std::int64_t const l = log2_upper(t, -w - 8);
     std::int64_t const first = use_cosine ? 0 : 1;
     // Terms t^(first + 2n) / (first + 2n)!, N terms; Lagrange's remainder ≤ |t|^m / m!, m = first + 2N.
-    auto const log2_remainder = [&](std::int64_t n) { return (first + 2 * n) * l - log2_factorial_down(first + 2 * n); };
+    auto const log2_remainder = [&](std::int64_t n) {
+        return (first + 2 * n) * l - log2_factorial_down(first + 2 * n);
+    };
     std::int64_t n_terms = 1;
     while (log2_remainder(n_terms) > -w - 4) {
         ++n_terms;
@@ -436,7 +438,9 @@ inline ball inv_sqrtpi_kernel(std::int64_t p) {
 inline ball sqrt2_kernel(std::int64_t p) { return sqrt(integer_ball(2), p + 16); }
 inline ball sqrt3_kernel(std::int64_t p) { return sqrt(integer_ball(3), p + 16); }
 inline ball inv_sqrt3_kernel(std::int64_t p) { return div(integer_ball(1), sqrt(integer_ball(3), p + 16), p + 16); }
-inline ball phi_kernel(std::int64_t p) { return scaled(add(integer_ball(1), sqrt(integer_ball(5), p + 16), p + 16), -1); }
+inline ball phi_kernel(std::int64_t p) {
+    return scaled(add(integer_ball(1), sqrt(integer_ball(5), p + 16), p + 16), -1);
+}
 
 inline constinit constant_node const log2e_node{&log2e_kernel};
 inline constinit constant_node const log10e_node{&log10e_kernel};
