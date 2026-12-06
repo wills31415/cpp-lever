@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <initializer_list>
 #include <iterator>
+#include <limits>
 #include <stdexcept>
 
 namespace {
@@ -30,6 +31,13 @@ constexpr bool bounds_are(certified<F> const& x, U low, U high) {
     return std::bit_cast<U>(x.lower()) == low && std::bit_cast<U>(x.upper()) == high;
 }
 
+// A NaN pattern, read on the bits: no NaN is formed in constant evaluation (MSVC refuses it).
+template <class U>
+constexpr bool nan_bits(U bits) {
+    constexpr U magnitude = static_cast<U>(~(U{1} << (8 * sizeof(U) - 1)));
+    return (bits & magnitude) > std::bit_cast<U>(std::numeric_limits<lever::test::float_of<U>>::infinity());
+}
+
 // The operations of a case; a (NaN, NaN) result must throw (std::domain_error or lever::undecidable).
 template <class Case>
 constexpr bool holds(Case const& c) {
@@ -37,7 +45,7 @@ constexpr bool holds(Case const& c) {
     auto const y = lever::test::enclosure(from_bits(c.c), from_bits(c.d));
     bool ok = bounds_are(x + y, c.results[0], c.results[1]) && bounds_are(x - y, c.results[2], c.results[3]) &&
               bounds_are(x * y, c.results[4], c.results[5]);
-    bool const quotient_refused = lever::fpa::detail::is_nan(from_bits(c.results[6]));
+    bool const quotient_refused = nan_bits(c.results[6]);
     if (!quotient_refused) {
         ok = ok && bounds_are(x / y, c.results[6], c.results[7]);
     } else if (!std::is_constant_evaluated()) {
@@ -51,7 +59,7 @@ constexpr bool holds(Case const& c) {
         }
         ok = ok && thrown;
     }
-    bool const root_refused = lever::fpa::detail::is_nan(from_bits(c.results[8]));
+    bool const root_refused = nan_bits(c.results[8]);
     if (!root_refused) {
         ok = ok && bounds_are(sqrt(x), c.results[8], c.results[9]);
     } else if (!std::is_constant_evaluated()) {
@@ -71,7 +79,7 @@ constexpr bool holds(Case const& c) {
 // The correct rounding of a binary64 enclosure in binary32, or lever::undecidable.
 bool narrowed(vectors::enclosure_case64 const& c) {
     auto const x = lever::test::enclosure(from_bits(c.a), from_bits(c.b));
-    if (lever::fpa::detail::is_nan(from_bits(c.narrowed))) {
+    if (nan_bits(c.narrowed)) {
         try {
             static_cast<void>(static_cast<float>(x));
         } catch (lever::undecidable const&) {

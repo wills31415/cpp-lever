@@ -29,6 +29,12 @@ arch: x86_64
 #   quantity (N5)               158.9 M  (2026-12-06, dimensions, quantity, SI units, design/decisions.md S9)
 #   elementary (N3)             811.1 M  (2026-12-06, library cost: 791.8 M; correctly rounded exp, log, sin…,
 #                                         design/decisions.md S13; N3 kept: 28 % of it)
+#   logic (N1)                  153.0 M  (2026-12-06, tribool and undecidable, library cost: 133.8 M;
+#                                         <exception>: about 40 M over algebra; design/decisions.md S14;
+#                                         N1 kept: 70 % of it)
+#   certified (N3)             1542.4 M  (2026-12-06, library cost: 1523.1 M, over rational's 1479.5 M; S14;
+#                                         <lever/elementary/certified.hpp>, outside the domain probes: 2109.0 M,
+#                                         73 % of N3; N3 kept)
 # A level without a budget has no domain yet: the check fails for a domain of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
 N0: 260_000_000

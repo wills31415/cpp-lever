@@ -755,3 +755,165 @@ exp(T)` (`using namespace lever` would then prefer `::exp(double)`, a non-templa
 binary32 algorithms of their own (faster, but a second implementation to prove; the binary64 path
 and the midpoint test give the correct rounding at once); references computed at build time (the
 old way, not versioned): every job would need mpmath, and charter §7.6 asks for stored references.
+
+## S14 — `logic` and `certified`: the undecided comparison and certified enclosures, transplanted (2026-12-06)
+
+**Placement of `tribool`** (charter §5.1–§5.2). A domain `logic` (`<lever/logic.hpp>`, N1 Theories,
+M0 Logic and sets): its content is mathematics, the truth values of Kleene's strong three-valued
+logic, hence the stratum M0; its level is N1 because it is the vocabulary of the verdicts that
+theories, conformance suites and comparisons return, and N1 is the one level every future includer
+reaches without a named specialization: N1 itself (the conformance suites of `algebra`, M1), N3
+(`certified` and the future `real`, M2), N4 and N5 (generic code that branches on an undecided
+comparison). The double rule holds (`ci/project/double_rule.py`: 0 violation): `certified` (N3, M2)
+includes `logic` (N1, M0), a lower stratum, and no level rule relates N3 to N1. Declared limit: the
+substrate (N2) cannot include it (N1 and N2 ignore each other); it returns exact bits and has no
+undecided result today; if it ever needs one, `logic` moves to the core. Set aside: the core (N0,
+outside the strata: it holds infrastructure — contracts, refused options —, not mathematics with a
+stratum); N3 at M0 (N1, N4 and N5 would need a named specialization at every use).
+
+**Name and outcomes.** `lever::tribool`, third value `lever::undecided`, as in the old code (Boost's
+name; `verdict` is kept for the four outcomes of charter §1; `truth`, `kleene_bool`, `unknown` and
+`indeterminate` were set aside there). Relation to charter §1: a tribool is the verdict of a question
+decided by a rigorous computation, so true is *proven*, false is *refuted* (the computation is the
+witness: two disjoint enclosures), undecided is *undecided* at the precision of the computation;
+*probable* never arises from enclosures. The four-outcome verdict of identities joins `logic` later,
+with the conversion from tribool; it is not designed here. **`lever::undecidable`** derives from
+`std::exception`, not from `std::domain_error` as in the old code: a result certainly outside a
+domain (charter §4.4, case 3) and a result not decided are distinct outcomes, and catching one must
+not catch the other; it also keeps `<stdexcept>` out of `logic`.
+
+**`lever::certified<F>`** (charter §4.6: closed, guaranteed). Domain `certified` (N3, M2, `DEPENDS
+integer rational`; it includes `logic`, `fpa` and `core` too), F = float or double:
+
+- *Guarantee "certified"* (charter §2.2): every operation returns an enclosure of the exact result on
+  every point of its operands' enclosures; `+ − × ÷`, `sqrt`, `abs`, `min`, `max` return the
+  *tightest* one (each bound rounded once, outward, by `fpa`'s directed rounding: never the
+  processor's mode, the same bits everywhere and in constant evaluation, charter R3), hence a point
+  when the exact result is a floating-point number. Division by the signs of the bounds (never
+  ∞ / ∞), products of bounds with 0 · ∞ = 0 (IEEE 1788).
+- *Birth from exact values only* (charter §2.1): machine integers, `integer`, `rational` and `ratio`
+  implicitly (ℤ ⊂ ℚ ⊂ ℝ; `1/10_q` is the tenth, enclosed), a float or a double explicitly (the point;
+  outward into a narrower format; ±∞ and NaN: `std::domain_error`), or a computation. No constructor
+  takes bounds: `detail::certified_access::from_bounds` serves the library's computations (the
+  elementary functions) and the tests, with a narrow contract (`LEVER_PRE`, not `noexcept`, tested
+  to terminate under `enforce`). A floating-point value never mixes in an operation or a comparison
+  (deleted overloads whose parameter, `floating_point_values_do_not_mix_with_certified_numbers`,
+  names the reason, as S6). `certified<float>` converts implicitly to `certified<double>` (exactly),
+  the converse is explicit (outward).
+- *Comparisons* return `lever::tribool`: decided when the enclosures are disjoint (or two equal points
+  for `==`), undecided otherwise; against an exact value (`x < 1/3_q`, `x == 2`) the bounds are
+  compared with it exactly, so a point that is not 1/3 is decided even inside the enclosure of 1/3.
+- *Correct rounding*: `static_cast<double>(x)` (or float) is the rounding to nearest of the number
+  when every point of the enclosure rounds alike (rounding is monotone: both bounds suffice),
+  otherwise `lever::undecidable`; beyond the range, ±∞ (IEEE overflow, as S6); a zero result is −0
+  only for a number certainly negative.
+- *Domains* (charter §4.4 case 3, §2.1): an enclosure entirely outside the domain throws
+  `std::domain_error` (1/[0, 0], √[−2, −1]); one that straddles its edge throws `lever::undecidable`
+  (1/[−1, 1], √[−1, 4]); the caller writes the hypothesis when known: `sqrt(max(x, 0))`.
+- *Infinite bounds* only after an overflow (the number is finite, unbounded on that side); zero bounds
+  are +0. Under Clang's `-fno-signed-zeros`, LLVM folded `x is zero ? +0 : x` into `x` although the
+  code is in a protected region (measured, Apple Clang 21 at `-O2`: a −0 bound stayed; found by the
+  undetectable-options variant of the tests): the +0 goes through `fpa::detail::opaque`.
+- *Dependency is not tracked*: x − x of [1, 2] is [−1, 1], and x · x of [−1, 1] is [−1, 1].
+  Documented in the header, tested.
+- *Costs*: O(1) floating-point operations; a birth from a rational or from an integer beyond 2^p, and
+  a comparison with an exact value, compare in `lever::rational` (the size of the value).
+
+**Structures: no field.** `certified<F>` declares no structure: the axioms of a field fail as
+identities of enclosures (x − x is not [0, 0]; a(b + c) ⊆ ab + ac only; x · (1/x) contains 1 without
+being 1), and its equality is three-valued, so it is not `std::regular` and fails the syntax of the
+concepts as well (charter §2.1: the type claims no more than its guarantee). Tension with charter
+§4.2 ("every returned object is regular"): copies and assignment are regular, but `==` answers the
+question about the real numbers, which a `bool` could only answer by lying; the invariants win
+(charter §3). What it does guarantee is checked by a new suite with the verdict "certified" of
+charter §2.2, `lever::conformance::check_encloses_field<T>`: each axiom of a field, evaluated on
+enclosures, has two sides that enclose the same real number, so they must never be disjoint (an
+inverse only for a sample certainly nonzero). It is generic (an equality whose result has
+`is_false()` and `is_true()`), so `algebra` includes neither `logic` nor `certified`; it holds for
+`certified<double>` and `certified<float>` (1024 cases each: points, neighbours, drawn and computed
+enclosures), and it refutes a type that rounds to nearest and claims decided equalities (the test of
+the suite itself). `lever::vector<certified<double>, n>` is therefore refused: linear algebra over
+enclosures needs a structure of its own, to be designed with its first algorithm.
+
+**Elementary functions on certified numbers** (`<lever/elementary/certified.hpp>`, domain
+`elementary`, N3/M4, which may include `certified`, M2, a lower stratum, without `DEPENDS`): `exp`,
+`exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `pow`, `sin`, `cos`, `tan`, `atan`, `atan2`,
+overloads in namespace `lever` beside those on float and double (S13). Each bound comes from the
+correctly rounded value r at a bound of the argument: the exact value lies between the neighbours of
+r, so each bound is within one ulp of the tightest; r itself where a theorem makes the value a
+floating-point number (exp(0), log(1), exp2(n), log2(2^n), log10(10^n), sin(0), cos(0), tan(0),
+atan(0), atan2(0, x > 0), pow at 1, at the exponents 0 and 1, and at integer exponents |n| ≤ 64 when
+x^n is a floating-point number, checked in rationals; by Lindemann–Weierstrass the transcendental
+functions take no other floating-point value at a floating-point argument), so the image of such a
+point is a point; ranges are kept (exp ≥ 0, expm1 ≥ −1, sin and cos in [−1, 1]); at an infinite
+bound, the limit when it is 0, −1 or ±∞. sin and cos locate the quarter periods with π/2 enclosed in
+two doubles (±1 when an extremum may lie inside; [−1, 1] beyond 2^50 or over a full period), tan
+throws `lever::undecidable` when a pole may lie inside (never for a point: no floating-point number
+is a pole), `pow(x, y)` has a real exponent (x ≥ 0, and x > 0 unless y > 0, charter §5.5; extremes at
+the corners), `atan2` is undecidable over a box that may contain the origin or meet the cut (y = 0,
+x < 0) and throws `std::domain_error` at the point (0, 0). Not included by `<lever/elementary.hpp>`
+(S4): it pulls `rational` and `integer`, which the functions on float and double do not need.
+
+**Changed from the old code** (`wsl::tribool`, `wsl::certified`, the certified overloads of
+`wsl::elementary_functions`, tag v0.6.0):
+
+- tribool: built only from `bool` (a template; the old constructor took any integer or pointer
+  through the conversion to bool); default-constructible (false), hence `std::regular`; `&&` and `||`
+  with a bool on either side (the built-in `&&` also took the tribool's explicit conversion:
+  ambiguous); defaulted equality.
+- certified: division by the signs of the bounds instead of four corners (the old one formed ∞ / ∞,
+  a NaN, for infinite bounds such as [1, ∞] / [1, ∞]); exact comparisons with integers and
+  rationals; `from_bounds` a narrow contract instead of a `std::logic_error`; machine integers of
+  every width; the overflow of the conversion to float handled explicitly (C++ leaves it undefined);
+  `<algorithm>` replaced by two comparisons; `radius()` replaced by `width()` (an upper bound of
+  upper − lower); `certified<float>` widens implicitly.
+- elementary: exact points by theorem (the old bounds were always the neighbours); the point case of
+  sin, cos and tan (the old code gave [−1, 1] or `undecidable` for a point beyond 2^50); the
+  correctly rounded functions called directly (`wsl::exact` is gone, S13).
+- Not transplanted: text and `std::format` (with the formatting of every number type), the named
+  constants (π, e: with the constants), the enclosure of a `real` (with `real`), `hypot` and `cbrt`
+  (not in `elementary` yet, S13), integer and rational exponents of certified numbers (`pow(x, n)`
+  with a negative base, `root<n>`: with the notation of charter §5.5).
+
+**Verification** (charter §2.2). Rank 1: `tools/references/certified.py` writes
+`tests/certified/vectors.hpp` (279 KB) from Python's `Fraction` over the extended reals, the image of
+each operation taken at the corners of the box (another algorithm than the library's case analysis)
+and rounded outward by `tools/references/fpa.py`'s rounding: 500 pairs of enclosures per format
+(zero, subnormal, huge and infinite bounds, points and neighbours), + − × ÷ √, the operations that
+must throw, the correct rounding of binary64 enclosures in binary32, 200 rationals p · 2^k / q per
+format (from the subnormals to beyond the overflow); compared bit for bit at run time and, for
+moderate operands, in constant evaluation; the References job checks the file (`--check`, standard
+library only). Rank 1 again, against `lever::rational` (an independent exact implementation of this
+repository): 3000 pairs of drawn enclosures per format, each operation's result equal to the
+tightest enclosure of the exact image, the six comparisons and the comparisons with a rational equal
+to the verdicts of the exact bounds, the correct rounding to F and to float, `width`, `midpoint`.
+Rank 3: the conformance suite above; exact points (`C(6) / C(3)` is [2, 2]); the dependency cases;
+the domains. The elementary functions: inclusion of both neighbours of the correct rounding at the
+bounds, at 32 drawn points and next to the extrema (2000 enclosures, 13 functions), tightness of the
+monotone ones, exact points, domains and poles, float. They pass with Apple Clang 21 (local build
+with `-DLEVER_WERROR=ON -DLEVER_CHECK_HEADERS=ON`, `build.sh release` with the undetectable-options
+variant, `build.sh fma`) and GCC 16 (`-O1`, AddressSanitizer and UBSan, contracts enforced,
+`-Werror`). GCC refuses an overflow in constant evaluation: the cases with infinite bounds are
+checked at run time. MSVC is checked by the CI only. `certified` joins
+`LEVER_UNDETECTABLE_OPTIONS_DOMAINS` and the refusal tests of the detectable options
+(`certified.floating_refused.*`); under FTZ/DAZ it refuses to run
+(`certified.subnormals_refused.{add,less,rational}`).
+
+**Compile time** (GCC 14, `ci/project/compile_budget.yml`, pinned container): the probe of
+`<lever/logic.hpp>` costs 153.0 M instructions, 70 % of the N1 budget (220 M), which is kept: it would
+be 413 M more with `<stdexcept>`, beyond it, hence `undecidable` on `std::exception`. The probe of
+`<lever/certified.hpp>` costs 1542.4 M, 63 M above `rational`'s 1479.5 M (53 % of N3, kept);
+`<lever/elementary/certified.hpp>`, measured by hand (not a domain probe), 2109.0 M (73 % of N3): the
+reason it is not part of `<lever/elementary.hpp>` (811.5 M).
+
+Set aside: bounds given by the user (a pair of numbers proves nothing; decision 76 of the old
+repository); an implicit conversion from double (0.1 would silently be the double nearest 1/10); an
+`interval` type here (an interval is a set, M0, and belongs to the sets: a certified number is a
+number); `std::domain_error` as the base of `undecidable` (above); a `bool` equality on bounds
+(`identical`: the old code removed it, and the regularity it would give is the representation's, not
+the number's); the image of the enclosure intersected with the domain (IEEE 1788: it assumes in
+silence that the number is in the domain).
+
+**Remaining**: integer and rational exponents of certified numbers (with `pow<y>`, `root<y>`, charter
+§5.5), text and formatting, named constants, the enclosure of `real`, `hypot` and `cbrt`, the
+four-outcome verdict of identities, a structure for linear algebra over enclosures.

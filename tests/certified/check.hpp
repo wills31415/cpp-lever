@@ -69,7 +69,7 @@ bool tightest(certified<F> const& x, rational const& low, rational const& high) 
 template <class F>
 F drawn(std::uint64_t u) {
     using bits = std::conditional_t<std::is_same_v<F, double>, std::uint64_t, std::uint32_t>;
-    constexpr int width = 8 * sizeof(F);
+    constexpr int width = static_cast<int>(8 * sizeof(F));
     constexpr int fraction = std::numeric_limits<F>::digits - 1;
     constexpr std::uint64_t exponents = std::uint64_t{1} << (width - 1 - fraction); // 2^11, 2^8
     std::uint64_t const kind = lever::mix(u, 1) % 16;
