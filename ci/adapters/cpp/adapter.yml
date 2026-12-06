@@ -1,0 +1,5 @@
+# C++ adapter: the property tables the CI engine loads (paths relative to this file).
+tables:
+  toolchain: toolchains.yml     # keyed by the toolchain names of the Project file
+  arch: architectures.yml       # keyed by the `arch` of the Project platforms
+jobs: jobs.yml                  # unique jobs (charter §7.8)

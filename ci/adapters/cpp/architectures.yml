@@ -1,0 +1,4 @@
+# Architectures: declared properties (charter §7.8).
+# `fma_in_baseline`: the baseline target of the architecture has fused multiply-add.
+x86_64: {fma_in_baseline: false}
+arm64: {fma_in_baseline: true}
