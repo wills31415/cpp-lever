@@ -61,68 +61,6 @@ counterexample). Every user of a structure would pay for a tool only tests use.
 Set aside: the suites in the relay header (an 8-fold cost for every includer); reports without
 `std::string` (a fixed buffer would cut messages; the cost belongs to tests anyway).
 
-## S8 — `linear`: Kⁿ over any field, the vector space structure as a template tag
-
-S5 to S7 are reserved for `bigint`, `integer` and `rational`.
-
-**The structure** (charter §4.7: needed to state Kⁿ). A vector space is a structure *over a field*:
-(Z/7Z)² and Q² are vector spaces over different fields, and a type is one over the field of its
-scalars only. The tag is therefore a template, `lever::structures::vector_space<K>`, formed only for
-a field K (`vector_space<int>` is ill-formed: there is no vector space over `int`). The opt-in is
-unchanged (S2): `using lever_structure = lever::structures::vector_space<K>;`, and
-`adheres_to<V, structures::vector_space<K>>` holds when the declared tag derives from that one. The
-concept `lever::vector_space<V, K>` is `field<K>`, the declaration, and the syntax (`+`, binary and
-unary `-`, `k * v` and `v * k`, `==`, `V()` as the zero vector). Its conformance suite,
-`check_vector_space<V, K>(sample_vector, sample_scalar)`, checks the abelian group, the two
-distributivities, (ab)u = a(bu), 1u = u and ua = au, on vectors and scalars drawn at independent
-indices of the same counter-based stream (S3); a counterexample names both sets of indices.
-
-**`lever::vector<K, n>`** is regular, built from exactly n components (a constraint, so the traits
-say so too; explicit for n = 1, so that a scalar never silently becomes a vector), or `vector()` for
-zero. `v[i]` has the narrow contract `i < n` (`LEVER_PRE`, never `noexcept`: Lakos rule). Every
-operation is `constexpr`; division by a scalar delegates to K's division and its precondition.
-`dot(u, v)` is the standard bilinear form Σ uᵢvᵢ, documented as symmetric and bilinear, not an inner
-product (over Z/7Z, (1, 2, 3) is orthogonal to itself). `linear` (N4) includes `core` and `algebra`
-only (double rule), and its tests use a toy Z/7Z with explicit opt-in until `rational` exists.
-
-**Eager evaluation for now.** Each operation returns a new vector at once: `x = a + b + c` makes two
-loops and a temporary. Lazy expressions (charter §4.2: "to be measured") come as a later step, measured
-on this domain against this eager baseline; the concepts already accept results that only convert to
-V (S2), so the change will not alter them.
-
-**Storage: a built-in array, not `std::array`.** Measured (compile budget, GCC 14, pinned container):
-the probe `#include <lever/linear.hpp>` costs 420.8 M instructions with `<array>` (which alone costs
-343 M above the baseline), 168.9 M with `K[n]`. Nothing is lost at run time (same code, see below).
-K⁰ keeps one slot, never exposed and always K(), so that the zero space is still a regular type. The
-N4 budget is 340 M (about twice the measurement, ci/project/compile_budget.yml).
-
-**Pit of success, measured** (charter §4.5):
-
-- *Length*: `auto w = u + v;` against the hand-written loop
-  `std::array<K, 3> w; for (std::size_t i = 0; i < 3; ++i) w[i] = u[i] + v[i];`, one expression
-  against a declaration, a loop and an index that can go wrong.
-- *Speed*: for K = Z/7Z and n = 3, Apple Clang 21 at `-O2` on x86-64 emits the same 54 instructions
-  for both, identical line by line.
-- *Error message*: `lever::vector<int, 3> v{1, 2, 3};` gives, with Apple Clang 21 (source excerpts
-  omitted):
-
-  ```
-  int_vector.cpp:4:12: error: constraints not satisfied for class template 'vector' [with K = int, n = 3]
-  include/lever/linear/vector.hpp:20:11: note: because 'int' does not satisfy 'field'
-  include/lever/algebra/structures.hpp:90:17: note: because 'adheres_to<int, structures::field>' evaluated to false
-  include/lever/algebra/structures.hpp:70:22: note: because 'std::derived_from<declared_structure_t<int>, lever::structures::field>' evaluated to false
-  <libc++>/__concepts/derived_from.h:27:24: note: because 'is_base_of_v<lever::structures::field, void>' evaluated to false
-  ```
-
-  The first two lines say what is wrong (`int` is no field); the next ones say why (no declaration),
-  which is the honest reason: `int` has the operators but not the laws. The hand-written loop over
-  `int` compiles and overflows silently.
-
-Set aside: one non-template tag `vector_space` with the field as a separate trait (the field is part
-of the structure; with template tags, a type that is a vector space over two fields, as ℂ over ℝ and
-over ℂ, can declare a tag deriving from both); `std::array` storage (cost above); a static_assert in an unconstrained constructor for the number
-of components (a clearer message, but `std::constructible_from` would lie, charter §2.1).
-
 ## S5 — `bigint`: the natural numbers of the substrate, transplanted (2026-12-06)
 
 **Type.** `lever::bigint::natural` in `<lever/bigint.hpp>` (domain `bigint`, N2, substrate): the
@@ -249,6 +187,68 @@ neighbours of struct's rounding (rank 2: a different algorithm), with the double
 
 Set aside: implicit conversion from `bool` and character types (not numbers); `abs`, `sign`, `gcd`
 as hidden friends only (`lever::gcd(a, b)` must work: they are namespace functions).
+
+## S8 — `linear`: Kⁿ over any field, the vector space structure as a template tag
+
+S5 to S7 are reserved for `bigint`, `integer` and `rational`.
+
+**The structure** (charter §4.7: needed to state Kⁿ). A vector space is a structure *over a field*:
+(Z/7Z)² and Q² are vector spaces over different fields, and a type is one over the field of its
+scalars only. The tag is therefore a template, `lever::structures::vector_space<K>`, formed only for
+a field K (`vector_space<int>` is ill-formed: there is no vector space over `int`). The opt-in is
+unchanged (S2): `using lever_structure = lever::structures::vector_space<K>;`, and
+`adheres_to<V, structures::vector_space<K>>` holds when the declared tag derives from that one. The
+concept `lever::vector_space<V, K>` is `field<K>`, the declaration, and the syntax (`+`, binary and
+unary `-`, `k * v` and `v * k`, `==`, `V()` as the zero vector). Its conformance suite,
+`check_vector_space<V, K>(sample_vector, sample_scalar)`, checks the abelian group, the two
+distributivities, (ab)u = a(bu), 1u = u and ua = au, on vectors and scalars drawn at independent
+indices of the same counter-based stream (S3); a counterexample names both sets of indices.
+
+**`lever::vector<K, n>`** is regular, built from exactly n components (a constraint, so the traits
+say so too; explicit for n = 1, so that a scalar never silently becomes a vector), or `vector()` for
+zero. `v[i]` has the narrow contract `i < n` (`LEVER_PRE`, never `noexcept`: Lakos rule). Every
+operation is `constexpr`; division by a scalar delegates to K's division and its precondition.
+`dot(u, v)` is the standard bilinear form Σ uᵢvᵢ, documented as symmetric and bilinear, not an inner
+product (over Z/7Z, (1, 2, 3) is orthogonal to itself). `linear` (N4) includes `core` and `algebra`
+only (double rule), and its tests use a toy Z/7Z with explicit opt-in until `rational` exists.
+
+**Eager evaluation for now.** Each operation returns a new vector at once: `x = a + b + c` makes two
+loops and a temporary. Lazy expressions (charter §4.2: "to be measured") come as a later step, measured
+on this domain against this eager baseline; the concepts already accept results that only convert to
+V (S2), so the change will not alter them.
+
+**Storage: a built-in array, not `std::array`.** Measured (compile budget, GCC 14, pinned container):
+the probe `#include <lever/linear.hpp>` costs 420.8 M instructions with `<array>` (which alone costs
+343 M above the baseline), 168.9 M with `K[n]`. Nothing is lost at run time (same code, see below).
+K⁰ keeps one slot, never exposed and always K(), so that the zero space is still a regular type. The
+N4 budget is 340 M (about twice the measurement, ci/project/compile_budget.yml).
+
+**Pit of success, measured** (charter §4.5):
+
+- *Length*: `auto w = u + v;` against the hand-written loop
+  `std::array<K, 3> w; for (std::size_t i = 0; i < 3; ++i) w[i] = u[i] + v[i];`, one expression
+  against a declaration, a loop and an index that can go wrong.
+- *Speed*: for K = Z/7Z and n = 3, Apple Clang 21 at `-O2` on x86-64 emits the same 54 instructions
+  for both, identical line by line.
+- *Error message*: `lever::vector<int, 3> v{1, 2, 3};` gives, with Apple Clang 21 (source excerpts
+  omitted):
+
+  ```
+  int_vector.cpp:4:12: error: constraints not satisfied for class template 'vector' [with K = int, n = 3]
+  include/lever/linear/vector.hpp:20:11: note: because 'int' does not satisfy 'field'
+  include/lever/algebra/structures.hpp:90:17: note: because 'adheres_to<int, structures::field>' evaluated to false
+  include/lever/algebra/structures.hpp:70:22: note: because 'std::derived_from<declared_structure_t<int>, lever::structures::field>' evaluated to false
+  <libc++>/__concepts/derived_from.h:27:24: note: because 'is_base_of_v<lever::structures::field, void>' evaluated to false
+  ```
+
+  The first two lines say what is wrong (`int` is no field); the next ones say why (no declaration),
+  which is the honest reason: `int` has the operators but not the laws. The hand-written loop over
+  `int` compiles and overflows silently.
+
+Set aside: one non-template tag `vector_space` with the field as a separate trait (the field is part
+of the structure; with template tags, a type that is a vector space over two fields, as ℂ over ℝ and
+over ℂ, can declare a tag deriving from both); `std::array` storage (cost above); a static_assert in an unconstrained constructor for the number
+of components (a clearer message, but `std::constructible_from` would lie, charter §2.1).
 
 ## S7 — `rational`: ℚ, closed and exact, transplanted (2026-12-06)
 
