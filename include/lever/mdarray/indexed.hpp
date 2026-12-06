@@ -6,6 +6,7 @@
 //     y[i] = A[i, j] * x[j] + b[i];         double n2 = x[i] * x[i];      double t = A[i, i];
 //     A[i, i] = 1.0;  y[i, j] *= w[i];      r[i] = lever::sum(j)(a[i, j]);
 //     h[i, j] = 1.0 / (i + j + 1);          s[i, j] = e[k, k] * lever::kronecker(i, j);
+//     m[i] = x[i] < y[i];                   n = lever::count(i)(x[i] == y[i]);   (a + b)[i, j]
 //
 // The left-hand side decides: an axis present on the left is never summed, it is a loop axis,
 // elementwise through every operation; an axis absent on the left is summed over the smallest
@@ -19,6 +20,8 @@
 // nor outside the reduction; every axis labels a dimension of some array (its length), and static
 // extents labelled by one axis agree. Dynamic extents labelled by one axis that differ throw
 // lever::shape_mismatch, checked once per statement (the result does not exist, charter §4.4).
+// Comparisons give truth values at each position (S22, <lever/mdarray/mask.hpp>); a sum of truth
+// values, implicit or explicit, is refused: lever::count, all and any say what is meant.
 //
 // Lazy, used where written: `a[i, j] * b[j, k]` is an expression of its statement, computed by the
 // assignment to `c[i, k]`, by the conversion to a scalar, or by a reduction, in one loop nest
@@ -253,6 +256,9 @@ inline constexpr int verdict = statement<Lhs, LhsStatic, Rhs>::verdict;
     declaration = delete;                                                                                         \
     template <class R, class an_axis_labels_static_extents_that_differ = void>                                   \
         requires(applies && (condition) == 5)                                                                     \
+    declaration = delete;                                                                                         \
+    template <class R, class a_sum_of_truth_values_is_refused_use_lever_count_all_or_any = void>                  \
+        requires(applies && (condition) == 6)                                                                     \
     declaration = delete;
 
 template <class Node>
@@ -445,6 +451,82 @@ private:
     std::ptrdiff_t extent_[axis_count == 0 ? 1 : axis_count]{};
 };
 
+// The place of a slot among the axes of a statement; Axes::size for an integer.
+template <class Axes, class Slot>
+inline constexpr std::size_t slot_place = Axes::size;
+template <class Axes, class Id>
+inline constexpr std::size_t slot_place<Axes, axis_slot<Id>> = tindex_v<Id, Axes>;
+
+// (a + b)[i, 0]: a whole-array expression, owned, read at the positions of the axes and at the
+// integers (S22). Its operands are compared with the target as one range (aliasing): an overlap
+// makes the statement compute into a temporary first.
+template <class Expression, class... Slots>
+class indexed_expression : public indexed_base<indexed_expression<Expression, Slots...>> {
+    using extents_alias = typename Expression::extents_type;
+    using index_alias = typename extents_alias::index_type;
+    static constexpr std::size_t slot_count = sizeof...(Slots);
+
+public:
+    using value_type = typename Expression::value_type;
+    using occurrences = tconcat_t<typename slot_axes<Slots>::type...>;
+    using children = tlist<>;
+    using bound = tlist<>;
+    using provided = tunique_t<occurrences>;
+    using static_lengths = typename leaf_static_lengths<extents_alias, 0, Slots...>::type;
+    static constexpr bool is_function = false;
+
+    template <class... S>
+        requires(sizeof...(S) == slot_count)
+    constexpr explicit indexed_expression(Expression&& e, S const&... slots) : expression_(md::move(e)) {
+        std::size_t rank = 0;
+        (place_slot(rank++, slots), ...);
+    }
+    indexed_expression(indexed_expression const&) = delete;
+    constexpr indexed_expression(indexed_expression&&) = default;
+
+    template <class Ctx, class P, class L>
+    constexpr value_type compute(P const& positions, L const&) const {
+        constexpr std::size_t places_of[slot_count] = {slot_place<typename Ctx::axes, Slots>...};
+        position<extents_alias> at{};
+        for (std::size_t d = 0; d < slot_count; ++d) {
+            if (places_of[d] == Ctx::axes::size) {
+                at.values[d] = fixed_[d];
+            } else {
+                at.values[d] = static_cast<index_alias>(positions.v[places_of[d]]);
+            }
+        }
+        return expression_.at(at);
+    }
+    template <class Axes, class L>
+    constexpr void bind(L& lengths) const {
+        constexpr std::size_t places_of[slot_count] = {slot_place<Axes, Slots>...};
+        for (std::size_t d = 0; d < slot_count; ++d) {
+            if (places_of[d] != Axes::size)
+                lengths.bind(places_of[d], static_cast<std::ptrdiff_t>(expression_.extents().extent_unchecked(d)));
+        }
+    }
+    template <class F>
+    constexpr void for_each_leaf(F&& f) const {
+        f(*this);
+    }
+    constexpr bool overlaps(void const* lo, void const* hi) const noexcept { return expression_.overlaps(lo, hi); }
+
+private:
+    template <class S>
+    constexpr void place_slot(std::size_t d, S const& slot) {
+        if constexpr (axis_like<S>) {
+            static_cast<void>(d);
+            static_cast<void>(slot);
+        } else {
+            LEVER_PRE(fits<index_alias>(slot) && static_cast<index_alias>(slot) < expression_.extents().extent_unchecked(d));
+            fixed_[d] = static_cast<index_alias>(slot);
+        }
+    }
+
+    Expression expression_;
+    index_alias fixed_[slot_count]{};
+};
+
 // A scalar, the same at every position.
 template <class T>
 class indexed_scalar : public indexed_base<indexed_scalar<T>> {
@@ -588,6 +670,19 @@ struct sum_kind {};
 struct prod_kind {};
 struct min_kind {};
 struct max_kind {};
+// Of truth values (design/decisions.md S22): every one holds, some one holds, how many hold.
+struct all_kind {};
+struct any_kind {};
+struct count_kind {};
+// The position of the least, of the greatest value along one axis.
+struct argmin_kind {};
+struct argmax_kind {};
+
+template <class Kind>
+inline constexpr bool is_truth_kind =
+    std::is_same_v<Kind, all_kind> || std::is_same_v<Kind, any_kind> || std::is_same_v<Kind, count_kind>;
+template <class Kind>
+inline constexpr bool is_arg_kind = std::is_same_v<Kind, argmin_kind> || std::is_same_v<Kind, argmax_kind>;
 
 template <class Kind, class V>
 struct reduced {
@@ -601,6 +696,40 @@ template <class V>
 struct reduced<prod_kind, V> {
     using type = std::remove_cvref_t<decltype(declval<V const&>() * declval<V const&>())>;
 };
+template <class V>
+struct reduced<all_kind, V> {
+    using type = bool;
+};
+template <class V>
+struct reduced<any_kind, V> {
+    using type = bool;
+};
+// A number of positions, and a position along an axis: of the signed type of the axes' positions.
+template <class V>
+struct reduced<count_kind, V> {
+    using type = std::ptrdiff_t;
+};
+template <class V>
+struct reduced<argmin_kind, V> {
+    using type = std::ptrdiff_t;
+};
+template <class V>
+struct reduced<argmax_kind, V> {
+    using type = std::ptrdiff_t;
+};
+
+// The terms a reduction of this kind takes: truth values for all, any and count; never truth values
+// for sum and prod (a sum of booleans is refused: count them); ordered values for the others.
+template <class Kind, class V>
+constexpr bool takes_terms() noexcept {
+    if constexpr (is_truth_kind<Kind>) {
+        return std::is_same_v<V, bool>;
+    } else if constexpr (std::is_same_v<Kind, sum_kind> || std::is_same_v<Kind, prod_kind>) {
+        return !std::is_same_v<V, bool>;
+    } else {
+        return requires(V const& x) { x < x; };
+    }
+}
 
 // The reduction of f(positions) along the axes Along of the statement: their positions in
 // row-major order (the order of Along); sums and products by the pairwise tree, min and max in
@@ -659,6 +788,39 @@ LEVER_MDARRAY_INLINE constexpr auto reduce_along(P const& positions, L const& le
         } else {
             return pairwise<result>(term, 0, total, op_type{});
         }
+    } else if constexpr (std::is_same_v<Kind, all_kind>) {
+        bool every = true;
+        for (std::size_t t = 0; t < total && every; ++t) every = term(t);
+        return every;
+    } else if constexpr (std::is_same_v<Kind, any_kind>) {
+        bool some = false;
+        for (std::size_t t = 0; t < total && !some; ++t) some = term(t);
+        return some;
+    } else if constexpr (std::is_same_v<Kind, count_kind>) {
+        std::ptrdiff_t holding = 0;
+        for (std::size_t t = 0; t < total; ++t) {
+            if (term(t)) ++holding;
+        }
+        return holding;
+    } else if constexpr (is_arg_kind<Kind>) {
+        // The first position in order (one axis); a NaN wins, the first one (S22).
+        LEVER_PRE(total > 0);
+        std::size_t best = 0;
+        value_alias extreme = term(0);
+        for (std::size_t t = 1; t < total && !is_nan_value(extreme); ++t) {
+            value_alias const candidate = term(t);
+            bool better = is_nan_value(candidate);
+            if constexpr (std::is_same_v<Kind, argmin_kind>) {
+                better = better || candidate < extreme;
+            } else {
+                better = better || extreme < candidate;
+            }
+            if (better) {
+                best = t;
+                extreme = candidate;
+            }
+        }
+        return static_cast<result>(best);
     } else {
         LEVER_PRE(total > 0);
         result m = term(0);
@@ -781,6 +943,21 @@ struct scope_ok_impl<Node, Root, tlist<S...>, tlist<C...>> {
 template <class Node, class Root, class Summed>
 struct scope_ok : scope_ok_impl<Node, Root, Summed, typename Node::children> {};
 
+// A summed axis whose terms are truth values (its focus is of type bool): a sum of booleans, refused
+// (S22): lever::count, all or any say what is meant.
+template <class Node, class Root, class Summed>
+struct sums_truth_values;
+template <class Node, class Root, class Summed, class Children>
+struct sums_truth_values_impl;
+template <class Node, class Root, class... S, class... C>
+struct sums_truth_values_impl<Node, Root, tlist<S...>, tlist<C...>> {
+    static constexpr bool value =
+        (std::is_same_v<typename Node::value_type, bool> && (is_focus<S, Node, Root>::value || ...)) ||
+        (sums_truth_values<C, Root, tlist<S...>>::value || ...);
+};
+template <class Node, class Root, class Summed>
+struct sums_truth_values : sums_truth_values_impl<Node, Root, Summed, typename Node::children> {};
+
 // Static extents labelled by one axis agree.
 template <class A, class B>
 inline constexpr bool lengths_agree = !std::is_same_v<typename A::id, typename B::id> || A::value == B::value;
@@ -819,6 +996,7 @@ struct statement {
     static constexpr bool function_ok = scope_ok<Rhs, root, summed>::value;
     static constexpr bool provided_ok = included<axes, provided>;
     static constexpr bool static_ok = static_lengths_ok<tconcat_t<LhsStatic, typename Rhs::static_lengths>>::value;
+    static constexpr bool truth_ok = !sums_truth_values<Rhs, root, summed>::value;
 
     // 0: valid; otherwise the first rule broken, in the order of the most precise message.
     static constexpr int verdict = !bound_ok      ? 1
@@ -826,6 +1004,7 @@ struct statement {
                                    : !function_ok ? 3
                                    : !provided_ok ? 4
                                    : !static_ok   ? 5
+                                   : !truth_ok    ? 6
                                                   : 0;
 };
 
@@ -859,6 +1038,12 @@ constexpr auto make_borrowed_leaf(View const& view, S const&... slots) {
     using leaf = indexed_leaf<borrowed<typename View::element_type>, typename View::extents_type, typename View::layout_type,
                               typename slot_of<S>::type...>;
     return leaf(borrowed<typename View::element_type>{view.data_handle()}, view.mapping(), slots...);
+}
+
+template <class Expression, class... S>
+constexpr auto make_expression_leaf(Expression&& e, S const&... slots) {
+    using expression_type = std::remove_cvref_t<Expression>;
+    return indexed_expression<expression_type, typename slot_of<S>::type...>(md::move(e), slots...);
 }
 
 template <class Array, class... S>
@@ -904,6 +1089,9 @@ constexpr bool reads_elsewhere(Target const& target, Rhs const& rhs) {
                 auto const leaf_hi = reinterpret_cast<std::uintptr_t>(static_cast<void const*>(leaf.end()));
                 elsewhere = leaf_lo < reinterpret_cast<std::uintptr_t>(hi) && reinterpret_cast<std::uintptr_t>(lo) < leaf_hi;
             }
+        } else if constexpr (requires { leaf.overlaps(lo, hi); }) {
+            // A whole-array expression, (x + y)[i]: any overlap goes through a temporary.
+            if (!elsewhere && leaf.overlaps(lo, hi)) elsewhere = true;
         }
     });
     return elsewhere;
@@ -1002,10 +1190,18 @@ constexpr void indexed_leaf<Source, Extents, Layout, Slots...>::write_rows(Rhs c
         if constexpr (Ctx::summed::size == 0 && tminus_t<axes_list, Lhs>::size == 0) {
             // Elementwise: the iterations are independent in memory (checked by the caller), which
             // the compiler cannot prove for y[i] = a * x[i] + y[i].
-            LEVER_MDARRAY_INDEPENDENT_LOOP
-            for (std::ptrdiff_t t = 0; t < inner_length; ++t) {
-                here.v[inner_place] = t;
-                out[t * inner_step] = static_cast<value_type>(evaluate<Ctx>(rhs, here, lengths));
+            if constexpr (std::is_same_v<std::remove_cv_t<value_type>, bool>) {
+                // A mask: no forced vectorization for truth values (expression.hpp, evaluate_into).
+                for (std::ptrdiff_t t = 0; t < inner_length; ++t) {
+                    here.v[inner_place] = t;
+                    out[t * inner_step] = static_cast<value_type>(evaluate<Ctx>(rhs, here, lengths));
+                }
+            } else {
+                LEVER_MDARRAY_INDEPENDENT_LOOP
+                for (std::ptrdiff_t t = 0; t < inner_length; ++t) {
+                    here.v[inner_place] = t;
+                    out[t * inner_step] = static_cast<value_type>(evaluate<Ctx>(rhs, here, lengths));
+                }
             }
         } else {
             // A sum per element: vectorized inside the sum (its 8 accumulators); across the
@@ -1025,7 +1221,7 @@ struct axis_reducer {
     // The reduction along the bound axes. Entirely bound (no other axis in e: `sum(i)(x[i] * y[i])`),
     // it is computed at once and gives a value; otherwise it is an expression of its statement.
     template <class E>
-        requires indexed_operand<E>
+        requires(indexed_operand<E> && takes_terms<Kind, indexed_value_t<E>>())
     constexpr auto operator()(E&& e) const {
         using node = indexed_reduction<Kind, Bound, indexed_t<E>>;
         if constexpr (included<typename indexed_t<E>::occurrences, Bound>) {
@@ -1040,6 +1236,16 @@ struct axis_reducer {
 
     template <class E, class a_named_expression_is_refused_write_the_statement_where_it_is_used = void>
         requires named_indexed<E>
+    void operator()(E&&) const = delete;
+
+    // Terms of the wrong kind (S22): a sum or a product of truth values; all, any or count of values
+    // that are not truth values (compare them first).
+    template <class E, class a_sum_of_truth_values_is_refused_use_lever_count_all_or_any = void>
+        requires(indexed_operand<E> && (std::is_same_v<Kind, sum_kind> || std::is_same_v<Kind, prod_kind>) &&
+                 std::is_same_v<indexed_value_t<E>, bool>)
+    void operator()(E&&) const = delete;
+    template <class E, class all_any_and_count_take_truth_values_compare_the_terms = void>
+        requires(indexed_operand<E> && is_truth_kind<Kind> && !std::is_same_v<indexed_value_t<E>, bool>)
     void operator()(E&&) const = delete;
 };
 
@@ -1069,7 +1275,27 @@ LEVER_MDARRAY_INDEXED_BINARY(+, add_op)
 LEVER_MDARRAY_INDEXED_BINARY(-, subtract_op)
 LEVER_MDARRAY_INDEXED_BINARY(*, multiply_op)
 LEVER_MDARRAY_INDEXED_BINARY(/, divide_op)
+// Comparisons at each position (S22): x[i] < y[i] is the family of truth values (xᵢ < yᵢ)ᵢ, and so is
+// x[i] == y[i] (an expression of its statement, not the equality of two arrays, a == b). In a
+// numeric operation a truth value is an Iverson bracket, (x[i] > 0) * x[i].
+LEVER_MDARRAY_INDEXED_BINARY(==, equal_op)
+LEVER_MDARRAY_INDEXED_BINARY(!=, not_equal_op)
+LEVER_MDARRAY_INDEXED_BINARY(<, less_op)
+LEVER_MDARRAY_INDEXED_BINARY(<=, less_equal_op)
+LEVER_MDARRAY_INDEXED_BINARY(>, greater_op)
+LEVER_MDARRAY_INDEXED_BINARY(>=, greater_equal_op)
+LEVER_MDARRAY_INDEXED_BINARY(&&, and_op)
+LEVER_MDARRAY_INDEXED_BINARY(||, or_op)
 #undef LEVER_MDARRAY_INDEXED_BINARY
+
+template <class A>
+    requires md::indexed_operands<A> && md::indexed_applies<md::not_op, A>
+constexpr auto operator!(A&& a) {
+    return md::make_indexed_node(md::not_op{}, md::forward<A>(a));
+}
+template <class A, class a_named_expression_is_refused_write_the_statement_where_it_is_used = void>
+    requires md::refused_indexed_operands<A>
+auto operator!(A&&) = delete;
 
 // −x[i], −i (+i is reserved: not defined).
 template <class A>
@@ -1107,6 +1333,39 @@ template <class... A>
     requires(sizeof...(A) > 0 && detail::md::distinct_axes<A...>)
 constexpr auto max(A const&...) noexcept {
     return detail::md::axis_reducer<detail::md::max_kind, detail::md::tlist<typename A::id_type...>>{};
+}
+
+// Of truth values (design/decisions.md S22): lever::all(i)(x[i] > 0), every one holds (true when
+// empty); any, some one holds (false when empty); count, how many hold, a std::ptrdiff_t (0 when
+// empty). The terms are truth values: compare them first.
+template <class... A>
+    requires(sizeof...(A) > 0 && detail::md::distinct_axes<A...>)
+constexpr auto all(A const&...) noexcept {
+    return detail::md::axis_reducer<detail::md::all_kind, detail::md::tlist<typename A::id_type...>>{};
+}
+template <class... A>
+    requires(sizeof...(A) > 0 && detail::md::distinct_axes<A...>)
+constexpr auto any(A const&...) noexcept {
+    return detail::md::axis_reducer<detail::md::any_kind, detail::md::tlist<typename A::id_type...>>{};
+}
+template <class... A>
+    requires(sizeof...(A) > 0 && detail::md::distinct_axes<A...>)
+constexpr auto count(A const&...) noexcept {
+    return detail::md::axis_reducer<detail::md::count_kind, detail::md::tlist<typename A::id_type...>>{};
+}
+
+// lever::argmax(j)(a[i, j]): the position along one axis of the greatest value, a std::ptrdiff_t;
+// the first one when several are equal, the first NaN if there is one (S22). Narrow contract: at
+// least one position.
+template <class A>
+    requires detail::md::axis_like<A>
+constexpr auto argmin(A const&) noexcept {
+    return detail::md::axis_reducer<detail::md::argmin_kind, detail::md::tlist<typename A::id_type>>{};
+}
+template <class A>
+    requires detail::md::axis_like<A>
+constexpr auto argmax(A const&) noexcept {
+    return detail::md::axis_reducer<detail::md::argmax_kind, detail::md::tlist<typename A::id_type>>{};
 }
 
 // δᵢⱼ: 1 where i and j are at the same position, 0 elsewhere; of type int, or T. An occurrence of
