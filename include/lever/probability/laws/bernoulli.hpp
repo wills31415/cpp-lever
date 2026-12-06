@@ -138,8 +138,26 @@ public:
     constexpr P mean() const { return p_; }
     constexpr P variance() const { return p_ * P(P(1) - p_); }
 
-    constexpr P pmf(I k) const { return k == 1 ? p_ : k == 0 ? P(P(1) - p_) : P(0); }
-    constexpr P cdf(I k) const { return k < 0 ? P(0) : k >= 1 ? P(1) : P(P(1) - p_); }
+    // (Written with if, not ?: between values of P: MSVC's debug runtime refuses the latter in constant
+    // evaluation, C2131.)
+    constexpr P pmf(I k) const {
+        if (k == 1) {
+            return p_;
+        }
+        if (k == 0) {
+            return P(1) - p_;
+        }
+        return P(0);
+    }
+    constexpr P cdf(I k) const {
+        if (k < 0) {
+            return P(0);
+        }
+        if (k >= 1) {
+            return P(1);
+        }
+        return P(1) - p_;
+    }
     constexpr P ccdf(I k) const { return P(1) - cdf(k); }
     constexpr I quantile(P const& u) const {
         LEVER_PRE(!(u < P(0)) && !(P(1) < u));
@@ -164,9 +182,11 @@ private:
         P const failure = P(1) - p_;
         bool first = true;
         return probability::detail::invert(I(0), [&] {
-            P const f = first ? failure : P(1);
-            first = false;
-            return f;
+            if (first) {
+                first = false;
+                return failure;
+            }
+            return P(1);
         }, g);
     }
 

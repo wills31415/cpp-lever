@@ -128,8 +128,14 @@ public:
         auto const ln = static_cast<int>(numerator_.bit_length());
         auto const ld = static_cast<int>(denominator_.bit_length());
         int const s = 56 - ln + ld;
-        natural const scaled_n = s > 0 ? numerator_ << static_cast<std::size_t>(s) : numerator_;
-        natural const scaled_d = s < 0 ? denominator_ << static_cast<std::size_t>(-s) : denominator_;
+        // (if, not ?: between naturals: MSVC's debug runtime refuses it in constant evaluation, C2131.)
+        natural scaled_n = numerator_;
+        natural scaled_d = denominator_;
+        if (s > 0) {
+            scaled_n <<= static_cast<std::size_t>(s);
+        } else {
+            scaled_d <<= static_cast<std::size_t>(-s);
+        }
         auto const [q, remainder] = bigint::divide(scaled_n, scaled_d);
         int const length = static_cast<int>(q.bit_length());
         int const g = exponent_ - s;   // value = (q + ρ) 2^g

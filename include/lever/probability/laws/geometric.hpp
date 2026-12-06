@@ -258,10 +258,20 @@ public:
     constexpr P variance() const { return P(P(1) - p_) / P(p_ * p_); }
     constexpr I mode() const noexcept { return 0; }
 
-    constexpr P pmf(I k) const { return k < 0 ? P(0) : p_ * detail::power(P(P(1) - p_), static_cast<std::uint64_t>(k)); }
+    constexpr P pmf(I k) const {
+        if (k < 0) {
+            return P(0);
+        }
+        return p_ * detail::power(P(P(1) - p_), static_cast<std::uint64_t>(k));
+    }
     constexpr P cdf(I k) const { return P(1) - ccdf(k); }
     // (1 − p)^(k + 1).
-    constexpr P ccdf(I k) const { return k < 0 ? P(1) : detail::power(P(P(1) - p_), static_cast<std::uint64_t>(k) + 1); }
+    constexpr P ccdf(I k) const {
+        if (k < 0) {
+            return P(1);
+        }
+        return detail::power(P(P(1) - p_), static_cast<std::uint64_t>(k) + 1);
+    }
     // The least k with F(k) ≥ u, u in [0, 1); quantile(0) = 0. u = 1 is refused when p < 1 (no
     // finite quantile).
     constexpr I quantile(P const& u) const {

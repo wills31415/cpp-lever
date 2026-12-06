@@ -217,7 +217,12 @@ public:
     constexpr P variance() const { return P(count() * count() - P(1)) / P(12); }
     constexpr I median() const { return quantile(P(1) / P(2)); }
 
-    constexpr P pmf(I k) const { return k < low_ || k > high_ ? P(0) : P(1) / count(); }
+    constexpr P pmf(I k) const {
+        if (k < low_ || k > high_) {
+            return P(0);
+        }
+        return P(1) / count();
+    }
     constexpr P cdf(I k) const {
         if (k < low_) {
             return P(0);

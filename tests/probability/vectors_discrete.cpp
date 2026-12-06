@@ -12,7 +12,7 @@
 namespace {
 
 namespace laws = lever::probability::laws;
-namespace v = lever::test::probability_vectors;
+namespace reference = lever::test::probability_vectors;
 using lever::test::probability::as_double;
 using lever::test::probability::as_integer;
 using lever::test::probability::failures_of;
@@ -74,7 +74,7 @@ constexpr auto poisson_quantile = [](law_case const& c) { return poisson_of(c).q
 
 // A quantile of a law on ℤ: the vector holds the bits of the integer as a double, except the
 // discrete uniform law's (its integers exceed 2^53): the word itself.
-int quantile_words(char const* name, law_case const (&cases)[std::size(v::discrete_uniform_quantile)]) {
+int quantile_words(char const* name, law_case const (&cases)[std::size(reference::discrete_uniform_quantile)]) {
     int count = 0;
     for (auto const& c : cases) {
         if (du_quantile(c) != as_integer(c.rounded)) {
@@ -89,52 +89,52 @@ int quantile_words(char const* name, law_case const (&cases)[std::size(v::discre
 }
 
 // A stride of every table in constant evaluation.
-static_assert(stride_holds<v::discrete_uniform_pmf, du_pmf>(strided(v::discrete_uniform_pmf)));
-static_assert(stride_holds<v::discrete_uniform_cdf, du_cdf>(strided(v::discrete_uniform_cdf)));
-static_assert(stride_holds<v::discrete_uniform_moments, du_moment>(strided(v::discrete_uniform_moments)));
-static_assert(stride_holds<v::bernoulli_entropy, bernoulli_entropy>(strided(v::bernoulli_entropy)));
-static_assert(stride_holds<v::binomial_pmf, binomial_pmf>(strided(v::binomial_pmf)));
-static_assert(stride_holds<v::binomial_log_pmf, binomial_log_pmf>(strided(v::binomial_log_pmf)));
-static_assert(stride_holds<v::binomial_cdf, binomial_cdf>(strided(v::binomial_cdf)));
-static_assert(stride_holds<v::binomial_moments, binomial_moment>(strided(v::binomial_moments)));
-static_assert(stride_holds<v::geometric_pmf, geometric_pmf>(strided(v::geometric_pmf)));
-static_assert(stride_holds<v::geometric_cdf, geometric_cdf>(strided(v::geometric_cdf)));
-static_assert(stride_holds<v::geometric_moments, geometric_moment>(strided(v::geometric_moments)));
-static_assert(stride_holds<v::geometric_quantile, geometric_quantile>(strided(v::geometric_quantile)));
-static_assert(stride_holds<v::poisson_pmf, poisson_pmf>(strided(v::poisson_pmf)));
-static_assert(stride_holds<v::poisson_ccdf, poisson_ccdf>(strided(v::poisson_ccdf)));
+static_assert(stride_holds<reference::discrete_uniform_pmf, du_pmf>(strided(reference::discrete_uniform_pmf)));
+static_assert(stride_holds<reference::discrete_uniform_cdf, du_cdf>(strided(reference::discrete_uniform_cdf)));
+static_assert(stride_holds<reference::discrete_uniform_moments, du_moment>(strided(reference::discrete_uniform_moments)));
+static_assert(stride_holds<reference::bernoulli_entropy, bernoulli_entropy>(strided(reference::bernoulli_entropy)));
+static_assert(stride_holds<reference::binomial_pmf, binomial_pmf>(strided(reference::binomial_pmf)));
+static_assert(stride_holds<reference::binomial_log_pmf, binomial_log_pmf>(strided(reference::binomial_log_pmf)));
+static_assert(stride_holds<reference::binomial_cdf, binomial_cdf>(strided(reference::binomial_cdf)));
+static_assert(stride_holds<reference::binomial_moments, binomial_moment>(strided(reference::binomial_moments)));
+static_assert(stride_holds<reference::geometric_pmf, geometric_pmf>(strided(reference::geometric_pmf)));
+static_assert(stride_holds<reference::geometric_cdf, geometric_cdf>(strided(reference::geometric_cdf)));
+static_assert(stride_holds<reference::geometric_moments, geometric_moment>(strided(reference::geometric_moments)));
+static_assert(stride_holds<reference::geometric_quantile, geometric_quantile>(strided(reference::geometric_quantile)));
+static_assert(stride_holds<reference::poisson_pmf, poisson_pmf>(strided(reference::poisson_pmf)));
+static_assert(stride_holds<reference::poisson_ccdf, poisson_ccdf>(strided(reference::poisson_ccdf)));
 
 } // namespace
 
 int main() {
     int failures = 0;
-    failures += failures_of("discrete_uniform pmf", v::discrete_uniform_pmf, du_pmf);
-    failures += failures_of("discrete_uniform cdf", v::discrete_uniform_cdf, du_cdf);
-    failures += failures_of("discrete_uniform ccdf", v::discrete_uniform_ccdf, du_ccdf);
-    failures += failures_of("discrete_uniform log_pmf", v::discrete_uniform_log_pmf, du_log_pmf);
-    failures += failures_of("discrete_uniform moments", v::discrete_uniform_moments, du_moment);
-    failures += quantile_words("discrete_uniform quantile", v::discrete_uniform_quantile);
-    failures += failures_of("bernoulli variance", v::bernoulli_variance, bernoulli_variance);
-    failures += failures_of("bernoulli entropy", v::bernoulli_entropy, bernoulli_entropy);
-    failures += failures_of("bernoulli log_pmf", v::bernoulli_log_pmf, bernoulli_log_pmf);
-    failures += failures_of("binomial pmf", v::binomial_pmf, binomial_pmf);
-    failures += failures_of("binomial log_pmf", v::binomial_log_pmf, binomial_log_pmf);
-    failures += failures_of("binomial cdf", v::binomial_cdf, binomial_cdf);
-    failures += failures_of("binomial ccdf", v::binomial_ccdf, binomial_ccdf);
-    failures += failures_of("binomial moments", v::binomial_moments, binomial_moment);
-    failures += failures_of("binomial quantile", v::binomial_quantile, binomial_quantile);
-    failures += failures_of("geometric pmf", v::geometric_pmf, geometric_pmf);
-    failures += failures_of("geometric log_pmf", v::geometric_log_pmf, geometric_log_pmf);
-    failures += failures_of("geometric cdf", v::geometric_cdf, geometric_cdf);
-    failures += failures_of("geometric ccdf", v::geometric_ccdf, geometric_ccdf);
-    failures += failures_of("geometric moments", v::geometric_moments, geometric_moment);
-    failures += failures_of("geometric quantile", v::geometric_quantile, geometric_quantile);
-    failures += failures_of("poisson pmf", v::poisson_pmf, poisson_pmf);
-    failures += failures_of("poisson log_pmf", v::poisson_log_pmf, poisson_log_pmf);
-    failures += failures_of("poisson cdf", v::poisson_cdf, poisson_cdf);
-    failures += failures_of("poisson ccdf", v::poisson_ccdf, poisson_ccdf);
-    failures += failures_of("poisson moments", v::poisson_moments, poisson_moment);
-    failures += failures_of("poisson quantile", v::poisson_quantile, poisson_quantile);
+    failures += failures_of("discrete_uniform pmf", reference::discrete_uniform_pmf, du_pmf);
+    failures += failures_of("discrete_uniform cdf", reference::discrete_uniform_cdf, du_cdf);
+    failures += failures_of("discrete_uniform ccdf", reference::discrete_uniform_ccdf, du_ccdf);
+    failures += failures_of("discrete_uniform log_pmf", reference::discrete_uniform_log_pmf, du_log_pmf);
+    failures += failures_of("discrete_uniform moments", reference::discrete_uniform_moments, du_moment);
+    failures += quantile_words("discrete_uniform quantile", reference::discrete_uniform_quantile);
+    failures += failures_of("bernoulli variance", reference::bernoulli_variance, bernoulli_variance);
+    failures += failures_of("bernoulli entropy", reference::bernoulli_entropy, bernoulli_entropy);
+    failures += failures_of("bernoulli log_pmf", reference::bernoulli_log_pmf, bernoulli_log_pmf);
+    failures += failures_of("binomial pmf", reference::binomial_pmf, binomial_pmf);
+    failures += failures_of("binomial log_pmf", reference::binomial_log_pmf, binomial_log_pmf);
+    failures += failures_of("binomial cdf", reference::binomial_cdf, binomial_cdf);
+    failures += failures_of("binomial ccdf", reference::binomial_ccdf, binomial_ccdf);
+    failures += failures_of("binomial moments", reference::binomial_moments, binomial_moment);
+    failures += failures_of("binomial quantile", reference::binomial_quantile, binomial_quantile);
+    failures += failures_of("geometric pmf", reference::geometric_pmf, geometric_pmf);
+    failures += failures_of("geometric log_pmf", reference::geometric_log_pmf, geometric_log_pmf);
+    failures += failures_of("geometric cdf", reference::geometric_cdf, geometric_cdf);
+    failures += failures_of("geometric ccdf", reference::geometric_ccdf, geometric_ccdf);
+    failures += failures_of("geometric moments", reference::geometric_moments, geometric_moment);
+    failures += failures_of("geometric quantile", reference::geometric_quantile, geometric_quantile);
+    failures += failures_of("poisson pmf", reference::poisson_pmf, poisson_pmf);
+    failures += failures_of("poisson log_pmf", reference::poisson_log_pmf, poisson_log_pmf);
+    failures += failures_of("poisson cdf", reference::poisson_cdf, poisson_cdf);
+    failures += failures_of("poisson ccdf", reference::poisson_ccdf, poisson_ccdf);
+    failures += failures_of("poisson moments", reference::poisson_moments, poisson_moment);
+    failures += failures_of("poisson quantile", reference::poisson_quantile, poisson_quantile);
     LEVER_TEST_CHECK(failures == 0);
     return LEVER_TEST_RESULT();
 }

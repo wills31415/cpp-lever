@@ -190,7 +190,12 @@ public:
     constexpr P skewness() const { return P(0); }
     constexpr P excess_kurtosis() const { return P(-6) / P(5); }
 
-    constexpr P pdf(P const& x) const { return low_ <= x && x < high_ ? P(P(1) / P(high_ - low_)) : P(0); }
+    constexpr P pdf(P const& x) const {
+        if (low_ <= x && x < high_) {
+            return P(1) / P(high_ - low_);
+        }
+        return P(0);
+    }
     constexpr P cdf(P const& x) const {
         if (x <= low_) {
             return P(0);

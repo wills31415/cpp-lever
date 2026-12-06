@@ -21,7 +21,7 @@ namespace laws = lever::probability::laws;
 namespace meas = lever::measure_theory;
 using lever::rational;
 using interval = lever::sets::interval<rational>;
-using mass = meas::extended_nonnegative<rational>;
+using exact_mass = meas::extended_nonnegative<rational>;
 
 static_assert(prob::continuous_law<laws::normal<>> && prob::continuous_law<laws::exponential<>> &&
               prob::continuous_law<laws::uniform<>> && prob::continuous_law<laws::uniform<rational>>);
@@ -76,7 +76,7 @@ int main() {
         interval const set = draw_interval(lever::mix(11, i));
         LEVER_TEST_CHECK(u(set) == normalized_lebesgue(set));
     }
-    LEVER_TEST_CHECK(meas::total_mass(u) == mass(rational(1)));
+    LEVER_TEST_CHECK(meas::total_mass(u) == exact_mass(rational(1)));
     LEVER_TEST_CHECK(u.cdf(rational(1)) == rational(3, 7) && u.ccdf(rational(1)) == rational(4, 7));
     LEVER_TEST_CHECK(u.quantile(rational(3, 7)) == rational(1) && u.cquantile(rational(4, 7)) == rational(1));
     LEVER_TEST_CHECK(u.mean() == rational(5, 4) && u.variance() == rational(49, 48));

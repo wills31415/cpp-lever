@@ -74,7 +74,12 @@ public:
         return shifted.is_zero() ? 0 : shifted.words()[0];
     }
     // A, the words as one natural number.
-    constexpr natural numerator() const { return count_ <= 1 ? natural(first_) : all_; }
+    constexpr natural numerator() const {
+        if (count_ <= 1) {
+            return natural(first_);
+        }
+        return all_;
+    }
 
 private:
     std::uint64_t first_ = 0;

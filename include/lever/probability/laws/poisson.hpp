@@ -163,13 +163,13 @@ private:
         constexpr I top = sets::detail::largest<I>();
         if (mu_ < 10) { // inversion: P(N ≤ k) ≥ U
             double const u = random::uniform_real<double>(g);
-            double probability = exp_minus_mu_;
-            double sum = probability;
+            double term = exp_minus_mu_;
+            double sum = term;
             I k = 0;
-            while (u > sum && probability > 0 && k < top) {
+            while (u > sum && term > 0 && k < top) {
                 ++k;
-                probability = fp::unfused_mul(probability, mu_) / static_cast<double>(k);
-                sum = sum + probability;
+                term = fp::unfused_mul(term, mu_) / static_cast<double>(k);
+                sum = sum + term;
             }
             return k;
         }

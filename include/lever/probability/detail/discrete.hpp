@@ -22,14 +22,19 @@ constexpr measure_theory::extended_nonnegative<P> interval_probability(sets::int
     if (set.is_empty() || (set.bounded_below() && set.lower_is_open()) || (set.bounded_above() && set.upper_is_open())) {
         return {};
     }
-    P const upper = set.bounded_above() ? cdf(set.upper()) : P(1);
+    // (if, not ?: between values of P: MSVC's debug runtime refuses it in constant evaluation, C2131.)
+    P upper(1);
+    if (set.bounded_above()) {
+        upper = cdf(set.upper());
+    }
     if (!set.bounded_below()) {
         return measure_theory::extended_nonnegative<P>(upper);
     }
     I const a = set.lower();
-    // F(a − 1), with F(min − 1) = 0: no integer of the type below min.
-    P const below = a == sets::detail::smallest<I>() ? P(0) : cdf(static_cast<I>(a - 1));
-    return measure_theory::extended_nonnegative<P>(P(upper - below));
+    if (a == sets::detail::smallest<I>()) { // F(min − 1) = 0: no integer of the type below min
+        return measure_theory::extended_nonnegative<P>(upper);
+    }
+    return measure_theory::extended_nonnegative<P>(P(upper - cdf(static_cast<I>(a - 1))));
 }
 
 // A real number U of [0, 1) read lazily from a generator: its binary digits are the words of

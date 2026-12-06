@@ -10,7 +10,7 @@
 namespace {
 
 namespace laws = lever::probability::laws;
-namespace v = lever::test::probability_vectors;
+namespace reference = lever::test::probability_vectors;
 using lever::test::probability::as_double;
 using lever::test::probability::failures_of;
 using lever::test::probability::law_case;
@@ -59,43 +59,43 @@ constexpr auto normal_moment = [](law_case const& c) {
     return as_double(c.x) == 1 ? law.variance() : law.entropy();
 };
 
-static_assert(stride_holds<v::uniform_cdf, uniform_cdf>(strided(v::uniform_cdf)));
-static_assert(stride_holds<v::uniform_quantile, uniform_quantile>(strided(v::uniform_quantile)));
-static_assert(stride_holds<v::exponential_pdf, exponential_pdf>(strided(v::exponential_pdf)));
-static_assert(stride_holds<v::exponential_cdf, exponential_cdf>(strided(v::exponential_cdf)));
-static_assert(stride_holds<v::exponential_quantile, exponential_quantile>(strided(v::exponential_quantile)));
-static_assert(stride_holds<v::exponential_moments, exponential_moment>(strided(v::exponential_moments)));
-static_assert(stride_holds<v::normal_pdf, normal_pdf>(strided(v::normal_pdf)));
-static_assert(stride_holds<v::normal_cdf, normal_cdf>(strided(v::normal_cdf)));
-static_assert(stride_holds<v::normal_ccdf, normal_ccdf>(strided(v::normal_ccdf)));
-static_assert(stride_holds<v::normal_quantile, normal_quantile>(strided(v::normal_quantile)));
-static_assert(stride_holds<v::normal_moments, normal_moment>(strided(v::normal_moments)));
+static_assert(stride_holds<reference::uniform_cdf, uniform_cdf>(strided(reference::uniform_cdf)));
+static_assert(stride_holds<reference::uniform_quantile, uniform_quantile>(strided(reference::uniform_quantile)));
+static_assert(stride_holds<reference::exponential_pdf, exponential_pdf>(strided(reference::exponential_pdf)));
+static_assert(stride_holds<reference::exponential_cdf, exponential_cdf>(strided(reference::exponential_cdf)));
+static_assert(stride_holds<reference::exponential_quantile, exponential_quantile>(strided(reference::exponential_quantile)));
+static_assert(stride_holds<reference::exponential_moments, exponential_moment>(strided(reference::exponential_moments)));
+static_assert(stride_holds<reference::normal_pdf, normal_pdf>(strided(reference::normal_pdf)));
+static_assert(stride_holds<reference::normal_cdf, normal_cdf>(strided(reference::normal_cdf)));
+static_assert(stride_holds<reference::normal_ccdf, normal_ccdf>(strided(reference::normal_ccdf)));
+static_assert(stride_holds<reference::normal_quantile, normal_quantile>(strided(reference::normal_quantile)));
+static_assert(stride_holds<reference::normal_moments, normal_moment>(strided(reference::normal_moments)));
 
 } // namespace
 
 int main() {
     int failures = 0;
-    failures += failures_of("uniform pdf", v::uniform_pdf, uniform_pdf);
-    failures += failures_of("uniform cdf", v::uniform_cdf, uniform_cdf);
-    failures += failures_of("uniform ccdf", v::uniform_ccdf, uniform_ccdf);
-    failures += failures_of("uniform quantile", v::uniform_quantile, uniform_quantile);
-    failures += failures_of("uniform cquantile", v::uniform_cquantile, uniform_cquantile);
-    failures += failures_of("uniform entropy", v::uniform_entropy, uniform_entropy);
-    failures += failures_of("uniform moments", v::uniform_moments, uniform_moment);
-    failures += failures_of("exponential pdf", v::exponential_pdf, exponential_pdf);
-    failures += failures_of("exponential log_pdf", v::exponential_log_pdf, exponential_log_pdf);
-    failures += failures_of("exponential cdf", v::exponential_cdf, exponential_cdf);
-    failures += failures_of("exponential ccdf", v::exponential_ccdf, exponential_ccdf);
-    failures += failures_of("exponential quantile", v::exponential_quantile, exponential_quantile);
-    failures += failures_of("exponential cquantile", v::exponential_cquantile, exponential_cquantile);
-    failures += failures_of("exponential moments", v::exponential_moments, exponential_moment);
-    failures += failures_of("normal pdf", v::normal_pdf, normal_pdf);
-    failures += failures_of("normal log_pdf", v::normal_log_pdf, normal_log_pdf);
-    failures += failures_of("normal cdf", v::normal_cdf, normal_cdf);
-    failures += failures_of("normal ccdf", v::normal_ccdf, normal_ccdf);
-    failures += failures_of("normal quantile", v::normal_quantile, normal_quantile);
-    failures += failures_of("normal cquantile", v::normal_cquantile, normal_cquantile);
-    failures += failures_of("normal moments", v::normal_moments, normal_moment);
+    failures += failures_of("uniform pdf", reference::uniform_pdf, uniform_pdf);
+    failures += failures_of("uniform cdf", reference::uniform_cdf, uniform_cdf);
+    failures += failures_of("uniform ccdf", reference::uniform_ccdf, uniform_ccdf);
+    failures += failures_of("uniform quantile", reference::uniform_quantile, uniform_quantile);
+    failures += failures_of("uniform cquantile", reference::uniform_cquantile, uniform_cquantile);
+    failures += failures_of("uniform entropy", reference::uniform_entropy, uniform_entropy);
+    failures += failures_of("uniform moments", reference::uniform_moments, uniform_moment);
+    failures += failures_of("exponential pdf", reference::exponential_pdf, exponential_pdf);
+    failures += failures_of("exponential log_pdf", reference::exponential_log_pdf, exponential_log_pdf);
+    failures += failures_of("exponential cdf", reference::exponential_cdf, exponential_cdf);
+    failures += failures_of("exponential ccdf", reference::exponential_ccdf, exponential_ccdf);
+    failures += failures_of("exponential quantile", reference::exponential_quantile, exponential_quantile);
+    failures += failures_of("exponential cquantile", reference::exponential_cquantile, exponential_cquantile);
+    failures += failures_of("exponential moments", reference::exponential_moments, exponential_moment);
+    failures += failures_of("normal pdf", reference::normal_pdf, normal_pdf);
+    failures += failures_of("normal log_pdf", reference::normal_log_pdf, normal_log_pdf);
+    failures += failures_of("normal cdf", reference::normal_cdf, normal_cdf);
+    failures += failures_of("normal ccdf", reference::normal_ccdf, normal_ccdf);
+    failures += failures_of("normal quantile", reference::normal_quantile, normal_quantile);
+    failures += failures_of("normal cquantile", reference::normal_cquantile, normal_cquantile);
+    failures += failures_of("normal moments", reference::normal_moments, normal_moment);
     LEVER_TEST_CHECK(failures == 0);
     return LEVER_TEST_RESULT();
 }

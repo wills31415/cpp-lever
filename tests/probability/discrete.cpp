@@ -19,7 +19,7 @@ namespace laws = lever::probability::laws;
 namespace meas = lever::measure_theory;
 using lever::rational;
 using interval = lever::sets::interval<std::int64_t>;
-using mass = meas::extended_nonnegative<rational>;
+using exact_mass = meas::extended_nonnegative<rational>;
 
 static_assert(prob::discrete_law<laws::binomial<>>);
 static_assert(prob::discrete_law<laws::binomial<rational>>);
@@ -50,8 +50,8 @@ void check_exact_law(L const& law, std::int64_t last) {
         second_moment += rational(k) * rational(k) * m;
         LEVER_TEST_CHECK(law.cdf(k) == sum);
         LEVER_TEST_CHECK(law.ccdf(k) == rational(1) - sum);
-        LEVER_TEST_CHECK(law(interval(k, k)) == mass(m));
-        LEVER_TEST_CHECK(law(interval(-lever::sets::infinity, k)) == mass(sum));
+        LEVER_TEST_CHECK(law(interval(k, k)) == exact_mass(m));
+        LEVER_TEST_CHECK(law(interval(-lever::sets::infinity, k)) == exact_mass(sum));
         if (m != rational(0)) {
             LEVER_TEST_CHECK(law.quantile(law.cdf(k)) == k);
         }
@@ -63,7 +63,7 @@ void check_exact_law(L const& law, std::int64_t last) {
         LEVER_TEST_CHECK(law.mean() == first_moment);
         LEVER_TEST_CHECK(law.variance() == second_moment - first_moment * first_moment);
     }
-    LEVER_TEST_CHECK(meas::total_mass(law) == mass(rational(1)));
+    LEVER_TEST_CHECK(meas::total_mass(law) == exact_mass(rational(1)));
 }
 
 // Intervals and points of ℤ for check_measure: bounds in [−4, 40], some unbounded, some open.
@@ -105,7 +105,7 @@ int main() {
     check_exact_law(laws::bernoulli<rational>({.p = rational(0)}), 1);
     laws::geometric<rational> const g({.p = rational(1, 6)});
     check_exact_law(g, 30);
-    LEVER_TEST_CHECK(g(interval(31, lever::sets::infinity)) == mass(lever::pow(rational(5, 6), 31)));
+    LEVER_TEST_CHECK(g(interval(31, lever::sets::infinity)) == exact_mass(lever::pow(rational(5, 6), 31)));
     LEVER_TEST_CHECK(g.mean() == rational(5));
     LEVER_TEST_CHECK(g.variance() == rational(30));
     LEVER_TEST_CHECK(g.quantile(rational(1, 2)) == 3);  // F(3) = 1 − (5/6)⁴ = 671/1296 ≥ 1/2 > F(2)
@@ -121,8 +121,8 @@ int main() {
     // The constructions of measure_theory: the mixture ½ B + ½ G is a measure of mass 1, its masses
     // the averages.
     auto const mixture = rational(1, 2) * b + rational(1, 2) * g;
-    LEVER_TEST_CHECK(meas::total_mass(mixture) == mass(rational(1)));
-    LEVER_TEST_CHECK(mixture(interval(3, 3)) == mass(rational(1, 2) * (b.pmf(3) + g.pmf(3))));
+    LEVER_TEST_CHECK(meas::total_mass(mixture) == exact_mass(rational(1)));
+    LEVER_TEST_CHECK(mixture(interval(3, 3)) == exact_mass(rational(1, 2) * (b.pmf(3) + g.pmf(3))));
     check_measure_of(mixture);
 
     // Over double: the correctly rounded functions are the rounding of the exact ones.

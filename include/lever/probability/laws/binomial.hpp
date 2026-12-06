@@ -280,12 +280,12 @@ private:
         I k = 0;
         if (b_ == 0) { // inversion: P(X ≤ k) ≥ U
             double const u = random::uniform_real<double>(g);
-            double probability = start_;
-            double sum = probability;
-            while (u > sum && k < n_ && probability > 0) {
-                probability = fp::unfused_mul(fp::unfused_mul(probability, ratio_), static_cast<double>(n_ - k)) / static_cast<double>(k + 1);
+            double term = start_;
+            double sum = term;
+            while (u > sum && k < n_ && term > 0) {
+                term = fp::unfused_mul(fp::unfused_mul(term, ratio_), static_cast<double>(n_ - k)) / static_cast<double>(k + 1);
                 ++k;
-                sum = sum + probability;
+                sum = sum + term;
             }
         } else { // BTRS
             for (;;) {
@@ -434,7 +434,10 @@ private:
     // P(X = k + 1) from P(X = k): · (n − k)/(k + 1) · p/(1 − p); from 0 when p = 1 (P(X = n) = 1).
     constexpr P next_mass(P const& mass, I k) const {
         if (p_ == P(1)) {
-            return k + 1 == n_ ? P(1) : P(0);
+            if (k + 1 == n_) {
+                return P(1);
+            }
+            return P(0);
         }
         return mass * P(n_ - k) / P(k + 1) * p_ / P(P(1) - p_);
     }
