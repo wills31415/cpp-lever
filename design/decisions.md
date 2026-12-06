@@ -44,8 +44,9 @@ commutativity, distributivity, identities, inverses. Samples come from a generat
 (a function of a 64-bit index), indexed by a counter-based mix in `core` (charter R1: same seed,
 same samples, whatever the order). The skeleton's types are exact, so the verdict is exact
 equality; certified and approximate verdicts (charter §2.2) come with the first such type. A
-failure reports the first counterexample found (its index and values); shrinking it comes with the
-first type whose counterexamples are large.
+failure reports the first counterexample found (the indices of its samples, from which the test
+regenerates the values: no printing is required of the type); shrinking it comes with the first
+type whose counterexamples are large.
 
 Set aside: a test framework dependency (charter §7.3: "home-made framework; an external test
 dependency is reconsidered if it grows"); random seeds per run (R1).
