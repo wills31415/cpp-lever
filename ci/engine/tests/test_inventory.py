@@ -180,6 +180,24 @@ class Repository(unittest.TestCase):
         per_platform = Counter(j["platform"] for j in self.result.configs)
         self.assertEqual(list(per_platform.values()), [8, 6, 3, 3])
 
+    def test_matrix_timeouts(self):
+        # Timeouts are content: every job gets one, by name or the default; the inventory is unchanged.
+        name = self.result.configs[0]["name"]
+        m = inv.matrix(self.result, {"default": 33, "jobs": {name: 12, "Architecture": 11}})
+        timeouts = [j["timeout"] for j in m["config"]["include"]]
+        self.assertEqual(timeouts, [12] + [33] * (len(timeouts) - 1))
+        self.assertEqual(m["unique"]["architecture"]["timeout"], 11)
+        self.assertEqual({j["timeout"] for jid, j in m["unique"].items() if jid != "architecture"}, {33})
+        self.assertNotIn("timeout", self.result.configs[0])
+        self.assertTrue(inv.check(self.result, REPO)[0])
+
+    def test_load_timeouts_errors(self):
+        path = Path(tempfile.mkdtemp()) / "t.json"
+        for bad in ('{"jobs": {}}', '{"default": 0}', '{"default": 5, "jobs": {"a": "x"}}', "not json"):
+            path.write_text(bad)
+            with self.assertRaises(inv.InventoryError, msg=bad):
+                inv.load_timeouts(path)
+
     def test_reference_is_up_to_date(self):
         ok, message = inv.check(self.result, REPO)
         self.assertTrue(ok, message)

@@ -5,6 +5,9 @@ Inputs (all under --root): the Project file `project.yml`, the adapter tables
 `ci/adapters/<adapter>/adapter.yml`, the platform facts `ci/platform.yml`.
 Outputs: a human or Markdown view with the demand estimate (`show`), the reference inventory
 `ci/inventory.txt` (`write`, `check`) and the job matrices for the workflow (`matrix`).
+
+The timeouts are content, not inventory: `matrix --timeouts FILE` adds to each job the timeout
+computed on the history by `timeouts.py`; without it, each job gets the declared default.
 """
 
 from __future__ import annotations
@@ -18,6 +21,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
+
+import timeouts as timeouts_rule
 
 IMAGE = "image"            # version shipped by the provider image
 WHEN = ("always", "latest", "oldest")
@@ -313,8 +318,28 @@ def show_text(inv: Inventory, markdown: bool) -> str:
     return "\n".join(out).rstrip("\n") + "\n"
 
 
-def matrix(inv: Inventory) -> dict:
-    return {"config": {"include": inv.configs}, "unique": inv.unique}
+def load_timeouts(path: Path) -> dict:
+    """A timeouts file of `timeouts.py`: `{"default": minutes, "jobs": {name: minutes}}`."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise InventoryError(f"{path}: cannot read the timeouts: {e}") from e
+    def minutes(value) -> bool:
+        return isinstance(value, int) and not isinstance(value, bool) and value > 0
+    if not isinstance(data, dict) or not minutes(data.get("default")):
+        raise InventoryError(f"{path}: 'default': expected a positive integer")
+    jobs = data.get("jobs", {})
+    if not isinstance(jobs, dict) or not all(minutes(v) for v in jobs.values()):
+        raise InventoryError(f"{path}: 'jobs': expected job name -> positive integer")
+    return {"default": data["default"], "jobs": jobs}
+
+
+def matrix(inv: Inventory, timeouts: dict) -> dict:
+    """The job matrices, each job with its `timeout` in minutes (by job name, else the default)."""
+    def timed(job: dict) -> dict:
+        return {**job, "timeout": timeouts["jobs"].get(job["name"], timeouts["default"])}
+    return {"config": {"include": [timed(j) for j in inv.configs]},
+            "unique": {jid: timed(j) for jid, j in inv.unique.items()}}
 
 
 def check(inv: Inventory, root: Path) -> tuple[bool, str]:
@@ -338,11 +363,17 @@ def main(argv=None) -> int:
         "--markdown", action="store_true", help="Markdown, for a step summary")
     sub.add_parser("write", help=f"write the reference inventory {REFERENCE}")
     sub.add_parser("check", help=f"compare with {REFERENCE}; exit 1 on difference")
-    sub.add_parser("matrix", help="print the job matrices as JSON (and write $GITHUB_OUTPUT)")
+    sub.add_parser("matrix", help="print the job matrices as JSON (and write $GITHUB_OUTPUT)").add_argument(
+        "--timeouts", type=Path, help="timeouts file of timeouts.py (default: the declared default for every job)")
     args = parser.parse_args(argv)
     try:
         inv = compute(load(args.root))
-    except InventoryError as e:
+        if args.command == "matrix":
+            if args.timeouts:
+                timeouts = load_timeouts(args.timeouts)
+            else:
+                timeouts = {"default": timeouts_rule.load_rule(args.root).default, "jobs": {}}
+    except (InventoryError, timeouts_rule.TimeoutsError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
     if args.command == "show":
@@ -355,7 +386,7 @@ def main(argv=None) -> int:
         (sys.stdout if ok else sys.stderr).write(message)
         return 0 if ok else 1
     else:
-        m = matrix(inv)
+        m = matrix(inv, timeouts)
         print(json.dumps(m, indent=2, ensure_ascii=False))
         if out := os.environ.get("GITHUB_OUTPUT"):
             with open(out, "a", encoding="utf-8") as f:

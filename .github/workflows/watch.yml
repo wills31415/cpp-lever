@@ -2,6 +2,8 @@
 # that updates the Project file; merging it remains the user's decision (never auto-merged).
 # The pull request is opened with the workflow token, which triggers no workflow: the
 # reconciliation dispatches its tests.
+# It also logs every change of the provider's runner images that cannot be pinned (charter §7.8)
+# as a comment of one issue.
 name: Watch
 
 on:
@@ -17,6 +19,8 @@ on:
 permissions:
   contents: write         # push the update branch
   pull-requests: write    # open the pull request, label it, close a superseded one
+  issues: write           # comment the runner image changes on their issue
+  actions: read           # read the runner image records of the latest CI run
 
 concurrency:
   group: watch
@@ -38,3 +42,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           APPLY: ${{ !inputs.dry-run && '--apply' || '' }}
         run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/watch.py $APPLY
+      - name: Log the runner image changes
+        # After the toolchain watch, whatever its result. An API failure is reported in the step
+        # summary and retried the next day; it never fails the workflow.
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/images.py $DRY_RUN
