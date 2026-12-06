@@ -49,6 +49,8 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
+      - name: No conflict markers
+        run: ci/engine/conflict_markers.sh
       - name: Engine tests
         run: |
           $PY -m unittest discover -s ci/engine/tests
