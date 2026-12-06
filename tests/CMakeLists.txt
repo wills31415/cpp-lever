@@ -96,6 +96,7 @@ lever_add_test(core/contract_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "con
 lever_add_test(core/contract_enforce.cpp NAME core.contract_quick_enforce SEMANTIC quick_enforce TERMINATES)
 lever_add_test(bigint/subtract_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: b <= \\*this")
 lever_add_test(bigint/divide_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: !b.is_zero\\(\\)")
+lever_add_test(linear/vector_index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: i < n")
 lever_add_test(integer/divide_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: !b.is_zero\\(\\)")
 lever_add_test(integer/power_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: k >= 0")
 
@@ -124,6 +125,17 @@ foreach(case IN LISTS cases)
     lever_add_compile_fail_test(core.floating_refused.${CMAKE_MATCH_1} core/floating_refused.cpp
                                 OPTIONS ${options} EXPECT "C\\+\\+ LEVER refuses ${refused}"
                                 LABEL floating-options)
+endforeach()
+
+# The compile-time ratio (design/decisions.md S7a): leaving the range or dividing by zero during
+# constant evaluation is a compile error naming the cause; arithmetic at run time is refused. Each
+# entry is "<case>:<name>:<expected message>".
+foreach(case "1:sum:ratio_overflows_std_int64" "2:product:ratio_overflows_std_int64"
+             "3:literal:ratio_overflows_std_int64" "4:division_by_zero:ratio_division_by_zero"
+             "5:zero_denominator:ratio_division_by_zero" "6:run_time:constant expression")
+    string(REGEX MATCH "^([0-9]+):([a-z_]+):(.*)$" _ "${case}")
+    lever_add_compile_fail_test(rational.ratio_refused.${CMAKE_MATCH_2} rational/ratio_refused.cpp
+                                OPTIONS -DLEVER_TEST_CASE=${CMAKE_MATCH_1} EXPECT "${CMAKE_MATCH_3}")
 endforeach()
 
 # Every other test source is an ordinary test.

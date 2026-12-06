@@ -6,6 +6,7 @@
 //
 //     struct gf7 { using lever_structure = lever::structures::field; … };
 //     template <> struct lever::structure_of<other> { using type = lever::structures::field; };
+//     struct plane { using lever_structure = lever::structures::vector_space<gf7>; … };
 //
 // Structures are ordered by inheritance: declaring the most specific one gives the others. A
 // concept below is the declaration AND the syntactic requirements; the axioms are checked by the
@@ -89,5 +90,31 @@ template <class T>
 concept field = adheres_to<T, structures::field> && commutative_ring<T> && requires(T const a, T const b) {
     { a / b } -> std::convertible_to<T>;
 };
+
+namespace structures {
+
+// (V, +, ·) over a field K: an abelian group under +, with a scalar multiplication K × V → V such
+// that (a + b)v = av + bv, a(u + v) = au + av, (ab)v = a(bv) and 1v = v. A template tag: the field
+// is part of the structure (Q² and Z/7Z² are vector spaces over different fields), and a type
+// declares it for one field, the one its scalars belong to.
+template <lever::field K>
+struct vector_space {};
+
+} // namespace structures
+
+// Syntax of a vector space V over K: +, −, unary −, the scalar multiplication on both sides (k * v
+// and v * k), equality, and the zero vector as V(). The results may be lazy expressions.
+template <class V, class K>
+concept vector_space_syntax = std::regular<V> && requires(V const u, V const v, K const k) {
+    { u + v } -> std::convertible_to<V>;
+    { u - v } -> std::convertible_to<V>;
+    { -u } -> std::convertible_to<V>;
+    { k * u } -> std::convertible_to<V>;
+    { u * k } -> std::convertible_to<V>;
+};
+
+// V declares itself a vector space over the field K (the tag is formed only once K is a field).
+template <class V, class K>
+concept vector_space = field<K> && adheres_to<V, structures::vector_space<K>> && vector_space_syntax<V, K>;
 
 } // namespace lever

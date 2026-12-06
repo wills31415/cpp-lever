@@ -1,0 +1,1 @@
+`lever::linear`: `lever::vector<K, n>`, the vector space Kⁿ over any field K (constexpr operations, `dot`, checked access); in `lever::algebra`, the vector space structure `vector_space<V, K>` by explicit opt-in and its conformance suite `check_vector_space`.
