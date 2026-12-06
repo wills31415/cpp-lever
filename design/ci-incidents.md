@@ -12,7 +12,7 @@ reviewed at the end of each work session.
   `-DCMAKE_CXX_FLAGS=/fsanitize=address`.
 - **Action**: `MSYS2_ARG_CONV_EXCL='*'` in `ci/adapters/cpp/build.sh`; ASan with MSVC also needs
   no `/RTC1`, no incremental linking, and its runtime on `PATH`.
-- **Status**: closed if the next run is green.
+- **Status**: closed (run 47591720105 green).
 
 ## 2026-12-06 — PR #1, Verification · MSVC: job hanging in the tests
 
@@ -23,4 +23,4 @@ reviewed at the end of each work session.
 - **Action**: the test sends the report to stderr (`_set_abort_behavior`, `_CrtSetReportMode`);
   `ctest --timeout 300` and a 120 s timeout in `cmake/expect_termination.cmake`, so a hanging test
   fails instead of holding the job until its 60-minute limit.
-- **Status**: watched (confirm on the next run).
+- **Status**: closed (run 47591720105: Verification · MSVC green).
