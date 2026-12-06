@@ -70,12 +70,11 @@ public:
         double beta = 1;
     };
 
-    constexpr explicit beta(parameters q) : a_(q.alpha), b_(q.beta), first_(), second_() {
-        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
-        LEVER_PRE(q.alpha > 0 && probability::detail::is_finite(q.alpha) && q.beta > 0 && probability::detail::is_finite(q.beta));
-        first_ = probability::detail::gamma_variate(a_);
-        second_ = probability::detail::gamma_variate(b_);
-    }
+    // Every member built in the initializer list, the checks first (through the first member): MSVC's
+    // optimizer (Release, VS 18) stored the second shape as the first when the members were assigned
+    // in the body and the constructor was inlined into a loop (design/decisions.md S24).
+    constexpr explicit beta(parameters q)
+        : a_(checked(q).alpha), b_(q.beta), first_(q.alpha), second_(q.beta) {}
 
     constexpr double a() const noexcept { return a_; }
     constexpr double b() const noexcept { return b_; }
@@ -274,6 +273,12 @@ private:
             return hi + lo;
         }
         return t;
+    }
+
+    static constexpr parameters const& checked(parameters const& q) {
+        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
+        LEVER_PRE(q.alpha > 0 && probability::detail::is_finite(q.alpha) && q.beta > 0 && probability::detail::is_finite(q.beta));
+        return q;
     }
 
     double a_;

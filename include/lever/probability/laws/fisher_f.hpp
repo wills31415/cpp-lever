@@ -68,12 +68,9 @@ public:
         double d2 = 1;
     };
 
-    constexpr explicit fisher_f(parameters q) : d1_(q.d1), d2_(q.d2), first_(), second_() {
-        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
-        LEVER_PRE(q.d1 >= 0x1p-1021 && probability::detail::is_finite(q.d1) && q.d2 >= 0x1p-1021 && probability::detail::is_finite(q.d2));
-        first_ = probability::detail::gamma_variate(half_of(d1_));
-        second_ = probability::detail::gamma_variate(half_of(d2_));
-    }
+    // Every member built in the initializer list, the checks first (as the beta law's, S24).
+    constexpr explicit fisher_f(parameters q)
+        : d1_(checked(q).d1), d2_(q.d2), first_(half_of(q.d1)), second_(half_of(q.d2)) {}
 
     constexpr double d1() const noexcept { return d1_; }
     constexpr double d2() const noexcept { return d2_; }
@@ -355,6 +352,12 @@ private:
         }
         auto const [value, complement] = probability::detail::incomplete_beta_dd(half_of(d1_), half_of(d2_), u, w);
         return complement == upper ? xd::rounded(value) : sd::one_minus(value);
+    }
+
+    static constexpr parameters const& checked(parameters const& q) {
+        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
+        LEVER_PRE(q.d1 >= 0x1p-1021 && probability::detail::is_finite(q.d1) && q.d2 >= 0x1p-1021 && probability::detail::is_finite(q.d2));
+        return q;
     }
 
     double d1_;
