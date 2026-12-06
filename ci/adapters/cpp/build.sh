@@ -53,10 +53,14 @@ generator=()
 if ! $msvc && command -v ninja > /dev/null; then generator=(-G Ninja); fi
 if ! $msvc; then args+=("-DCMAKE_CXX_COMPILER=${CXX:?CXX is set by setup.sh}"); fi
 
-# Floating-point option tests: in the Release jobs of the latest versions only.
+# Floating-point option tests: in the Release jobs of the latest versions only; elsewhere the
+# second build of the tests under Clang's undetectable options is not even made.
 # (A selection made only of such tests leaves the other jobs with nothing to run.)
 filter=() no_tests=error
-if [[ $variant != release || ${LATEST:-false} != true ]]; then filter=(-LE floating-options) no_tests=ignore; fi
+if [[ $variant != release || ${LATEST:-false} != true ]]; then
+    filter=(-LE floating-options) no_tests=ignore
+    args+=(-DLEVER_UNDETECTABLE_OPTIONS_TESTS=OFF)
+fi
 REPEAT=5
 
 set -x
