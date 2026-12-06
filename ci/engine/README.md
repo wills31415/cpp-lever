@@ -67,6 +67,12 @@ image name, or newer version) as a comment of one issue (`images.issue`, label `
 created when missing. Each comment carries the state in a hidden marker; an API failure is
 reported, never fatal.
 
+## Conflict markers
+
+`conflict_markers.sh` fails, listing them, when a committed file keeps the markers of an unresolved
+merge conflict (a line beginning with seven `<` or seven `>` and a space). It is the first step of the
+plan job: a merge committed with its conflicts unresolved stops every run before any build.
+
 ## Boundary
 
 The engine is generic, to be extracted into its own repository: nothing under `ci/engine/` names

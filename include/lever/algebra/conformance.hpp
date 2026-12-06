@@ -17,6 +17,7 @@
 #pragma once
 
 #include <lever/algebra/structures.hpp>
+#include <lever/core/conformance.hpp>
 #include <lever/core/mix.hpp>
 
 #include <cstddef>
@@ -24,19 +25,6 @@
 #include <string>
 
 namespace lever::conformance {
-
-struct report {
-    bool passed = true;
-    std::size_t cases = 0;  // tuples of samples checked
-    std::string failure;    // the first axiom that failed, with its sample indices
-
-    explicit operator bool() const noexcept { return passed; }
-};
-
-struct options {
-    std::size_t cases = 256;
-    std::uint64_t seed = 0;
-};
 
 namespace detail {
 
@@ -80,22 +68,6 @@ struct vector_case_samples {
         return "the vectors of indices " + vectors.indices() + " and the scalars of indices " + scalars.indices();
     }
 };
-
-// Runs `law(draw(c)) -> char const*` (nullptr: holds) on every case c; stops at the first failure.
-template <class Draw, class Law>
-report run_cases(options const& opts, Draw const& draw, Law const& law) {
-    report r;
-    for (std::size_t i = 0; i < opts.cases; ++i) {
-        auto const s = draw(i);
-        ++r.cases;
-        if (char const* axiom = law(s)) {
-            r.passed = false;
-            r.failure = std::string(axiom) + " fails for " + s.where();
-            return r;
-        }
-    }
-    return r;
-}
 
 // The cases of a structure on one set T.
 template <class T, class Sample, class Law>

@@ -53,6 +53,11 @@ arch: x86_64
 #                                         reductions along axes, <compare> added; S21; N2 kept: 20 % of it)
 #                               402.9 M  (2026-12-06, library cost: 383.6 M; comparisons and masks in both worlds,
 #                                         (a + b)[i, j]; no standard header added; S22; N2 kept: 21 % of it)
+#   sets (N1)                   206.8 M  (2026-12-06, library cost: 187.5 M; intervals, tribool membership: logic's
+#                                         153.0 M, the core's contracts about 43 M; <limits> would add 58 M,
+#                                         beyond N1: not used; design/decisions.md S20; N1 kept: 94 % of it)
+#   measure_theory (N4)         218.3 M  (2026-12-06, library cost: 199.1 M; sets and algebra's structures;
+#                                         design/decisions.md S20; N4 kept: 64 % of it)
 # A level without a budget has no domain yet: the check fails for a domain of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
 N0: 260_000_000

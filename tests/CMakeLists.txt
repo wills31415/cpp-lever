@@ -164,6 +164,19 @@ lever_add_test(random/preconditions.cpp NAME random.precondition.uniform_below_i
 lever_add_test(random/preconditions.cpp NAME random.precondition.bernoulli_rational SEMANTIC enforce
                DEFINITIONS LEVER_TEST_CASE=6 TERMINATES EXPECT "contract violated: sign\\(p\\) >= 0 && p <= rational\\(1\\)")
 
+# The narrow contracts of lever::sets and lever::measure_theory, one case each (design/decisions.md S20).
+foreach(case "1:nan_bound:value == value" "2:unbounded_lower:!which\\.infinite" "3:empty_upper:!empty_")
+    string(REGEX MATCH "^([0-9]+):([a-z_]+):(.*)$" _ "${case}")
+    lever_add_test(sets/preconditions.cpp NAME sets.precondition.${CMAKE_MATCH_2} SEMANTIC enforce
+                   DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1} TERMINATES EXPECT "contract violated: ${CMAKE_MATCH_3}")
+endforeach()
+foreach(case "1:negative_mass:!\\(value_ < K\\(0\\)\\)" "2:negative_factor:!\\(value_ < K\\(0\\)\\)"
+             "3:zero_slope:!\\(slope_ == K\\(0\\)\\)" "4:infinite_value:!infinite_" "5:nan_point:sets::detail::finite\\(point_\\)")
+    string(REGEX MATCH "^([0-9]+):([a-z_]+):(.*)$" _ "${case}")
+    lever_add_test(measure_theory/preconditions.cpp NAME measure_theory.precondition.${CMAKE_MATCH_2} SEMANTIC enforce
+                   DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1} TERMINATES EXPECT "contract violated: ${CMAKE_MATCH_3}")
+endforeach()
+
 # Charter §4.1: in an environment that flushes subnormals to zero, fpa, the elementary functions,
 # certified numbers and the special functions refuse to run; one case per kind of entry point. The
 # test switches the processor's mode: x86-64 and ARM64 only (tests/support/flush.hpp).
