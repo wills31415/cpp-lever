@@ -47,5 +47,5 @@ if ! $msvc; then args+=("-DCMAKE_CXX_COMPILER=${CXX:?CXX is set by setup.sh}"); 
 set -x
 cmake -S . -B "$build" "${generator[@]}" -DCMAKE_BUILD_TYPE=$type "-DCMAKE_CXX_FLAGS=$flags" "${args[@]}" "$@"
 cmake --build "$build" --config $type --parallel 4
-ctest --test-dir "$build" -C $type --output-on-failure --parallel 4 --no-tests=error \
+ctest --test-dir "$build" -C $type --output-on-failure --parallel 4 --no-tests=error --timeout 300 \
       --output-junit junit.xml

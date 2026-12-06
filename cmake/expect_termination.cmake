@@ -1,7 +1,7 @@
 # Runs PROGRAM and succeeds only if it terminates abnormally (non-zero status or signal) and, when
 # EXPECT is given, prints a line matching it. Used for contract semantics that terminate.
 cmake_minimum_required(VERSION 3.28)
-execute_process(COMMAND ${PROGRAM} RESULT_VARIABLE result OUTPUT_VARIABLE out ERROR_VARIABLE err)
+execute_process(COMMAND ${PROGRAM} RESULT_VARIABLE result OUTPUT_VARIABLE out ERROR_VARIABLE err TIMEOUT 120)
 if(result EQUAL 0)
     message(FATAL_ERROR "${PROGRAM} was expected to terminate, it returned 0\n${out}${err}")
 endif()
