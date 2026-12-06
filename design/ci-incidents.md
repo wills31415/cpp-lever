@@ -176,3 +176,14 @@ reviewed at the end of each work session.
   kept, S20 then S21); `ci/engine/conflict_markers.sh` now runs first in the plan job and fails on
   any committed marker.
 - **Status**: closed once the check is merged.
+
+## 2026-12-06 — branch `probability-laws`, Release · MSVC: the beta law built with a wrong shape
+
+- **Symptom**: `probability.vectors_gamma` failed on MSVC Release only (1,185 cases): every function of
+  the beta and Fisher F laws, exact moments included, as if the second parameter equalled the first.
+- **Cause**: an optimizer defect of MSVC (VS 18, `cl` 14.52): the members assigned in the constructor's
+  body after default construction, the constructor inlined into the test's loop. Bisected with
+  temporary probes on a branch `msvc-probe` (never merged): isolated constructions, the same lambdas on
+  two cases, `static_assert`s and designators were all right; the loop over every case was not.
+- **Action**: beta and Fisher F build every member in the initializer list (design/decisions.md S24).
+- **Status**: closed (probe run 47657542862: the vectors pass on MSVC Release).

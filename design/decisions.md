@@ -2617,3 +2617,11 @@ functions in `lever::real`); a uniform expansion of the incomplete beta function
 (S18), which would extend the beta, Student and Fisher ranges beyond 10^8 and 2^30; the remaining laws
 of the old code (lognormal, Cauchy, Weibull, Laplace, logistic, Pareto, the noncentral and the
 discrete families, the multivariate laws…).
+
+**MSVC Release.** Under MSVC's optimizer (Release, VS 18, `cl` 14.52), the beta law stored its second
+shape as the first (beta(2, 5) became beta(2, 2), and Fisher's F alike) when its members were
+default-constructed, then assigned in the constructor's body, and the constructor was inlined into the
+loop over the reference vectors; the debug build, constant evaluation and every other compiler were
+right. Bisected on a probe branch (neither the `static_assert`s nor the other laws were involved). The
+two laws now build every member in the initializer list, the checks first through the first member's
+initializer; the vectors pass on MSVC Release.
