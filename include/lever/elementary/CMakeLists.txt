@@ -1,0 +1,3 @@
+# Elementary functions (N3 Realizations, M4 Analysis): correctly rounded exp, log, pow, sin, cos…
+# for float and double. Built on the substrate (fpa, bigint): no DEPENDS needed.
+lever_add_library(elementary LEVEL N3 STRATUM M4)

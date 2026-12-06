@@ -39,14 +39,14 @@ endfunction()
 
 # Charter §4.1: Clang announces neither -fassociative-math, -freciprocal-math, -fno-signed-zeros,
 # -fno-trapping-math nor -ffp-contract=fast (no macro that <lever/core/floating.hpp> could refuse);
-# the protected regions of the fpa headers keep their results exact under them
+# the protected regions of the fpa and elementary headers keep their results exact under them
 # (<lever/fpa/environment.hpp>). Every test of the domains listed here is therefore built a second
 # time with these options, as <name>.undetectable_options (label floating-options), and must pass.
 # GCC announces the same options by macros and is refused at compile time instead; MSVC has no
 # such options besides /fp:fast, refused too.
 set(LEVER_UNDETECTABLE_OPTIONS -fassociative-math -freciprocal-math -fno-signed-zeros -fno-trapping-math
     -ffp-contract=fast)
-set(LEVER_UNDETECTABLE_OPTIONS_DOMAINS fpa)
+set(LEVER_UNDETECTABLE_OPTIONS_DOMAINS fpa elementary)
 option(LEVER_UNDETECTABLE_OPTIONS_TESTS "Build the tests of charter 4.1 under Clang's undetectable options" ON)
 set(lever_undetectable_options_variant FALSE)
 if(LEVER_UNDETECTABLE_OPTIONS_TESTS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT MSVC)
@@ -136,9 +136,9 @@ lever_add_test(fpa/fast_two_sum_precondition.cpp SEMANTIC enforce TERMINATES
 lever_add_test(fpa/two_product_precondition.cpp SEMANTIC enforce TERMINATES
                EXPECT "contract violated: detail::two_product_applies\\(a, b\\)")
 
-# Charter §4.1: in an environment that flushes subnormals to zero, fpa refuses to run; one case
-# per kind of entry point. The test switches the processor's mode: x86-64 and ARM64 only
-# (tests/support/flush.hpp).
+# Charter §4.1: in an environment that flushes subnormals to zero, fpa and the elementary functions
+# refuse to run; one case per kind of entry point. The test switches the processor's mode: x86-64
+# and ARM64 only (tests/support/flush.hpp).
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|arm64|aarch64|ARM64)$")
     foreach(case "1:two_sum" "2:add" "3:successor" "4:sum")
         string(REGEX MATCH "^([0-9]+):([a-z_]+)$" _ "${case}")
@@ -146,8 +146,14 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|arm64|aarch64|ARM64)$")
                        DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1}
                        TERMINATES EXPECT "flushes subnormal numbers to zero")
     endforeach()
+    foreach(case "1:exp" "2:sin" "3:pow")
+        string(REGEX MATCH "^([0-9]+):([a-z_]+)$" _ "${case}")
+        lever_add_test(elementary/subnormals_refused.cpp NAME elementary.subnormals_refused.${CMAKE_MATCH_2}
+                       DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1}
+                       TERMINATES EXPECT "flushes subnormal numbers to zero")
+    endforeach()
 else()
-    set_property(GLOBAL APPEND PROPERTY LEVER_DECLARED_TESTS fpa/subnormals_refused.cpp)
+    set_property(GLOBAL APPEND PROPERTY LEVER_DECLARED_TESTS fpa/subnormals_refused.cpp elementary/subnormals_refused.cpp)
 endif()
 
 # Mixing a floating-point value with an integer is refused, and the message says why (the name of
@@ -169,8 +175,9 @@ else()
                           "reciprocal_math:-freciprocal-math" "no_signed_zeros:-fno-signed-zeros")
     endif()
 endif()
-# The refusal is checked through core's header and through fpa's, which must include it.
-foreach(domain core fpa)
+# The refusal is checked through core's header, and through fpa's and elementary's, which must
+# include it.
+foreach(domain core fpa elementary)
     foreach(case IN LISTS cases)
         string(REGEX MATCH "^([a-z_]+):(.*)$" _ "${case}")
         separate_arguments(options NATIVE_COMMAND "${CMAKE_MATCH_2}")
