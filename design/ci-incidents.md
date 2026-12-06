@@ -62,3 +62,15 @@ reviewed at the end of each work session.
 - **Action**: remote branch deleted; the commit moved to the next PR. Rule kept by construction:
   once `Summary` is green the PR is finished; later work goes to a new branch.
 - **Status**: closed.
+
+## 2026-12-06 — PR #4: green PR blocked by a cancelled duplicate run
+
+- **Symptom**: `Summary` green (run 47592777922) but the PR stayed `BLOCKED`; a second `Summary`,
+  failed, came from run 47592778007 on the same commit, cancelled by the concurrency group.
+- **Cause**: `gh pr create --label` emits `opened` then `labeled`; both started the CI on the same
+  commit. The cancelled run's `Summary` (which runs `always()`) failed, and a failed required check
+  on the head commit blocks the merge whatever the other run says. Letting a cancelled run skip
+  `Summary` is not an option: a skipped required check counts as passed.
+- **Action**: no CI run on label events; a label change starts the reconciliation, which re-runs
+  the same run when it failed only on the pull request rules and these now pass.
+- **Status**: watched (first PR opened with a label after this change).

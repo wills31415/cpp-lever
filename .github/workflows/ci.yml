@@ -6,8 +6,10 @@ name: CI
 on:
   pull_request:
     branches: [main]
-    # labeled / unlabeled: the circuit rules read the labels.
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    # Not on label events: a second run on the same commit cancels the first, whose failed
+    # Summary would then block the merge. A label that fixes the circuit rules makes the
+    # reconciliation re-run the failed run instead (ci/engine/circuit/reconcile.py).
+    types: [opened, synchronize, reopened]
   # Dispatched by the reconciliation when a head commit has no run (charter §7.2).
   workflow_dispatch:
 

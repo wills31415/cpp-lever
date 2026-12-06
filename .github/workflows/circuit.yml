@@ -3,12 +3,13 @@ name: Circuit
 
 on:
   pull_request:
-    types: [opened, reopened, labeled, ready_for_review]
+    types: [opened, reopened, synchronize, labeled, unlabeled, ready_for_review]
     branches: [main]
 
 permissions:
   contents: write
   pull-requests: write
+  actions: write          # start the reconciliation
 
 concurrency:
   group: circuit-${{ github.event.pull_request.number }}
@@ -31,3 +32,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/automerge.py --pr "$PR"
+
+  labels:
+    name: Re-check the rules after a label change
+    if: github.event.action == 'labeled' || github.event.action == 'unlabeled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Start the reconciliation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run reconcile.yml --repo "$GITHUB_REPOSITORY" --ref main

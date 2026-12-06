@@ -5,7 +5,9 @@ For each open pull request targeting the base:
 2. behind the base -> update the branch (the release pull request is rebuilt by the release
    workflow instead);
 3. the head commit has no run of the CI workflow -> dispatch it on the branch (pushes made with
-   the workflow token trigger no workflow; never close and reopen);
+   the workflow token trigger no workflow; never close and reopen); its run failed only on the
+   pull request rules, which a label change now satisfies -> re-run that same run (a second run on
+   the same commit would leave the failed check in place);
 4. auto-merge dropped -> re-enable it (not for drafts nor the release pull request).
 Also dispatches the release workflow when releasable fragments wait without a release pull request.
 
@@ -17,6 +19,7 @@ import time
 from urllib.parse import quote
 
 from common import Log, gh, gh_api, git, labels, load_config, open_prs, repository
+from pr_checks import RULES_STEP, check
 from release import pending_level, release_pr
 
 
@@ -51,6 +54,23 @@ class Reconciler:
                 return None
             raise
         return data["total_count"] > 0
+
+    def rerun_if_rules_fixed(self, n: int, head: str) -> None:
+        """Re-run the latest run of `head` if it failed only on the pull request rules, now met."""
+        run = gh_api(f"repos/{self.repo}/actions/workflows/{quote(self.cfg.ci_workflow)}/runs"
+                     f"?head_sha={head}&per_page=1")["workflow_runs"][0]
+        if run["status"] != "completed" or run["conclusion"] != "failure":
+            return
+        jobs = gh_api(f"repos/{self.repo}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+        failed = {(j["name"], s["name"]) for j in jobs for s in j.get("steps") or []
+                  if s.get("conclusion") == "failure"}
+        if not failed or any(step != RULES_STEP for _, step in failed):
+            return
+        if check(self.cfg, self.repo, n):
+            self.log(f"#{n}: the pull request rules still fail")
+            return
+        self.act(f"#{n}: rules now met, re-run {run['html_url']}",
+                 lambda: gh("run", "rerun", str(run["id"]), "--repo", self.repo))
 
     def report_conflict(self, n: int, base_sha: str) -> None:
         marker = f"<!-- circuit:conflict {base_sha} -->"
@@ -104,6 +124,7 @@ class Reconciler:
             self.log(f"`{self.cfg.ci_workflow}` not found: no run to check")
         elif runs:
             self.log(f"#{n}: {head[:12]} has a `{self.cfg.ci_workflow}` run")
+            self.rerun_if_rules_fixed(n, head)
         else:
             self.log(f"#{n}: {head[:12]} has no `{self.cfg.ci_workflow}` run")
             self.dispatch(self.cfg.ci_workflow, branch)
