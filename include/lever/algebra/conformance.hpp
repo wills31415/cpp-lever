@@ -8,8 +8,12 @@
 //         sample_vector, sample_scalar); // vectors and scalars, each a function of an index
 //
 // Samples are drawn by index through lever::mix(seed, index): the same seed gives the same
-// samples, whatever the order (charter R1). The verdict is exact equality: the skeleton's types
-// are exact; certified and approximate verdicts (charter §2.2) come with the first such type.
+// samples, whatever the order (charter R1). The verdict is exact equality for the exact types; for
+// a type of enclosures (lever::certified<F>), check_encloses_field gives the verdict "certified" of
+// charter §2.2: each axiom's sides must not be certainly different. Approximate verdicts come with
+// the first approximate type.
+//
+//     auto const enclosures = lever::conformance::check_encloses_field<lever::certified<double>>(draw);
 #pragma once
 
 #include <lever/algebra/structures.hpp>
@@ -174,6 +178,55 @@ report check_field(Sample draw, options const& opts = {}) {
         if (zero == one) return "0 differs from 1";
         if (s.a != zero && detail::value<T>(s.a * detail::value<T>(one / s.a)) != one) return "a * (1 / a) = 1";
         if (s.b != zero && detail::value<T>(detail::value<T>(s.a / s.b) * s.b) != s.a) return "(a / b) * b = a";
+        return nullptr;
+    });
+}
+
+// The syntax of a type of enclosures of the real numbers (certified numbers): the field operations,
+// the identities from int, and an equality whose verdict may be undecided (`is_false()` when the
+// enclosures are certainly different, `is_true()` when certainly equal).
+template <class T>
+concept enclosure_syntax = std::copy_constructible<T> && std::constructible_from<T, int> &&
+                           requires(T const a, T const b) {
+                               { a + b } -> std::convertible_to<T>;
+                               { a - b } -> std::convertible_to<T>;
+                               { -a } -> std::convertible_to<T>;
+                               { a * b } -> std::convertible_to<T>;
+                               { a / b } -> std::convertible_to<T>;
+                               { (a == b).is_false() } -> std::convertible_to<bool>;
+                               { (a == b).is_true() } -> std::convertible_to<bool>;
+                           };
+
+// The axioms of a field, evaluated on enclosures (charter §2.2, the verdict "certified": encloses
+// the reference). A type of enclosures is no field (x − x is not 0, design/decisions.md S14), but
+// its operations enclose the exact operations of ℝ, so the two sides of each axiom enclose the same
+// real number: they must never be certainly different. A counterexample is a refutation, an axiom
+// whose sides are disjoint. Inverses are checked for a sample certainly nonzero only.
+template <class T, class Sample>
+    requires enclosure_syntax<T>
+report check_encloses_field(Sample draw, options const& opts = {}) {
+    return detail::run<T>(draw, opts, [](auto const& s) -> char const* {
+        T const zero(0), one(1);
+        T const& a = s.a;
+        T const& b = s.b;
+        T const& c = s.c;
+        auto const refuted = [](T const& lhs, T const& rhs) { return static_cast<bool>((lhs == rhs).is_false()); };
+        using detail::value;
+        if (refuted(value<T>(value<T>(a + b) + c), value<T>(a + value<T>(b + c)))) return "associativity of +";
+        if (refuted(value<T>(a + b), value<T>(b + a))) return "commutativity of +";
+        if (refuted(value<T>(a + zero), a)) return "0 is the identity of +";
+        if (refuted(value<T>(a + value<T>(-a)), zero)) return "-a is the opposite of a";
+        if (refuted(value<T>(a - b), value<T>(a + value<T>(-b)))) return "a - b = a + (-b)";
+        if (refuted(value<T>(value<T>(a * b) * c), value<T>(a * value<T>(b * c)))) return "associativity of *";
+        if (refuted(value<T>(a * one), a) || refuted(value<T>(one * a), a)) return "1 is the identity of *";
+        if (refuted(value<T>(a * b), value<T>(b * a))) return "commutativity of *";
+        if (refuted(value<T>(a * value<T>(b + c)), value<T>(value<T>(a * b) + value<T>(a * c))))
+            return "left distributivity";
+        if (refuted(value<T>(value<T>(a + b) * c), value<T>(value<T>(a * c) + value<T>(b * c))))
+            return "right distributivity";
+        if (!static_cast<bool>((zero == one).is_false())) return "0 differs from 1";
+        if ((a == zero).is_false() && refuted(value<T>(a * value<T>(one / a)), one)) return "a * (1 / a) = 1";
+        if ((b == zero).is_false() && refuted(value<T>(value<T>(a / b) * b), a)) return "(a / b) * b = a";
         return nullptr;
     });
 }

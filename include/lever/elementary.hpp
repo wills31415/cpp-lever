@@ -13,6 +13,8 @@
 // compiler, platform and option set (charter R3); exceptional values follow IEEE 754 and Annex F of
 // the C standard. Qualify the calls (lever::exp): with `using namespace lever`, exp(2.0) is
 // ambiguous with ::exp of <math.h>, which is not correctly rounded. Design: design/decisions.md S13.
+// The same functions on certified numbers: <lever/elementary/certified.hpp>, included on purpose
+// (it pulls lever::rational; S14).
 #pragma once
 
 #include <lever/elementary/exponential.hpp>
