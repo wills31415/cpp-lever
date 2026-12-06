@@ -2,7 +2,7 @@
 
 > Traduction française de [`design/charter.md`](charter.md), qui est la source et fait référence.
 
-<!-- translation-of: design/charter.md sha256:185494004482 -->
+<!-- translation-of: design/charter.md sha256:e20c59a2050d -->
 
 Statut : charte confrontée à une recherche documentaire,
 décisions 1 à 30 tranchées avec l'utilisateur. À figer après le squelette vertical, qui doit
@@ -322,8 +322,13 @@ automatiquement, jamais écrites à la main.
 
 - Une seule PR ouverte vers `main` à la fois ; l'étape suivante se prépare en local pendant la CI.
   Branche à jour exigée ; pas de run après fusion (la PR a testé l'arbre fusionné).
-- Réconciliation automatique : une PR sans run est relancée (`workflow_dispatch`), jamais fermée
-  et rouverte ; conflits signalés.
+- Le circuit écrit sous une identité propre (une application installée sur ce seul dépôt), dont
+  les pushes et les PR déclenchent les workflows sans approbation ; sa clé n'est jamais remise à un
+  workflow que déclenche une PR.
+- Réconciliation automatique : une PR en retard sur `main` est mise à jour, et un run qui n'a échoué
+  que sur les règles du circuit est relancé. Seul un run de l'événement de la PR compte pour elle :
+  une tête sans run est signalée, jamais relancée à la main (`workflow_dispatch`), ni fermée et
+  rouverte. Conflits signalés.
 - PR de version tenue à jour automatiquement (numéro déduit des étiquettes, CHANGELOG assemblé des
   fragments) ; la fusionner est la décision de l'utilisateur ; tag et publication suivent.
 - Forme parallèle (plusieurs agents) : différée (merge queue via organisation ou piles natives).
