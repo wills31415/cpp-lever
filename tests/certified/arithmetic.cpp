@@ -174,21 +174,6 @@ static_assert(same_bounds(enclosure(1.0, 2.0) - enclosure(1.0, 2.0), -1.0, 1.0))
 static_assert(same_bounds(enclosure(-1.0, 1.0) * enclosure(-1.0, 1.0), -1.0, 1.0));
 static_assert(same_bounds(abs(enclosure(-1.0, 1.0)) * abs(enclosure(-1.0, 1.0)), 0.0, 1.0));
 
-constexpr double inf = std::numeric_limits<double>::infinity();
-constexpr double largest = std::numeric_limits<double>::max();
-
-// After an overflow, a bound is infinite (the number is finite, unbounded on that side); 0 · ∞ = 0
-// for bounds; no ∞ − ∞ nor ∞ / ∞ arises.
-constexpr certified<double> beyond = certified<double>(largest) + certified<double>(largest);
-static_assert(same_bounds(beyond, largest, inf) && same_bounds(-beyond, -inf, -largest));
-static_assert(same_bounds(beyond * certified<double>(0), 0.0, 0.0) && same_bounds(beyond - beyond, -inf, inf));
-static_assert(same_bounds(enclosure(1.0, 2.0) / beyond, 0.0, lever::fpa::successor(0x1p-1023)) && same_bounds(beyond / beyond, 0.0, inf));
-static_assert(same_bounds(enclosure(-2.0, 1.0) * beyond, -inf, inf) && same_bounds(beyond * beyond, largest, inf));
-static_assert(same_bounds(sqrt(beyond), 0x1.fffffffffffffp511, inf) && beyond.width() == inf);
-static_assert(beyond.midpoint() == largest && (beyond - beyond).midpoint() == 0 && (-beyond).midpoint() == -largest);
-static_assert((beyond > 1).is_true() && (beyond == certified<double>(largest)).is_undecided() &&
-              (beyond > certified<double>(largest)).is_undecided());
-static_assert(static_cast<float>(beyond) == std::numeric_limits<float>::infinity()); // decided: overflow in float
 static_assert(clean(-certified<double>(0)) && clean(certified<double>(-0.0)) && clean(enclosure(-0.0, -0.0)));
 
 // Comparisons of certified numbers, three-valued.
@@ -203,8 +188,24 @@ int main() {
     LEVER_TEST_CHECK(check_samples<double>(3000, 0x4345'5254'4946'4945) == 0);
     LEVER_TEST_CHECK(check_samples<float>(3000, 0x4345'5254'4946'3332) == 0);
 
-    // Domains: entirely outside, std::domain_error; across the edge, lever::undecidable.
     using C = certified<double>;
+    // After an overflow, a bound is infinite (the number is finite, unbounded on that side); 0 · ∞ = 0
+    // for bounds; no ∞ − ∞ nor ∞ / ∞ arises. At run time: GCC refuses an overflow in constant
+    // evaluation.
+    double const inf = std::numeric_limits<double>::infinity();
+    double const largest = std::numeric_limits<double>::max();
+    C const beyond = C(largest) + C(largest);
+    LEVER_TEST_CHECK(same_bounds(beyond, largest, inf) && same_bounds(-beyond, -inf, -largest));
+    LEVER_TEST_CHECK(same_bounds(beyond * C(0), 0.0, 0.0) && same_bounds(beyond - beyond, -inf, inf));
+    LEVER_TEST_CHECK(same_bounds(enclosure(1.0, 2.0) / beyond, 0.0, lever::fpa::successor(0x1p-1023)));
+    LEVER_TEST_CHECK(same_bounds(beyond / beyond, 0.0, inf));
+    LEVER_TEST_CHECK(same_bounds(enclosure(-2.0, 1.0) * beyond, -inf, inf) && same_bounds(beyond * beyond, largest, inf));
+    LEVER_TEST_CHECK(same_bounds(sqrt(beyond), 0x1.fffffffffffffp511, inf) && beyond.width() == inf);
+    LEVER_TEST_CHECK(beyond.midpoint() == largest && (beyond - beyond).midpoint() == 0 && (-beyond).midpoint() == -largest);
+    LEVER_TEST_CHECK((beyond > 1).is_true() && (beyond == C(largest)).is_undecided() && (beyond > C(largest)).is_undecided());
+    LEVER_TEST_CHECK(static_cast<float>(beyond) == std::numeric_limits<float>::infinity()); // decided: overflow in float
+
+    // Domains: entirely outside, std::domain_error; across the edge, lever::undecidable.
     LEVER_TEST_CHECK(throws<std::domain_error>([] { return C(1) / C(0); }));
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return C(1) / enclosure(-1.0, 1.0); }));
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return C(1) / enclosure(0.0, 1.0); }));

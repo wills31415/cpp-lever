@@ -40,10 +40,7 @@ static_assert(same_bounds(lever::atan2(C(0), C(2)), 0.0, 0.0));
 static_assert(same_bounds(lever::exp(C(1)), 0x1.5bf0a8b145768p1, 0x1.5bf0a8b14576ap1)); // e = 0x1.5bf0a8b1457695…p1
 static_assert(same_bounds(lever::exp2(C(0.5)), 0x1.6a09e667f3bccp0, 0x1.6a09e667f3bcep0)); // √2 = 0x1.6a09e667f3bcc9…p0
 
-// Ranges kept, infinite bounds as limits.
-static_assert(same_bounds(lever::exp(enclosure(-inf, 0.0)), 0.0, 1.0) && same_bounds(lever::expm1(enclosure(-inf, 0.0)), -1.0, 0.0));
-static_assert(lever::exp(C(-1000)).lower() == 0 && lever::exp(C(1000)).upper() == inf);
-static_assert(same_bounds(lever::sin(enclosure(-inf, 0.0)), -1.0, 1.0) && same_bounds(lever::cos(enclosure(0.0, 0x1p60)), -1.0, 1.0));
+// Ranges kept (infinite bounds: at run time, as GCC refuses an overflow in constant evaluation).
 static_assert(lever::sin(enclosure(0.0, 3.2)).upper() == 1 && lever::sin(enclosure(0.0, 3.2)).lower() < 0);
 static_assert(lever::cos(enclosure(-0.1, 0.1)).upper() == 1 && lever::cos(enclosure(3.0, 3.3)).lower() == -1);
 static_assert(lever::sin(enclosure(0.0, 1.5)).upper() < 1 && lever::cos(enclosure(0.1, 3.0)).lower() > -1);
@@ -173,6 +170,11 @@ int main() {
                    "atan tight", x);
         }
     }
+
+    // Infinite bounds, as limits; ranges kept.
+    LEVER_TEST_CHECK(same_bounds(lever::exp(enclosure(-inf, 0.0)), 0.0, 1.0) && same_bounds(lever::expm1(enclosure(-inf, 0.0)), -1.0, 0.0));
+    LEVER_TEST_CHECK(lever::exp(C(-1000)).lower() == 0 && lever::exp(C(1000)).upper() == inf);
+    LEVER_TEST_CHECK(same_bounds(lever::sin(enclosure(-inf, 0.0)), -1.0, 1.0) && same_bounds(lever::cos(enclosure(0.0, 0x1p60)), -1.0, 1.0));
 
     // Domains: outside, std::domain_error; across the edge, lever::undecidable.
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return lever::log(enclosure(-1.0, 1.0)); }));

@@ -48,15 +48,15 @@ public:
     template <std::same_as<bool> B>
     constexpr tribool(B value) noexcept : state_(value ? state::proven : state::refuted) {} // implicit
 
-    constexpr tribool(undecided_t) noexcept : state_(state::undecided) {} // implicit
+    constexpr tribool(undecided_t) noexcept : state_(state::not_decided) {} // implicit
 
     constexpr bool is_true() const noexcept { return state_ == state::proven; }
     constexpr bool is_false() const noexcept { return state_ == state::refuted; }
-    constexpr bool is_undecided() const noexcept { return state_ == state::undecided; }
+    constexpr bool is_undecided() const noexcept { return state_ == state::not_decided; }
 
     // True or false; lever::undecidable when undecided (charter §1).
     constexpr explicit operator bool() const {
-        if (state_ == state::undecided) {
+        if (state_ == state::not_decided) {
             throw undecidable();
         }
         return state_ == state::proven;
@@ -109,7 +109,7 @@ public:
     friend constexpr bool operator==(tribool, tribool) noexcept = default;
 
 private:
-    enum class state : unsigned char { refuted, proven, undecided };
+    enum class state : unsigned char { refuted, proven, not_decided }; // (not `undecided`: GCC -Wshadow)
     state state_ = state::refuted;
 };
 

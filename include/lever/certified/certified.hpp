@@ -296,7 +296,7 @@ public:
             throw undecidable();
         }
         if (fpa::detail::is_zero(a)) {
-            return upper_ < F(0) ? -G(0) : G(0);
+            return upper_ < F(0) ? fpa::detail::opaque(-G(0)) : fpa::detail::opaque(G(0)); // opaque: see clean()
         }
         return a;
     }
@@ -470,8 +470,10 @@ private:
     static constexpr computed_t computed{};
     constexpr certified(computed_t, F low, F high) noexcept : lower_(low), upper_(high) {}
 
-    // A zero bound is +0 (−0 and +0 are the same real number).
-    static constexpr F clean(F x) noexcept { return fpa::detail::is_zero(x) ? F(0) : x; }
+    // A zero bound is +0 (−0 and +0 are the same real number). The +0 is opaque to the optimizer:
+    // under Clang's -fno-signed-zeros, LLVM folds `x is zero ? +0 : x` into x even in a protected
+    // region (measured with Apple Clang 21 at -O2: −0 stayed).
+    static constexpr F clean(F x) noexcept { return fpa::detail::is_zero(x) ? fpa::detail::opaque(F(0)) : x; }
 
     // x < q, x > q and x = q for an exact q.
     static constexpr tribool less(certified const& x, rational const& q) {

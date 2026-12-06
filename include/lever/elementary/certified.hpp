@@ -10,9 +10,11 @@
 // function at a bound of the argument (<lever/elementary.hpp>, proven): the exact value lies
 // between the neighbours of r, so each bound lies within one ulp of the tightest enclosure, and is r
 // itself where a theorem makes the value a floating-point number (exp(0) = 1, log(1) = 0,
-// exp2(n) = 2^n, log2(2^n) = n, log10(10^n) = n, sin(0) = 0, cos(0) = 1, pow(x, 1) = x, …; by
+// exp2(n) = 2^n, log2(2^n) = n, log10(10^n) = n, sin(0) = 0, cos(0) = 1, pow(x, 1) = x, pow(x, n)
+// for an integer |n| ≤ 64 when x^n is a floating-point number (checked in rationals), …; by
 // Lindemann–Weierstrass, exp, log, sin, cos, tan and atan take no other floating-point value at a
-// floating-point argument): the image of such a point is a point. Ranges are kept: exp ≥ 0,
+// floating-point argument): the image of such a point is a point. Elsewhere (pow at a non-integer
+// exponent, say) the bound is the neighbour, even when the value happens to be exact. Ranges are kept: exp ≥ 0,
 // expm1 ≥ −1, sin and cos in [−1, 1]. Cost: one or two evaluations of the function per bound (sin
 // and cos also locate the quarter periods), as <lever/elementary.hpp>.
 //
