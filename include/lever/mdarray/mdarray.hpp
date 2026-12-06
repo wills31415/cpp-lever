@@ -295,11 +295,25 @@ public:
         return storage_.data()[mapping_(i...)];
     }
 
-    // i lies in the index set (always checked).
+    // The element at position p (narrow contract: p lies in the index set).
+    template <class J>
+    constexpr reference operator[](mdposition<rank(), J> const& p) {
+        return storage_.data()[mapping_.offset(detail::md::make_position(extents(), p))];
+    }
+    template <class J>
+    constexpr const_reference operator[](mdposition<rank(), J> const& p) const {
+        return storage_.data()[mapping_.offset(detail::md::make_position(extents(), p))];
+    }
+
+    // i, or p, lies in the index set (always checked).
     template <detail::md::index_integer... I>
         requires(sizeof...(I) == rank())
     constexpr bool contains(I... i) const noexcept {
         return extents().contains(i...);
+    }
+    template <class J>
+    constexpr bool contains(mdposition<rank(), J> const& p) const noexcept {
+        return extents().contains(p);
     }
 
     // --- Views: of an array that outlives them (none of a temporary) -------------------------------

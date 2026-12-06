@@ -79,6 +79,23 @@ public:
         return pointer_[mapping_(i...)];
     }
 
+    // The element at position p (narrow contract: p lies in the index set).
+    template <class J>
+    constexpr reference operator[](mdposition<rank(), J> const& p) const {
+        return pointer_[mapping_.offset(detail::md::make_position(extents(), p))];
+    }
+
+    // i, or p, lies in the index set (always checked).
+    template <detail::md::index_integer... I>
+        requires(sizeof...(I) == rank())
+    constexpr bool contains(I... i) const noexcept {
+        return extents().contains(i...);
+    }
+    template <class J>
+    constexpr bool contains(mdposition<rank(), J> const& p) const noexcept {
+        return extents().contains(p);
+    }
+
     // Internal: the element at a position known to lie in the index set.
     constexpr reference at_position(detail::md::position<extents_type> const& p) const noexcept {
         return pointer_[mapping_.offset(p)];
