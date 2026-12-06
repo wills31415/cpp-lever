@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Translations that lag behind their source.
 
-A translated file declares its source on one line, anywhere in it:
+A translated file declares its source on a line of its own:
 
     <!-- translation-of: <source path> sha256:<first 12 hex digits of the source's SHA-256> -->
 
@@ -26,7 +26,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-MARKER = re.compile(r"<!-- translation-of: (\S+) sha256:([0-9a-f]{12}) -->")
+# Alone on its line: the marker quoted inside code or prose does not declare anything.
+MARKER = re.compile(r"^<!-- translation-of: (\S+) sha256:([0-9a-f]{12}) -->$", re.MULTILINE)
 
 
 def fingerprint(path: Path) -> str:

@@ -35,8 +35,8 @@ class Translations(unittest.TestCase):
         self.assertEqual(translations.check(root), 1)
 
     def test_files_without_marker_are_ignored(self):
-        root = self.repo({"a.md": "nothing\n"})
-        self.assertEqual(translations.declared(root), [])
+        root = self.repo({"a.md": "nothing\n", "b.py": 'x = "<!-- translation-of: a.md sha256:0123456789ab -->"\n'})
+        self.assertEqual(translations.declared(root), [])   # quoted, not on a line of its own
 
 
 if __name__ == "__main__":
