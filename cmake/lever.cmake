@@ -64,7 +64,10 @@ function(lever_write_domains)
         get_property(stratum GLOBAL PROPERTY LEVER_STRATUM_${name})
         get_property(depends GLOBAL PROPERTY LEVER_DEPENDS_${name})
         get_property(declared GLOBAL PROPERTY LEVER_DECLARED_${name})
-        list(TRANSFORM depends REPLACE "^(.*)$" "\"\\1\"")
+        # PREPEND and APPEND, not REPLACE "^(.*)$": the regular expression also matches the empty
+        # string at the end of each name and doubled the closing quote.
+        list(TRANSFORM depends PREPEND "\"")
+        list(TRANSFORM depends APPEND "\"")
         list(JOIN depends ", " depends)
         list(APPEND entries "    {\"name\": \"${name}\", \"level\": \"${level}\", \"stratum\": \"${stratum}\", \"depends\": [${depends}], \"declared\": \"${declared}\"}")
     endforeach()

@@ -22,8 +22,8 @@ arch: x86_64
 #   integer (N3)               1433.7 M  (library cost: 1414.5 M; <stdexcept>, for std::domain_error: 413 M; S6)
 #   algebra (N1)                112.1 M  (2026-12-06, without the conformance suites: see design/decisions.md S4;
 #                                         112.6 M with the vector space structure)
-#   rational (N3)               123.2 M  (2026-12-06, the compile-time ratio only, design/decisions.md S7a;
-#                                         may be raised when lever::rational and integer join)
+#   rational (N3)              1479.5 M  (2026-12-06, ratio and lever::rational over integer, design/decisions.md S7;
+#                                         123.2 M with the compile-time ratio only, S7a; N3 kept: 51 % of it)
 #   linear (N4)                 168.9 M  (2026-12-06, built-in array: 420.8 M with <array>, design/decisions.md S8)
 #   quantity (N5)               158.9 M  (2026-12-06, dimensions, quantity, SI units, design/decisions.md S9)
 # A level without a budget has no domain yet: the check fails for a domain of such a level, and

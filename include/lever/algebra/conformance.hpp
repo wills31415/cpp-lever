@@ -42,9 +42,9 @@ struct samples {
     std::uint64_t ia, ib, ic;
     T a, b, c;
 
-    samples(Sample const& sample, std::uint64_t seed, std::uint64_t first)
+    samples(Sample const& draw, std::uint64_t seed, std::uint64_t first)
         : ia(lever::mix(seed, first)), ib(lever::mix(seed, first + 1)), ic(lever::mix(seed, first + 2)),
-          a(sample(ia)), b(sample(ib)), c(sample(ic)) {}
+          a(draw(ia)), b(draw(ib)), c(draw(ic)) {}
 
     std::string indices() const {
         return std::to_string(ia) + ", " + std::to_string(ib) + ", " + std::to_string(ic);
@@ -54,8 +54,8 @@ struct samples {
 // Case `c` of a structure on one set: its samples are drawn at positions 3c, 3c + 1, 3c + 2.
 template <class T, class Sample>
 struct case_samples : samples<T, Sample> {
-    case_samples(Sample const& sample, std::uint64_t seed, std::size_t index)
-        : samples<T, Sample>(sample, seed, 3 * std::uint64_t(index)) {}
+    case_samples(Sample const& draw, std::uint64_t seed, std::size_t index)
+        : samples<T, Sample>(draw, seed, 3 * std::uint64_t(index)) {}
 
     std::string where() const { return "the samples of indices " + this->indices(); }
 };
@@ -95,8 +95,8 @@ report run_cases(options const& opts, Draw const& draw, Law const& law) {
 
 // The cases of a structure on one set T.
 template <class T, class Sample, class Law>
-report run(Sample const& sample, options const& opts, Law const& law) {
-    return run_cases(opts, [&](std::size_t i) { return case_samples<T, Sample>(sample, opts.seed, i); }, law);
+report run(Sample const& draw, options const& opts, Law const& law) {
+    return run_cases(opts, [&](std::size_t i) { return case_samples<T, Sample>(draw, opts.seed, i); }, law);
 }
 
 template <class T>
@@ -148,16 +148,17 @@ char const* vector_space_laws(S const& s) {
 
 } // namespace detail
 
-// The sample generator is taken by value: a function name decays to a pointer (a reference to a
-// function type would carry a meaningless `const`, which MSVC reports as C4180).
+// The sample generator, `draw` (not `sample`, a name tests give their generators: MSVC C4459), is
+// taken by value: a function name decays to a pointer (a reference to a function type would carry
+// a meaningless `const`, which MSVC reports as C4180).
 template <ring T, class Sample>
-report check_ring(Sample sample, options const& opts = {}) {
-    return detail::run<T>(sample, opts, [](auto const& s) { return detail::ring_laws<T>(s); });
+report check_ring(Sample draw, options const& opts = {}) {
+    return detail::run<T>(draw, opts, [](auto const& s) { return detail::ring_laws<T>(s); });
 }
 
 template <commutative_ring T, class Sample>
-report check_commutative_ring(Sample sample, options const& opts = {}) {
-    return detail::run<T>(sample, opts, [](auto const& s) -> char const* {
+report check_commutative_ring(Sample draw, options const& opts = {}) {
+    return detail::run<T>(draw, opts, [](auto const& s) -> char const* {
         if (char const* broken = detail::ring_laws<T>(s)) return broken;
         if (detail::value<T>(s.a * s.b) != detail::value<T>(s.b * s.a)) return "commutativity of *";
         return nullptr;
@@ -165,8 +166,8 @@ report check_commutative_ring(Sample sample, options const& opts = {}) {
 }
 
 template <field T, class Sample>
-report check_field(Sample sample, options const& opts = {}) {
-    return detail::run<T>(sample, opts, [](auto const& s) -> char const* {
+report check_field(Sample draw, options const& opts = {}) {
+    return detail::run<T>(draw, opts, [](auto const& s) -> char const* {
         if (char const* broken = detail::ring_laws<T>(s)) return broken;
         T const zero(0), one(1);
         if (detail::value<T>(s.a * s.b) != detail::value<T>(s.b * s.a)) return "commutativity of *";

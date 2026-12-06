@@ -250,6 +250,96 @@ of the structure; with template tags, a type that is a vector space over two fie
 over ℂ, can declare a tag deriving from both); `std::array` storage (cost above); a static_assert in an unconstrained constructor for the number
 of components (a clearer message, but `std::constructible_from` would lie, charter §2.1).
 
+## S7 — `rational`: ℚ, closed and exact, transplanted (2026-12-06)
+
+**Type.** `lever::rational` in `<lever/rational/rational.hpp>`, which `<lever/rational.hpp>`
+includes with the compile-time `ratio` (S7a); the domain `rational` (N3, M2) now declares
+`DEPENDS integer`. A numerator and a denominator, `lever::integer`, always normalized (gcd 1,
+denominator > 0), so that the defaulted equality is the equality of ℚ. Closed (charter §4.6),
+regular, constexpr wherever `integer` is. It opts in to `structures::field` and runs `check_field`
+on 512 cases: 0, ±1, small fractions, and up to 4 words over up to 3, of both signs. `quantity`
+still includes `<lever/rational/ratio.hpp>` only: it does not pull `integer` (its probe stays at
+162 M instructions instead of about 1.5 G).
+
+**Errors are signaled, not narrow contracts.** Charter §4.4 names this very case
+(`rational(1)/0`, case 3: a result absent from the type, reported, checked on entry). A zero
+denominator in `rational(p, q)`, a division by zero (between rationals, or `integer / integer`),
+`inverse(0)` and `pow(0, k)` for k < 0 throw `std::domain_error`; every contract of the type is
+wide. The check is one test against zero, negligible beside the operation (cost rule of §4.4). The
+Euclidean division of `integer` keeps its narrow contract (S6): there the caller asks for a
+quotient and remainder that exist for no b = 0, whereas a / b is the operation of the field and
+its result is simply absent from ℚ. The `field` concept only requires that dividing by zero not be
+relied upon; a signal is stronger than a precondition, so `rational` satisfies it. Set aside: a
+result type (`std::expected`; `a / b` would no longer be a rational, nor read like mathematics,
+nor satisfy `field`); a narrow contract (the charter names the case); a library exception type
+(the open question of S6 applies unchanged: `std::domain_error` for now, as `integer`).
+
+**Construction and conversions.** Implicit and exact from machine integers, from `integer` and
+from a `ratio` (ℤ ⊂ ℚ; the conversion announced by S7a and charter §5.5: `rational x = 1/3_q;`).
+`rational(p, q)` normalizes. Explicit from a floating-point value of any binary type that holds
+2^64 (float, double, every long double): its exact value, a dyadic rational, by doublings that are
+exact; ±∞ and NaN throw `std::domain_error`. A floating-point value never mixes in `+ − × /`,
+compound assignment, `==` and `<=>`: deleted overloads whose parameter is named
+`floating_point_values_do_not_mix_with_exact_rationals` (as S6). `static_cast<double>(x)` and
+`static_cast<float>(x)` are correctly rounded (to nearest, ties to even), subnormals included;
+beyond the largest finite value, ±∞ (IEEE 754 overflow, as S6); a nonzero value that rounds to
+zero keeps its sign (−0 for a negative one, as IEEE 754 and Python's `float(Fraction)`). No
+conversion to `long double` (as `integer`), and none to `integer`: `floor`, `ceil` and `trunc` say
+how to round.
+
+**Operations.** `+ − × /` by the reduced formulas of Knuth (*The Art of Computer Programming*,
+vol. 2, §4.5.1): for a/b + c/d, g = gcd(b, d), t = a(d/g) + c(b/g), and only gcd(t, g) remains to
+divide out; for a product, the cross gcds first, so the result is coprime without a final gcd.
+Comparison: signs, then equal denominators, then the cross products. `abs`, `sign`, `inverse`;
+`pow(x, k)` for every machine integer k up to 64 bits (|k| computed without overflow for the most
+negative one; already normalized, gcd(p^k, q^k) = 1); `floor`, `ceil`, `trunc` returning
+`integer`. **`operator/(integer, integer)` returns a `rational`** (announced by S6), a namespace
+function of this domain, so `integer(1) / 3` and `6 / integer(4)` are rationals; with
+`<lever/integer.hpp>` alone there is still no `/` between integers.
+
+**Text** (`<lever/rational/text.hpp>`, S4): `to_decimal(x)` writes `"p/q"`, or `"p"` when q = 1.
+Reading is `from_decimal<rational>(text)`: an integer as `from_decimal` reads it, optionally
+followed by `/` and a non-zero denominator of digits; `"2/4"` is 1/2. The template argument names
+the type read, because `from_decimal(text)` already returns an integer and a return type does not
+overload; the integer's reading is unchanged. Set aside: a name per type
+(`rational_from_decimal`), a static member (`rational::from_decimal`).
+
+**Changed from the old code** (`wsl::rational`, tag v0.6.0):
+
+- `+ − ×`: Knuth's reduced formulas instead of a gcd of the full cross products; `<=>` by signs and
+  equal denominators before cross-multiplying.
+- `pow(x, k)` a function taking any machine integer instead of a member taking `int` (whose
+  negation overflowed for the most negative value).
+- From floating point: any binary type, exactly (the old code went through double and decoded its
+  bits); to floating point: written on the substrate, the exponent from the bit lengths and one
+  comparison, one division at the scale of the result, the rounding read on its remainder; the old
+  `round_scaled` with sticky bits is not needed. Values beyond the range or below half the least
+  subnormal return at once (no shift by a huge count).
+- `trunc` and `inverse` added; refusals of floating point by deleted overloads (S6) instead of a
+  `static_assert` in a body.
+- Not transplanted: `std::format`, `<<`, decimal rounding (`to_string(q, digits)`,
+  `round_decimal`, `decided`): with the formatting of every number type and the certified types.
+
+**Compile time** (GCC 14, `ci/project/compile_budget.yml`): the probe of `<lever/rational.hpp>`
+costs 1479.5 M instructions, 45 M above `integer`'s 1434.5 M; the N3 budget, 2.9 G, holds both
+(51 %) and is kept.
+
+**Verification.** `tools/references/rational.py` writes `tests/rational/vectors.hpp` (130 KB) from
+Python's `fractions.Fraction` (rank 1): sums, differences, products and quotients (with x − x,
+x / x and division by zero), order, `floor`, `ceil`, `trunc`, conversion to binary64
+(`float(Fraction)`, its overflow checked against the exact threshold) and to binary32 (rank 2:
+exact distance among the neighbours of struct's rounding) at the boundaries (ties, subnormals,
+underflow to ±0, overflow), the exact value of binary64 patterns, powers with negative exponents,
+and decimal text (`str(Fraction)`). `static_assert`s check every operation in constant
+evaluation. `lever::vector<rational, 3>` (the first concrete field of `linear`) and quantities over
+`rational` run their vector space conformance suites.
+
+**Open, for the user: a default number type for `3 * si::metre`.** S9 expected an integer scalar
+to give a `quantity<D, rational>`. Not done: `quantity` (N5, P0) would name a concrete N3 type and
+include `<lever/rational/rational.hpp>` (a second named specialization, which pulls `integer` and
+the substrate: about 1.5 G instructions instead of 162 M for every user of quantities). The rule of
+S9 stands: `rational(3) * si::metre` names its number type, and `3 * si::metre` is refused.
+
 ## S7a — `rational`, first part: the compile-time `ratio` and the literal `_q`
 
 The domain `rational` (N3, M2) starts with the fixed-size compile-time rational of charter §5.5;
