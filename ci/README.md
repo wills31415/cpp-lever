@@ -57,6 +57,13 @@ When the repository is idle (no CI run for two hours, at most once a day), `back
 dispatches the whole CI on `main`, every test included; a pull request that starts cancels it, and
 a failure opens an issue instead of blocking anything (charter §7.4).
 
+## Translations
+
+A translated file names its source and the fingerprint of the source it was translated from
+(`<!-- translation-of: design/charter.md sha256:… -->`). The plan job warns when the source has
+changed since; `python3 ci/engine/translations.py stamp <file>` records the new fingerprint once the
+translation is up to date.
+
 ## Summary
 
 `Summary` is the only required check. It reports each job's result and its measured queue and

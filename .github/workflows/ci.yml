@@ -52,6 +52,9 @@ jobs:
           $PY -m unittest discover -s ci/engine/tests
           $PY -m unittest discover -s ci/engine/circuit/tests
           python3 -m unittest discover -s ci/adapters/cpp/tests
+      - name: Translations
+        # A translation lagging behind its source is reported, never blocking (charter §0).
+        run: python3 ci/engine/translations.py check
       - name: Circuit rules
         # One kind label, a changelog fragment, one PR at a time, branch up to date (charter §7.2).
         run: $PY ci/engine/circuit/pr_checks.py
