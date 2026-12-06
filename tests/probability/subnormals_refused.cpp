@@ -21,6 +21,14 @@ int main() {
     volatile double const k = 1; // P(X = 1) = 2^−1060 · (1 − 2^−1060)
     lever::test::set_mode(lever::test::get_mode() | lever::test::flush_bits);
     volatile double const result = lever::probability::laws::geometric({.p = 0x1p-1060}).pmf(static_cast<std::int64_t>(k));
+#elif LEVER_TEST_CASE == 3
+    volatile double const x = 745.5; // Q(1, 745.5) = e^−745.5 is subnormal: flushed, it would be 0
+    lever::test::set_mode(lever::test::get_mode() | lever::test::flush_bits);
+    volatile double const result = lever::probability::laws::gamma({.shape = 1, .rate = 1}).ccdf(double(x));
+#elif LEVER_TEST_CASE == 4
+    volatile double const x = 0x1p-1060; // I_x(1, 2) ≈ 2x is subnormal: flushed, it would be 0
+    lever::test::set_mode(lever::test::get_mode() | lever::test::flush_bits);
+    volatile double const result = lever::probability::laws::beta({.alpha = 1, .beta = 2}).cdf(double(x));
 #else
 #    error "unknown LEVER_TEST_CASE"
 #endif

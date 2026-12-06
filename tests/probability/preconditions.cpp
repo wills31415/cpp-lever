@@ -40,6 +40,16 @@ int main() {
     prob::space omega;
     prob::variable const X(omega, laws::discrete_uniform({.lower = INT64_MAX - one, .upper = INT64_MAX}));
     bool const result = (X + X)(g) > 0;
+#elif LEVER_TEST_CASE == 10
+    bool const result = laws::gamma({.shape = 0.0 * one, .rate = 1}).mean() > 0;
+#elif LEVER_TEST_CASE == 11
+    bool const result = laws::beta({.alpha = -1.0 * one, .beta = 1}).mean() > 0;
+#elif LEVER_TEST_CASE == 12
+    bool const result = laws::chi_squared({.degrees_of_freedom = 0x1p-1074 * one}).mean() > 0;
+#elif LEVER_TEST_CASE == 13
+    bool const result = laws::student_t({.degrees_of_freedom = 0.0 * one}).mode() > 0;
+#elif LEVER_TEST_CASE == 14
+    bool const result = laws::fisher_f({.d1 = 0x1p-1074 * one, .d2 = 1}).mode() > 0;
 #else
 #    error "unknown LEVER_TEST_CASE"
 #endif
