@@ -1,4 +1,5 @@
-"""When the reconciliation re-runs a run: it failed only at the pull request rules."""
+"""When the reconciliation re-runs a run (it failed only at the pull request rules), and when a
+head has a run that can satisfy the required checks."""
 
 import sys
 import unittest
@@ -7,7 +8,32 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from pr_checks import RULES_STEP  # noqa: E402
-from reconcile import failed_only_at_rules  # noqa: E402
+from reconcile import failed_only_at_rules, run_state  # noqa: E402
+
+
+def run(event, status="completed", conclusion="success"):
+    return {"event": event, "status": status, "conclusion": conclusion}
+
+
+class RunState(unittest.TestCase):
+    def test_a_pull_request_run(self):
+        self.assertEqual(run_state([run("pull_request", "in_progress", None)]), "run")
+
+    def test_a_dispatched_run_does_not_count(self):
+        # As release PR #12: green in a dispatched run, blocked as a pull request.
+        self.assertEqual(run_state([run("workflow_dispatch")]), "none")
+
+    def test_held_for_approval(self):
+        held = run("pull_request", "completed", "action_required")
+        self.assertEqual(run_state([held, run("workflow_dispatch")]), "held")
+        self.assertEqual(run_state([run("pull_request", "action_required", None)]), "held")
+
+    def test_a_held_run_and_a_real_one(self):
+        held = run("pull_request", "completed", "action_required")
+        self.assertEqual(run_state([held, run("pull_request", "completed", "failure")]), "run")
+
+    def test_nothing(self):
+        self.assertEqual(run_state([]), "none")
 
 
 def job(name, conclusion, *failed_steps):

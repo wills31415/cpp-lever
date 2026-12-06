@@ -78,6 +78,39 @@ def gh(*args: str, **kw) -> str:
     return run("gh", *args, **kw)
 
 
+# The circuit's writer: the token of an identity whose pushes, pull requests and dispatches start
+# workflows like anyone's (the workflow token's writes start none, or runs held for approval). The
+# workflows that write set it; everything else (reads, comments, labels) uses the default GH_TOKEN.
+WRITER_TOKEN = "CIRCUIT_WRITER_TOKEN"
+
+
+def writer_token() -> str | None:
+    """The writer's token; None outside Actions (local runs write with the user's credentials).
+    In Actions, a missing token is an error: a write made silently with the workflow token would
+    leave the pull request without the runs it needs."""
+    token = os.environ.get(WRITER_TOKEN)
+    if not token and os.environ.get("GITHUB_ACTIONS"):
+        raise RuntimeError(f"{WRITER_TOKEN} is not set: this write must be made as the circuit's writer")
+    return token or None
+
+
+def gh_write(*args: str, **kw) -> str:
+    """gh as the circuit's writer (a write that must start workflows)."""
+    token = writer_token()
+    return gh(*args, env={**os.environ, "GH_TOKEN": token} if token else None, **kw)
+
+
+# Options of a git command that authenticates as the writer over HTTPS: the token is read from the
+# environment by a credential helper, never on the command line nor stored in the configuration.
+WRITER_GIT = ("-c", "credential.helper=",
+              "-c", f'credential.helper=!f() {{ echo username=x-access-token; echo "password=${WRITER_TOKEN}"; }}; f')
+
+
+def git_push(*args: str) -> str:
+    """git push as the circuit's writer."""
+    return git(*(WRITER_GIT if writer_token() else ()), "push", *args)
+
+
 def gh_json(*args: str):
     out = gh(*args)
     return json.loads(out) if out else None
@@ -96,7 +129,7 @@ def repository() -> str:
 
 
 def open_prs(repo: str, base: str) -> list[dict]:
-    fields = "number,title,headRefName,headRefOid,isDraft,labels,mergeable,autoMergeRequest,isCrossRepository"
+    fields = "number,title,author,headRefName,headRefOid,isDraft,labels,mergeable,autoMergeRequest,isCrossRepository"
     return gh_json("pr", "list", "--repo", repo, "--base", base, "--state", "open", "--limit", "100", "--json", fields)
 
 

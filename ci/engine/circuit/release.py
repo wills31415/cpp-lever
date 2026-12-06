@@ -8,6 +8,10 @@ Stateless and idempotent: everything is derived from the tip of the base branch.
    one commit on the base (version file, changelog section prepended, fragments deleted),
    force-push it to the release branch if it changed, and create or update the pull request. It is
    never auto-merged.
+The push, the pull request's creation and the tag are made as the circuit's writer (common.py):
+its push and its pull request start the pull request's workflows by themselves, nothing is
+dispatched. The commit's author and committer come from the environment (GIT_AUTHOR_NAME, ...,
+set by `identity.py env` to the writer's identity).
 
 Usage: release.py [--dry-run] [--config ci/circuit.yml]   (needs the full history of the base)
 """
@@ -18,11 +22,12 @@ import os
 import tempfile
 from pathlib import PurePosixPath
 
-from common import Log, ensure_label, gh, gh_json, git, load_config, repository
+from common import Log, ensure_label, gh, gh_json, gh_write, git, git_push, load_config, repository
 from fragments import (Fragment, assemble_section, bump, extract_section, format_version,
                        insert_section, parse_fragment_name, parse_version, release_level)
 
-BOT = ("github-actions[bot]", "41898282+github-actions[bot]@users.noreply.github.com")
+# The identity of a commit, read by git from the environment.
+IDENTITY = ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL")
 
 
 def show(ref: str, path: str) -> str | None:
@@ -80,16 +85,16 @@ def publish(cfg, repo: str, base: str, log, dry: bool) -> None:
         with tempfile.NamedTemporaryFile("w", suffix=".md") as f:
             f.write(notes)
             f.flush()
-            gh("release", "create", tag, "--repo", repo, "--target", target, "--title", tag, "--notes-file", f.name)
+            gh_write("release", "create", tag, "--repo", repo, "--target", target, "--title", tag, "--notes-file", f.name)
 
 
 def build_commit(base: str, message: str, writes: dict[str, str], removals: list[str]) -> str:
     """One commit on `base` with files written and removed, built without touching the work tree."""
     with tempfile.TemporaryDirectory() as tmp:
         env = {**os.environ, "GIT_INDEX_FILE": os.path.join(tmp, "index")}
-        if os.environ.get("GITHUB_ACTIONS"):
-            env.update(GIT_AUTHOR_NAME=BOT[0], GIT_AUTHOR_EMAIL=BOT[1],
-                       GIT_COMMITTER_NAME=BOT[0], GIT_COMMITTER_EMAIL=BOT[1])
+        if os.environ.get("GITHUB_ACTIONS") and (missing := [v for v in IDENTITY if not os.environ.get(v)]):
+            raise RuntimeError(f"{', '.join(missing)} not set: the commit's identity is the circuit's "
+                               f"writer (identity.py env)")
         git("read-tree", base, env=env)
         for path, content in writes.items():
             blob = git("hash-object", "-w", "--stdin", input=content)
@@ -139,31 +144,17 @@ def update_release_pr(cfg, repo: str, base: str, log, dry: bool) -> None:
         print(f"\n--- pull request '{title}' ---\n{body}")
         return
     if not same:
-        git("push", "--force", "origin", f"{commit}:refs/heads/{cfg.release_branch}")
+        git_push("--force", "origin", f"{commit}:refs/heads/{cfg.release_branch}")
     ensure_label(repo, cfg.release_label, "Release pull request (merged by hand)")
     if pr:
         gh("pr", "edit", str(pr["number"]), "--repo", repo, "--title", title, "--body", body)
         log(f"#{pr['number']}: release pull request updated")
     else:
-        try:
-            url = gh("pr", "create", "--repo", repo, "--base", cfg.base, "--head", cfg.release_branch,
-                     "--title", title, "--body", body, "--label", cfg.release_label)
-        except RuntimeError as error:
-            if "not permitted to create" not in str(error):
-                raise
-            # A repository setting, the owner's decision: say what to enable, without failing
-            # every reconciliation until then.
-            log(f"`{cfg.release_branch}` is ready, but the repository does not let workflows create "
-                "pull requests: enable Settings > Actions > General > \"Allow GitHub Actions to create "
-                "and approve pull requests\", or open the pull request by hand.")
-            print(f"::warning title=Release pull request not created::Workflows may not create pull "
-                  f"requests in this repository; `{cfg.release_branch}` is ready.")
-            return
+        # Opened by the writer: its `opened` event starts the tests (a push to an open pull
+        # request does too, through `synchronize`).
+        url = gh_write("pr", "create", "--repo", repo, "--base", cfg.base, "--head", cfg.release_branch,
+                       "--title", title, "--body", body, "--label", cfg.release_label)
         log(f"release pull request created: {url}")
-    if not same:
-        # A push made with the workflow token triggers no workflow: start the tests explicitly.
-        gh("workflow", "run", cfg.ci_workflow, "--repo", repo, "--ref", cfg.release_branch)
-        log(f"`{cfg.ci_workflow}` dispatched on `{cfg.release_branch}`")
 
 
 def main() -> None:

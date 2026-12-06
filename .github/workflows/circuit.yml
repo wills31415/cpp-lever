@@ -1,5 +1,8 @@
 # Auto-merge: every ready pull request towards main merges (merge commit) once `Summary` is green.
 # A pull request that starts also cancels the background runs in progress (charter §7.4).
+# It runs the pull request's code: it writes with the workflow token only and never receives the
+# circuit app's key (ci/engine/secret_scope.py, in the plan job of the CI). Auto-merge is for authors
+# with write access, never a bot (ci/engine/circuit/automerge.py).
 name: Circuit
 
 on:

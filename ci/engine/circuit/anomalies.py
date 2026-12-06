@@ -14,9 +14,9 @@ cite several ids). Signals:
 - rerun: a run attempt > 1 whose previous attempt failed elsewhere than at the circuit rules
   (re-running a rules-only failure is the reconciliation's design). Key: the run.
 - duplicate: a head commit tested twice by the events of pull requests: a second `pull_request`
-  run, or a dispatched run started after a `pull_request` run of that commit (the reconciliation
-  dispatches only heads without a run). Runs held for approval (`action_required`, or ended
-  without a job other than by a cancellation) do not count. Key: every run after the first.
+  run, or a dispatched run started after a `pull_request` run of that commit (the circuit never
+  dispatches the CI on the head of a pull request). Runs held for approval (`action_required`, or
+  ended without a job other than by a cancellation) do not count. Key: every run after the first.
 - blocked: a pull request whose head was green, up to date with the base when the rules require
   it, with auto-merge enabled, and not merged within `blocked_minutes` (merged pull requests: until
   the merge; open ones: until now). Key: the green run.

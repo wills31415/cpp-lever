@@ -1,0 +1,6 @@
+# pull_request_target passing every secret to a reusable workflow: refused.
+on: [pull_request_target]
+jobs:
+  call:
+    uses: some/repository/workflow.yml@v1
+    secrets: inherit

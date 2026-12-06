@@ -1,0 +1,12 @@
+# A workflow run on the base only: it may hold the guarded secret.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  write:
+    runs-on: any
+    steps:
+      - uses: some/action@v1
+        with:
+          key: ${{ secrets.GUARDED_KEY }}

@@ -254,12 +254,13 @@ class Forge:
             tar.extractall(dest, filter="data")
 
     def propose(self, branch: str, title: str, body: str, message: str, writes: dict[str, str]) -> str:
-        from common import ensure_label, gh, git
+        # Pushed and opened as the circuit's writer: the pull request's tests start by themselves.
+        from common import ensure_label, git_push, gh_write
         from release import build_commit
         commit = build_commit(self.base, message, writes, [])
-        git("push", "--force", "origin", f"{commit}:refs/heads/{branch}")
+        git_push("--force", "origin", f"{commit}:refs/heads/{branch}")
         ensure_label(self.repo, self.cfg.watch_label, "Platform watch: merged by the user's decision", "0e8a16")
-        return gh("pr", "create", "--repo", self.repo, "--base", self.cfg.base, "--head", branch,
+        return gh_write("pr", "create", "--repo", self.repo, "--base", self.cfg.base, "--head", branch,
                   "--title", title, "--body", body,
                   "--label", self.cfg.watch_kind, "--label", self.cfg.watch_label)
 

@@ -1,0 +1,14 @@
+# merge_group dumping the whole context, then the bracket form in lower case: refused twice.
+on:
+  merge_group:
+  push:
+jobs:
+  dump:
+    runs-on: any
+    steps:
+      - run: echo "$ALL"
+        env:
+          ALL: ${{ toJSON(secrets) }}
+      - run: echo "$ONE"
+        env:
+          ONE: ${{ secrets['guarded_key'] }}
