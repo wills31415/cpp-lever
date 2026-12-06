@@ -140,6 +140,10 @@ lever_add_test(fpa/fast_two_sum_precondition.cpp SEMANTIC enforce TERMINATES
                EXPECT "contract violated: detail::fast_two_sum_applies\\(a, b\\)")
 lever_add_test(fpa/two_product_precondition.cpp SEMANTIC enforce TERMINATES
                EXPECT "contract violated: detail::two_product_applies\\(a, b\\)")
+lever_add_test(generators/xoshiro_state_precondition.cpp SEMANTIC enforce TERMINATES
+               EXPECT "contract violated: \\(s0 \\| s1 \\| s2 \\| s3\\) != 0")
+lever_add_test(generators/pcg64_increment_precondition.cpp SEMANTIC enforce TERMINATES
+               EXPECT "contract violated: \\(increment.low & 1u\\) != 0")
 
 # Charter §4.1: in an environment that flushes subnormals to zero, fpa and the elementary functions
 # refuse to run; one case per kind of entry point. The test switches the processor's mode: x86-64
