@@ -51,8 +51,10 @@ Each family of reference vectors (charter §2.2) has a generator `tools/referenc
 (deterministic: counter-based streams of a fixed seed) that writes a committed C++ header the tests
 read, for example `tests/bigint/vectors.hpp` from Python's arbitrary-precision `int`. With `--check`,
 a generator regenerates in memory and exits 1 if the committed file differs. The References job runs
-every `tools/references/*.py` with `--check`, on the host runner, blocking: a new family needs no
-change of the CI. A generator uses the standard library and runs with `python3`, or declares its
+`--check` for the generators a PR concerns (`ci/project/references.sh`: those whose script or
+generated files it changes, every one for an unknown path, a change under `tools/references/` or a run
+without a PR; a generated file names its generator in its header), on the host runner, blocking: a
+new family needs no change of the CI. A generator uses the standard library and runs with `python3`, or declares its
 requirements with pinned versions as inline script metadata (PEP 723, a `# /// script` block) and
 runs with `uv run` (`tools/references/elementary.py`, `special.py` and `real.py`: mpmath). The durable reference store of mpmath
 values (charter §7.6) needs a dedicated release, the user's decision; until then the mpmath vectors
