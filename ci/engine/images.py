@@ -131,10 +131,10 @@ def load_config(root: Path, config: str) -> tuple[str, dict]:
     return workflow, section
 
 
-def latest_run(repo: str, workflow: str) -> dict | None:
+def recent_runs(repo: str, workflow: str, count: int = 20) -> list[dict]:
+    """The latest successful runs, newest first."""
     from common import gh_api
-    runs = gh_api(f"repos/{repo}/actions/workflows/{workflow}/runs?status=success&per_page=1")
-    return (runs.get("workflow_runs") or [None])[0]
+    return gh_api(f"repos/{repo}/actions/workflows/{workflow}/runs?status=success&per_page={count}").get("workflow_runs") or []
 
 
 def records(repo: str, run: int, prefix: str) -> list[dict]:
@@ -180,14 +180,17 @@ def main(argv=None) -> int:
         return 2
     try:
         repo = args.repo or repository()
-        run = latest_run(repo, workflow)
+        # The newest successful run that recorded images: a run of an older branch (the release
+        # branch, built before the records existed) or one with nothing to test has none.
+        run, found = None, []
+        for candidate in recent_runs(repo, workflow):
+            found = records(repo, candidate["id"], cfg["artifact"])
+            if found:
+                run = candidate
+                break
         if run is None:
-            log(f"no successful run of {workflow}: nothing to compare")
-            return 0
-        found = records(repo, run["id"], cfg["artifact"])
-        if not found:
-            log(f"run {run['html_url']}: no `{cfg['artifact']}*` artifact (no job outside a container, "
-                f"or expired): nothing to compare")
+            log(f"no recent successful run of {workflow} recorded `{cfg['artifact']}*` artifacts "
+                f"(no job outside a container, or expired): nothing to compare")
             return 0
         observed = observe(found)
         issue = find_issue(repo, cfg["issue"], cfg["label"])
