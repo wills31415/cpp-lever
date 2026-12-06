@@ -1,0 +1,26 @@
+# Circuit configuration: the repository-specific values read by ci/engine/circuit.
+
+# Branch that pull requests target and releases are cut from.
+base: main
+
+# Kinds of change, one label each, in changelog order.
+#   title: changelog heading; bump: semantic-version level (major, minor, patch or none);
+#   fragment_optional: a pull request of this kind may omit its changelog fragment.
+kinds:
+  breaking: {title: Breaking changes, bump: major}
+  feature: {title: Features, bump: minor}
+  fix: {title: Fixes, bump: patch}
+  internal: {title: Internal, bump: none, fragment_optional: true}
+
+# Changelog fragments: <fragments>/<slug>.<kind>.md, assembled into <changelog> at release.
+fragments: changelog.d
+changelog: CHANGELOG.md
+version_file: VERSION
+
+release:
+  branch: release/next
+  label: release
+  workflow: release.yml   # dispatched by the reconciliation when the release PR is stale
+
+# Workflow that tests a pull request (dispatched when a head commit has no run).
+ci_workflow: ci.yml

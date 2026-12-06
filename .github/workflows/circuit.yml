@@ -1,0 +1,33 @@
+# Auto-merge: every ready pull request towards main merges (merge commit) once `Summary` is green.
+name: Circuit
+
+on:
+  pull_request:
+    types: [opened, reopened, labeled, ready_for_review]
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: circuit-${{ github.event.pull_request.number }}
+
+jobs:
+  auto-merge:
+    name: Auto-merge
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: '3.12'
+      - name: Enable auto-merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/automerge.py --pr "$PR"

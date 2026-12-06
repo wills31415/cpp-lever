@@ -1,0 +1,42 @@
+# Reconciliation: keeps open pull requests up to date, tested and set to auto-merge.
+name: Reconcile
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only report what would be done
+        type: boolean
+        default: false
+
+permissions:
+  actions: write        # dispatch workflows
+  contents: write       # update branches
+  issues: write         # comment on conflicts
+  pull-requests: write  # auto-merge
+
+concurrency:
+  group: reconcile
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    name: Reconcile
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: '3.12'
+      - name: Reconcile open pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/reconcile.py $DRY_RUN
