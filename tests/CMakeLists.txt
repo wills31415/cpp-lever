@@ -44,7 +44,7 @@ endfunction()
 
 # Charter §4.1: Clang announces neither -fassociative-math, -freciprocal-math, -fno-signed-zeros,
 # -fno-trapping-math nor -ffp-contract=fast (no macro that <lever/core/floating.hpp> could refuse);
-# the protected regions of the fpa, elementary, certified and special headers keep their results exact (or
+# the protected regions of the fpa, elementary, certified, special and real headers keep their results exact (or
 # within their published bounds) under them
 # (<lever/fpa/environment.hpp>). Every test of the domains listed here is therefore built a second
 # time with these options, as <name>.undetectable_options (label floating-options), and must pass.
@@ -52,7 +52,7 @@ endfunction()
 # such options besides /fp:fast, refused too.
 set(LEVER_UNDETECTABLE_OPTIONS -fassociative-math -freciprocal-math -fno-signed-zeros -fno-trapping-math
     -ffp-contract=fast)
-set(LEVER_UNDETECTABLE_OPTIONS_DOMAINS fpa elementary certified special)
+set(LEVER_UNDETECTABLE_OPTIONS_DOMAINS fpa elementary certified special real)
 option(LEVER_UNDETECTABLE_OPTIONS_TESTS "Build the tests of charter 4.1 under Clang's undetectable options" ON)
 set(lever_undetectable_options_variant FALSE)
 if(LEVER_UNDETECTABLE_OPTIONS_TESTS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT MSVC)
@@ -172,9 +172,15 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|arm64|aarch64|ARM64)$")
                        DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1}
                        TERMINATES EXPECT "flushes subnormal numbers to zero")
     endforeach()
+    foreach(case "1:read" "2:floating")
+        string(REGEX MATCH "^([0-9]+):([a-z_]+)$" _ "${case}")
+        lever_add_test(real/subnormals_refused.cpp NAME real.subnormals_refused.${CMAKE_MATCH_2}
+                       DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1}
+                       TERMINATES EXPECT "flushes subnormal numbers to zero")
+    endforeach()
 else()
     set_property(GLOBAL APPEND PROPERTY LEVER_DECLARED_TESTS fpa/subnormals_refused.cpp elementary/subnormals_refused.cpp
-                 certified/subnormals_refused.cpp special/subnormals_refused.cpp)
+                 certified/subnormals_refused.cpp special/subnormals_refused.cpp real/subnormals_refused.cpp)
 endif()
 
 # Mixing a floating-point value with an integer is refused, and the message says why (the name of
@@ -185,6 +191,8 @@ lever_add_compile_fail_test(rational.floating_mix_refused rational/floating_mix_
                             EXPECT "floating_point_values_do_not_mix_with_exact_rationals|attempting to reference a deleted function")
 lever_add_compile_fail_test(certified.floating_mix_refused certified/floating_mix_refused.cpp
                             EXPECT "floating_point_values_do_not_mix_with_certified_numbers|attempting to reference a deleted function")
+lever_add_compile_fail_test(real.floating_mix_refused real/floating_mix_refused.cpp
+                            EXPECT "floating_point_values_do_not_mix_with_real_numbers|attempting to reference a deleted function")
 
 # Charter §4.1: every detectable value-changing option is refused, one test per option. Each
 # entry is "<name>:<options>"; GCC applies -fassociative-math only with -fno-signed-zeros
@@ -198,9 +206,9 @@ else()
                           "reciprocal_math:-freciprocal-math" "no_signed_zeros:-fno-signed-zeros")
     endif()
 endif()
-# The refusal is checked through core's header, and through fpa's, elementary's, certified's and
-# special's, which must include it.
-foreach(domain core fpa elementary certified special)
+# The refusal is checked through core's header, and through fpa's, elementary's, certified's,
+# special's and real's, which must include it.
+foreach(domain core fpa elementary certified special real)
     foreach(case IN LISTS cases)
         string(REGEX MATCH "^([a-z_]+):(.*)$" _ "${case}")
         separate_arguments(options NATIVE_COMMAND "${CMAKE_MATCH_2}")
@@ -229,6 +237,14 @@ get_property(declared GLOBAL PROPERTY LEVER_DECLARED_TESTS)
 foreach(source IN LISTS sources)
     if(NOT source MATCHES "^(support|package)/" AND NOT source IN_LIST declared)
         lever_add_test(${source})
+    endif()
+endforeach()
+
+# Reals are safe between threads (design/decisions.md S17): this test runs threads.
+find_package(Threads REQUIRED)
+foreach(target real.threads real.threads.undetectable_options)
+    if(TARGET ${target})
+        target_link_libraries(${target} PRIVATE Threads::Threads)
     endif()
 endforeach()
 

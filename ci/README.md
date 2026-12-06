@@ -54,7 +54,7 @@ a generator regenerates in memory and exits 1 if the committed file differs. The
 every `tools/references/*.py` with `--check`, on the host runner, blocking: a new family needs no
 change of the CI. A generator uses the standard library and runs with `python3`, or declares its
 requirements with pinned versions as inline script metadata (PEP 723, a `# /// script` block) and
-runs with `uv run` (`tools/references/elementary.py` and `special.py`: mpmath). The durable reference store of mpmath
+runs with `uv run` (`tools/references/elementary.py`, `special.py` and `real.py`: mpmath). The durable reference store of mpmath
 values (charter §7.6) needs a dedicated release, the user's decision; until then the mpmath vectors
 are committed (design/decisions.md S13).
 
