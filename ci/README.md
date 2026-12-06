@@ -99,6 +99,13 @@ A translated file names its source and the fingerprint of the source it was tran
 changed since; `python3 ci/engine/translations.py stamp <file>` records the new fingerprint once the
 translation is up to date.
 
+## Matrix report
+
+Every day, `matrix-report.yml` counts, over the last 100 CI runs, the failures unique to one job (it
+was the only one to fail in its run) and keeps the table in one issue: a configuration that never
+fails alone catches nothing the others miss. It leaves "every PR" only on this evidence and by the
+user's decision (charter §7.3).
+
 ## Summary
 
 `Summary` is the only required check. It reports each job's result and its measured queue and

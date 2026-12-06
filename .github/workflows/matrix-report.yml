@@ -1,0 +1,36 @@
+# Matrix report (charter §7.3): failures unique to one configuration, counted on the history and
+# kept in one issue: the evidence on which a configuration may leave "every PR" (the user's decision).
+name: Matrix report
+
+on:
+  schedule:
+    - cron: '41 5 * * *'    # once a day
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only report what would be done
+        type: boolean
+        default: false
+
+permissions:
+  actions: read             # read the runs and jobs of the CI
+  contents: read
+  issues: write             # keep the report in its issue
+
+concurrency:
+  group: matrix-report
+
+jobs:
+  report:
+    name: Unique failures by configuration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: python3 ci/engine/matrix_report.py --runs 100 --issue $DRY_RUN

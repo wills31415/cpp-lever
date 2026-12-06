@@ -2,6 +2,7 @@
 toolchain, a platform property or an operating system (so it can be extracted as is)."""
 
 import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -21,8 +22,11 @@ PATTERN = re.compile(
 class Boundary(unittest.TestCase):
     def test_no_forbidden_word(self):
         found = []
-        for path in sorted(ENGINE.rglob("*")):
-            if not path.is_file() or "__pycache__" in path.parts:
+        # The files git would extract (tracked or new, not ignored): no editor swap file, no cache.
+        listed = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "."],
+                                cwd=ENGINE, check=True, capture_output=True, text=True).stdout.split("\n")
+        for path in sorted(ENGINE / name for name in listed if name):
+            if not path.is_file():
                 continue
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 for match in PATTERN.finditer(line):
