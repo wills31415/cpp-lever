@@ -2,6 +2,8 @@
 
 > Traduction française de [`design/charter.md`](charter.md), qui est la source et fait référence.
 
+<!-- translation-of: design/charter.md sha256:185494004482 -->
+
 Statut : charte confrontée à une recherche documentaire,
 décisions 1 à 30 tranchées avec l'utilisateur. À figer après le squelette vertical, qui doit
 valider les points marqués « à mesurer ». Remplace les « priorités de conception » de l'ancien
