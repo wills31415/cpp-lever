@@ -1,0 +1,112 @@
+"""Shared I/O helpers of the circuit: configuration, git, gh, step summary."""
+
+import json
+import os
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+
+
+@dataclass(frozen=True)
+class Kind:
+    name: str
+    title: str
+    bump: str
+    fragment_optional: bool
+
+
+@dataclass(frozen=True)
+class Config:
+    base: str
+    kinds: tuple[Kind, ...]
+    fragments: str
+    changelog: str
+    version_file: str
+    release_branch: str
+    release_label: str
+    release_workflow: str
+    ci_workflow: str
+
+    def kind(self, name: str) -> Kind:
+        return next(k for k in self.kinds if k.name == name)
+
+    @property
+    def kind_names(self) -> list[str]:
+        return [k.name for k in self.kinds]
+
+
+def root() -> Path:
+    return Path(git("rev-parse", "--show-toplevel"))
+
+
+def load_config(path: str) -> Config:
+    p = Path(path)
+    data = yaml.safe_load((p if p.is_absolute() else root() / p).read_text())
+    kinds = tuple(
+        Kind(name, v["title"], v["bump"], bool(v.get("fragment_optional", False)))
+        for name, v in data["kinds"].items()
+    )
+    rel = data["release"]
+    return Config(data["base"], kinds, data["fragments"], data["changelog"], data["version_file"],
+                  rel["branch"], rel["label"], rel["workflow"], data["ci_workflow"])
+
+
+def run(*args: str, check: bool = True, input: str | None = None, env: dict | None = None) -> str:
+    """Run a command and return its stripped stdout; raise with stderr on failure."""
+    p = subprocess.run(args, capture_output=True, text=True, input=input, env=env)
+    if check and p.returncode != 0:
+        raise RuntimeError(f"{' '.join(args)} failed ({p.returncode}): {p.stderr.strip()}")
+    return p.stdout.strip()
+
+
+def git(*args: str, **kw) -> str:
+    return run("git", *args, **kw)
+
+
+def gh(*args: str, **kw) -> str:
+    return run("gh", *args, **kw)
+
+
+def gh_json(*args: str):
+    out = gh(*args)
+    return json.loads(out) if out else None
+
+
+def gh_api(path: str, *args: str, paginate: bool = False):
+    """REST call through gh; with `paginate`, the pages of a list are concatenated."""
+    if paginate:
+        return [item for page in gh_json("api", "--paginate", "--slurp", path, *args) for item in page]
+    return gh_json("api", path, *args)
+
+
+def repository() -> str:
+    """owner/name, from the Actions environment or from gh."""
+    return os.environ.get("GITHUB_REPOSITORY") or gh("repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner")
+
+
+def open_prs(repo: str, base: str) -> list[dict]:
+    fields = "number,title,headRefName,headRefOid,isDraft,labels,mergeable,autoMergeRequest,isCrossRepository"
+    return gh_json("pr", "list", "--repo", repo, "--base", base, "--state", "open", "--limit", "100", "--json", fields)
+
+
+def labels(pr: dict) -> set[str]:
+    return {label["name"] for label in pr["labels"]}
+
+
+class Log:
+    """Prints each line and mirrors it in the Actions step summary when there is one."""
+
+    def __init__(self, title: str):
+        self.summary = os.environ.get("GITHUB_STEP_SUMMARY")
+        self._write(f"### {title}\n")
+
+    def _write(self, text: str) -> None:
+        if self.summary:
+            with open(self.summary, "a") as f:
+                f.write(text + "\n")
+
+    def __call__(self, msg: str) -> None:
+        print(msg, flush=True)
+        self._write(f"- {msg}")

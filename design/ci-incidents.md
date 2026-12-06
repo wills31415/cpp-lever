@@ -32,4 +32,4 @@ reviewed at the end of each work session.
 - **Cause**: with C++20 or later and Ninja, CMake scans sources for modules by default and needs
   `clang-scan-deps`, which Ubuntu ships in `clang-tools-18`, not in `clang-18`.
 - **Action**: `CMAKE_CXX_SCAN_FOR_MODULES OFF` (no modules, charter §5.4).
-- **Status**: watched (confirm on the next run).
+- **Status**: closed (run 47592170635: 25 jobs green).
