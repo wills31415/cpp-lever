@@ -60,6 +60,15 @@ class Reconciler:
             raise
         return any(run["conclusion"] != "action_required" for run in data["workflow_runs"])
 
+    def run_appears(self, sha: str, wait: float = 60, step: float = 10) -> bool:
+        """Whether a run of `sha` shows up within `wait` seconds."""
+        deadline = time.monotonic() + wait
+        while time.monotonic() < deadline:
+            time.sleep(step)
+            if self.has_run(sha):
+                return True
+        return False
+
     def rerun_if_rules_fixed(self, n: int, head: str) -> None:
         """Re-run the latest run of `head` if it failed only on the pull request rules, now met."""
         run = gh_api(f"repos/{self.repo}/actions/workflows/{quote(self.cfg.ci_workflow)}/runs"
@@ -130,6 +139,10 @@ class Reconciler:
         elif runs:
             self.log(f"#{n}: {head[:12]} has a `{self.cfg.ci_workflow}` run")
             self.rerun_if_rules_fixed(n, head)
+        elif not self.dry and self.run_appears(head):
+            # A push registers its own run a few seconds later: dispatching before it would start a
+            # second run on the same commit, and the cancelled one could block the merge.
+            self.log(f"#{n}: {head[:12]} got its `{self.cfg.ci_workflow}` run while we waited")
         else:
             self.log(f"#{n}: {head[:12]} has no `{self.cfg.ci_workflow}` run")
             self.dispatch(self.cfg.ci_workflow, branch)

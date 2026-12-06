@@ -98,3 +98,15 @@ reviewed at the end of each work session.
 - **Action**: run dispatched by hand once; `reconcile.py` no longer counts `action_required` runs,
   so it dispatches the CI itself.
 - **Status**: closed with this change.
+
+## 2026-12-06 — PR #23: two runs on one commit after a push (race with the reconciliation)
+
+- **Symptom**: after a push to `algebra`, the `pull_request` run (03:58:32) and a `workflow_dispatch`
+  run (03:58:37) started on the same commit; the second cancelled the first (same concurrency
+  group). Its `Summary` did not run this time, so nothing blocked; had it run, the merge would have
+  been blocked as in PR #4.
+- **Cause**: a reconciliation running at that moment saw the new head before GitHub registered its
+  `pull_request` run, and dispatched one.
+- **Action**: before dispatching, the reconciliation waits up to 60 s for a run of the head to show
+  up.
+- **Status**: watched.
