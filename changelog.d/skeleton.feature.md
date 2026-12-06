@@ -1,0 +1,1 @@
+Skeleton of the library: `lever::core` (version, contracts with the four C++26 semantics, refusal of value-changing floating-point options), CMake package, and a first CI across Linux (x86-64, arm64), macOS and Windows.

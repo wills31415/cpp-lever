@@ -1,0 +1,101 @@
+{
+ "config": {
+  "include": [
+   {
+    "name": "Verification \u00b7 GCC 16 \u00b7 linux-x86_64",
+    "platform": "linux-x86_64",
+    "runner": "ubuntu-24.04",
+    "toolchain": "gcc",
+    "version": "16",
+    "variant": "verification",
+    "container": "gcc:16.2.0@sha256:05005d4d1cb504925eb8241930b9fb8c8ade4b09d031b14943781391d6086cde"
+   },
+   {
+    "name": "FMA \u00b7 Clang 23 \u00b7 linux-x86_64",
+    "platform": "linux-x86_64",
+    "runner": "ubuntu-24.04",
+    "toolchain": "clang",
+    "version": "23",
+    "variant": "fma",
+    "container": "ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391"
+   },
+   {
+    "name": "Release \u00b7 GCC 14 \u00b7 linux-arm64",
+    "platform": "linux-arm64",
+    "runner": "ubuntu-24.04-arm",
+    "toolchain": "gcc",
+    "version": "14",
+    "variant": "release",
+    "container": "gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13"
+   },
+   {
+    "name": "Verification \u00b7 Clang 23 \u00b7 linux-arm64",
+    "platform": "linux-arm64",
+    "runner": "ubuntu-24.04-arm",
+    "toolchain": "clang",
+    "version": "23",
+    "variant": "verification",
+    "container": "ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391"
+   },
+   {
+    "name": "Verification \u00b7 Apple Clang \u00b7 macos-x86_64",
+    "platform": "macos-x86_64",
+    "runner": "macos-15-intel",
+    "toolchain": "apple-clang",
+    "version": "image",
+    "variant": "verification",
+    "container": ""
+   },
+   {
+    "name": "FMA \u00b7 Apple Clang \u00b7 macos-x86_64",
+    "platform": "macos-x86_64",
+    "runner": "macos-15-intel",
+    "toolchain": "apple-clang",
+    "version": "image",
+    "variant": "fma",
+    "container": ""
+   },
+   {
+    "name": "Verification \u00b7 MSVC \u00b7 windows-x86_64",
+    "platform": "windows-x86_64",
+    "runner": "windows-2025",
+    "toolchain": "msvc",
+    "version": "image",
+    "variant": "verification",
+    "container": ""
+   },
+   {
+    "name": "Release \u00b7 MSVC \u00b7 windows-x86_64",
+    "platform": "windows-x86_64",
+    "runner": "windows-2025",
+    "toolchain": "msvc",
+    "version": "image",
+    "variant": "release",
+    "container": ""
+   }
+  ]
+ },
+ "unique": {
+  "architecture": {
+   "name": "Architecture",
+   "runner": "ubuntu-24.04",
+   "toolchain": "gcc",
+   "version": "14",
+   "container": "gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13"
+  },
+  "concurrency": {
+   "name": "Concurrency",
+   "runner": "ubuntu-24.04",
+   "toolchain": "gcc",
+   "version": "14",
+   "container": "gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13"
+  },
+  "package": {
+   "name": "Package",
+   "runner": "ubuntu-24.04",
+   "toolchain": "gcc",
+   "version": "14",
+   "container": "gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13"
+  }
+ }
+}
