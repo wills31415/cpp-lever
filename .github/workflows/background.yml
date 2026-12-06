@@ -1,0 +1,58 @@
+# Background runs (charter §7.4): when the repository is idle, the whole CI runs on main (every
+# test); a pull request that starts cancels them (circuit.yml); a failure opens an issue and never
+# blocks anything.
+name: Background
+
+on:
+  schedule:
+    - cron: '23 * * * *'    # hourly check; the run itself starts at most once per period
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only report what would be done
+        type: boolean
+        default: false
+
+permissions:
+  actions: write            # dispatch the CI workflow
+  contents: read
+  issues: write             # report a failure
+
+concurrency:
+  group: background
+
+jobs:
+  start:
+    name: Start when idle
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Start
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/background.py start $DRY_RUN
+
+  report:
+    name: Report a failure
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/background.py report --run "$RUN"

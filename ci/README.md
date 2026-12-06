@@ -44,6 +44,12 @@ that moves the latest promised version only (the oldest is the user's choice), p
 and regenerates the inventory. It is labelled `watch`: never auto-merged, merging is the user's
 decision; closing it declines that version for good. Without `--apply`, a dry run prints the diff.
 
+## Background runs
+
+When the repository is idle (no CI run for two hours, at most once a day), `background.yml`
+dispatches the whole CI on `main`, every test included; a pull request that starts cancels it, and
+a failure opens an issue instead of blocking anything (charter §7.4).
+
 ## Summary
 
 `Summary` is the only required check. It reports each job's result and its measured queue and

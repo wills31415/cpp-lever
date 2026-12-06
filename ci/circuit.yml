@@ -32,3 +32,11 @@ watch:
 
 # Workflow that tests a pull request (dispatched when a head commit has no run).
 ci_workflow: ci.yml
+
+# Background runs (charter §7.4): the CI workflow on the base with every test, started when the
+# repository is idle, at most once per period, cancelled as soon as a pull request starts, never
+# blocking; a failure opens an issue with this label.
+background:
+  idle_hours: 2
+  every_hours: 24
+  issue_label: background
