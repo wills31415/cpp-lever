@@ -603,3 +603,35 @@ a narrow contract on the environment (`LEVER_PRE` is ignored in release builds: 
 environment would go unnoticed, where the charter says "refuses"); an exception (the functions are
 `noexcept`, and the environment is not a value); `#pragma GCC optimize("fp-contract=off")`
 (prevents inlining).
+
+## S11 — Precompiled headers: measured, not adopted yet (2026-12-06)
+
+Charter §7.3: "precompiled headers: measured on the skeleton; if adopted, only stable ones, added
+to the include closure of each test". Measured (Apple Clang 21, `-j4`, cold build of the 43 test
+executables, Release): 8.6 s without, 3.2 s with one shared PCH of `<lever/rational.hpp>`,
+`<lever/linear.hpp>`, `<lever/quantity.hpp>`, `<lever/algebra/conformance.hpp>` (−63 %).
+
+But a shared PCH changes what a test means: `tests/integer/floating.cpp` checks that `integer /
+integer` does not exist without `<lever/rational.hpp>`; with the PCH it exists and the test fails.
+This is the charter's condition made concrete: a PCH may only hold headers already in the include
+closure of every test that uses it. Not adopted now: in the CI a job spends about a minute
+installing its toolchain and seconds compiling, so the gain is small today; to revisit when
+compilation dominates, with one PCH per group of tests sharing a closure (computable from the
+include graph that the test selection already reads).
+
+## S12 — Lazy expressions: measured on Kⁿ, decision deferred to the first dynamic array (2026-12-06)
+
+Charter §4.2: lazy expressions are "to be measured" on the skeleton. Measured (Apple Clang 21,
+`-O2`, x86-64, 200 000 iterations, three runs):
+
+| K | `r = a + b + c` (eager) | hand-written loop | gap |
+|---|---|---|---|
+| Z/7Z (no allocation) | same 54 instructions for `u + v` | | 0 (S8) |
+| `lever::rational` (heap) | about 3 070 ns | about 2 650 ns | +16 % |
+
+With a heap-backed K the eager form pays for its whole temporary vectors. The pit of success
+(charter §4.5: "at the speed of the hand-written code") is not met there yet. Two remedies, to
+measure before choosing: operators that reuse an rvalue operand's storage (`(a + b) + c` adds `c`
+into the temporary), the smaller change; or lazy expressions owning their operands (§4.2), which
+also fuse loops and matter most for large dynamic arrays (mdarray). Deferred to the first dynamic
+array, where the difference is largest; Kⁿ stays eager.
