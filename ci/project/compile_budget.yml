@@ -1,0 +1,23 @@
+# Compile-time budget per technical level (charter §4.3, §7.3), read by ci/project/compile_budget.py.
+#
+# A budget is an absolute number of instructions: those executed by the compiler on the probe unit
+# of a domain (`#include <lever/<domain>.hpp>`, then `int main() {}`), compiled with
+# `-std=c++23 -fsyntax-only` and counted by valgrind callgrind (exact, identical from run to run).
+# A domain whose probe exceeds the budget of its level is a defect (blocking, Architecture job).
+#
+# Format: flat `key: value` lines and `#` comments (a YAML subset, parsed without a YAML library).
+#
+# Measuring configuration: the budgets hold for this toolchain, version and architecture only (the
+# Architecture job's, from the Project file). The check refuses another one: measure again and
+# update this file when the Architecture job moves.
+toolchain: gcc
+version: "14"
+arch: x86_64
+
+# Budgets, in instructions. How they were chosen (2026-12-06, pinned gcc:14.4.0 container): about
+# twice today's probe of the level, rounded, so that growth is free until it doubles the cost.
+#   baseline (no LEVER header)   19.2 M
+#   core (N0)                   129.7 M  (library cost: 110.5 M)
+# A level without a budget has no domain yet: the check fails for a domain of such a level, and
+# its budget is declared in the same change, from its first probe, by the same rule.
+N0: 260_000_000

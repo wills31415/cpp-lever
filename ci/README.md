@@ -29,6 +29,22 @@ level, stratum and `DEPENDS`, and the configure step writes `lever-domains.json`
 tree. Indicators (depth of the domain graph, strongly connected components of the header graph,
 headers per domain) are printed and shown in the step summary, non-blocking.
 
+## Compile budget
+
+`ci/project/compile_budget.py` measures the compile time of each domain in instructions (charter
+§4.3, §7.3), in the Architecture job, blocking: one probe unit per domain (`#include
+<lever/<domain>.hpp>`, domains from `lever-domains.json`) is compiled with `-std=c++23
+-fsyntax-only` under valgrind callgrind, whose count is exact and identical from run to run (the
+driver's and the compiler's processes summed). A probe above the absolute budget of its level, a
+domain of a level without a budget, or a measuring configuration other than the declared one fails
+the job. The budgets, the measuring configuration and how the numbers were chosen are in
+`ci/project/compile_budget.yml` (flat `key: value` lines, read without a YAML library). A baseline
+probe that includes nothing from LEVER gives the library's own cost (probe minus baseline), shown
+with every count in the step summary, for information. Declared limits: the budget is measured
+with GCC on Linux only, the Architecture job's configuration; the macOS runner has no instruction
+counter (`ci/platform.yml`, `instruction_counters`), and Clang may be added later as a second
+measurement. The median compile time is recorded elsewhere (§7.3).
+
 ## Determinism
 
 - **Inventory** = F(Project file, declared tables): `ci/engine/inventory.py show` prints it with the
@@ -126,6 +142,7 @@ uv run --no-project --with-requirements ci/engine/requirements.txt python ci/eng
 python3 -m unittest discover -s ci/adapters/cpp/tests
 python3 -m unittest discover -s ci/project/tests
 cmake -S . -B build/headers -G Ninja && python3 ci/project/double_rule.py --domains build/headers/lever-domains.json
+python3 ci/project/compile_budget.py --domains build/headers/lever-domains.json   # needs valgrind; Linux
 uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/watch.py   # dry run
 uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/images.py --dry-run
 uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/timeouts.py

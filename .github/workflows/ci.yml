@@ -217,6 +217,12 @@ jobs:
         run: |
           command -v python3 > /dev/null || { apt-get update -qq && apt-get install -y -qq python3 > /dev/null; }
           python3 ci/project/double_rule.py --domains build/headers/lever-domains.json
+      - name: Compile budget
+        # Instructions per probe unit (valgrind, exact), blocking beyond the budget of the level
+        # (charter §4.3, §7.3); budgets in ci/project/compile_budget.yml.
+        run: |
+          apt-get install -y -qq --no-install-recommends valgrind > /dev/null
+          python3 ci/project/compile_budget.py --domains build/headers/lever-domains.json
 
   concurrency:
     name: ${{ fromJSON(needs.plan.outputs.unique).concurrency.name }}

@@ -43,6 +43,30 @@ runners:
 # Job containers require a Linux runner (checked 2026-12-06):
 # https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions
 
+# Instruction counters on the runners (charter §7.3: checked before measuring compile time in
+# instructions), keyed by the `os` and `arch` of a runner; `counters` lists the tools that work.
+# - perf: `perf stat -e instructions:u`, after `sudo sysctl -w kernel.perf_event_paranoid=1` (the
+#   default level forbids it); repeatability about 0.1 %.
+# - valgrind: callgrind with `--trace-children=yes`; exact, identical from run to run (about 10 s
+#   for the probe of the core domain).
+instruction_counters:
+  - os: linux
+    arch: x86_64
+    counters: [perf, valgrind]
+    checked: 2026-12-06
+    source: https://github.com/wills31415/cpp-lever/actions/runs/47603180898
+  - os: linux
+    arch: arm64
+    counters: [perf, valgrind]
+    checked: 2026-12-06
+    source: https://github.com/wills31415/cpp-lever/actions/runs/47603180898
+  - os: macos
+    arch: x86_64
+    counters: []        # `/usr/bin/time -l` prints no retired instructions; nothing else tried
+    checked: 2026-12-06
+    source: https://github.com/wills31415/cpp-lever/actions/runs/47603180898
+  # windows/x86_64: not tried.
+
 # Concurrency pools of a free public repository. A job counts against its runner's pool and
 # against every parent of that pool.
 pools:
