@@ -157,6 +157,17 @@ void fields() {
         }
         LEVER_TEST_CHECK(n2[x] == s);
     }
+    // The same with static component counts (sums of a length known at compile time).
+    lever::mdarray<double, lever::extents<std::size_t, lever::dynamic_extent, 3, 3>> gs(points);
+    lever::mdarray<double, lever::extents<std::size_t, lever::dynamic_extent, 3>> vs(points);
+    for (std::size_t x = 0; x < points; ++x)
+        for (std::size_t a = 0; a < n; ++a) {
+            vs[x, a] = v[x, a];
+            for (std::size_t b = 0; b < n; ++b) gs[x, a, b] = g[x, a, b];
+        }
+    vector n2s(points);
+    n2s[p] = gs[p, i, j] * vs[p, i] * vs[p, j];
+    LEVER_TEST_CHECK(n2s == n2);
     // A mass matrix: M[i, j] = Σ_q w[q] φ[i, q] φ[j, q].
     matrix const phi = make_matrix(4, 7, 5);
     vector const weight = make_vector(7, 6);

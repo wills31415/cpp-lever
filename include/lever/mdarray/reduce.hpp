@@ -28,10 +28,13 @@
 
 #if defined(__GNUC__) || defined(__clang__)
 #    define LEVER_MDARRAY_NOINLINE __attribute__((noinline))
+#    define LEVER_MDARRAY_INLINE __attribute__((always_inline)) inline
 #elif defined(_MSC_VER)
 #    define LEVER_MDARRAY_NOINLINE __declspec(noinline)
+#    define LEVER_MDARRAY_INLINE __forceinline
 #else
 #    define LEVER_MDARRAY_NOINLINE
+#    define LEVER_MDARRAY_INLINE inline
 #endif
 
 namespace lever {
@@ -44,27 +47,35 @@ inline constexpr std::size_t pairwise_block = 128;
 template <class T, class X, class Op>
 constexpr T pairwise_split(X const& x, std::size_t begin, std::size_t end, Op op);
 
-// op over x(begin), …, x(end − 1), end > begin, in the order of the tree.
+// A leaf of the tree: op over x(begin), …, x(end − 1), 0 < end − begin ≤ pairwise_block; below 8
+// terms in order, otherwise 8 interleaved accumulators. Inlined into its caller, and never calls
+// out of line: the small sums of the index notation (3 terms at each point of a field) keep their
+// operands in registers (measured 5 times faster, S21).
 template <class T, class X, class Op>
-constexpr T pairwise(X const& x, std::size_t begin, std::size_t end, Op op) {
+LEVER_MDARRAY_INLINE constexpr T pairwise_leaf(X const& x, std::size_t begin, std::size_t end, Op op) {
     std::size_t const n = end - begin;
     if (n < 8) {
         T r = static_cast<T>(x(begin));
         for (std::size_t k = begin + 1; k < end; ++k) r = op(r, x(k));
         return r;
     }
-    if (n <= pairwise_block) {
-        T r[8] = {static_cast<T>(x(begin)),     static_cast<T>(x(begin + 1)), static_cast<T>(x(begin + 2)),
-                  static_cast<T>(x(begin + 3)), static_cast<T>(x(begin + 4)), static_cast<T>(x(begin + 5)),
-                  static_cast<T>(x(begin + 6)), static_cast<T>(x(begin + 7))};
-        std::size_t k = begin + 8;
-        for (; k + 8 <= end; k += 8) {
-            for (std::size_t j = 0; j < 8; ++j) r[j] = op(r[j], x(k + j));
-        }
-        T s = op(op(op(r[0], r[1]), op(r[2], r[3])), op(op(r[4], r[5]), op(r[6], r[7])));
-        for (; k < end; ++k) s = op(s, x(k));
-        return s;
+    T r[8] = {static_cast<T>(x(begin)),     static_cast<T>(x(begin + 1)), static_cast<T>(x(begin + 2)),
+              static_cast<T>(x(begin + 3)), static_cast<T>(x(begin + 4)), static_cast<T>(x(begin + 5)),
+              static_cast<T>(x(begin + 6)), static_cast<T>(x(begin + 7))};
+    std::size_t k = begin + 8;
+    for (; k + 8 <= end; k += 8) {
+        for (std::size_t j = 0; j < 8; ++j) r[j] = op(r[j], x(k + j));
     }
+    T s = op(op(op(r[0], r[1]), op(r[2], r[3])), op(op(r[4], r[5]), op(r[6], r[7])));
+    for (; k < end; ++k) s = op(s, x(k));
+    return s;
+}
+
+// op over x(begin), …, x(end − 1), end > begin, in the order of the tree; its recursive half stays
+// out of line.
+template <class T, class X, class Op>
+constexpr T pairwise(X const& x, std::size_t begin, std::size_t end, Op op) {
+    if (end - begin <= pairwise_block) return pairwise_leaf<T>(x, begin, end, op);
     return pairwise_split<T>(x, begin, end, op);
 }
 

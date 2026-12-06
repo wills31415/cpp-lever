@@ -85,13 +85,21 @@ struct axis_lengths {
 };
 
 // The static facts of a statement: its axes (the left-hand side's first), the axes summed
-// implicitly, the occurrences of the right-hand side outside explicit reductions.
-template <class Axes, class Summed, class Root>
+// implicitly, the occurrences of the right-hand side outside explicit reductions; Small: every
+// sum and product of the statement has at most pairwise_block terms (one leaf of the pairwise
+// tree, computed inline: the statement's loops then make no call, and the compiler keeps the
+// operands in registers; measured 4.5 times faster on sums of 3 terms, S21).
+// Statics: the static extents labelled by the axes (static_length), which fix the length of a sum
+// at compile time (3 × 3 tensors: unrolled).
+template <class Axes, class Summed, class Root, class Statics = tlist<>, bool Small = false>
 struct context {
     using axes = Axes;
     using summed = Summed;
     using root = Root;
+    using statics = Statics;
     static constexpr std::size_t size = Axes::size;
+    static constexpr bool small = Small;
+    using small_context = context<Axes, Summed, Root, Statics, true>;
 };
 
 // --- Slots of a bracket ----------------------------------------------------------------------------
@@ -316,7 +324,7 @@ public:
     constexpr ~indexed_leaf() = default;
 
     template <class Ctx, class P, class L>
-    constexpr element_type& compute(P const& positions, L const&) const {
+    LEVER_MDARRAY_INLINE constexpr element_type& compute(P const& positions, L const&) const {
         return source_.data()[offset_ + displacement<typename Ctx::axes>(positions)];
     }
 
@@ -428,6 +436,8 @@ private:
 
     template <class Rhs>
     constexpr void assign(Rhs const& rhs) const;
+    template <class Ctx, class Lhs, class Outer, class Inner, class Rhs, class L>
+    constexpr void write_rows(Rhs const& rhs, L const& lengths, std::size_t total) const;
 
     Source source_;
     std::ptrdiff_t offset_ = 0;
@@ -549,7 +559,7 @@ public:
     constexpr indexed_node(indexed_node&&) = default;
 
     template <class Ctx, class P, class L>
-    constexpr auto compute(P const& positions, L const& lengths) const {
+    LEVER_MDARRAY_INLINE constexpr auto compute(P const& positions, L const& lengths) const {
         return children_.apply([&](auto const&... c) { return op_(evaluate<Ctx>(c, positions, lengths)...); });
     }
     template <class Axes, class L>
@@ -595,15 +605,40 @@ struct reduced<prod_kind, V> {
 // The reduction of f(positions) along the axes Along of the statement: their positions in
 // row-major order (the order of Along); sums and products by the pairwise tree, min and max in
 // that order (a NaN wins).
+// The static extent labelled by the axis Id among Statics, or dynamic_extent.
+template <class Id, class Statics>
+struct static_length_of {
+    static constexpr std::size_t value = dynamic_extent;
+};
+template <class Id, class First, class... Rest>
+struct static_length_of<Id, tlist<First, Rest...>> {
+    static constexpr std::size_t value =
+        std::is_same_v<typename First::id, Id> ? First::value : static_length_of<Id, tlist<Rest...>>::value;
+};
+
+// The number of terms of a reduction along Along, when every length is static; 0 otherwise.
+template <class Statics, class Along>
+struct static_total;
+template <class Statics, class... Id>
+struct static_total<Statics, tlist<Id...>> {
+    static constexpr bool known = ((static_length_of<Id, Statics>::value != dynamic_extent) && ...);
+    static constexpr std::size_t value = known ? (std::size_t{1} * ... * static_length_of<Id, Statics>::value) : 0;
+};
+
 template <class Kind, class Ctx, class Along, class P, class L, class F>
-constexpr auto reduce_along(P const& positions, L const& lengths, F const& f) {
+LEVER_MDARRAY_INLINE constexpr auto reduce_along(P const& positions, L const& lengths, F const& f) {
     constexpr std::size_t count = Along::size;
     constexpr auto const& where = places<typename Ctx::axes, Along>::value;
-    std::size_t total = 1;
-    for (std::size_t k = 0; k < count; ++k) total *= static_cast<std::size_t>(lengths.n[where[k]]);
-    auto const term = [&](std::size_t t) -> decltype(auto) {
-        P q = positions;
+    constexpr std::size_t known_total = static_total<typename Ctx::statics, Along>::value;
+    std::size_t total = known_total;
+    if constexpr (known_total == 0) {
+        total = 1;
+        for (std::size_t k = 0; k < count; ++k) total *= static_cast<std::size_t>(lengths.n[where[k]]);
+    }
+    auto const term = [&f, &lengths, start = positions](std::size_t t) -> decltype(auto) {
+        P q = start;
         if constexpr (count == 1) {
+            static_cast<void>(lengths);
             q.v[where[0]] = static_cast<std::ptrdiff_t>(t);
         } else {
             for (std::size_t k = count; k-- > 0;) {
@@ -616,12 +651,14 @@ constexpr auto reduce_along(P const& positions, L const& lengths, F const& f) {
     };
     using value_alias = std::remove_cvref_t<decltype(f(positions))>;
     using result = typename reduced<Kind, value_alias>::type;
-    if constexpr (std::is_same_v<Kind, sum_kind>) {
-        if (total == 0) return result();
-        return pairwise<result>(term, 0, total, add_op{});
-    } else if constexpr (std::is_same_v<Kind, prod_kind>) {
-        if (total == 0) return result(1);
-        return pairwise<result>(term, 0, total, multiply_op{});
+    if constexpr (std::is_same_v<Kind, sum_kind> || std::is_same_v<Kind, prod_kind>) {
+        using op_type = std::conditional_t<std::is_same_v<Kind, sum_kind>, add_op, multiply_op>;
+        if (total == 0) return std::is_same_v<Kind, sum_kind> ? result() : result(1);
+        if constexpr (Ctx::small) {
+            return pairwise_leaf<result>(term, 0, total, op_type{});
+        } else {
+            return pairwise<result>(term, 0, total, op_type{});
+        }
     } else {
         LEVER_PRE(total > 0);
         result m = term(0);
@@ -634,6 +671,20 @@ constexpr auto reduce_along(P const& positions, L const& lengths, F const& f) {
         }
         return m;
     }
+}
+
+// Every sum and product of a statement has at most pairwise_block terms: the product of the
+// lengths of its summed and bound axes bounds each of them.
+template <class Ctx, class Lhs, class L>
+constexpr bool small_sums(L const& lengths) noexcept {
+    using reduced_axes = tminus_t<typename Ctx::axes, Lhs>;
+    constexpr auto const& where = places<typename Ctx::axes, reduced_axes>::value;
+    std::size_t total = 1;
+    for (std::size_t k = 0; k < reduced_axes::size; ++k) {
+        total *= static_cast<std::size_t>(lengths.n[where[k]]);
+        if (total > pairwise_block) return false;
+    }
+    return true;
 }
 
 template <class Kind, class Bound, class Child>
@@ -652,7 +703,7 @@ public:
     constexpr indexed_reduction(indexed_reduction&&) = default;
 
     template <class Ctx, class P, class L>
-    constexpr auto compute(P const& positions, L const& lengths) const {
+    LEVER_MDARRAY_INLINE constexpr auto compute(P const& positions, L const& lengths) const {
         return reduce_along<Kind, Ctx, Bound>(positions, lengths,
                                               [&](P const& q) -> decltype(auto) { return evaluate<Ctx>(child_, q, lengths); });
     }
@@ -702,7 +753,7 @@ template <class Node, class Ctx>
 using focus_t = typename focus_impl<Node, Ctx, typename Ctx::summed>::type;
 
 template <class Ctx, class Node, class P, class L>
-constexpr decltype(auto) evaluate(Node const& node, P const& positions, L const& lengths) {
+LEVER_MDARRAY_INLINE constexpr decltype(auto) evaluate(Node const& node, P const& positions, L const& lengths) {
     using here = focus_t<Node, Ctx>;
     if constexpr (here::size == 0) {
         return node.template compute<Ctx>(positions, lengths);
@@ -760,7 +811,7 @@ struct statement {
     using bound = tunique_t<typename Rhs::bound>;
     using summed = tminus_t<tunique_t<root>, Lhs>;
     using axes = tunique_t<tconcat_t<Lhs, root, bound>>;
-    using ctx = context<axes, summed, root>;
+    using ctx = context<axes, summed, root, tconcat_t<LhsStatic, typename Rhs::static_lengths>>;
     using provided = tunique_t<tconcat_t<Lhs, typename Rhs::provided>>;
 
     static constexpr bool bound_ok = disjoint<bound, tconcat_t<Lhs, root>>;
@@ -784,6 +835,10 @@ constexpr auto evaluate_scalar(Node const& node) {
     axis_lengths<ctx::size> lengths;
     node.template bind<typename ctx::axes>(lengths);
     axis_positions<ctx::size> const positions{};
+    if (small_sums<ctx, tlist<>>(lengths)) {
+        using value_alias = decltype(evaluate<ctx>(node, positions, lengths));
+        return static_cast<std::remove_cvref_t<value_alias>>(evaluate<typename ctx::small_context>(node, positions, lengths));
+    }
     return evaluate<ctx>(node, positions, lengths);
 }
 
@@ -854,6 +909,16 @@ constexpr bool reads_elsewhere(Target const& target, Rhs const& rhs) {
     return elsewhere;
 }
 
+// The next row of the left-hand side: the outer axes in row-major order; false after the last.
+template <class Outer, class P, class L, class W>
+LEVER_MDARRAY_INLINE constexpr bool next_row(P& row, L const& lengths, W const& outer_where) noexcept {
+    for (std::size_t k = Outer::size; k-- > 0;) {
+        if (++row.v[outer_where[k]] < lengths.n[outer_where[k]]) return true;
+        row.v[outer_where[k]] = 0;
+    }
+    return false;
+}
+
 // --- The statement m[i, j] = e ---------------------------------------------------------------------
 
 template <class Source, class Extents, class Layout, class... Slots>
@@ -883,48 +948,74 @@ constexpr void indexed_leaf<Source, Extents, Layout, Slots...>::assign(Rhs const
     for (std::size_t k = 0; k < outer_count; ++k) total *= static_cast<std::size_t>(lengths.n[outer_where[k]]);
     if (total == 0) return;
 
-    // Every position of the left-hand side, the outer axes in row-major order.
-    auto const for_each_row = [&](auto&& row) {
-        axis_positions<count> positions{};
-        while (true) {
-            row(positions);
-            std::size_t k = outer_count;
-            while (true) {
-                if (k == 0) return;
-                --k;
-                if (++positions.v[outer_where[k]] < lengths.n[outer_where[k]]) break;
-                positions.v[outer_where[k]] = 0;
+    if (!reads_elsewhere<axes_list>(*this, rhs)) {
+        if constexpr (tminus_t<axes_list, lhs>::size == 0) {
+            write_rows<ctx, lhs, outer, inner_axis>(rhs, lengths, total);
+        } else {
+            if (small_sums<ctx, lhs>(lengths)) {
+                write_rows<typename ctx::small_context, lhs, outer, inner_axis>(rhs, lengths, total);
+            } else {
+                write_rows<ctx, lhs, outer, inner_axis>(rhs, lengths, total);
             }
         }
-    };
-
-    if (!reads_elsewhere<axes_list>(*this, rhs)) {
-        for_each_row([&](axis_positions<count>& positions) {
-            element_type* const out = first() + displacement<axes_list>(positions);
-            LEVER_MDARRAY_INDEPENDENT_LOOP
-            for (std::ptrdiff_t t = 0; t < inner_length; ++t) {
-                positions.v[inner_place] = t;
-                out[t * inner_step] = static_cast<value_type>(evaluate<ctx>(rhs, positions, lengths));
-            }
-            positions.v[inner_place] = 0;
-        });
     } else {
         // Computed into a temporary first, then written (the operands read the target elsewhere).
         heap_storage<value_type> computed(total);
         std::size_t next = 0;
-        for_each_row([&](axis_positions<count>& positions) {
+        axis_positions<count> row{};
+        do {
+            axis_positions<count> here = row;
             for (std::ptrdiff_t t = 0; t < inner_length; ++t) {
-                positions.v[inner_place] = t;
-                computed.data()[next++] = static_cast<value_type>(evaluate<ctx>(rhs, positions, lengths));
+                here.v[inner_place] = t;
+                computed.data()[next++] = static_cast<value_type>(evaluate<ctx>(rhs, here, lengths));
             }
-            positions.v[inner_place] = 0;
-        });
+        } while (next_row<outer>(row, lengths, outer_where));
         next = 0;
-        for_each_row([&](axis_positions<count>& positions) {
-            element_type* const out = first() + displacement<axes_list>(positions);
+        row = axis_positions<count>{};
+        do {
+            element_type* const out = first() + displacement<axes_list>(row);
             for (std::ptrdiff_t t = 0; t < inner_length; ++t) out[t * inner_step] = computed.data()[next++];
-        });
+        } while (next_row<outer>(row, lengths, outer_where));
     }
+}
+
+// Every element of the left-hand side, computed in place. Each row works on a local copy of the
+// positions, which the compiler keeps in registers; no lambda, so that nothing is called per row.
+template <class Source, class Extents, class Layout, class... Slots>
+template <class Ctx, class Lhs, class Outer, class Inner, class Rhs, class L>
+constexpr void indexed_leaf<Source, Extents, Layout, Slots...>::write_rows(Rhs const& rhs, L const& lengths, std::size_t) const {
+    using axes_list = typename Ctx::axes;
+    constexpr std::size_t count = Ctx::size;
+    constexpr std::size_t inner_place = tindex_v<Inner, axes_list>;
+    constexpr auto const& outer_where = places<axes_list, Outer>::value;
+    std::ptrdiff_t steps_of_target[count == 0 ? 1 : count]{};
+    steps<axes_list>(steps_of_target);
+    // A static length is a constant of the loop (a row of 3 components: unrolled).
+    constexpr std::size_t inner_static = static_length_of<Inner, typename Ctx::statics>::value;
+    std::ptrdiff_t const inner_length =
+        inner_static != dynamic_extent ? static_cast<std::ptrdiff_t>(inner_static) : lengths.n[inner_place];
+    std::ptrdiff_t const inner_step = steps_of_target[inner_place];
+    axis_positions<count> row{};
+    do {
+        axis_positions<count> here = row;
+        element_type* const out = first() + displacement<axes_list>(here);
+        if constexpr (Ctx::summed::size == 0 && tminus_t<axes_list, Lhs>::size == 0) {
+            // Elementwise: the iterations are independent in memory (checked by the caller), which
+            // the compiler cannot prove for y[i] = a * x[i] + y[i].
+            LEVER_MDARRAY_INDEPENDENT_LOOP
+            for (std::ptrdiff_t t = 0; t < inner_length; ++t) {
+                here.v[inner_place] = t;
+                out[t * inner_step] = static_cast<value_type>(evaluate<Ctx>(rhs, here, lengths));
+            }
+        } else {
+            // A sum per element: vectorized inside the sum (its 8 accumulators); across the
+            // elements, Clang would read the operands by gathers, slower than this loop.
+            for (std::ptrdiff_t t = 0; t < inner_length; ++t) {
+                here.v[inner_place] = t;
+                out[t * inner_step] = static_cast<value_type>(evaluate<Ctx>(rhs, here, lengths));
+            }
+        }
+    } while (next_row<Outer>(row, lengths, outer_where));
 }
 
 // --- Reducers: lever::sum(j)(…) ------------------------------------------------------------------
