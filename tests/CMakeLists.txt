@@ -63,20 +63,23 @@ lever_add_test(core/contract_observe.cpp SEMANTIC observe)
 lever_add_test(core/contract_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: 1 \\+ 1 == 3")
 lever_add_test(core/contract_enforce.cpp NAME core.contract_quick_enforce SEMANTIC quick_enforce TERMINATES)
 
-# Charter §4.1: every detectable value-changing option is refused, one test per option.
+# Charter §4.1: every detectable value-changing option is refused, one test per option. Each
+# entry is "<name>:<options>"; GCC applies -fassociative-math only with -fno-signed-zeros
+# -fno-trapping-math, hence the combination.
 if(MSVC)
-    set(options /fp:fast)
+    set(cases "fp_fast:/fp:fast")
 else()
-    set(options -ffast-math -ffinite-math-only)
+    set(cases "fast_math:-ffast-math" "finite_math_only:-ffinite-math-only")
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-        list(APPEND options -fassociative-math -freciprocal-math -fno-signed-zeros)
+        list(APPEND cases "associative_math:-fassociative-math -fno-signed-zeros -fno-trapping-math"
+                          "reciprocal_math:-freciprocal-math" "no_signed_zeros:-fno-signed-zeros")
     endif()
 endif()
-foreach(option IN LISTS options)
-    string(REGEX REPLACE "[^A-Za-z0-9]+" "_" suffix ${option})
-    string(REGEX REPLACE "^_" "" suffix ${suffix})
-    lever_add_compile_fail_test(core.floating_refused.${suffix} core/floating_refused.cpp
-                                OPTIONS ${option} EXPECT "C\\+\\+ LEVER refuses")
+foreach(case IN LISTS cases)
+    string(REGEX MATCH "^([a-z_]+):(.*)$" _ "${case}")
+    separate_arguments(options NATIVE_COMMAND "${CMAKE_MATCH_2}")
+    lever_add_compile_fail_test(core.floating_refused.${CMAKE_MATCH_1} core/floating_refused.cpp
+                                OPTIONS ${options} EXPECT "C\\+\\+ LEVER refuses")
 endforeach()
 
 # Architecture job (charter §7.3): every public header compiles on its own, without PCH.

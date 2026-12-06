@@ -11,6 +11,9 @@ variant=$1 toolchain=$2
 shift 2
 
 build=build/$variant
+# Git Bash on Windows rewrites arguments that look like paths (/fsanitize=address): not here.
+export MSYS2_ARG_CONV_EXCL='*'
+
 args=(-DLEVER_WERROR=ON)
 msvc=false
 [[ $toolchain == msvc ]] && msvc=true
@@ -26,7 +29,12 @@ case "$variant:$msvc" in
     fma:true)           type=Release flags="/arch:AVX2 /fp:contract" ;;
     verification:false) type=Debug flags="-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer $hardening"
                         args+=("-DCMAKE_CXX_FLAGS_DEBUG=-g -O1" -DLEVER_CONTRACT_SEMANTIC=enforce) ;;
-    verification:true)  type=Debug flags="/fsanitize=address" ; args+=(-DLEVER_CONTRACT_SEMANTIC=enforce) ;;
+    verification:true)  type=Debug flags="/fsanitize=address" # ASan excludes /RTC1 and incremental linking
+                        args+=("-DCMAKE_CXX_FLAGS_DEBUG=/Zi /Ob0 /Od" "-DCMAKE_EXE_LINKER_FLAGS_DEBUG=/debug /INCREMENTAL:NO"
+                               -DLEVER_CONTRACT_SEMANTIC=enforce)
+                        # The tests load the ASan runtime of the toolset.
+                        asan=$(ls -d "/c/Program Files/Microsoft Visual Studio/"*/*/VC/Tools/MSVC/*/bin/Hostx64/x64 | tail -1)
+                        export PATH="$asan:$PATH" ;;
     thread:false)       type=Debug flags="-fsanitize=thread -fno-omit-frame-pointer"
                         args+=("-DCMAKE_CXX_FLAGS_DEBUG=-g -O1" -DLEVER_CONTRACT_SEMANTIC=enforce) ;;
     *) echo "variant $variant is not available for $toolchain" >&2; exit 1 ;;
