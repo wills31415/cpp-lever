@@ -6,7 +6,7 @@
 """Tables and reference vectors of the special functions (lever::erf, lever::lgamma…), computed
 with mpmath, an independent arbitrary-precision implementation (charter §2.2, rank 1).
 
-    uv run tools/references/special.py           write the three files below
+    uv run tools/references/special.py           write the files below
     uv run tools/references/special.py --check   regenerate in memory and compare with the
                                                  committed files (exit 1 if one differs); run by
                                                  the CI's References job
@@ -19,7 +19,14 @@ from tools/references/elementary.py, next to this file. Files:
                                                              their inverses
     include/lever/special/detail/gamma_tables.hpp            constants and tables of lgamma, tgamma
                                                              and digamma
-    tests/special/vectors.hpp                                reference vectors, as bit patterns
+    include/lever/special/detail/incomplete_gamma_tables.hpp constants, lgamma(1 + a) and Temme's
+                                                             expansion (incomplete gamma and beta)
+    include/lever/special/detail/bessel_tables.hpp           Debye's polynomials (I_ν)
+    tests/special/vectors.hpp                                reference vectors of the functions of
+                                                             one argument, as bit patterns
+    tests/special/parametric_vectors.hpp                     reference vectors of the functions of
+                                                             several arguments (incomplete gamma,
+                                                             beta, I_ν)
 
 Tables: every constant is the exact value rounded to nearest (even) in binary64; pairs (hi, lo) are
 double-double values; each piecewise expansion is checked here against mpmath on its interval (the
@@ -33,15 +40,19 @@ numbers below and above it (0 and 0 for an exact case or an exceptional value): 
 compare bit patterns only. The bounds are those published in the headers:
 
     binary64   |y − v| < 0.51 ulp(v); for lgamma and digamma of a negative argument, or within 2^-58
-               of v (near their zeros, the reflection formula is accurate in absolute value only)
-    binary32   |y − v| < (1/2 + 2^-28) ulp(v) (the binary64 result rounded once)
+               of v (near their zeros, the reflection formula is accurate in absolute value only);
+               for lbeta, or within 2^-70 of v (near the curve B(a, b) = 1)
+    binary32   |y − v| < (1/2 + 2^-28) ulp(v) (the binary64 result rounded once); plus the absolute
+               term for lgamma and digamma of a negative argument and for lbeta
 
 Each value is evaluated at 192 and at 384 bits; the two must give the same rounding and the same
 range, otherwise the precision doubles. Exceptional values (poles, infinities, NaN, signed zeros)
-follow Annex F of the C standard by rules written here. Points: a deterministic spread over each
-domain (piece boundaries of the tables, the zeros of lgamma and digamma, subnormal arguments and
-results, overflow thresholds), chosen with exact or correctly rounded operations only (charter R3:
-never the platform's libm), from SplitMix64 of a fixed seed, a stream number and a counter.
+follow Annex F of the C standard by rules written here, and the rules of the headers for the
+functions it does not define. Points: a deterministic spread over each domain (piece boundaries of
+the tables, the zeros of lgamma and digamma, subnormal arguments and results, overflow thresholds,
+the switches between the regimes of the functions of several arguments, their far tails), chosen
+with exact or correctly rounded operations only (charter R3: never the platform's libm), from
+SplitMix64 of a fixed seed, a stream number and a counter.
 """
 
 from __future__ import annotations
@@ -60,7 +71,10 @@ from elementary import BINARY32, BINARY64, Format, from_mpf, hexd, nearest, roun
 ROOT = Path(__file__).resolve().parents[2]
 ERROR_FUNCTION_TABLES = ROOT / "include" / "lever" / "special" / "detail" / "error_function_tables.hpp"
 GAMMA_TABLES = ROOT / "include" / "lever" / "special" / "detail" / "gamma_tables.hpp"
+INCOMPLETE_GAMMA_TABLES = ROOT / "include" / "lever" / "special" / "detail" / "incomplete_gamma_tables.hpp"
+BESSEL_TABLES = ROOT / "include" / "lever" / "special" / "detail" / "bessel_tables.hpp"
 VECTORS = ROOT / "tests" / "special" / "vectors.hpp"
+PARAMETRIC_VECTORS = ROOT / "tests" / "special" / "parametric_vectors.hpp"
 SEED = 0x4C45_5645_525F_5346            # fixed: "LEVER_SF"
 GENERATOR = "tools/references/special.py"
 
@@ -340,6 +354,187 @@ def gamma_tables() -> str:
     return "".join(out)
 
 
+# ---- Incomplete gamma: Temme's uniform expansion and lgamma(1 + a) ------------------------------
+
+TEMME_FROM = 50                   # a ≥ 50 and |η| ≤ 1
+TEMME_ETA = 1
+TEMME_TERMS = 12                  # c_0 … c_12 (rest below 2^-78 measured, a ≥ 50)
+TEMME_SERIES_DEGREE = 60          # degree of the exact series in η
+LGAMMA1P_TERMS = 40               # lgamma(1 + a) = Σ_{k≥1} l_k a^k, 0 < a ≤ 1/4
+
+
+def _series_mul(a: list, b: list, n: int) -> list:
+    r = [Fraction(0)] * (n + 1)
+    for i, x in enumerate(a[:n + 1]):
+        if x:
+            for j, y in enumerate(b[:n + 1 - i]):
+                r[i + j] += x * y
+    return r
+
+
+def _series_inv(a: list, n: int) -> list:
+    r = [Fraction(0)] * (n + 1)
+    r[0] = 1 / a[0]
+    for k in range(1, n + 1):
+        r[k] = -sum(a[j] * r[k - j] for j in range(1, min(k, len(a) - 1) + 1)) / a[0]
+    return r
+
+
+def temme_coefficients() -> list:
+    """c_k(η) = Σ_n d_kn η^n, in exact rationals (DLMF 8.12.8 to 8.12.10)."""
+    m_degree = TEMME_SERIES_DEGREE
+    # η = μ √(2 f(μ)/μ²), μ = λ − 1, f(μ) = μ − ln(1 + μ): the series g(μ)/μ, then the reversion
+    # μ = η m(η).
+    h = [Fraction(2 * (-1) ** j, j) for j in range(2, m_degree + 3)]
+    gm = [Fraction(0)] * (m_degree + 1)
+    gm[0] = Fraction(1)
+    for k in range(1, m_degree + 1):
+        gm[k] = (h[k] - sum(gm[j] * gm[k - j] for j in range(1, k))) / 2
+    m = [Fraction(1)] + [Fraction(0)] * m_degree
+    for _ in range(m_degree + 1):
+        mu = [Fraction(0)] + m[:m_degree]
+        comp = [Fraction(0)] * (m_degree + 1)
+        power = [Fraction(1)] + [Fraction(0)] * m_degree
+        for k in range(m_degree + 1):
+            if gm[k]:
+                for i in range(m_degree + 1):
+                    comp[i] += gm[k] * power[i]
+            power = _series_mul(power, mu, m_degree)
+        new = _series_inv(comp, m_degree)
+        if new == m:
+            break
+        m = new
+    # g_k: Γ(z) ~ e^(−z) z^z √(2π/z) Σ g_k z^(−k), Σ g_k t^k = exp(Σ_j B_2j t^(2j−1) / (2j (2j − 1))).
+    terms = TEMME_TERMS
+    st = [Fraction(0)] * (terms + 1)
+    for j in range(1, terms // 2 + 2):
+        if 2 * j - 1 <= terms:
+            num, den = mp.bernfrac(2 * j)
+            st[2 * j - 1] = Fraction(int(num), int(den)) / (2 * j * (2 * j - 1))
+    g = [Fraction(1)] + [Fraction(0)] * terms
+    ds = [(k + 1) * st[k + 1] for k in range(terms)]
+    for k in range(1, terms + 1):
+        g[k] = sum(ds[j] * g[k - 1 - j] for j in range(k)) / k
+    im = _series_inv(m, m_degree)
+    c = [[im[k + 1] for k in range(m_degree)]]                 # c_0 = (1/m − 1)/η
+    for k in range(1, terms + 1):
+        prev = c[-1]
+        d = [(i + 1) * prev[i + 1] for i in range(len(prev) - 1)]
+        num = [d[i] + (-1) ** k * g[k] * im[i] for i in range(len(d))]
+        assert num[0] == 0, k
+        c.append(num[1:])
+    return c
+
+
+def fraction_value(v: Fraction):
+    return mpf(v.numerator) / v.denominator
+
+
+def incomplete_gamma_tables() -> str:
+    out = [table_header("Constants and tables of the incomplete gamma and beta functions and of Loader's\n// decomposition",
+                        "Their use: <lever/special/incomplete_gamma.hpp>, <lever/special/beta.hpp>,\n// <lever/special/detail/loader.hpp>.")]
+    with mp.workprec(256):
+        for name, v in (("one_twelfth", mpf(1) / 12), ("inv_sqrt_two_pi", 1 / mp.sqrt(2 * mp.pi)),
+                        ("inv_sqrt_pi", 1 / mp.sqrt(mp.pi)), ("sqrt_two", mp.sqrt(2))):
+            hi, lo = double_double(v)
+            out.append(f"inline constexpr double {name}_hi = {hexd(hi)};\ninline constexpr double {name}_lo = {hexd(lo)};\n")
+        # lgamma(1 + a) = −γ a + Σ_{k≥2} (−1)^k ζ(k) a^k / k
+        coefficients = [-mp.euler] + [(-1) ** k * mp.zeta(k) / k for k in range(2, LGAMMA1P_TERMS + 1)]
+        for a in (mpf(1) / 4, mpf(1) / 1000, mpf(10) ** -30):
+            approx = sum(cf * a ** (k + 1) for k, cf in enumerate(coefficients))
+            assert abs(approx - mp.loggamma(1 + a)) / abs(mp.loggamma(1 + a)) < mpf(2) ** -70, a
+        out.append("\n// lgamma(1 + a) = Σ_{k≥1} l_k a^k for 0 < a ≤ 1/4 (the rest below 2^-70 relatively),\n")
+        out.append("// l_1 = −γ, l_k = (−1)^k ζ(k)/k; in double-double (hi, lo).\n")
+        out.append(f"inline constexpr double lgamma1p_series[{LGAMMA1P_TERMS}][2] = {{\n")
+        for cf in coefficients:
+            out.append(row(double_double(cf)) + "\n")
+        out.append("};\n\n")
+        c = temme_coefficients()
+        degrees = []
+        for k, ck in enumerate(c):
+            # the degree: the rest Σ_{n>N} |d_kn| (|η| ≤ 1) · a^-k below 2^-74 for a ≥ TEMME_FROM
+            factor = mpf(TEMME_FROM) ** -k
+            n = len(ck) - 1
+            tail = 0
+            while n > 0 and (tail + abs(fraction_value(ck[n]))) * factor < mpf(2) ** -74:
+                tail += abs(fraction_value(ck[n]))
+                n -= 1
+            assert n < len(ck) - 1 or k == 0, (k, n)
+            degrees.append(n)
+        width = max(degrees) + 1
+        out.append(f"inline constexpr double temme_from = {hexd(float(TEMME_FROM))};\n")
+        out.append(f"inline constexpr double temme_eta = {hexd(float(TEMME_ETA))};\n")
+        out.append(f"inline constexpr int temme_terms = {TEMME_TERMS + 1};\n")
+        out.append(f"inline constexpr int temme_width = {width};\n")
+        out.append("// Temme's uniform expansion (DLMF 8.12):\n")
+        out.append("//     Q(a, x) = erfc(η √(a/2))/2 + e^(−aη²/2) / √(2πa) Σ_k c_k(η) a^(−k),\n")
+        out.append("//     η = sign(λ − 1) √(2 (λ − 1 − log λ)), λ = x/a,\n")
+        out.append("// c_k(η) = Σ_n d_kn η^n (exact rationals, rounded), truncated for |η| ≤ 1, a ≥ 50 (the rest\n")
+        out.append("// below 2^-74). The degrees by k, then d_0n in double-double and d_kn (k ≥ 1).\n")
+        out.append("inline constexpr int temme_degree[] = {" + ", ".join(str(d) for d in degrees) + "};\n")
+        out.append(f"inline constexpr double temme_c0[{degrees[0] + 1}][2] = {{\n")
+        for v in c[0][:degrees[0] + 1]:
+            out.append(row(double_double(fraction_value(v))) + "\n")
+        out.append("};\n")
+        out.append(f"inline constexpr double temme_c[{TEMME_TERMS}][{width}] = {{\n")
+        for k in range(1, TEMME_TERMS + 1):
+            values = [nearest(fraction_value(v)) for v in c[k][:degrees[k] + 1]] + [0.0] * (width - degrees[k] - 1)
+            out.append(row(values) + "\n")
+        out.append("};\n\n} // namespace lever::special::detail\n")
+    return "".join(out)
+
+
+# ---- Modified Bessel function I_ν: Debye's uniform expansion (DLMF 10.41.3), ν ≥ BESSEL_DEBYE_FROM --
+
+BESSEL_DEBYE_FROM = 50
+BESSEL_DEBYE_TERMS = 28           # u_0 … u_27 (the rest below 2^-112, checked, ν ≥ 50)
+BESSEL_HANKEL_FROM = 60           # Hankel's expansion for x ≥ max(60, ν²/2), ν < 50
+
+
+def debye_polynomials(count: int) -> list[dict]:
+    """u_k(t), DLMF 10.41.10: u_(k+1) = ½ t²(1 − t²) u_k' + ⅛ ∫₀ᵗ (1 − 5s²) u_k(s) ds, in rationals."""
+
+    def derivative(q: dict) -> dict:
+        return {e - 1: c * e for e, c in q.items() if e > 0}
+
+    def multiply(a: dict, b: dict) -> dict:
+        r: dict = {}
+        for e1, c1 in a.items():
+            for e2, c2 in b.items():
+                r[e1 + e2] = r.get(e1 + e2, 0) + c1 * c2
+        return r
+
+    u = [{0: Fraction(1)}]
+    while len(u) < count + 1:
+        r = multiply({2: Fraction(1, 2), 4: Fraction(-1, 2)}, derivative(u[-1]))
+        for e, c in multiply({0: Fraction(1), 2: Fraction(-5)}, u[-1]).items():
+            r[e + 1] = r.get(e + 1, 0) + c / (e + 1) / 8
+        u.append({e: c for e, c in r.items() if c != 0})
+    return u
+
+
+def bessel_tables() -> str:
+    u = debye_polynomials(BESSEL_DEBYE_TERMS)
+    with mp.workprec(256):
+        worst = max(abs(sum(fraction_value(c) * mpf(t) ** e for e, c in u[BESSEL_DEBYE_TERMS].items()))
+                    for t in [i / mpf(400) for i in range(401)])
+        rest = worst / mpf(BESSEL_DEBYE_FROM) ** BESSEL_DEBYE_TERMS
+        assert rest < mpf(2) ** -112, rest
+        out = [table_header("Tables of the modified Bessel function I_ν", "Their use: <lever/special/bessel.hpp>."),
+               f"inline constexpr double bessel_debye_from = {BESSEL_DEBYE_FROM};\n",
+               f"inline constexpr int bessel_debye_terms = {BESSEL_DEBYE_TERMS};\n",
+               f"inline constexpr double bessel_hankel_from = {BESSEL_HANKEL_FROM};\n\n",
+               "// Debye's polynomials u_k(t) = Σ_j c_kj t^(k + 2j), j = 0 … k, k = 0 … terms − 1: c_kj (hi, lo)\n",
+               "// at k(k + 1)/2 + j. The rest after u_(terms − 1) is below 2^-112 for ν ≥ 50.\n",
+               "inline constexpr double bessel_debye[][2] = {\n"]
+        for k in range(BESSEL_DEBYE_TERMS):
+            for j in range(k + 1):
+                c = u[k].get(k + 2 * j, 0)
+                out.append(row(double_double(fraction_value(c)) if c != 0 else (0.0, 0.0)) + "\n")
+        out.append("};\n\n} // namespace lever::special::detail\n")
+    return "".join(out)
+
+
 # ---- Accepted results -----------------------------------------------------------------------------
 #
 # A result y is accepted when |y − v| < tolerance, the bound of the function: a range of consecutive
@@ -403,6 +598,8 @@ def accepted(f: Format, v, absolute: Fraction | None) -> tuple[int, int, int]:
     r = round_dyadic(f, man, exp)[0]
     if abs(man).bit_length() + exp > f.emax + 2:   # |v| ≥ 2^(emax + 2): ±∞ and nothing else
         return r, 0, 0
+    if abs(man).bit_length() + exp < f.emin - f.precision - 1 and absolute is None:
+        return r, 0, 0                             # |v| < 2^(emin − p − 1): ±0 and nothing else
     exact = Fraction(man) * Fraction(2) ** exp
     tolerance = (DOUBLE_BOUND if f is BINARY64 else FLOAT_BOUND) * ulp_of(f, exact)
     if absolute is not None:                       # binary64: either bound; binary32: the sum (derived)
@@ -423,18 +620,18 @@ def accepted(f: Format, v, absolute: Fraction | None) -> tuple[int, int, int]:
     return r, k - low, high - k
 
 
-def reference(f: Format, evaluate, x: float, absolute: Fraction | None) -> tuple[int, int, int]:
-    """accepted() of evaluate(x) at P and 2P bits: both must agree, otherwise P doubles."""
+def reference(f: Format, evaluate, args: tuple, absolute: Fraction | None) -> tuple[int, int, int]:
+    """accepted() of evaluate(*args) at P and 2P bits: both must agree, otherwise P doubles."""
     precision = 192
     while precision <= 6144:
         results = []
         for p in (precision, 2 * precision):
             with mp.workprec(p):
-                results.append(accepted(f, evaluate(mpf(x)), absolute))
+                results.append(accepted(f, evaluate(*[mpf(a) for a in args]), absolute))
         if results[0] == results[1]:
             return results[1]
         precision *= 2
-    raise ValueError(f"undecided at 6144 bits: {x}")
+    raise ValueError(f"undecided at 6144 bits: {args}")
 
 
 # ---- The functions and their exceptional values ---------------------------------------------------
@@ -533,7 +730,7 @@ def case(f: Format, name: str, x: float) -> tuple[int, int, int, int]:
     if rule is not None:
         return xb, (f.nan if math.isnan(rule) else f.bits(rule)), 0, 0
     absolute = NEAR_ZEROS if name in ("lgamma", "digamma") and x < 0 else None
-    return (xb,) + reference(f, FUNCTIONS[name], x, absolute)
+    return (xb,) + reference(f, FUNCTIONS[name], (x,), absolute)
 
 
 # ---- Points ---------------------------------------------------------------------------------------
@@ -687,14 +884,544 @@ def vectors() -> str:
     return "".join(out)
 
 
+# ---- Functions of several arguments: incomplete gamma, beta, Bessel -------------------------------
+#
+# The exact values are computed with mpmath at the working precision of reference(), P and 2P bits,
+# which must agree: series and continued fractions summed to that precision (the incomplete gamma and
+# beta functions, where mpmath's gammainc and betainc fail to converge or take minutes for large
+# parameters), loggamma for the beta function, besseli for I_ν. The inverses are solved here by
+# Newton's method on the logarithm of the side asked for, to the working precision.
+
+_igamma_cache: dict = {}
+
+
+def igamma_pair(a, x):
+    """(P(a, x), Q(a, x)): the series of P for x < a + 1, Legendre's continued fraction of Q otherwise
+    (Lentz), the other side 1 minus it; each summed until its terms fall below 2^-(P + 16) of the sum.
+    (mpmath's gammainc does not converge for a of the order of 10^6.)"""
+    key = (mp.prec, a, x)
+    if key in _igamma_cache:
+        return _igamma_cache[key]
+    eps = mpf(2) ** -(mp.prec + 16)
+    if x < a + 1:
+        term = total = mpf(1)
+        n = 1
+        while True:
+            term *= x / (a + n)
+            total += term
+            if term < total * eps:
+                break
+            n += 1
+        p = mp.exp(a * mp.log(x) - x - mp.loggamma(a + 1)) * total
+        result = (p, 1 - p)
+    else:
+        f = c = x + 1 - a
+        d = mpf(0)
+        n = 1
+        while True:
+            an = -n * (n - a)
+            bn = x + 2 * n + 1 - a
+            d = 1 / (bn + an * d)
+            c = bn + an / c
+            delta = c * d
+            f *= delta
+            if abs(delta - 1) < eps:
+                break
+            n += 1
+        q = mp.exp(a * mp.log(x) - x - mp.loggamma(a)) / f
+        result = (1 - q, q)
+    _igamma_cache[key] = result
+    return result
+
+
+def gamma_p_exact(a, x):
+    return igamma_pair(a, x)[0]
+
+
+def gamma_q_exact(a, x):
+    return igamma_pair(a, x)[1]
+
+
+def gamma_inverse_exact(a, t, upper: bool):
+    """The x with P(a, x) = t (Q(a, x) = t when upper): a bracket and a bisection in u = log x, then
+    Newton's method (d log F/du = ± x f(x)/F, f the density)."""
+    lt = mp.log(t)
+    sign = -1 if upper else 1                       # log P increases with u, log Q decreases
+
+    def side(u):
+        x = mp.exp(u)
+        return gamma_q_exact(a, x) if upper else gamma_p_exact(a, x)
+
+    def residual(u):                                # > 0: x too large
+        v = side(u)
+        if v > 0:
+            return sign * (mp.log(v) - lt)
+        return mpf(10) ** 9 if upper else -mpf(10) ** 9
+
+    # The start: P ≈ xᵃ/Γ(a + 1) in the lower tail, Q ≈ e^(−x) x^(a−1)/Γ(a) in the upper one.
+    u0 = (lt + mp.loggamma(a + 1)) / a if not upper else mp.log(max(a, mpf(1)) - lt)
+    lo, hi, width = u0 - 1, u0 + 1, mpf(2)
+    while residual(lo) > 0:
+        lo -= width
+        width *= 2
+    width = mpf(2)
+    while residual(hi) < 0:
+        hi += width
+        width *= 2
+    while hi - lo > mpf(2) ** -8:
+        mid = (lo + hi) / 2
+        if residual(mid) > 0:
+            hi = mid
+        else:
+            lo = mid
+    u = (lo + hi) / 2
+    for _ in range(100):
+        x = mp.exp(u)
+        v = side(u)
+        density = mp.exp(a * mp.log(x) - x - mp.loggamma(a))     # x f(x)
+        step = (mp.log(v) - lt) / (sign * density / v)
+        u -= step
+        # The residual carries the rounding errors of the working precision, magnified by 1/slope
+        # (up to 2^30 here): the iteration stops at 2^-(P − 40) relatively, far beyond the 2^-60 that
+        # decide a rounding, and reference() checks the result at 2P.
+        if abs(step) < mpf(2) ** -(mp.prec - 40) * max(1, abs(u)):
+            return mp.exp(u)
+    raise ValueError(f"gamma inverse: no convergence at {a}, {t}")
+
+
+def log_beta_exact(a, b):
+    """lgamma(a) + lgamma(b) − lgamma(a + b), the terms computed with as many more bits as their
+    magnitude has: they cancel (lgamma(2^1024) is about 2^1033, and log B(2^1024, 2) about −1420; at
+    the working precision alone, P and 2P bits would agree on a meaningless 0)."""
+    extra = int(mp.log(abs(mp.loggamma(a + b)) + 1, 2)) + 16 if max(a, b) > 1 else 0
+    with mp.extraprec(extra):
+        value = mp.loggamma(a) + mp.loggamma(b) - mp.loggamma(a + b)
+    return +value
+
+
+_ibeta_cache: dict = {}
+
+
+def ibeta_pair(a, b, x):
+    """(Iₓ(a, b), 1 − Iₓ(a, b)): the continued fraction of Iₓ(a, b) (Lentz) for x < (a + 1)/(a + b +
+    2), that of I_(1−x)(b, a) otherwise, the other side 1 minus it; when that side is too small for the
+    working precision, mpmath's betainc (a hypergeometric series: far too slow for large parameters,
+    where the fraction converges fast)."""
+    key = (mp.prec, a, b, x)
+    if key in _ibeta_cache:
+        return _ibeta_cache[key]
+    y = 1 - x
+    prefix = mp.exp(a * mp.log(x) + b * mp.log(y) - log_beta_exact(a, b))
+    tiny, eps = mpf(2) ** -(3 * mp.prec), mpf(2) ** -(mp.prec + 10)
+
+    def fraction(a, b, x):
+        c, d = mpf(1), 1 - (a + b) * x / (a + 1)
+        d = 1 / (d if abs(d) > tiny else tiny)
+        h = d
+        m = 1
+        while True:
+            for num in (m * (b - m) * x / ((a + 2 * m - 1) * (a + 2 * m)),
+                        -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1))):
+                d = 1 + num * d
+                d = 1 / (d if abs(d) > tiny else tiny)
+                c = 1 + num / c
+                c = c if abs(c) > tiny else tiny
+                delta = c * d
+                h *= delta
+            if abs(delta - 1) < eps:
+                return h
+            m += 1
+
+    if x < (a + 1) / (a + b + 2):
+        i = prefix * fraction(a, b, x) / a
+        result = (i, 1 - i)
+        derived = 1
+    else:
+        j = prefix * fraction(b, a, y) / b
+        result = (1 - j, j)
+        derived = 0
+    if result[derived] < mpf(2) ** -(mp.prec // 2):
+        if derived == 0:
+            result = (mp.betainc(a, b, 0, x, regularized=True), result[1])
+        else:
+            result = (result[0], mp.betainc(a, b, x, 1, regularized=True))
+    _ibeta_cache[key] = result
+    return result
+
+
+def ibeta_exact(a, b, x):
+    return ibeta_pair(a, b, x)[0]
+
+
+def ibetac_exact(a, b, x):
+    return ibeta_pair(a, b, x)[1]
+
+
+def ibeta_inverse_exact(a, b, t, complement: bool):
+    """The x with Iₓ(a, b) = t (1 − Iₓ(a, b) = t when complement), in the variable u = x or 1 − x
+    (the parameters exchanged) that stays below 1/2, on the side asked for (1 − t never formed): a
+    bisection in log u, then Newton's method."""
+    half = mpf(1) / 2
+    in_x = ibetac_exact(a, b, half) <= t if complement else t <= ibeta_exact(a, b, half)
+    aa, bb = (a, b) if in_x else (b, a)
+    upper = complement if in_x else not complement   # the side 1 − Iᵤ(aa, bb)
+    lt = mp.log(t)
+    sign = -1 if upper else 1
+
+    def side(v):
+        u = mp.exp(v)
+        return ibetac_exact(aa, bb, u) if upper else ibeta_exact(aa, bb, u)
+
+    def residual(v):
+        f = side(v)
+        return sign * (mp.log(f) - lt) if f > 0 else -mpf(10) ** 9
+
+    lo, hi = mpf(-64), mp.log(half)
+    if residual(hi) <= 0:                           # t = I at 1/2 (up to the working precision)
+        return half
+    while residual(lo) > 0:                         # the bracket, widened
+        if lo < -2 ** 20:                           # u < e^(−2^20): x rounds to 0 or 1 alike
+            return mp.exp(lo) if in_x else 1 - mp.exp(lo)
+        hi, lo = lo, 2 * lo
+    while hi - lo > mpf(2) ** -8:
+        mid = (lo + hi) / 2
+        if residual(mid) > 0:
+            hi = mid
+        else:
+            lo = mid
+    v = (lo + hi) / 2
+    lb = log_beta_exact(aa, bb)
+    for _ in range(100):
+        u = mp.exp(v)
+        f = side(v)
+        density = mp.exp(aa * mp.log(u) + (bb - 1) * mp.log(1 - u) - lb)   # u f(u)
+        step = (mp.log(f) - lt) / (sign * density / f)
+        v -= step
+        if abs(step) < mpf(2) ** -(mp.prec - 40) * max(1, abs(v)):   # as for gamma_inverse_exact
+            u = mp.exp(v)
+            return u if in_x else 1 - u
+    raise ValueError(f"beta inverse: no convergence at {a}, {b}, {t}")
+
+
+def bessel_exact(nu, x):
+    return mp.besseli(nu, x, maxterms=10 ** 7)
+
+
+PARAMETRIC = {
+    "gamma_p": (2, gamma_p_exact),
+    "gamma_q": (2, gamma_q_exact),
+    "gamma_p_inv": (2, lambda a, p: gamma_inverse_exact(a, p, False) if p <= mpf(1) / 2 else gamma_inverse_exact(a, 1 - p, True)),
+    "gamma_q_inv": (2, lambda a, q: gamma_inverse_exact(a, q, True) if q <= mpf(1) / 2 else gamma_inverse_exact(a, 1 - q, False)),
+    "beta": (2, lambda a, b: mp.exp(log_beta_exact(a, b))),
+    "lbeta": (2, log_beta_exact),
+    "ibeta": (3, ibeta_exact),
+    "ibetac": (3, ibetac_exact),
+    "ibeta_inv": (3, lambda a, b, p: ibeta_inverse_exact(a, b, p, False)),
+    "ibetac_inv": (3, lambda a, b, q: ibeta_inverse_exact(a, b, q, True)),
+    "cyl_bessel_i": (2, bessel_exact),
+}
+PARAMETRIC_NAMES = tuple(PARAMETRIC)
+NEAR_ONE = Fraction(1, 2 ** 70)                    # absolutely: lbeta near the curve B(a, b) = 1
+
+
+def special_parametric(name: str, args: tuple):
+    """The result given by a rule (a float, NaN included), or None: computed."""
+    if any(math.isnan(v) for v in args):
+        return NAN
+    if name in ("gamma_p", "gamma_q"):
+        a, x = args
+        upper = name == "gamma_q"
+        if not a > 0 or not x >= 0 or (a == INF and x == INF):
+            return NAN
+        if x == 0 or a == INF:
+            return 1.0 if upper else 0.0
+        if x == INF:
+            return 0.0 if upper else 1.0
+    elif name in ("gamma_p_inv", "gamma_q_inv"):
+        a, p = args
+        if not a > 0 or a == INF or not 0 <= p <= 1:
+            return NAN
+        if p in (0.0, 1.0):
+            return (0.0 if p == 0 else INF) if name == "gamma_p_inv" else (INF if p == 0 else 0.0)
+    elif name in ("beta", "lbeta"):
+        a, b = args
+        if not a > 0 or not b > 0:
+            return NAN
+        if INF in (a, b):
+            return 0.0 if name == "beta" else -INF
+        if name == "lbeta" and 1.0 in (a, b):
+            return None                            # −log b, computed
+    elif name in ("ibeta", "ibetac"):
+        a, b, x = args
+        complement = name == "ibetac"
+        if not a > 0 or not b > 0 or not 0 <= x <= 1 or (a == INF and b == INF):
+            return NAN
+        if x == 0 or (a == INF and x < 1):
+            return 1.0 if complement else 0.0
+        if x == 1 or b == INF:
+            return 0.0 if complement else 1.0
+    elif name in ("ibeta_inv", "ibetac_inv"):
+        a, b, p = args
+        if not a > 0 or not b > 0 or INF in (a, b) or not 0 <= p <= 1:
+            return NAN
+        if p in (0.0, 1.0):
+            return p if name == "ibeta_inv" else 1.0 - p
+    elif name == "cyl_bessel_i":
+        nu, x = args
+        integer = math.isfinite(nu) and nu == math.floor(nu)
+        if (nu < 0 or x < 0) and not integer:
+            return NAN
+        sign = -1.0 if x < 0 and integer and abs(nu) < two(53) and int(abs(nu)) % 2 == 1 else 1.0
+        nu, x = abs(nu), abs(x)
+        if x == 0:
+            return sign * (1.0 if nu == 0 else 0.0)
+        if nu == INF:
+            return sign * 0.0
+        if x == INF:
+            return sign * INF
+    else:
+        raise ValueError(name)
+    return None
+
+
+def parametric_case(f: Format, name: str, args: tuple) -> tuple:
+    """(the arguments, the correct rounding of the value, how many numbers below and above it are
+    accepted), as patterns."""
+    patterns = tuple(f.bits(v) if not math.isnan(v) else f.nan for v in args)
+    rule = special_parametric(name, args)
+    if rule is not None:
+        return patterns + ((f.nan if math.isnan(rule) else f.bits(rule)), 0, 0)
+    _, evaluate = PARAMETRIC[name]
+    if name == "cyl_bessel_i":                      # I_n(−x) = (−1)ⁿ I_n(x), I_(−n) = I_n
+        nu, x = args
+        odd = x < 0 and abs(nu) < two(53) and int(abs(nu)) % 2 == 1
+        evaluate = (lambda n, y, e=evaluate, odd=odd: -e(abs(n), abs(y)) if odd else e(abs(n), abs(y)))
+    absolute = NEAR_ONE if name == "lbeta" else None
+    return patterns + reference(f, evaluate, args, absolute)
+
+
+def gamma_points(f: Format, s: Stream, count: int) -> list[tuple]:
+    """(a, x): a anywhere from 2^-60 to 2^20, x around a, near the edges of Temme's region, in the far
+    tails, a small with x anywhere."""
+    out = []
+    for i in range(count):
+        kind = i % 6
+        if kind == 0:                               # a anywhere, x around a
+            a = pow2(s.uniform(-30, 20))
+            x = a * pow2(s.uniform(-4, 4))
+        elif kind == 1:                             # near x = a (Temme, the switch)
+            a = pow2(s.uniform(0, 20))
+            x = a + s.uniform(-6, 6) * math.sqrt(a)
+        elif kind == 2:                             # small a
+            a = pow2(s.uniform(-60, -2))
+            x = pow2(s.uniform(-20, 3))
+        elif kind == 3:                             # the edge of Temme's region (a ≈ 50, |η| ≈ 1)
+            a = s.uniform(40, 70)
+            x = a * (s.uniform(0.25, 0.35), s.uniform(2.2, 2.5), s.uniform(0.9, 1.1))[s.integer(0, 2)]
+        elif kind == 4:                             # far tails
+            a = pow2(s.uniform(-5, 10))
+            x = a * pow2(s.uniform(-60, -5) if s.word() & 1 else s.uniform(3, 7))
+        else:                                       # a moderate, x anywhere
+            a = s.uniform(0.25, 60)
+            x = s.uniform(0, 3 * a + 10)
+        a, x = f.narrow(a), f.narrow(x)
+        if 0 < a < INF and 0 < x < INF:
+            out.append((a, x))
+    return out
+
+
+def probability(f: Format, s: Stream, smallest: int) -> float:
+    """A probability in (0, 1): uniform, a lower tail down to 2^-smallest, or near 1/2."""
+    u = s.unit()
+    if u < 0.4:
+        return s.unit()
+    if u < 0.8:
+        return pow2(-s.uniform(1, smallest))
+    return 0.5 + s.sign() * pow2(-s.uniform(2, 50 if f is BINARY64 else 22))
+
+
+def gamma_inverse_points(f: Format, s: Stream, count: int) -> list[tuple]:
+    out = []
+    for i in range(count):
+        a = f.narrow(pow2(s.uniform(-30, 12)) if i % 3 else s.uniform(0.2, 80))
+        t = f.narrow(probability(f, s, 1000 if f is BINARY64 else 140))
+        if 0 < a < INF and 0 < t < 1:
+            out.append((a, t))
+    return out
+
+
+def beta_points(f: Format, s: Stream, count: int) -> list[tuple]:
+    """(a, b): anywhere from 2^-40 to 2^40, and moderate."""
+    out = []
+    for i in range(count):
+        if i % 4 == 3:
+            a, b = s.uniform(0.01, 30), s.uniform(0.01, 30)
+        else:
+            a, b = pow2(s.uniform(-40, 40)), pow2(s.uniform(-40, 40))
+        a, b = f.narrow(a), f.narrow(b)
+        if 0 < a < INF and 0 < b < INF:
+            out.append((a, b))
+    return out
+
+
+def ibeta_points(f: Format, s: Stream, count: int, largest: float = 20) -> list[tuple]:
+    """(a, b, x): parameters from 2^-30 to 2^largest, x uniform, in either tail, or within six standard
+    deviations of the mean."""
+    out = []
+    for i in range(count):
+        kind = i % 4
+        if kind == 0:
+            a, b = pow2(s.uniform(-20, largest)), pow2(s.uniform(-20, largest))
+        elif kind == 1:
+            a, b = s.uniform(0.1, 60), s.uniform(0.1, 60)
+        elif kind == 2:
+            a, b = pow2(s.uniform(-30, 0)), pow2(s.uniform(-5, min(15, largest)))
+        else:
+            a = pow2(s.uniform(3, largest))
+            b = a * pow2(s.uniform(-3, 3))
+        if s.word() & 1:
+            a, b = b, a
+        u = s.unit()
+        if u < 0.3:
+            x = s.unit()
+        elif u < 0.5:
+            x = pow2(-s.uniform(1, 60))
+        elif u < 0.7:
+            x = 1 - pow2(-s.uniform(1, 53))
+        else:
+            n = a + b
+            x = a / n + s.uniform(-6, 6) * math.sqrt(a * b / (n * n * (n + 1)))
+        a, b, x = f.narrow(a), f.narrow(b), f.narrow(x)
+        if 0 < a < INF and 0 < b < INF and 0 < x < 1:
+            out.append((a, b, x))
+    return out
+
+
+def ibeta_inverse_points(f: Format, s: Stream, count: int) -> list[tuple]:
+    out = []
+    for a, b, _ in ibeta_points(f, s, count, largest=12):
+        t = f.narrow(probability(f, s, 600 if f is BINARY64 else 140))
+        if 0 < t < 1:
+            out.append((a, b, t))
+    return out
+
+
+def bessel_points(f: Format, s: Stream, count: int, low: float, high: float) -> list[tuple]:
+    """(ν, x): ν an integer, anything below 50, around 50 (the switch to Debye), large; x log-uniform
+    or around ν; the result within [e^low, e^high] (estimated at 53 bits by mpmath)."""
+    out = []
+    while len(out) < count:
+        u = s.unit()
+        if u < 0.3:
+            nu = float(s.integer(0, 60))
+        elif u < 0.6:
+            nu = pow2(s.uniform(-20, 5.64))
+        elif u < 0.75:
+            nu = s.uniform(45, 55)
+        else:
+            nu = pow2(s.uniform(5.64, 13))         # mpmath's besseli: seconds per value beyond
+        x = pow2(s.uniform(-30, 11)) if s.unit() < 0.6 or nu < 1 else nu * pow2(s.uniform(-3, 2))
+        nu, x = f.narrow(nu), f.narrow(x)
+        if not (0 < x < INF and 0 <= nu < INF):
+            continue
+        with mp.workprec(53):
+            n, y = mpf(nu), mpf(x)
+            if nu >= 1:
+                z = y / n
+                q = mp.sqrt(1 + z * z)
+                estimate = n * (q + mp.log(z / (1 + q))) - mp.log(2 * mp.pi * n) / 2 - mp.log(q) / 2
+            else:
+                estimate = max(y - mp.log(2 * mp.pi * y) / 2, n * mp.log(y / 2) - mp.loggamma(n + 1))
+        if low < estimate < high:
+            out.append((nu, x))
+    return out
+
+
+def parametric_points(name: str, f: Format, s: Stream) -> list[tuple]:
+    """The deterministic spread of the arguments of a function of several arguments in a format."""
+    double = f is BINARY64
+    count = (lambda k: k) if double else (lambda k: k * 3 // 10)
+    tiny, largest = f.value(1), f.value(f.infinity - 1)
+    if name in ("gamma_p", "gamma_q"):
+        pts = gamma_points(f, s, count(1000))
+        pts += [(2.5, 0.0), (2.5, INF), (INF, 5.0), (INF, INF), (-1.0, 2.0), (0.0, 2.0), (1.0, -1.0), (NAN, 1.0),
+                (1.0, NAN), (1.0, tiny), (tiny, 1.0), (0.5, 0.5), (50.0, 50.0), (50.0, 15.0), (50.0, 118.0),
+                (1.0, 700.0 if double else 80.0), (3.0, 1e-300 if double else 1e-38)]
+    elif name in ("gamma_p_inv", "gamma_q_inv"):
+        pts = gamma_inverse_points(f, s, count(250))
+        pts += [(2.5, 0.0), (2.5, 1.0), (2.5, 1.5), (-1.0, 0.5), (INF, 0.5), (NAN, 0.5), (2.5, NAN), (1.0, 0.5),
+                (1.0, tiny), (0.5, 0.5), (1e-10 if double else 1e-6, 0.3)]
+    elif name in ("beta", "lbeta"):
+        pts = beta_points(f, s, count(500))
+        pts += [(1.0, 1.0), (2.0, 3.0), (1.0, 7.5), (0.5, 0.5), (0.0, 1.0), (-1.0, 2.0), (INF, 2.0), (2.0, INF),
+                (NAN, 1.0), (1.0, NAN), (1.0, tiny), (tiny, tiny), (largest, 2.0), (largest, largest)]
+        if name == "lbeta":                         # near the curve B(a, b) = 1: B(1, 1) = B(2, 1/2)… = 1
+            pts += [(2.0, b) for b in neighbours(f, 0.5)] + [(a, 1.5) for a in neighbours(f, 0.5)]
+    elif name in ("ibeta", "ibetac"):
+        pts = ibeta_points(f, s, count(900))
+        pts += [(2.0, 3.0, 0.0), (2.0, 3.0, 1.0), (-1.0, 2.0, 0.5), (1.0, 2.0, 1.5), (1.0, NAN, 0.5),
+                (INF, 2.0, 0.5), (2.0, INF, 0.5), (INF, INF, 0.5), (INF, 2.0, 1.0), (1.0, 1.0, 0.5),
+                (0.5, 0.5, 0.5), (3.0, 1.0, 0.1), (1.0, 1.0, tiny)]
+    elif name in ("ibeta_inv", "ibetac_inv"):
+        pts = ibeta_inverse_points(f, s, count(220))
+        pts += [(2.0, 3.0, 0.0), (2.0, 3.0, 1.0), (-1.0, 3.0, 0.5), (1.0, 3.0, 2.0), (1.0, NAN, 0.5),
+                (INF, 3.0, 0.5), (1.0, 1.0, 0.25), (0.5, 0.5, 0.5), (2.0, 3.0, 0.5)]
+    elif name == "cyl_bessel_i":
+        pts = bessel_points(f, s, count(1000), -700.0 if double else -100.0, 700.0 if double else 88.0)
+        pts += [(0.0, 0.0), (1.0, 0.0), (0.5, 0.0), (0.0, 1.0), (INF, 2.0), (2.0, INF), (INF, INF),
+                (NAN, 1.0), (1.0, NAN), (-0.5, 1.0), (0.5, -1.0), (-2.0, 1.5), (3.0, -1.5), (2.0, -1.5),
+                (-3.0, -2.5), (60.0, 1e-300 if double else 1e-38)]
+    else:
+        raise ValueError(name)
+    return [tuple(f.narrow(v) for v in p) for p in pts]
+
+
+def parametric_vectors_of(name: str, f: Format, number: int) -> list[tuple]:
+    s = Stream(number)
+    seen, cases = set(), []
+    for args in parametric_points(name, f, s):
+        patterns = tuple(f.bits(v) if not math.isnan(v) else f.nan for v in args)
+        if patterns in seen:
+            continue
+        seen.add(patterns)
+        cases.append(parametric_case(f, name, tuple(f.value(p) for p in patterns)))
+    return cases
+
+
+def parametric_vectors() -> str:
+    out = ["// Reference vectors of the special functions of several arguments, generated by\n"
+           "// tools/references/special.py with mpmath (charter §2.2, rank 1): do not edit, run the script;\n"
+           "// the CI's References job checks that this file is what it writes. Each case: the bit patterns of\n"
+           "// the arguments (a, x for two; a, b, x for three), of the correct rounding of the result (a NaN is\n"
+           "// written as the quiet NaN 0x7ff8… / 0x7fc… and matches any NaN), and how many floating-point\n"
+           "// numbers below and above it the published bound of the function accepts (0 and 0 for an exact\n"
+           "// case or an exceptional value, where the result must have these bits).\n",
+           "#pragma once\n\n#include <cstdint>\n\nnamespace lever::test::special_vectors {\n\n",
+           "template <class U>\nstruct bounded_case2 {\n    U a, x, rounded;\n    std::int64_t below, above;\n};\n\n",
+           "template <class U>\nstruct bounded_case3 {\n    U a, b, x, rounded;\n    std::int64_t below, above;\n};\n\n"]
+    number = 1 + 2 * len(NAMES)
+    for name in PARAMETRIC_NAMES:
+        arity, _ = PARAMETRIC[name]
+        for f in (BINARY64, BINARY32):
+            suffix = "64" if f is BINARY64 else "32"
+            out.append(f"inline constexpr bounded_case{arity}<{f.ctype}> {name}{suffix}[] = {{\n")
+            for c in parametric_vectors_of(name, f, number):
+                out.append("    {" + ", ".join(f.literal(p) for p in c[:arity + 1]) + f", {c[-2]}, {c[-1]}}},\n")
+            out.append("};\n\n")
+            number += 1
+    out.append("} // namespace lever::test::special_vectors\n")
+    return "".join(out)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="compare with the committed files instead of writing them")
     parser.add_argument("--tables-only", action="store_true", help="write or check the tables only")
     args = parser.parse_args(argv)
-    outputs = [(ERROR_FUNCTION_TABLES, error_function_tables), (GAMMA_TABLES, gamma_tables)]
+    outputs = [(ERROR_FUNCTION_TABLES, error_function_tables), (GAMMA_TABLES, gamma_tables),
+               (INCOMPLETE_GAMMA_TABLES, incomplete_gamma_tables), (BESSEL_TABLES, bessel_tables)]
     if not args.tables_only:
-        outputs.append((VECTORS, vectors))
+        outputs += [(VECTORS, vectors), (PARAMETRIC_VECTORS, parametric_vectors)]
     status = 0
     for path, make in outputs:
         text = make()

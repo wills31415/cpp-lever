@@ -37,6 +37,7 @@ jobs:
       selection: ${{ steps.selection.outputs.selection }}
       tests: ${{ steps.selection.outputs.tests }}
       repeat: ${{ steps.selection.outputs.repeat }}
+      changed: ${{ steps.selection.outputs.changed }}
       cache_run: ${{ steps.cache.outputs.run }}
     env:
       PY: uv run --no-project --with-requirements ci/engine/requirements.txt python
@@ -70,6 +71,7 @@ jobs:
           python3 ci/adapters/cpp/select_tests.py "$RUNNER_TEMP/changed.txt" "$RUNNER_TEMP/selection.txt"
           { echo "selection<<END_OF_SELECTION"; cat "$RUNNER_TEMP/selection.txt"; echo "END_OF_SELECTION"; } >> "$GITHUB_OUTPUT"
           echo "tests=$([[ -s $RUNNER_TEMP/selection.txt ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          { echo "changed<<END_OF_CHANGED"; cat "$RUNNER_TEMP/changed.txt"; echo "END_OF_CHANGED"; } >> "$GITHUB_OUTPUT"
           # Test sources the PR adds or changes: repeated in every job (charter §7.3, flakiness).
           repeat=$(sed -n -E 's#^tests/(.+\.cpp)$#\1#p' "$RUNNER_TEMP/changed.txt" | grep -v -E '^(support|package)/' || true)
           { echo "repeat<<END_OF_REPEAT"; printf '%s\n' "$repeat"; echo "END_OF_REPEAT"; } >> "$GITHUB_OUTPUT"
@@ -264,22 +266,13 @@ jobs:
         with:
           version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
       - name: Committed vectors are what their generators write
-        # Every tools/references/<family>.py regenerates its files in memory and compares them
-        # with the committed ones (--check, exit 1 if they differ). A generator that declares its
-        # requirements (inline script metadata, PEP 723: `# /// script`, pinned versions) runs
-        # under uv, which installs them; the others use the standard library and the host's python3.
+        # Only the generators whose script or generated files the PR changes (all of them for an
+        # unknown path or a run without a PR): ci/project/references.sh.
+        env:
+          CHANGED: ${{ needs.plan.outputs.changed }}
         run: |
-          status=0
-          for generator in tools/references/*.py; do
-            echo "::group::$generator --check"
-            if grep -q '^# /// script$' "$generator"; then
-              uv run --no-project "$generator" --check || status=1
-            else
-              python3 "$generator" --check || status=1
-            fi
-            echo "::endgroup::"
-          done
-          exit $status
+          printf '%s\n' "$CHANGED" > "$RUNNER_TEMP/changed.txt"
+          ci/project/references.sh "$RUNNER_TEMP/changed.txt"
       # The durable reference store (charter §7.6) needs a dedicated release, the user's decision:
       # until then, the families that need mpmath commit their vectors (design/decisions.md S13).
       - run: echo "No reference store yet; the mpmath vectors are committed and checked above."
