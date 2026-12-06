@@ -18,6 +18,9 @@ For each open pull request targeting the base:
 6. auto-merge dropped -> re-enable it under the rule of `automerge.py` (no draft, no pull request
    merged by hand, an author with write access, never a bot).
 Also dispatches the release workflow when releasable fragments wait without a release pull request.
+Also deletes the branch of every merged pull request of this repository that still exists at the
+merged head: the repository's deletion on merge is not applied to a merge made with the workflow token
+(the circuit's auto-merge), and a branch recreated since under the same name is never touched.
 
 Usage: reconcile.py [--dry-run] [--config ci/circuit.yml]
 """
@@ -29,7 +32,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
 import incidents
-from common import Log, gh, gh_api, gh_write, git, labels, load_config, open_prs, repository
+from common import Log, gh, gh_api, gh_json, gh_write, git, labels, load_config, open_prs, repository
 from anomalies import (Lazy, blocked_open, derived_failure, fetch_jobs, instant, load_settings, occurrences,
                        protection)
 from incidents import GATE_STEP
@@ -64,6 +67,20 @@ def failed_only_at(jobs: list[dict], required: frozenset[str], steps: set[str]) 
            and not (j["name"] in required and derived_failure(j, jobs))]
     failed = {s["name"] for j in own for s in j.get("steps") or [] if s.get("conclusion") == "failure"}
     return bool(failed) and failed <= steps
+
+
+def merged_branches_to_delete(merged: list[dict], heads: dict[str, str], keep: set[str]) -> list[str]:
+    """The branches to delete: the head branch of a merged pull request of this repository (not a
+    fork's) that still points at the head the pull request merged, unless kept (the base, the release
+    branch). `heads` maps every branch name to its commit."""
+    out = []
+    for pr in merged:
+        name = pr["headRefName"]
+        if pr.get("isCrossRepository") or name in keep or name in out:
+            continue
+        if heads.get(name) == pr["headRefOid"]:
+            out.append(name)
+    return sorted(out)
 
 
 def failed_only_at_rules(jobs: list[dict], required: frozenset[str]) -> bool:
@@ -264,6 +281,16 @@ class Reconciler:
             self.act(f"#{n}: enable auto-merge ({reason})",
                      lambda: gh("pr", "merge", str(n), "--repo", self.repo, "--auto", "--merge"))
 
+    def delete_merged_branches(self) -> None:
+        cfg = self.cfg
+        merged = gh_json("pr", "list", "--repo", self.repo, "--base", cfg.base, "--state", "merged", "--limit",
+                         "100", "--json", "number,headRefName,headRefOid,isCrossRepository")
+        heads = {b["name"]: b["commit"]["sha"]
+                 for b in gh_api(f"repos/{self.repo}/branches?per_page=100", paginate=True)}
+        for name in merged_branches_to_delete(merged, heads, {cfg.base, cfg.release_branch}):
+            self.act(f"delete `{name}`, the branch of a merged pull request",
+                     lambda name=name: gh("api", "-X", "DELETE", f"repos/{self.repo}/git/refs/heads/{quote(name)}"))
+
     def run(self) -> None:
         cfg = self.cfg
         git("fetch", "--no-tags", "origin", f"+refs/heads/{cfg.base}:refs/remotes/origin/{cfg.base}")
@@ -272,6 +299,7 @@ class Reconciler:
         self.log(f"`{cfg.base}` at {base_sha[:12]}; {len(prs)} open pull request(s)")
         for pr in prs:
             self.pr(pr, base_sha)
+        self.delete_merged_branches()
         if release_pr(cfg, self.repo) is None and pending_level(cfg, base_sha, self.log) != "none":
             self.log("releasable fragments without a release pull request")
             self.dispatch(cfg.release_workflow, cfg.base)
