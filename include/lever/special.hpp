@@ -1,0 +1,20 @@
+// Special functions (N3 Realizations, M4 Analysis), for float and double, in namespace lever, with
+// the names of <cmath> where it has them, of Boost.Math otherwise:
+//
+//   error function (DLMF 7)   erf, erfc, erf_inv, erfc_inv
+//   gamma function (DLMF 5)   tgamma, lgamma, digamma
+//
+//   double p = lever::erfc(3.0);        // within 0.51 ulp
+//   float  g = lever::lgamma(0.5f);
+//
+// Each is approximate with a published bound on its forward error, in ulps of the exact value: 0.51
+// ulp in double, 1/2 + 2^-28 ulp in float (the double result rounded once), measured against mpmath
+// and not proven (charter §2.1); lgamma and digamma of a negative argument are accurate in absolute
+// value only near their zeros. Constexpr; the same bits for the same build, the same result up to the
+// bound elsewhere (charter R3). Exceptional values follow Annex F of the C standard where it defines
+// the function. Qualify the calls (lever::erf): with `using namespace lever`, erf(2.0) is ambiguous
+// with ::erf of <math.h>. Design: design/decisions.md S15.
+#pragma once
+
+#include <lever/special/error_function.hpp>
+#include <lever/special/gamma.hpp>

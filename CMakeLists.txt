@@ -28,6 +28,7 @@ add_subdirectory(include/lever/certified)
 add_subdirectory(include/lever/linear)
 add_subdirectory(include/lever/quantity)
 add_subdirectory(include/lever/elementary)
+add_subdirectory(include/lever/special)
 
 lever_finalize()
 
