@@ -407,8 +407,14 @@ public:
     constexpr void evaluate_into(T* out, Mapping const& m) const {
         if constexpr (flat_for<typename Mapping::layout_type>) {
             std::size_t const n = static_cast<std::size_t>(extents_.size());
-            LEVER_MDARRAY_INDEPENDENT_LOOP
-            for (std::size_t k = 0; k < n; ++k) out[k] = static_cast<T>(flat(k));
+            if constexpr (std::is_same_v<T, bool>) {
+                // A mask: comparisons branch (integers compared on their values, S22), and Clang
+                // reports a forced vectorization it cannot do; no hint for truth values.
+                for (std::size_t k = 0; k < n; ++k) out[k] = static_cast<T>(flat(k));
+            } else {
+                LEVER_MDARRAY_INDEPENDENT_LOOP
+                for (std::size_t k = 0; k < n; ++k) out[k] = static_cast<T>(flat(k));
+            }
         } else {
             for_each_position(m.extents(), [&](position<typename Mapping::extents_type> const& p) {
                 out[m.offset(p)] = static_cast<T>(at(p));

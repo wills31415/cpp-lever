@@ -2276,3 +2276,12 @@ functions of `<cmath>` elementwise).
 **Open, for the user**: the spelling (`<` a mask, `==` a `bool`, `lever::equal` elementwise), the
 alternatives above; `count` of a whole array as `make_signed_t<index_type>` against `std::ptrdiff_t`
 along axes.
+
+**Optimized builds** (found by the CI's Release and FMA jobs, not by the debug builds). A loop that
+writes a mask gets no forced-vectorization hint: Clang reports `vectorize(assume_safety)` it cannot
+apply (comparisons of integers on their values branch) at the user's call site, where no pragma
+reaches, so the hint is kept for numeric results only. GCC 16 at `-O2 -march=x86-64-v3` reports the
+dead 8-accumulator version of a pairwise leaf as reading out of bounds when it knows an operand's
+storage (6 terms) but not the length that guards the loop: `-Warray-bounds` is silenced around
+`pairwise_leaf`, where the false positive arises (GCC honours the pragma along the inlining chain;
+without it, the user's `-Werror` build fails).

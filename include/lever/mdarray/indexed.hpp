@@ -1190,10 +1190,18 @@ constexpr void indexed_leaf<Source, Extents, Layout, Slots...>::write_rows(Rhs c
         if constexpr (Ctx::summed::size == 0 && tminus_t<axes_list, Lhs>::size == 0) {
             // Elementwise: the iterations are independent in memory (checked by the caller), which
             // the compiler cannot prove for y[i] = a * x[i] + y[i].
-            LEVER_MDARRAY_INDEPENDENT_LOOP
-            for (std::ptrdiff_t t = 0; t < inner_length; ++t) {
-                here.v[inner_place] = t;
-                out[t * inner_step] = static_cast<value_type>(evaluate<Ctx>(rhs, here, lengths));
+            if constexpr (std::is_same_v<std::remove_cv_t<value_type>, bool>) {
+                // A mask: no forced vectorization for truth values (expression.hpp, evaluate_into).
+                for (std::ptrdiff_t t = 0; t < inner_length; ++t) {
+                    here.v[inner_place] = t;
+                    out[t * inner_step] = static_cast<value_type>(evaluate<Ctx>(rhs, here, lengths));
+                }
+            } else {
+                LEVER_MDARRAY_INDEPENDENT_LOOP
+                for (std::ptrdiff_t t = 0; t < inner_length; ++t) {
+                    here.v[inner_place] = t;
+                    out[t * inner_step] = static_cast<value_type>(evaluate<Ctx>(rhs, here, lengths));
+                }
             }
         } else {
             // A sum per element: vectorized inside the sum (its 8 accumulators); across the
