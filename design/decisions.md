@@ -866,6 +866,10 @@ nothing beyond the bounds of lgamma and digamma. They pass with Apple Clang 21 (
 16 (`-O1`, AddressSanitizer and UBSan, contracts enforced, `-Werror`; and `-O2 -march=x86-64-v3
 -ffp-contract=fast`, fused multiply-adds within the bounds). MSVC is checked by the CI only.
 
+**Cost** (Apple Clang 21, `-O2`, x86-64 without FMA, per call): erf and erfc 55 ns, erf_inv and
+erfc_inv 160 ns, lgamma 39 ns, tgamma 53 ns, digamma 46 ns for x > 0; 110 to 125 ns for x < 0 (the
+reflection).
+
 **Compile time** (GCC 14, `ci/project/compile_budget.yml`): the probe of `<lever/special.hpp>` costs
 942.8 M instructions (library cost 923.6 M, of which `elementary`'s about 792 M), 33 % of the N3
 budget, which is kept.

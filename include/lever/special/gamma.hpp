@@ -25,7 +25,8 @@
 //   digamma(+0) = −∞, digamma(−0) = +∞, digamma(n) = NaN for a negative integer n (poles),
 //   digamma(+∞) = +∞, digamma(−∞) = NaN.
 // Every double below −2^52 is an integer: a pole (lgamma +∞; tgamma and digamma NaN).
-// Cost: tens of nanoseconds. Wide contracts, noexcept; like the elementary functions, they refuse to
+// Cost (measured with Apple Clang 21, -O2, x86-64 without FMA): 40 to 55 ns for x > 0, 110 to 125 ns
+// for x < 0 (the reflection). Wide contracts, noexcept; like the elementary functions, they refuse to
 // run in an environment that flushes subnormals to zero (lever/fpa/environment.hpp). Floating-point
 // exception flags are not part of the guarantee. Only float and double: another argument type is
 // refused (no overload).
