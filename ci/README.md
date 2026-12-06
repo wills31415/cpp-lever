@@ -45,6 +45,16 @@ with GCC on Linux only, the Architecture job's configuration; the macOS runner h
 counter (`ci/platform.yml`, `instruction_counters`), and Clang may be added later as a second
 measurement. The median compile time is recorded elsewhere (§7.3).
 
+## References
+
+Each family of reference vectors (charter §2.2) has a generator `tools/references/<family>.py`
+(standard library only, deterministic: counter-based streams of a fixed seed) that writes a
+committed C++ header the tests read, for example `tests/bigint/vectors.hpp` from Python's
+arbitrary-precision `int`. With `--check`, a generator regenerates in memory and exits 1 if the
+committed file differs. The References job runs every `tools/references/*.py` with `--check`, on the
+host runner, blocking: a new family needs no change of the CI. The reference store of mpmath values
+(charter §7.6) comes with the first family that needs it.
+
 ## Determinism
 
 - **Inventory** = F(Project file, declared tables): `ci/engine/inventory.py show` prints it with the
@@ -143,6 +153,7 @@ python3 -m unittest discover -s ci/adapters/cpp/tests
 python3 -m unittest discover -s ci/project/tests
 cmake -S . -B build/headers -G Ninja && python3 ci/project/double_rule.py --domains build/headers/lever-domains.json
 python3 ci/project/compile_budget.py --domains build/headers/lever-domains.json   # needs valgrind; Linux
+for generator in tools/references/*.py; do python3 "$generator" --check; done
 uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/watch.py   # dry run
 uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/images.py --dry-run
 uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/timeouts.py

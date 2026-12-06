@@ -18,6 +18,7 @@ include(cmake/lever.cmake)
 
 # Domains, in stratum order (charter §5.1).
 add_subdirectory(include/lever/core)
+add_subdirectory(include/lever/bigint)
 add_subdirectory(include/lever/algebra)
 add_subdirectory(include/lever/linear)
 

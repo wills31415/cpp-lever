@@ -256,8 +256,21 @@ jobs:
     runs-on: ${{ fromJSON(needs.plan.outputs.unique).references.runner }}
     timeout-minutes: ${{ fromJSON(needs.plan.outputs.unique).references.timeout }}
     steps:
+      - uses: actions/checkout@v7
+      - name: Committed vectors are what their generators write
+        # Every tools/references/<family>.py regenerates its vectors in memory and compares them
+        # with the committed file (--check, exit 1 if they differ); standard library only, on the
+        # host runner (its python3).
+        run: |
+          status=0
+          for generator in tools/references/*.py; do
+            echo "::group::$generator --check"
+            python3 "$generator" --check || status=1
+            echo "::endgroup::"
+          done
+          exit $status
       # The reference store (charter §7.6) comes with the first domain that needs mpmath values.
-      - run: echo "No reference family is declared yet; nothing to compute."
+      - run: echo "No family needs the reference store (mpmath) yet; nothing to compute."
 
   package:
     name: ${{ fromJSON(needs.plan.outputs.unique).package.name }}

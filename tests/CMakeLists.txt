@@ -94,6 +94,8 @@ lever_add_test(core/contract_ignore.cpp SEMANTIC ignore)
 lever_add_test(core/contract_observe.cpp SEMANTIC observe)
 lever_add_test(core/contract_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: 1 \\+ 1 == 3")
 lever_add_test(core/contract_enforce.cpp NAME core.contract_quick_enforce SEMANTIC quick_enforce TERMINATES)
+lever_add_test(bigint/subtract_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: b <= \\*this")
+lever_add_test(bigint/divide_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: !b.is_zero\\(\\)")
 lever_add_test(linear/vector_index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: i < n")
 
 # Charter §4.1: every detectable value-changing option is refused, one test per option. Each
