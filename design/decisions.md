@@ -920,8 +920,6 @@ four-outcome verdict of identities, a structure for linear algebra over enclosur
 
 ## S15 — `special`: special functions with published bounds, transplanted (2026-12-06)
 
-
-
 **Placement** (charter §5.1–§5.2). The domain `special` (`<lever/special.hpp>`, N3 Realizations, M4
 Analysis): the realizers of the special functions (charter §5.1, "realizers of ef and sf") for the
 number types float and double, in the stratum of their mathematics, M4, like `elementary`. It
