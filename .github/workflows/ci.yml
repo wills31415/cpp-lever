@@ -16,6 +16,7 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  actions: read         # Summary reads the jobs of the run to measure them
 
 concurrency:
   group: ci-${{ github.head_ref || github.ref_name }}
@@ -176,15 +177,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: ci/engine
       - name: Summary
         env:
-          RESULTS: ${{ toJSON(needs) }}
-        run: |
-          {
-            echo "| Job group | Result |"
-            echo "|---|---|"
-            jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"' <<< "$RESULTS"
-          } >> "$GITHUB_STEP_SUMMARY"
-          bad=$(jq -r '[to_entries[] | select(.value.result != "success")] | map(.key) | join(", ")' <<< "$RESULTS")
-          if [[ -n $bad ]]; then echo "Not green: $bad"; exit 1; fi
-          echo "All jobs green."
+          GH_TOKEN: ${{ github.token }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 ci/engine/summary.py --needs "$NEEDS" --repo "$GITHUB_REPOSITORY" --run "$GITHUB_RUN_ID"
