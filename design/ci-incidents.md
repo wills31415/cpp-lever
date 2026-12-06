@@ -159,7 +159,8 @@ reviewed at the end of each work session.
 - **Cause**: the ruleset of `main` requires extra approval for unattributed changes; the head commit
   of the update is written by `github-actions[bot]` (the reconciliation's `GITHUB_TOKEN`), so the
   PR waits for an approval that no one in the circuit gives.
-- **Action**: a commit by the PR's author on top of the bot's merge (this entry); the durable choice
-  (the rule, or the identity the reconciliation updates branches with) is a repository setting, the
-  user's decision.
-- **Status**: open.
+- **Action**: a commit by the PR's author on top of the bot's merge (this entry): #41 merged as soon
+  as its run was green. Until then, a PR the reconciliation updates gets the author's commit (merge
+  `main` locally rather than wait for the bot). The durable choice (the rule, or the identity the
+  reconciliation updates branches with) is a repository setting, the user's decision.
+- **Status**: worked around; durable fix awaiting the user's decision.

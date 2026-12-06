@@ -23,6 +23,7 @@
 #include <lever/bigint/natural.hpp>
 #include <lever/core/contract.hpp>
 #include <lever/core/floating.hpp>
+#include <lever/sets/discrete.hpp>
 
 #include <bit>
 #include <compare>
@@ -338,5 +339,10 @@ constexpr integer pow(integer const& n, K k) {
     }
     return result;
 }
+
+// The values of lever::integer are the integers: an interval with integer bounds is a set of integers
+// (]0, 3] = [1, 3]; design/decisions.md S20).
+template <>
+struct sets::discrete_order<integer> : std::true_type {};
 
 } // namespace lever
