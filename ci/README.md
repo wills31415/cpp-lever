@@ -24,6 +24,9 @@ branch); `.github/workflows/` only wires the layers together.
   promise, never the CI.
 - **Content of a job** = G(Project file, diff): `ci/adapters/cpp/select_tests.py` keeps the tests
   whose include closure meets the change; a job with nothing to test still exists and ends at once.
+- Within a job: the tests a PR adds or changes run 5 more times (flaky tests show up before the
+  merge); the floating-point option tests (§4.1) run in the Release jobs of the latest versions
+  only (§7.8).
 - No hidden input: explicit versions, declared properties, pinned images (Linux); the provider
   images of macOS and Windows cannot be pinned (declared limit).
 

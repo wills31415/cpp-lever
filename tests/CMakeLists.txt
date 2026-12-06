@@ -3,7 +3,10 @@
 # build file. Only tests that need options are declared, before the automatic registration:
 #
 #     lever_add_test(<path> [NAME <name>] [SEMANTIC <semantic>] [TERMINATES [EXPECT <regex>]])
-#     lever_add_compile_fail_test(<name> <path> EXPECT <regex> OPTIONS <option>...)
+#     lever_add_compile_fail_test(<name> <path> EXPECT <regex> [LABEL <label>] OPTIONS <option>...)
+#
+# Labels: src=<path> on every test; floating-options on the refusal tests of §4.1, which the CI
+# runs in the Release jobs of the latest versions only (charter §7.8).
 
 # Test selection (charter §7.5): LEVER_TEST_SELECTION names a file listing the test sources to
 # build (ci/adapters/cpp/select_tests.py, from the include graph), or ALL; unset means all.
@@ -66,12 +69,14 @@ function(lever_add_test path)
     else()
         add_test(NAME ${name} COMMAND ${name})
     endif()
+    # The source label lets the CI repeat the tests a PR adds or changes (charter §7.3).
+    set_tests_properties(${name} PROPERTIES LABELS "src=${path}")
 endfunction()
 
 # Compile-fail test: the target is excluded from the build; building it must fail with a message
 # matching EXPECT. Such tests share the build tree, hence the resource lock.
 function(lever_add_compile_fail_test name path)
-    cmake_parse_arguments(PARSE_ARGV 2 arg "" "EXPECT" "OPTIONS")
+    cmake_parse_arguments(PARSE_ARGV 2 arg "" "EXPECT;LABEL" "OPTIONS")
     set_property(GLOBAL APPEND PROPERTY LEVER_DECLARED_TESTS ${path})
     lever_is_selected(${path} selected)
     if(NOT selected)
@@ -82,7 +87,7 @@ function(lever_add_compile_fail_test name path)
     target_compile_options(${name} PRIVATE ${arg_OPTIONS})
     add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DBUILD_DIR=${PROJECT_BINARY_DIR} -DTARGET=${name}
              -DCONFIG=$<CONFIG> -DEXPECT=${arg_EXPECT} -P ${PROJECT_SOURCE_DIR}/cmake/expect_build_failure.cmake)
-    set_tests_properties(${name} PROPERTIES RESOURCE_LOCK build_tree)
+    set_tests_properties(${name} PROPERTIES RESOURCE_LOCK build_tree LABELS "src=${path};${arg_LABEL}")
 endfunction()
 
 lever_add_test(core/contract_ignore.cpp SEMANTIC ignore)
@@ -108,7 +113,8 @@ foreach(case IN LISTS cases)
     # The refusal must name the first option of the case, not merely any refused option.
     list(GET options 0 refused)
     lever_add_compile_fail_test(core.floating_refused.${CMAKE_MATCH_1} core/floating_refused.cpp
-                                OPTIONS ${options} EXPECT "C\\+\\+ LEVER refuses ${refused}")
+                                OPTIONS ${options} EXPECT "C\\+\\+ LEVER refuses ${refused}"
+                                LABEL floating-options)
 endforeach()
 
 # Every other test source is an ordinary test.

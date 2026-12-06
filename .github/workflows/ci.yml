@@ -36,6 +36,7 @@ jobs:
       unique: ${{ steps.inventory.outputs.unique }}
       selection: ${{ steps.selection.outputs.selection }}
       tests: ${{ steps.selection.outputs.tests }}
+      repeat: ${{ steps.selection.outputs.repeat }}
       cache_run: ${{ steps.cache.outputs.run }}
     env:
       PY: uv run --no-project --with-requirements ci/engine/requirements.txt python
@@ -68,6 +69,10 @@ jobs:
           python3 ci/adapters/cpp/select_tests.py "$RUNNER_TEMP/changed.txt" "$RUNNER_TEMP/selection.txt"
           { echo "selection<<END_OF_SELECTION"; cat "$RUNNER_TEMP/selection.txt"; echo "END_OF_SELECTION"; } >> "$GITHUB_OUTPUT"
           echo "tests=$([[ -s $RUNNER_TEMP/selection.txt ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          # Test sources the PR adds or changes: repeated in every job (charter §7.3, flakiness).
+          repeat=$(sed -n -E 's#^tests/(.+\.cpp)$#\1#p' "$RUNNER_TEMP/changed.txt" | grep -v -E '^(support|package)/' || true)
+          { echo "repeat<<END_OF_REPEAT"; printf '%s\n' "$repeat"; echo "END_OF_REPEAT"; } >> "$GITHUB_OUTPUT"
+          echo "Repeated: ${repeat:-none}"
       - name: Inherited cache
         # Charter §7.6: each PR leaves its compiler cache as artifacts; the next one starts from
         # those of the last merged PR (the second parent of the merge commit at the tip of main).
@@ -104,6 +109,8 @@ jobs:
       matrix: ${{ fromJSON(needs.plan.outputs.config) }}
     env:
       SELECTION: ${{ needs.plan.outputs.selection }}
+      REPEAT_SOURCES: ${{ needs.plan.outputs.repeat }}
+      LATEST: ${{ matrix.latest }}
     steps:
       # A job without a concerned test still exists and ends at once (charter §7.8).
       - name: Nothing to test
@@ -180,6 +187,7 @@ jobs:
       TOOLCHAIN: ${{ fromJSON(needs.plan.outputs.unique).concurrency.toolchain }}
       VERSION: ${{ fromJSON(needs.plan.outputs.unique).concurrency.version }}
       SELECTION: ${{ needs.plan.outputs.selection }}
+      REPEAT_SOURCES: ${{ needs.plan.outputs.repeat }}
     steps:
       - name: Nothing to test
         if: needs.plan.outputs.tests != 'true'

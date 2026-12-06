@@ -6,6 +6,11 @@
 # Variants: release (-O2, no instrumentation), verification (sanitizers available to the
 # toolchain, hardened standard library, contracts enforced, -O1), fma (release with fused
 # multiply-add allowed), thread (ThreadSanitizer, Concurrency job). CXX comes from setup.sh.
+#
+# Environment (from the CI's plan): LATEST=true on the latest version of a toolchain, where the
+# Release job also runs the floating-point option tests (charter §7.8); REPEAT_SOURCES, the test
+# sources the PR adds or changes (one per line, relative to tests/), run REPEAT more times each to
+# expose flaky tests (charter §7.3).
 set -euo pipefail
 variant=$1 toolchain=$2
 shift 2
@@ -44,8 +49,23 @@ generator=()
 if ! $msvc && command -v ninja > /dev/null; then generator=(-G Ninja); fi
 if ! $msvc; then args+=("-DCMAKE_CXX_COMPILER=${CXX:?CXX is set by setup.sh}"); fi
 
+# Floating-point option tests: in the Release jobs of the latest versions only.
+# (A selection made only of such tests leaves the other jobs with nothing to run.)
+filter=() no_tests=error
+if [[ $variant != release || ${LATEST:-false} != true ]]; then filter=(-LE floating-options) no_tests=ignore; fi
+REPEAT=5
+
 set -x
 cmake -S . -B "$build" "${generator[@]}" -DCMAKE_BUILD_TYPE=$type "-DCMAKE_CXX_FLAGS=$flags" "${args[@]}" "$@"
 cmake --build "$build" --config $type --parallel 4
-ctest --test-dir "$build" -C $type --output-on-failure --parallel 4 --no-tests=error --timeout 300 \
-      --output-junit junit.xml
+ctest --test-dir "$build" -C $type --output-on-failure --parallel 4 --no-tests=$no_tests --timeout 300 \
+      --output-junit junit.xml ${filter[@]+"${filter[@]}"}
+set +x
+
+# New or changed tests, again and again: a flaky test fails one of the runs.
+sources=$(printf '%s\n' "${REPEAT_SOURCES:-}" | sed '/^$/d' | sed 's/[.]/\\./g' | paste -sd '|' -)
+if [[ -n $sources ]]; then
+    echo "Repeating the new or changed tests $REPEAT times: $sources"
+    ctest --test-dir "$build" -C $type --output-on-failure --timeout 300 --no-tests=ignore \
+          -L "^src=($sources)\$" ${filter[@]+"${filter[@]}"} --repeat until-fail:$REPEAT
+fi
