@@ -1,18 +1,17 @@
-"""Find the anomalies of the CI itself in the provider's history; fail on any not in the log.
+"""Find the anomalies of the CI itself when they happen; record each one as an issue (incidents.py).
 
 An anomaly is a defect of the CI or of the circuit, never a run that fails because of the code.
-Each one is keyed by a run id; it is logged once the incident log cites that id (one entry may
-cite several ids). Signals:
+Each one is keyed by a run id, its kind and its subject (the job, or the pull request). Signals:
 
 - timeout: a job of a CI run reached its time limit (the provider reports it `cancelled` and says
   so in an annotation; cancellations by a newer run of the branch, by hand or by the background
   rule are not timeouts). Key: the run.
 - unstable: the same job on the same head commit both succeeded and failed (across runs or
-  attempts). A failure at the circuit-rules step or at this step depends on the pull request and
-  the history, not on the commit; a failed required check that only aggregates failed or
-  cancelled jobs is not a verdict of its own. Key: each failing run.
-- rerun: a run attempt > 1 whose previous attempt failed elsewhere than at the circuit rules
-  (re-running a rules-only failure is the reconciliation's design). Key: the run.
+  attempts). A failure at the circuit-rules step or at the release gate depends on the pull
+  request and the issues, not on the commit; a failed required check that only aggregates failed
+  or cancelled jobs is not a verdict of its own. Key: each failing run.
+- rerun: a run attempt > 1 whose previous attempt failed elsewhere than at the circuit rules or
+  the release gate (re-running those is the reconciliation's design). Key: the run.
 - duplicate: a head commit tested twice by the events of pull requests: a second `pull_request`
   run, or a dispatched run started after a `pull_request` run of that commit (the circuit never
   dispatches the CI on the head of a pull request). Runs held for approval (`action_required`, or
@@ -21,34 +20,51 @@ cite several ids). Signals:
   it, with auto-merge enabled, and not merged within `blocked_minutes` (merged pull requests: until
   the merge; open ones: until now). Key: the green run.
 
-Only runs created after `since` and within `window_days` are read; jobs, annotations and pull
-request events are fetched only where a signal needs them. The run executing this script is
-never counted (it is still in progress).
+Jobs, annotations and pull request events are fetched only where a signal needs them; runs
+created before `since` (logged by hand in the archive) are never read.
 
-Usage: anomalies.py [--report] [--since ISO] [--config ci/circuit.yml]
-Without --report, prints each anomaly whose run id the log does not cite and exits 1 if any;
-with --report, prints every anomaly (logged or not) and exits 0.
+    anomalies.py --run ID   at the end of a CI run: that run and its siblings on the same head
+                            commit (and the newer runs of its branch, which tell a cancellation
+                            from a timeout); every signal but `blocked`
+    anomalies.py --sweep    daily, over the last `sweep_days`: every signal, so that an event the
+                            detector missed is caught; idempotent (markers)
+    anomalies.py --report [--since ISO]   local tool: every anomaly over `window_days`, with the
+                            issue that records it; writes nothing
+An open pull request blocked is also found by the reconciliation (`blocked_open`), every 15 minutes.
+With --run and --sweep, each anomaly not yet recorded becomes an issue or a comment of the open
+issue of its kind and subject (incidents.py); --dry-run only prints.
 """
 
 from __future__ import annotations
 
 import argparse
-import os
 import re
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import quote
 
 import yaml
 
+import incidents
 from common import Log, gh_api, gh_json, git, repository, root
+from incidents import GATE_STEP
 from pr_checks import RULES_STEP
 
-# Name of the CI step that runs this script: its failure depends on the history, not the commit.
-ANOMALIES_STEP = "CI anomalies logged"
+# Name of the former blocking step of the plan job (history read by --report): its failure
+# depended on the history, not the commit.
+FORMER_STEP = "CI anomalies logged"
+
+# Kind -> the title of its issue.
+KINDS = {
+    "timeout": "job stopped at its time limit",
+    "unstable": "unstable verdict",
+    "rerun": "run re-run after a failure",
+    "duplicate": "commit tested twice",
+    "blocked": "green pull request blocked",
+}
 
 # The provider's annotation on a job stopped at its time limit (its conclusion is `cancelled`).
 TIMEOUT_MARK = "exceeded the maximum execution time"
@@ -59,13 +75,12 @@ FAILED = ("failure", "cancelled", "timed_out")
 @dataclass(frozen=True)
 class Settings:
     base: str
-    log: str
     since: datetime
     window_days: float
     blocked_minutes: float
     required: frozenset[str] = frozenset()   # names of the required checks of the base
     strict: bool = False                     # the rules require branches up to date
-    exempt_steps: frozenset[str] = frozenset({RULES_STEP, ANOMALIES_STEP})
+    exempt_steps: frozenset[str] = frozenset({RULES_STEP, GATE_STEP, FORMER_STEP})
 
     def start(self, now: datetime) -> datetime:
         return max(self.since, now - timedelta(days=self.window_days))
@@ -129,11 +144,12 @@ def verdicts(attempt: list[dict], s: Settings) -> dict[str, str]:
     return out
 
 
-def rules_only(attempt: list[dict], s: Settings) -> bool:
-    """The attempt failed only at the circuit rules (the required check aggregating it aside)."""
+def circuit_only(attempt: list[dict], s: Settings) -> bool:
+    """The attempt failed only at the circuit's steps (rules, release gate), the required check
+    aggregating it aside: re-running it is the circuit's design."""
     bad = [j for j in attempt if j.get("conclusion") in FAILED]
     own = [j for j in bad if not (j["name"] in s.required and derived_failure(j, attempt))]
-    return bool(own) and all(exempt_failure(j, s) and set(failed_steps(j)) <= {RULES_STEP} for j in own)
+    return bool(own) and all(exempt_failure(j, s) for j in own)
 
 
 # --- Signals ----------------------------------------------------------------------------------------
@@ -197,13 +213,15 @@ class History:
                 continue
             for job in self.jobs_of(run):
                 c = job.get("conclusion")
-                hit = c == "timed_out" or (c == "cancelled" and not self.superseded(run, job) and any(
-                    TIMEOUT_MARK in m for m in self.annotations.get(job["id"]) or []))
-                if hit:
+                note = None
+                if c == "cancelled" and not self.superseded(run, job):
+                    note = next((m for m in self.annotations.get(job["id"]) or [] if TIMEOUT_MARK in m), None)
+                if c == "timed_out" or note:
                     took = instant(job["completed_at"]) - instant(job["started_at"])
                     out.append(self.anomaly(run, "timeout", job["name"],
                                             f"reached its time limit after {minutes(took)} "
-                                            f"(attempt {job.get('run_attempt', 1)})"))
+                                            f"(attempt {job.get('run_attempt', 1)})"
+                                            + (f"; annotation: \"{note.strip()}\"" if note else "")))
         return out
 
     # 2. Unstable verdicts.
@@ -245,7 +263,7 @@ class History:
                 if n < 2 or not previous:
                     continue
                 bad = [j for j in previous if j.get("conclusion") in FAILED]
-                if not bad or rules_only(previous, self.s):
+                if not bad or circuit_only(previous, self.s):
                     continue
                 where = ", ".join(sorted(f"{j['name']} ({', '.join(failed_steps(j)) or j['conclusion']})" for j in bad))
                 out.append(self.anomaly(run, "rerun", "", f"attempt {n} re-ran attempt {n - 1}, which failed at {where}"))
@@ -326,18 +344,71 @@ class History:
         return out
 
 
+SIGNALS = ("timeouts", "unstable", "reruns", "duplicates", "blocked")
+
+
 def detect(runs: list[dict], prs: list[dict], jobs: Mapping[int, list[dict]],
            annotations: Mapping[int, list[str]], auto_merge: Mapping[int, list[tuple[datetime, bool]]],
-           behind: Mapping[tuple[str, datetime], int | None], now: datetime, s: Settings) -> list[Anomaly]:
+           behind: Mapping[tuple[str, datetime], int | None], now: datetime, s: Settings,
+           signals: Iterable[str] = SIGNALS) -> list[Anomaly]:
     """Every anomaly of the history, sorted; the mappings are read only where a signal needs them."""
     h = History(runs, prs, jobs, annotations, auto_merge, behind, now, s)
-    found = h.timeouts() + h.unstable() + h.reruns() + h.duplicates() + h.blocked()
-    return sorted(set(found))
+    return sorted({a for name in signals for a in getattr(h, name)()})
+
+
+def blocked_open(pr: dict, runs: list[dict], jobs: Mapping[int, list[dict]], enabled_at: datetime,
+                 now: datetime, s: Settings) -> list[Anomaly]:
+    """The `blocked` signal for one open pull request (fields of `gh pr list`: number, headRefName,
+    createdAt), whose auto-merge was enabled at `enabled_at` and whose branch is up to date with the
+    base now, hence also when its head turned green (the base only moves forward)."""
+    p = {"number": pr["number"], "head": {"ref": pr["headRefName"]}, "created_at": pr["createdAt"],
+         "merged_at": None, "closed_at": None}
+    return detect(runs, [p], jobs, {}, {pr["number"]: [(enabled_at, True)]}, Lazy(lambda key: 0), now, s,
+                  ("blocked",))
 
 
 def cited(log_text: str) -> set[int]:
-    """The run ids the incident log cites (any number of 8 digits or more)."""
+    """The run ids the archive cites (any number of 8 digits or more)."""
     return {int(m) for m in re.findall(r"(?<!\d)(\d{8,})(?!\d)", log_text)}
+
+
+# --- Occurrences: what an issue records -----------------------------------------------------------
+
+PR_IN_WHERE = re.compile(r"\(#(\d+)\)$")
+
+
+def subject(a: Anomaly) -> str:
+    """What an anomaly is about: its job, else its pull request, else its branch."""
+    if a.job:
+        return a.job
+    m = PR_IN_WHERE.search(a.where)
+    return f"#{m.group(1)}" if m else a.where
+
+
+def occurrences(found: Iterable[Anomaly], runs: Mapping[int, dict]) -> list[incidents.Occurrence]:
+    """One occurrence per run, kind and subject, with the facts of its issue's Symptom."""
+    groups: dict[tuple[int, str, str], list[Anomaly]] = defaultdict(list)
+    for a in found:
+        groups[(a.run, a.kind, subject(a))].append(a)
+    out = []
+    for (run_id, kind, subj), group in sorted(groups.items()):
+        run = runs.get(run_id) or {}
+        first = group[0]
+        link = f"[{run_id}]({run['html_url']})" if run.get("html_url") else str(run_id)
+        facts = [("Kind", f"`{kind}`: {KINDS[kind]}"),
+                 ("Run", f"{link}, attempt {run.get('run_attempt', 1)}, event `{run.get('event', '?')}`, "
+                         f"{run.get('conclusion') or run.get('status') or '?'}")]
+        if run.get("head_sha"):
+            facts.append(("Head commit", f"`{run['head_sha'][:12]}` on `{run.get('head_branch')}`"))
+        if m := PR_IN_WHERE.search(first.where):
+            facts.append(("Pull request", f"#{m.group(1)}"))
+        if first.job:
+            facts.append(("Job", f"`{first.job}`"))
+        facts.append(("Detail", "; ".join(sorted({a.detail for a in group}))))
+        shown = f"`{subj}`" if first.job else subj
+        out.append(incidents.Occurrence(run_id, kind, subj, f"{incidents.TITLE_PREFIX}{KINDS[kind]}, {shown}",
+                                        tuple(facts)))
+    return out
 
 
 # --- Fetch layer ----------------------------------------------------------------------------------
@@ -418,49 +489,90 @@ def protection(repo: str, base: str) -> tuple[frozenset[str], bool]:
     return frozenset(names), strict
 
 
-def load_settings(path: str, since: str | None = None) -> tuple[Settings, str]:
+def fetch_head(repo: str, workflow: str, run: dict) -> list[dict]:
+    """The runs of the head commit of `run`, and the runs of its branch created since it (a newer
+    one tells a cancellation by concurrency from a timeout)."""
+    base = f"repos/{repo}/actions/workflows/{quote(workflow)}/runs?per_page=100"
+    created = quote(f">={run['created_at']}")
+    found = pages(f"{base}&head_sha={run['head_sha']}")
+    found += pages(f"{base}&branch={quote(run['head_branch'])}&created={created}")
+    return list({r["id"]: r for page in found for r in page["workflow_runs"]}.values())
+
+
+def fetch_branch_prs(repo: str, base: str, branch: str) -> list[dict]:
+    owner = repo.split("/")[0]
+    return gh_api(f"repos/{repo}/pulls?state=all&base={quote(base)}&head={quote(f'{owner}:{branch}')}&per_page=100")
+
+
+def load_settings(path: str, since: str | None = None) -> tuple[Settings, str, dict]:
+    """The detection settings, the CI workflow and the raw `anomalies` section."""
     p = Path(path)
     data = yaml.safe_load((p if p.is_absolute() else root() / p).read_text())
     a = data["anomalies"]
     start = since or a["since"]
     start = start if isinstance(start, datetime) else instant(str(start))
     start = start if start.tzinfo else start.replace(tzinfo=timezone.utc)
-    return Settings(data["base"], a["log"], start, a["window_days"], a["blocked_minutes"]), data["ci_workflow"]
+    return Settings(data["base"], start, a["window_days"], a["blocked_minutes"]), data["ci_workflow"], a
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--report", action="store_true", help="print every anomaly, logged or not; never fail")
+    mode = ap.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--run", type=int, help="analyse this CI run and its siblings on the same head")
+    mode.add_argument("--sweep", action="store_true", help="every signal over the last `sweep_days`")
+    mode.add_argument("--report", action="store_true", help="every anomaly over `window_days`; writes nothing")
     ap.add_argument("--since", help="override `anomalies.since` (ISO instant), for a local report")
+    ap.add_argument("--dry-run", action="store_true", help="only print what would be recorded")
     ap.add_argument("--config", default="ci/circuit.yml")
     args = ap.parse_args()
-    s, workflow = load_settings(args.config, args.since)
+    s, workflow, section = load_settings(args.config, args.since)
+    inc = incidents.load(args.config)
     repo, now = repository(), datetime.now(timezone.utc)
     required, strict = protection(repo, s.base)
-    s = Settings(s.base, s.log, s.since, s.window_days, s.blocked_minutes, required, strict)
-    current = os.environ.get("GITHUB_RUN_ID")
-    runs = [r for r in fetch_runs(repo, workflow, s.start(now)) if str(r["id"]) != current]
-    prs = fetch_prs(repo, s.base, s.start(now))
+    s = replace(s, required=required, strict=strict)
     jobs = Lazy(lambda run_id: fetch_jobs(repo, run_id))
     notes = Lazy(lambda job_id: fetch_annotations(repo, job_id))
     merges = Lazy(lambda n: fetch_auto_merge(repo, n))
     behind = Lazy(lambda key: fetch_behind(repo, s.base, key))
-    found = detect(runs, prs, jobs, notes, merges, behind, now, s)
-    logged = cited((root() / s.log).read_text())
-    unlogged = [a for a in found if a.run not in logged]
+    log = Log("CI anomalies" + (f" of run {args.run}" if args.run else " (sweep)" if args.sweep else " (report)"))
 
-    log = Log("CI anomalies" + (" (report)" if args.report else ""))
-    log(f"{len(runs)} run(s) since {s.start(now):%Y-%m-%d %H:%M} UTC, {len(prs)} pull request(s); read on demand: "
-        f"jobs of {len(jobs)} run(s), annotations of {len(notes)} job(s), events of {len(merges)} pull "
-        f"request(s), {len(behind)} comparison(s) with `{s.base}`")
-    for a in (found if args.report else unlogged):
-        log((("logged: " if a.run in logged else "UNLOGGED: ") if args.report else "") + a.line())
-    if args.report or not unlogged:
-        log(f"{len(found)} anomaly(ies), {len(unlogged)} not cited in `{s.log}`")
+    if args.run:
+        run = gh_api(f"repos/{repo}/actions/runs/{args.run}")
+        if PurePosixPath(run.get("path") or "").name != workflow:
+            log(f"run {args.run} is not a run of `{workflow}`: nothing to analyse")
+            return
+        runs = fetch_head(repo, workflow, run)
+        prs = fetch_branch_prs(repo, s.base, run["head_branch"])
+        signals = tuple(x for x in SIGNALS if x != "blocked")   # an open pull request: the reconciliation
+        by_id = {r["id"]: r for r in runs}
+        found = [a for a in detect(runs, prs, jobs, notes, merges, behind, now, s, signals)
+                 if by_id[a.run]["head_sha"] == run["head_sha"]]
+        log(f"head {run['head_sha'][:12]} of `{run['head_branch']}`: {len(runs)} run(s)")
+    else:
+        if args.sweep:
+            s = replace(s, window_days=section["sweep_days"])
+        runs = fetch_runs(repo, workflow, s.start(now))
+        prs = fetch_prs(repo, s.base, s.start(now))
+        by_id = {r["id"]: r for r in runs}
+        found = detect(runs, prs, jobs, notes, merges, behind, now, s)
+        log(f"{len(runs)} run(s) since {s.start(now):%Y-%m-%d %H:%M} UTC, {len(prs)} pull request(s)")
+    log(f"read on demand: jobs of {len(jobs)} run(s), annotations of {len(notes)} job(s), events of "
+        f"{len(merges)} pull request(s), {len(behind)} comparison(s) with `{s.base}`")
+
+    archive = root() / inc.archive
+    archived = cited(archive.read_text()) if archive.exists() else set()
+    found_occurrences = occurrences(found, by_id)
+    if not args.report:
+        incidents.file(repo, inc, found_occurrences, log, args.dry_run, archived)
+        log(f"{len(found_occurrences)} occurrence(s) of an anomaly")
         return
-    log(f"{len(unlogged)} anomaly(ies) of the CI not cited in `{s.log}`: write an entry (symptom, cause, "
-        f"action, status) citing each run id above, then push.")
-    raise SystemExit(1)
+    recs, trust = incidents.records(repo, inc.label), incidents.Trust(repo, inc.bots)
+    for o in found_occurrences:
+        action, n = incidents.decide(o, recs, trust, archived)
+        state = {"reported": f"recorded in #{n}" if n else "archived",
+                 "comment": f"NOT RECORDED (would be a comment on #{n})", "issue": "NOT RECORDED"}[action]
+        log(f"{state}: run {o.run} [{o.kind}] {o.subject}: {dict(o.facts)['Detail']}")
+    log(f"{len(found_occurrences)} occurrence(s) of an anomaly")
 
 
 if __name__ == "__main__":

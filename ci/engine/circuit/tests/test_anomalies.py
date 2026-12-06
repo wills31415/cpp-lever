@@ -7,13 +7,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from anomalies import (ANOMALIES_STEP, TIMEOUT_MARK, Lazy, Settings, cited, detect,  # noqa: E402
-                       instant)
+from anomalies import (FORMER_STEP, TIMEOUT_MARK, Lazy, Settings, blocked_open, cited, detect,  # noqa: E402
+                       instant, occurrences, subject)
+from incidents import GATE_STEP  # noqa: E402
 from pr_checks import RULES_STEP  # noqa: E402
 
 T0 = datetime(2026, 1, 10, 12, 0, tzinfo=timezone.utc)
 NOW = T0 + timedelta(hours=6)
-S = Settings(base="trunk", log="log.md", since=T0 - timedelta(days=1), window_days=14, blocked_minutes=5,
+S = Settings(base="trunk", since=T0 - timedelta(days=1), window_days=14, blocked_minutes=5,
              required=frozenset({"Gate"}), strict=True)
 
 
@@ -117,8 +118,8 @@ class Unstable(unittest.TestCase):
         runs = [run(1, "a", 0, event="workflow_dispatch"), run(2, "a", 10, "failure")]
         self.assertEqual(find(runs, jobs={1: ok(10), 2: rules_failure(20)}), [])
 
-    def test_failure_of_this_check_is_not_a_verdict_of_the_commit(self):
-        plan = job(21, "Plan", "failure", [ANOMALIES_STEP])
+    def test_failure_of_the_former_check_is_not_a_verdict_of_the_commit(self):
+        plan = job(21, "Plan", "failure", [FORMER_STEP])
         runs = [run(1, "a", 0, event="workflow_dispatch"), run(2, "a", 10, "failure")]
         jobs = {1: ok(10), 2: [plan, job(22, "Build · A", "skipped"), job(23, "Gate", "failure", ["Gate"])]}
         self.assertEqual(find(runs, jobs=jobs), [])
@@ -200,6 +201,71 @@ class Blocked(unittest.TestCase):
         runs = [run(1, "a", 0, end=10, event="workflow_dispatch"), run(2, "a", 1, "failure", end=3)]
         found = find(runs, [pr(7, 0.5)], jobs={1: ok(10), 2: rules_failure(20)},
                      auto={7: [(instant(at(0.5)), True)]}, behind={})
+        self.assertEqual(found, [])
+
+
+def gate_failure(base_id, attempt=1):
+    """A run of the release pull request: every job passed, the gate (in the required check) failed."""
+    return [job(base_id + 1, "Plan", attempt=attempt), job(base_id + 2, "Build · A", attempt=attempt),
+            job(base_id + 3, "Gate", "failure", [GATE_STEP], attempt=attempt)]
+
+
+class ReleaseGate(unittest.TestCase):
+    def test_gate_failure_is_not_a_verdict_of_the_commit(self):
+        # Failed at the gate (an anomaly issue open), then its failed jobs re-run once it is closed.
+        jobs = {1: gate_failure(10, attempt=1) + [job(24, "Gate", attempt=2)]}
+        self.assertEqual(find([run(1, "a", 0, attempt=2)], jobs=jobs), [])
+
+    def test_gate_and_a_build_failure(self):
+        jobs = {1: code_failure(10, attempt=1)[:2] + [job(13, "Gate", "failure", ["Summary", GATE_STEP])]
+                + code_failure(20, attempt=2)}
+        self.assertEqual(kinds(find([run(1, "a", 0, "failure", attempt=2)], jobs=jobs)), [(1, "rerun")])
+
+
+class Occurrences(unittest.TestCase):
+    def test_subject_is_the_job_else_the_pull_request(self):
+        jobs = {1: [job(11, "Build · A", "timed_out", end=30)]}
+        timeout = find([run(1, "a", 0, "timed_out", end=30)], [pr(7, -1)], jobs=jobs)[0]
+        self.assertEqual(subject(timeout), "Build · A")
+        dup = find([run(1, "a", 0), run(2, "a", 0, "cancelled")], [pr(7, -1)],
+                   jobs={2: [job(21, "Plan", "cancelled"), job(22, "Gate", "failure", ["Gate"])]})[0]
+        self.assertEqual(subject(dup), "#7")
+
+    def test_facts_of_a_timeout(self):
+        runs = [{**run(1, "abcdef0123456789", 0, "cancelled", end=61), "html_url": "https://x/runs/1"}]
+        jobs = {1: [job(12, "Build · A", "cancelled", ["Build and test"], end=60)]}
+        notes = {12: [f"The job has {TIMEOUT_MARK} of 1h0m0s"]}
+        found = find(runs, [pr(7, -1)], jobs=jobs, notes=notes)
+        (o,) = occurrences(found, {1: runs[0]})
+        facts = dict(o.facts)
+        self.assertEqual((o.run, o.kind, o.subject), (1, "timeout", "Build · A"))
+        self.assertIn("[1](https://x/runs/1)", facts["Run"])
+        self.assertEqual(facts["Head commit"], "`abcdef012345` on `topic`")
+        self.assertEqual(facts["Pull request"], "#7")
+        self.assertIn(TIMEOUT_MARK, facts["Detail"])   # the annotation
+        self.assertTrue(o.title.startswith("CI anomaly: "))
+
+    def test_one_occurrence_per_run_kind_and_subject(self):
+        # Two unstable jobs in one run: two occurrences, one per job.
+        runs = [run(1, "a", 0, event="workflow_dispatch"), run(2, "a", 10, "failure")]
+        failing = [job(21, "Plan"), job(22, "Build · A", "failure", ["Build and test"]),
+                   job(23, "Build · B", "failure", ["Build and test"]), job(24, "Gate", "failure", ["Gate"])]
+        ok3 = ok(10) + [job(14, "Build · B")]
+        found = find(runs, jobs={1: ok3, 2: failing})
+        self.assertEqual([(o.run, o.subject) for o in occurrences(found, {})], [(2, "Build · A"), (2, "Build · B")])
+
+
+class BlockedOpen(unittest.TestCase):
+    PR = {"number": 7, "headRefName": "topic", "createdAt": at(-1)}
+
+    def test_green_and_waiting(self):
+        found = blocked_open(self.PR, [run(1, "a", 0, end=10)], {1: ok(10)}, instant(at(-1)),
+                             T0 + timedelta(minutes=20), S)
+        self.assertEqual(kinds(found), [(1, "blocked")])
+
+    def test_auto_merge_enabled_lately(self):
+        found = blocked_open(self.PR, [run(1, "a", 0, end=10)], {1: ok(10)}, instant(at(18)),
+                             T0 + timedelta(minutes=20), S)
         self.assertEqual(found, [])
 
 

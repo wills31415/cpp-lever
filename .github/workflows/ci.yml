@@ -18,8 +18,7 @@ permissions:
   contents: read
   pull-requests: read
   actions: read         # Summary reads the jobs of the run to measure them
-  checks: read          # the anomaly check reads the annotations of cancelled jobs (time limit)
-  issues: read          # and the auto-merge events of pull requests
+  issues: read          # the release gate (in Summary) lists the open CI anomaly issues
 
 concurrency:
   group: ci-${{ github.head_ref || github.ref_name }}
@@ -70,10 +69,6 @@ jobs:
       - name: Circuit rules
         # One kind label, a changelog fragment, one PR at a time, branch up to date (charter §7.2).
         run: $PY ci/engine/circuit/pr_checks.py
-      - name: CI anomalies logged
-        # Timeouts, unstable verdicts, manual re-runs, duplicate runs, green PRs blocked: each one
-        # found in the history fails the plan until design/ci-incidents.md cites its run id.
-        run: $PY ci/engine/circuit/anomalies.py
       - name: Changed files
         run: $PY ci/engine/circuit/changes.py --output "$RUNNER_TEMP/changed.txt"
       - name: Test selection
@@ -315,9 +310,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: ci/engine
+          sparse-checkout: ci          # the engine and the circuit's configuration
       - name: Summary
         env:
           GH_TOKEN: ${{ github.token }}
           NEEDS: ${{ toJSON(needs) }}
         run: python3 ci/engine/summary.py --needs "$NEEDS" --repo "$GITHUB_REPOSITORY" --run "$GITHUB_RUN_ID"
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: ${{ !cancelled() }}
+        with:
+          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
+      - name: Release gate
+        # The release pull request, and it only, fails here while a CI anomaly issue counted by
+        # ci/engine/circuit/incidents.py is open (the matrix keeps its verdicts); closing the last
+        # one makes the reconciliation re-run this job alone. Every other run passes at once.
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/incidents.py gate
