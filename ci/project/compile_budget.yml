@@ -48,7 +48,7 @@ arch: x86_64
 #   mdarray (N2)                250.5 M  (2026-12-06, library cost: 231.2 M; extents, layouts, views, arrays,
 #                                         expressions, reductions without <vector>, <memory>, <array>, <utility>;
 #                                         design/decisions.md S19; N2 kept: 13 % of it)
-#   sets (N1)                   206.6 M  (2026-12-06, library cost: 187.4 M; intervals, tribool membership: logic's
+#   sets (N1)                   206.8 M  (2026-12-06, library cost: 187.5 M; intervals, tribool membership: logic's
 #                                         153.0 M, the core's contracts about 43 M; <limits> would add 58 M,
 #                                         beyond N1: not used; design/decisions.md S20; N1 kept: 94 % of it)
 #   measure_theory (N4)         218.3 M  (2026-12-06, library cost: 199.1 M; sets and algebra's structures;
