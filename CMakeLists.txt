@@ -22,6 +22,7 @@ add_subdirectory(include/lever/bigint)
 add_subdirectory(include/lever/algebra)
 add_subdirectory(include/lever/rational)
 add_subdirectory(include/lever/linear)
+add_subdirectory(include/lever/quantity)
 
 lever_finalize()
 
