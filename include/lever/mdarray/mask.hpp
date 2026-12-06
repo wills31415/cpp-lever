@@ -89,6 +89,8 @@ constexpr auto row_major_position(Extents const& e, std::size_t t) {
     using index_alias = typename Extents::index_type;
     constexpr std::size_t rank = Extents::rank();
     if constexpr (rank == 0) {
+        static_cast<void>(e);
+        static_cast<void>(t);
         return mdposition<0, index_alias>{};
     } else {
         index_alias components[rank]{};

@@ -6,6 +6,7 @@
 //     y[i] = A[i, j] * x[j] + b[i];         double n2 = x[i] * x[i];      double t = A[i, i];
 //     A[i, i] = 1.0;  y[i, j] *= w[i];      r[i] = lever::sum(j)(a[i, j]);
 //     h[i, j] = 1.0 / (i + j + 1);          s[i, j] = e[k, k] * lever::kronecker(i, j);
+//     m[i] = x[i] < y[i];                   n = lever::count(i)(x[i] == y[i]);   (a + b)[i, j]
 //
 // The left-hand side decides: an axis present on the left is never summed, it is a loop axis,
 // elementwise through every operation; an axis absent on the left is summed over the smallest
@@ -19,6 +20,8 @@
 // nor outside the reduction; every axis labels a dimension of some array (its length), and static
 // extents labelled by one axis agree. Dynamic extents labelled by one axis that differ throw
 // lever::shape_mismatch, checked once per statement (the result does not exist, charter §4.4).
+// Comparisons give truth values at each position (S22, <lever/mdarray/mask.hpp>); a sum of truth
+// values, implicit or explicit, is refused: lever::count, all and any say what is meant.
 //
 // Lazy, used where written: `a[i, j] * b[j, k]` is an expression of its statement, computed by the
 // assignment to `c[i, k]`, by the conversion to a scalar, or by a reduction, in one loop nest
@@ -511,7 +514,10 @@ public:
 private:
     template <class S>
     constexpr void place_slot(std::size_t d, S const& slot) {
-        if constexpr (!axis_like<S>) {
+        if constexpr (axis_like<S>) {
+            static_cast<void>(d);
+            static_cast<void>(slot);
+        } else {
             LEVER_PRE(fits<index_alias>(slot) && static_cast<index_alias>(slot) < expression_.extents().extent_unchecked(d));
             fixed_[d] = static_cast<index_alias>(slot);
         }

@@ -16,7 +16,7 @@
 namespace {
 
 using matrix = lever::mdarray<double, lever::dims<2>>;
-using row = lever::mdarray<double, lever::dims<1>>;
+using vector = lever::mdarray<double, lever::dims<1>>;
 using mask_matrix = lever::mdarray<bool, lever::dims<2>>;
 
 constexpr bool constant() {
@@ -112,7 +112,7 @@ void comparisons() {
 
 // argmin and argmax: the first position in row-major order, whatever the layout and the operand.
 void extrema() {
-    row v(6);
+    vector v(6);
     double const values_in_order[6] = {2, -1, 3, -1, 3, 0};
     for (std::size_t t = 0; t < 6; ++t) v[t] = values_in_order[t];
     LEVER_TEST_CHECK(lever::argmin(v) == lever::mdposition<1>(1) && lever::argmax(v) == lever::mdposition<1>(2));
@@ -147,7 +147,7 @@ void extrema() {
 // win; min and max of equal values give the first (signed zeros).
 void exceptional_values() {
     double const nan = std::numeric_limits<double>::quiet_NaN();
-    row v(5);
+    vector v(5);
     double const values_in_order[5] = {3, 1, nan, nan, 0};
     for (std::size_t t = 0; t < 5; ++t) v[t] = values_in_order[t];
     lever::mdarray const less = v < 2.0, same = lever::equal(v, v), different = lever::not_equal(v, v);
@@ -155,18 +155,18 @@ void exceptional_values() {
     LEVER_TEST_CHECK(same[0] && !same[2] && !different[0] && different[2] && different[3]);
     LEVER_TEST_CHECK(!(v == v)); // the equality of two arrays is that of their elements
     LEVER_TEST_CHECK(lever::argmin(v) == lever::mdposition<1>(2) && lever::argmax(v) == lever::mdposition<1>(2));
-    row const lower = lever::min(v, 2.0), upper = lever::max(2.0, v);
+    vector const lower = lever::min(v, 2.0), upper = lever::max(2.0, v);
     LEVER_TEST_CHECK(lower[0] == 2 && lower[1] == 1 && std::isnan(lower[2]) && std::isnan(upper[3]) && upper[4] == 2);
-    row first_nan(3);
+    vector first_nan(3);
     first_nan[0] = nan;
     LEVER_TEST_CHECK(lever::argmax(first_nan) == lever::mdposition<1>(0) && lever::argmin(first_nan) == lever::mdposition<1>(0));
-    row const clean = lever::where(lever::not_equal(v, v), 0.0, v);
+    vector const clean = lever::where(lever::not_equal(v, v), 0.0, v);
     LEVER_TEST_CHECK(clean[2] == 0 && clean[3] == 0 && clean[0] == 3 && lever::all(lever::equal(clean, clean)));
     // Signed zeros: equal, so the first is kept.
-    row zeros(2);
+    vector zeros(2);
     zeros[0] = 0.0;
     zeros[1] = -0.0;
-    row const lowest = lever::min(zeros, -0.0), highest = lever::max(-0.0, zeros);
+    vector const lowest = lever::min(zeros, -0.0), highest = lever::max(-0.0, zeros);
     LEVER_TEST_CHECK(!std::signbit(lowest[0]) && std::signbit(lowest[1]) && std::signbit(highest[0]));
     LEVER_TEST_CHECK(lever::argmin(zeros) == lever::mdposition<1>(0) && lever::argmax(zeros) == lever::mdposition<1>(0));
     LEVER_TEST_CHECK(lever::all(lever::equal(zeros, 0.0)));
@@ -202,7 +202,7 @@ int main() {
     integers();
 
     // Empty arrays: all holds, any does not, count is 0.
-    row const empty;
+    vector const empty;
     LEVER_TEST_CHECK(lever::all(empty > 0) && !lever::any(empty > 0) && lever::count(empty > 0) == 0);
 
     // Dynamic shapes that differ: the result does not exist.

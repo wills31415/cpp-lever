@@ -12,7 +12,7 @@
 namespace {
 
 using matrix = lever::mdarray<double, lever::dims<2>>;
-using row = lever::mdarray<double, lever::dims<1>>;
+using vector = lever::mdarray<double, lever::dims<1>>;
 using small = lever::mdarray<double, lever::extents<std::size_t, 2, 3>>;
 
 constexpr bool constant() {
@@ -49,7 +49,7 @@ constexpr bool rules(M& mat, V& vec) {
 }
 
 template <class S>
-constexpr bool static_lengths(S& a) {
+constexpr bool static_extents_rule(S& a) {
     auto [i, j] = lever::axis<2>();
     static_assert(!requires { a[i, j] = (a + a)[j, i]; }, "2 x 3 against 3 x 2: refused at compile time");
     static_assert(requires { a[i, j] = (a + a)[i, j]; });
@@ -61,9 +61,9 @@ constexpr bool static_lengths(S& a) {
 int main() {
     LEVER_TEST_CHECK(constant());
     matrix m(4, 4);
-    row v(4);
+    vector v(4);
     small s;
-    LEVER_TEST_CHECK(rules(m, v) && static_lengths(s));
+    LEVER_TEST_CHECK(rules(m, v) && static_extents_rule(s));
 
     auto [i, j, k] = lever::axis<3>();
     std::size_t const rows = 5, columns = 7;
@@ -71,7 +71,7 @@ int main() {
     // A product of two expressions, a section, a mask.
     matrix product(rows, rows);
     product[i, k] = (a + b)[i, j] * (c * 2)[j, k];
-    row section(columns);
+    vector section(columns);
     section[j] = (a - b)[2, j];
     lever::mdarray<std::ptrdiff_t, lever::dims<1>> positive(rows);
     positive[i] = lever::count(j)((a + b > 0)[i, j]);
@@ -101,7 +101,7 @@ int main() {
     LEVER_TEST_CHECK(x == matrix{{3, 10, 17}, {8, 15, 22}, {13, 20, 27}});
 
     // Dynamic lengths labelled by one axis that differ: the result does not exist.
-    row const longer(5);
+    vector const longer(5);
     bool thrown = false;
     try {
         v[i] = (longer * 2)[i];

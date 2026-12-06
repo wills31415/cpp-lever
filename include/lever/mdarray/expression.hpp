@@ -6,6 +6,10 @@
 //     auto f = lever::vectorize([](double x, double y) { return x < y ? x : y; });
 //     c = f(a, b);                         // any function, elementwise
 //
+// Comparisons `<`, `<=`, `>`, `>=` give a mask, combined by `&&`, `||`, `!` (design/decisions.md
+// S22; `==` stays the equality of two arrays, a bool; <lever/mdarray/mask.hpp> has the rest). An
+// unnamed expression enters the index notation as an array does: `(a + b)[i, j]`.
+//
 // Operands: arrays (`lever::mdarray`), views (`lever::mdarray_view`) and expressions of the same
 // rank, and scalars, applied at every position. Static extents that differ are refused at compile
 // time; dynamic ones that differ throw `lever::shape_mismatch` (the result does not exist, charter
@@ -658,6 +662,7 @@ constexpr bool is_nan_value(T const& x) noexcept {
     if constexpr (std::is_floating_point_v<T>) {
         return x != x;
     } else {
+        static_cast<void>(x);
         return false;
     }
 }

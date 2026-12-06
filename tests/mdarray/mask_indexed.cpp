@@ -15,9 +15,9 @@
 namespace {
 
 using matrix = lever::mdarray<double, lever::dims<2>>;
-using row = lever::mdarray<double, lever::dims<1>>;
+using vector = lever::mdarray<double, lever::dims<1>>;
 using truths = lever::mdarray<bool, lever::dims<1>>;
-using positions = lever::mdarray<std::ptrdiff_t, lever::dims<1>>;
+using position_row = lever::mdarray<std::ptrdiff_t, lever::dims<1>>;
 
 constexpr bool constant() {
     auto [i, j] = lever::axis<2>();
@@ -102,7 +102,7 @@ void brackets_and_axes() {
     auto [i, j, k] = lever::axis<3>();
     std::size_t const n = 6;
     auto const a = make(n, n, 3);
-    row x(n), y(n);
+    vector x(n), y(n);
     for (std::size_t t = 0; t < n; ++t) {
         x[t] = a[t, 0];
         y[t] = a[t, 1];
@@ -132,7 +132,7 @@ void brackets_and_axes() {
             LEVER_TEST_CHECK(outer_max[r, c] == (x[r] < y[c] ? y[c] : x[r]));
         }
     // A mask inside a sum along another axis: the number of entries above each row's diagonal entry.
-    positions above(n);
+    position_row above(n);
     above[i] = lever::count(j)(a[i, j] > a[i, i]);
     for (std::size_t r = 0; r < n; ++r) {
         std::ptrdiff_t c = 0;
@@ -155,7 +155,7 @@ void exceptional_values() {
     auto [i, j] = lever::axis<2>();
     double const nan = std::numeric_limits<double>::quiet_NaN();
     matrix a{{2, -1, 3, -1}, {nan, 0, nan, 5}, {1, 1, 1, 1}};
-    positions lowest(3), highest(3);
+    position_row lowest(3), highest(3);
     lowest[i] = lever::argmin(j)(a[i, j]);
     highest[i] = lever::argmax(j)(a[i, j]);
     LEVER_TEST_CHECK(lowest[0] == 1 && highest[0] == 2 && lowest[1] == 0 && highest[1] == 0);
@@ -174,7 +174,7 @@ void exceptional_values() {
     // Empty lengths: all holds, any does not, count is 0.
     matrix const empty(3, 0);
     truths every(3), some(3);
-    positions counted(3);
+    position_row counted(3);
     every[i] = lever::all(j)(empty[i, j] > 0);
     some[i] = lever::any(j)(empty[i, j] > 0);
     counted[i] = lever::count(j)(empty[i, j] > 0);
