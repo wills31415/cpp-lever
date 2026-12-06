@@ -2,11 +2,11 @@
 // mpmath, rank 1): each result must lie within the range of floating-point numbers that the published
 // bound of the function accepts around the correct rounding, compared on bit patterns only (any NaN
 // matching a NaN); over a whole table at run time, and over a stride of it in constant evaluation,
-// one case per constant evaluation.
+// one case per constant evaluation. A case holds one argument (x), two (a, x) or three (a, b, x):
+// tests/special/vectors.hpp and tests/special/parametric_vectors.hpp, included by each test.
 #pragma once
 
 #include "../fpa/bits.hpp"
-#include "vectors.hpp"
 
 #include <bit>
 #include <cstddef>
@@ -15,8 +15,6 @@
 #include <utility>
 
 namespace lever::test {
-
-using special_vectors::bounded_case;
 
 // The order of the values on the patterns: −0 just below +0, a negative value below every positive one.
 template <class U>
@@ -27,8 +25,9 @@ constexpr std::int64_t key_of(U pattern) {
 }
 
 // y within the accepted range of the case (a NaN for a NaN).
-template <class U, class T>
-constexpr bool accepted(bounded_case<U> const& c, T y) {
+template <class C, class T>
+constexpr bool accepted(C const& c, T y) {
+    using U = decltype(c.rounded);
     bool const nan_expected = lever::fpa::detail::is_nan(from_bits(c.rounded));
     if (nan_expected || lever::fpa::detail::is_nan(y)) {
         return nan_expected && lever::fpa::detail::is_nan(y);
@@ -38,22 +37,46 @@ constexpr bool accepted(bounded_case<U> const& c, T y) {
     return k >= r - c.below && k <= r + c.above;
 }
 
-template <class U, class F>
-constexpr bool holds(bounded_case<U> const& c, F f) {
-    return accepted(c, f(from_bits(c.x)));
+// f at the arguments of the case.
+template <class C, class F>
+constexpr auto apply(C const& c, F f) {
+    if constexpr (requires { c.b; }) {
+        return f(from_bits(c.a), from_bits(c.b), from_bits(c.x));
+    } else if constexpr (requires { c.a; }) {
+        return f(from_bits(c.a), from_bits(c.x));
+    } else {
+        return f(from_bits(c.x));
+    }
+}
+
+template <class C, class F>
+constexpr bool holds(C const& c, F f) {
+    return accepted(c, apply(c, f));
+}
+
+template <class C>
+void print_arguments(C const& c) {
+    if constexpr (requires { c.a; }) {
+        std::fprintf(stderr, "%a, ", static_cast<double>(from_bits(c.a)));
+    }
+    if constexpr (requires { c.b; }) {
+        std::fprintf(stderr, "%a, ", static_cast<double>(from_bits(c.b)));
+    }
+    std::fprintf(stderr, "%a", static_cast<double>(from_bits(c.x)));
 }
 
 // Every case at run time: the failures are printed with their patterns, and the count of results
 // that are the correct rounding is reported (the others are within the bound).
-template <class U, std::size_t n, class F>
-int failures_of(char const* name, bounded_case<U> const (&cases)[n], F f) {
+template <class C, std::size_t n, class F>
+int failures_of(char const* name, C const (&cases)[n], F f) {
     int count = 0;
     std::size_t rounded = 0;
     for (auto const& c : cases) {
-        auto const y = f(from_bits(c.x));
+        auto const y = apply(c, f);
         if (!accepted(c, y)) {
-            std::fprintf(stderr, "%s(%a): %a, expected %a (%lld below, %lld above)\n", name,
-                         static_cast<double>(from_bits(c.x)), static_cast<double>(y),
+            std::fprintf(stderr, "%s(", name);
+            print_arguments(c);
+            std::fprintf(stderr, "): %a, expected %a (%lld below, %lld above)\n", static_cast<double>(y),
                          static_cast<double>(from_bits(c.rounded)), static_cast<long long>(c.below),
                          static_cast<long long>(c.above));
             ++count;
@@ -61,8 +84,8 @@ int failures_of(char const* name, bounded_case<U> const (&cases)[n], F f) {
             ++rounded;
         }
     }
-    std::printf("%-8s binary%zu: %zu cases, %zu correctly rounded, %d outside the bound\n", name, sizeof(U) * 8, n,
-                rounded, count);
+    std::printf("%-10s binary%zu: %zu cases, %zu correctly rounded, %d outside the bound\n", name,
+                sizeof(C::rounded) * 8, n, rounded, count);
     return count;
 }
 
