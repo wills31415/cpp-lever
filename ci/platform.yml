@@ -7,6 +7,7 @@ runners:
   - os: linux
     arch: x86_64
     label: ubuntu-24.04
+    names: ["Ubuntu 24.04", "Ubuntu 24"]     # how the provider names the image in its announcements
     pool: all
     containers: true
     checked: 2026-12-06
@@ -14,6 +15,7 @@ runners:
   - os: linux
     arch: arm64
     label: ubuntu-24.04-arm
+    names: ["Ubuntu 24.04", "Ubuntu 24"]     # how the provider names the image in its announcements
     pool: all
     containers: true
     checked: 2026-12-06
@@ -21,6 +23,7 @@ runners:
   - os: macos
     arch: x86_64
     label: macos-26-intel
+    names: ["macOS 26", "macOS Tahoe"]     # how the provider names the image in its announcements
     pool: macos
     containers: false
     checked: 2026-12-06
@@ -31,6 +34,7 @@ runners:
   - os: windows
     arch: x86_64
     label: windows-2025
+    names: ["Windows Server 2025", "Windows 2025"]     # how the provider names the image in its announcements
     pool: all
     containers: false
     checked: 2026-12-06
@@ -51,3 +55,13 @@ pools:
     parent: all
     checked: 2026-12-06
     source: https://docs.github.com/en/actions/reference/limits
+
+# Provider announcements (charter §7.4): the open issues of this repository with this label are
+# confronted with what the repository depends on (ci/engine/announcements.py); each one that names
+# a dependency is reported once in the issue below. Checked 2026-12-06:
+# https://github.com/actions/runner-images/issues?q=label%3AAnnouncement
+announcements:
+  repository: actions/runner-images
+  label: Announcement
+  issue: "Platform watch: announcements"
+  issue_label: watch
