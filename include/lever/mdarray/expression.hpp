@@ -23,6 +23,7 @@
 
 #include <lever/core/contract.hpp>
 #include <lever/mdarray/detail/base.hpp>
+#include <lever/mdarray/detail/indexed_fwd.hpp>
 #include <lever/mdarray/extents.hpp>
 #include <lever/mdarray/layout.hpp>
 #include <lever/mdarray/mdarray.hpp>
@@ -209,6 +210,14 @@ struct view_leaf {
     constexpr bool reads_elsewhere(T const* out, Mapping const& m) const noexcept {
         return view_reads_elsewhere(view, out, m);
     }
+    // Some element read lies in [lo, hi) (the index notation, which has no mapping to compare).
+    constexpr bool overlaps(void const* lo, void const* hi) const noexcept {
+        if (view.size() == 0 || lo == hi) return false;
+        if (std::is_constant_evaluated()) return true;
+        auto const first = reinterpret_cast<std::uintptr_t>(view.data_handle());
+        auto const last = first + static_cast<std::uintptr_t>(view.mapping().required_span_size()) * sizeof(*view.data_handle());
+        return first < reinterpret_cast<std::uintptr_t>(hi) && reinterpret_cast<std::uintptr_t>(lo) < last;
+    }
 };
 
 // A temporary array, moved into the expression, which owns it: never the result's storage.
@@ -231,6 +240,7 @@ struct owned_leaf {
     constexpr bool reads_elsewhere(T const*, Mapping const&) const noexcept {
         return false;
     }
+    constexpr bool overlaps(void const*, void const*) const noexcept { return false; }
 };
 
 template <class T>
@@ -251,6 +261,7 @@ struct scalar_leaf {
     constexpr bool reads_elsewhere(U const*, Mapping const&) const noexcept {
         return false;
     }
+    constexpr bool overlaps(void const*, void const*) const noexcept { return false; }
 };
 
 template <class T>
@@ -370,6 +381,21 @@ public:
     constexpr bool reads_elsewhere(T const* out, Mapping const& m) const noexcept {
         return operands_.apply([&](auto const&... leaf) { return (leaf.reads_elsewhere(out, m) || ...); });
     }
+    constexpr bool overlaps(void const* lo, void const* hi) const noexcept {
+        return operands_.apply([&](auto const&... leaf) { return (leaf.overlaps(lo, hi) || ...); });
+    }
+
+    // The index notation on an expression (S22): (a + b)[i, j], read at the positions of the axes
+    // (narrow contract: every integer lies in its dimension). An expression of its statement, which
+    // owns the expression; a named expression is refused.
+    template <class... S>
+        requires(sizeof...(S) == rank() && with_axes<S...>)
+    constexpr auto operator[](S const&... slots) && {
+        return make_expression_leaf(md::move(*this), slots...);
+    }
+    template <class... S, class a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression = void>
+        requires(sizeof...(S) == rank() && with_axes<S...>)
+    void operator[](S const&...) const& = delete;
 
     // out[m(i)] = the value at i, for every position i, in one loop (the caller has checked the
     // shapes and the aliasing).

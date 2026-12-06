@@ -448,6 +448,79 @@ private:
     std::ptrdiff_t extent_[axis_count == 0 ? 1 : axis_count]{};
 };
 
+// The place of a slot among the axes of a statement; Axes::size for an integer.
+template <class Axes, class Slot>
+inline constexpr std::size_t slot_place = Axes::size;
+template <class Axes, class Id>
+inline constexpr std::size_t slot_place<Axes, axis_slot<Id>> = tindex_v<Id, Axes>;
+
+// (a + b)[i, 0]: a whole-array expression, owned, read at the positions of the axes and at the
+// integers (S22). Its operands are compared with the target as one range (aliasing): an overlap
+// makes the statement compute into a temporary first.
+template <class Expression, class... Slots>
+class indexed_expression : public indexed_base<indexed_expression<Expression, Slots...>> {
+    using extents_alias = typename Expression::extents_type;
+    using index_alias = typename extents_alias::index_type;
+    static constexpr std::size_t slot_count = sizeof...(Slots);
+
+public:
+    using value_type = typename Expression::value_type;
+    using occurrences = tconcat_t<typename slot_axes<Slots>::type...>;
+    using children = tlist<>;
+    using bound = tlist<>;
+    using provided = tunique_t<occurrences>;
+    using static_lengths = typename leaf_static_lengths<extents_alias, 0, Slots...>::type;
+    static constexpr bool is_function = false;
+
+    template <class... S>
+        requires(sizeof...(S) == slot_count)
+    constexpr explicit indexed_expression(Expression&& e, S const&... slots) : expression_(md::move(e)) {
+        std::size_t rank = 0;
+        (place_slot(rank++, slots), ...);
+    }
+    indexed_expression(indexed_expression const&) = delete;
+    constexpr indexed_expression(indexed_expression&&) = default;
+
+    template <class Ctx, class P, class L>
+    constexpr value_type compute(P const& positions, L const&) const {
+        constexpr std::size_t places_of[slot_count] = {slot_place<typename Ctx::axes, Slots>...};
+        position<extents_alias> at{};
+        for (std::size_t d = 0; d < slot_count; ++d) {
+            if (places_of[d] == Ctx::axes::size) {
+                at.values[d] = fixed_[d];
+            } else {
+                at.values[d] = static_cast<index_alias>(positions.v[places_of[d]]);
+            }
+        }
+        return expression_.at(at);
+    }
+    template <class Axes, class L>
+    constexpr void bind(L& lengths) const {
+        constexpr std::size_t places_of[slot_count] = {slot_place<Axes, Slots>...};
+        for (std::size_t d = 0; d < slot_count; ++d) {
+            if (places_of[d] != Axes::size)
+                lengths.bind(places_of[d], static_cast<std::ptrdiff_t>(expression_.extents().extent_unchecked(d)));
+        }
+    }
+    template <class F>
+    constexpr void for_each_leaf(F&& f) const {
+        f(*this);
+    }
+    constexpr bool overlaps(void const* lo, void const* hi) const noexcept { return expression_.overlaps(lo, hi); }
+
+private:
+    template <class S>
+    constexpr void place_slot(std::size_t d, S const& slot) {
+        if constexpr (!axis_like<S>) {
+            LEVER_PRE(fits<index_alias>(slot) && static_cast<index_alias>(slot) < expression_.extents().extent_unchecked(d));
+            fixed_[d] = static_cast<index_alias>(slot);
+        }
+    }
+
+    Expression expression_;
+    index_alias fixed_[slot_count]{};
+};
+
 // A scalar, the same at every position.
 template <class T>
 class indexed_scalar : public indexed_base<indexed_scalar<T>> {
@@ -961,6 +1034,12 @@ constexpr auto make_borrowed_leaf(View const& view, S const&... slots) {
     return leaf(borrowed<typename View::element_type>{view.data_handle()}, view.mapping(), slots...);
 }
 
+template <class Expression, class... S>
+constexpr auto make_expression_leaf(Expression&& e, S const&... slots) {
+    using expression_type = std::remove_cvref_t<Expression>;
+    return indexed_expression<expression_type, typename slot_of<S>::type...>(md::move(e), slots...);
+}
+
 template <class Array, class... S>
 constexpr auto make_owned_leaf(Array&& array, S const&... slots) {
     using array_type = std::remove_cvref_t<Array>;
@@ -1004,6 +1083,9 @@ constexpr bool reads_elsewhere(Target const& target, Rhs const& rhs) {
                 auto const leaf_hi = reinterpret_cast<std::uintptr_t>(static_cast<void const*>(leaf.end()));
                 elsewhere = leaf_lo < reinterpret_cast<std::uintptr_t>(hi) && reinterpret_cast<std::uintptr_t>(lo) < leaf_hi;
             }
+        } else if constexpr (requires { leaf.overlaps(lo, hi); }) {
+            // A whole-array expression, (x + y)[i]: any overlap goes through a temporary.
+            if (!elsewhere && leaf.overlaps(lo, hi)) elsewhere = true;
         }
     });
     return elsewhere;
