@@ -122,6 +122,11 @@ When the repository is idle (no CI run for two hours, at most once a day), `back
 dispatches the whole CI on `main`, every test included; a pull request that starts cancels it, and
 a failure opens an issue instead of blocking anything (charter §7.4).
 
+Statistical tests (charter §7.3, R5; `tests/support/statistics.hpp`, design/decisions.md S16) use
+fixed seeds in pull requests; in a background run the configuration jobs set
+`LEVER_STATISTICAL_SEED` to the run's number, so each background run draws new samples, and a
+rejected hypothesis is tested again on a disjoint suite before the run fails.
+
 ## Translations
 
 A translated file names its source and the fingerprint of the source it was translated from
