@@ -25,5 +25,9 @@
 #include <lever/probability/laws/bernoulli.hpp>
 #include <lever/probability/laws/binomial.hpp>
 #include <lever/probability/laws/discrete_uniform.hpp>
+#include <lever/probability/laws/exponential.hpp>
 #include <lever/probability/laws/geometric.hpp>
+#include <lever/probability/laws/normal.hpp>
+#include <lever/probability/laws/poisson.hpp>
+#include <lever/probability/laws/uniform.hpp>
 #include <lever/probability/variable.hpp>
