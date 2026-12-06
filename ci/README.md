@@ -54,7 +54,7 @@ a generator regenerates in memory and exits 1 if the committed file differs. The
 every `tools/references/*.py` with `--check`, on the host runner, blocking: a new family needs no
 change of the CI. A generator uses the standard library and runs with `python3`, or declares its
 requirements with pinned versions as inline script metadata (PEP 723, a `# /// script` block) and
-runs with `uv run` (`tools/references/elementary.py` and `special.py`: mpmath). The durable reference store of mpmath
+runs with `uv run` (`tools/references/elementary.py`, `special.py` and `real.py`: mpmath). The durable reference store of mpmath
 values (charter §7.6) needs a dedicated release, the user's decision; until then the mpmath vectors
 are committed (design/decisions.md S13).
 
@@ -121,6 +121,11 @@ those of the last merged PR (no job runs after a merge), where the toolchain dec
 When the repository is idle (no CI run for two hours, at most once a day), `background.yml`
 dispatches the whole CI on `main`, every test included; a pull request that starts cancels it, and
 a failure opens an issue instead of blocking anything (charter §7.4).
+
+Statistical tests (charter §7.3, R5; `tests/support/statistics.hpp`, design/decisions.md S16) use
+fixed seeds in pull requests; in a background run the configuration jobs set
+`LEVER_STATISTICAL_SEED` to the run's number, so each background run draws new samples, and a
+rejected hypothesis is tested again on a disjoint suite before the run fails.
 
 ## Translations
 

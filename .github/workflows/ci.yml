@@ -124,6 +124,9 @@ jobs:
       SELECTION: ${{ needs.plan.outputs.selection }}
       REPEAT_SOURCES: ${{ needs.plan.outputs.repeat }}
       LATEST: ${{ matrix.latest }}
+      # Statistical tests (charter §7.3, R5; tests/support/statistics.hpp): fixed seeds in pull
+      # requests; a background run (a dispatch on main) draws new ones, from the run's number.
+      LEVER_STATISTICAL_SEED: ${{ github.event_name == 'workflow_dispatch' && github.ref_name == 'main' && github.run_id || '' }}
     steps:
       # The provider images outside a container cannot be pinned (charter §7.8): each job records
       # its image, and the platform watch logs every change (ci/engine/images.py). Informative only.

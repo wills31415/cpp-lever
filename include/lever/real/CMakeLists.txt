@@ -1,0 +1,5 @@
+# Computable real numbers (N3 Realizations, M2 Numbers: ℝ by completion, after rational): lever::real,
+# a lazy graph evaluated in ball arithmetic at increasing precision, born from the exact numbers of
+# its stratum (integer, rational) and read as their enclosure in certified (all three: DEPENDS); its
+# engine is built on the substrate (bigint, fpa) and its comparisons are three-valued (logic, M0).
+lever_add_library(real LEVEL N3 STRATUM M2 DEPENDS integer rational certified)

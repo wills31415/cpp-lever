@@ -1046,6 +1046,355 @@ only, and the definition on the real value is the Handbook's); vectors holding t
 double (the tests would compute in floating point, under the very options they check); constrained
 templates and integer overloads (the reasons of S13).
 
+## S16 — `generators` and `random`: the sources of bits and the draws with an exact law, transplanted (2026-12-06)
+
+**Placement** (charter §5.1). Two domains, by the nature of their code:
+
+| Domain | Header | Level | Stratum | Depends on | Content |
+|---|---|---|---|---|---|
+| `generators` | `<lever/generators.hpp>` | N2 | substrate | `bigint` | the bit sources: `philox4x64`, `splitmix64`, `xoshiro256pp`, `pcg64`; the concept `bit_generator` |
+| `random` | `<lever/random.hpp>` | N3 | M6 | — | the draws with an exact law: uniform integers, reals, Bernoulli trials, shuffles; over `integer` and `rational` in `<lever/random/integer.hpp>` and `<lever/random/rational.hpp>` |
+
+A generator is a means (charter §5.1 names generators in the substrate): it claims no law, only
+words, and no mathematical object of a stratum. A draw realizes a law of probability on a number
+type, hence N3 in M6 (Randomness). `generators` declares `DEPENDS bigint` for the portable
+64 × 64 → 128-bit product (Philox's rounds, PCG64's congruence), as `fpa` does. `random` includes
+the substrate and the number types of M2 (a lower stratum), so it needs no `DEPENDS`; the double
+rule holds (`ci/project/double_rule.py`: 0 violation, 11 domains). The probability laws as objects
+(densities, distribution functions, quantiles, moments: the old `wsl::probability`) are another
+domain of M6, to come, which will depend on `random`.
+
+**Generators.** Each returns 64-bit words, satisfies `lever::generators::bit_generator` (the
+requirements of the standard's `uniform_random_bit_generator`, written without `<random>`; the
+standard engines satisfy it too), is regular, constexpr, and entirely specified: the same words on
+every platform, compiler and option set, and in constant evaluation.
+
+- `philox4x64` (Philox4x64-10, Salmon et al., SC 2011): counter-based. Key = (seed, stream); the
+  256-bit counter is (block, i, j, k): word 0 numbers the blocks of a substream, words 1 to 3 are
+  its coordinates. `g.substream(i, j, k)` is the generator of the variable (i, j, k), at its
+  first word, whatever the position of g; `seek` and `discard` cost O(1). The block number wraps
+  modulo 2^64 instead of carrying into the coordinates, so two substreams never share a word (a
+  substream holds 2^66 words); Random123 and NumPy carry, and differ only after 2^64 blocks.
+- `splitmix64`: its i-th word is `lever::mix(seed, i)` (core), so it is counter-based too.
+- `xoshiro256pp` (jumps of 2^128 and 2^192) and `pcg64` (`advance` in O(log n), 2^127 streams):
+  fast and sequential, for code that does not need R2.
+
+**Guarantees.**
+
+- *R1* (same seed, same draws, whatever the scheduling): every draw is a function of the words it
+  reads, and every generator is specified to the bit.
+- *R2* (draws indexed by the identity of the variables, charter §2.3): every draw takes its
+  generator as a forwarding reference, so `uniform_below(6, g.substream(i))` reads the substream of
+  variable i alone. The value of variable i depends on (seed, stream, i) only, whatever the order,
+  the threads, the nodes, and whatever the other draws consume (rejection consumes a variable
+  number of words: with one sequential stream, a rejection would shift every later variable).
+  Tested: 2000 variables of four draws each (a rejection sampler included), forward, backward and
+  on four threads, the same values.
+- *R3*: every draw is written on integers and bit patterns (no floating-point operation decides
+  anything; `uniform_real` assembles its bits, `uniform_dyadic` scales an integer below 2^53 by a
+  power of two, exactly): the same bits everywhere, in constant evaluation too. The floating-point
+  draws therefore have the R3 of the exact ones.
+- *Consumption* (charter §4.9): each function documents the words it reads, and the reference
+  vectors check the number read, case by case.
+
+**The draws** (`lever::random`): `random_bits` (64 bits from any generator: concatenation, and
+rejection for a range that is not a power of two), `uniform_below(n)` (Lemire's method),
+`uniform_int(a, b)` (every integer type up to 64 bits), `uniform_real<T>` (U rounded down to T:
+every x of [0, 1) with probability x⁺ − x, subnormals included), `uniform_dyadic<T>` (uniform on
+the multiples of 2^−p, one word), `bernoulli_trial(num, den)` and `bernoulli_trial(p)` for a
+binary64 p (U's words against p's binary expansion), `shuffle` (Fisher and Yates), and, in their
+own headers, `uniform_below(n)` and `uniform_int(a, b)` over `lever::integer` (rejection of
+bit_length(n) bits) and `bernoulli_trial(p)` over `lever::rational`. "Exact law": when the words
+are independent and uniform, each probability is exactly the stated one.
+
+**Verification of the laws** (charter §2.2): exactly wherever possible.
+
+- *By enumeration* (`tests/random/laws.cpp`): Lemire's method is generic in the word width; on
+  8-bit words, every word for every bound 1 to 255, and on 16-bit words, every word for 465
+  bounds, each outcome has exactly ⌊2^w / n⌋ accepted preimages. The rejection over `integer`:
+  every candidate below 2^k for 362 bounds below 2^12, under random high bits that must be masked.
+  Fisher and Yates: the n! sequences of choices give the n! permutations once each, n ≤ 6.
+  The offsets of `uniform_int` and `random_bits`' concatenation and rejection on chosen words.
+- *Against an independent specification* (`tools/references/random_draws.py`, standard library,
+  `--check` in the References job; 941 cases): `uniform_real<T>` is checked against the largest T
+  ≤ U computed from exact fractions (not from LEVER's bit assembly), the script also checking that
+  the words not read cannot change it; `bernoulli_trial(p)` against the decision "the prefix of U
+  settles U < p or U ≥ p", with p's exact value; Lemire and the integer rejection from their
+  specifications. Each case checks the result and the number of words read; a sample runs in
+  constant evaluation.
+- *Generators* (`tools/references/generators.py`, numpy 2.5.5 pinned, run under uv): Philox and
+  PCG64 against NumPy's bit generators; xoshiro256++'s jumps against the 2^128-th and 2^192-th
+  powers of its transition matrix over GF(2); splitmix64 against Vigna's published first word.
+- *Statistically* (rank 4), what only statistics can see: that the generators' words behave as
+  uniform independent words, and the draws fed by them (below).
+
+**R5 — the written rule for statistical tests** (charter §2.3, §7.3):
+
+1. A statistical hypothesis is stated as a law ("the frequencies of these k categories follow
+   these probabilities") and tested by Pearson's chi-square, every expected count at least 5
+   (Cochran), otherwise the hypothesis is refused as ill-posed. Verdicts use the charter's words:
+   "rejected" or "not rejected at level α", with the test, n, the statistic and p; never "equal".
+2. The session is counted: `tests/CMakeLists.txt` lists every statistical test executable with its
+   number of hypotheses (`LEVER_STATISTICAL_TESTS`); the session's family-wise level α = 0.001 is
+   shared among them in proportion to their hypotheses (Bonferroni between executables), Holm's
+   step-down procedure within each. The probability that a session rejects any true hypothesis is
+   at most α. An executable that tests another number of hypotheses than it declares fails, so the
+   count cannot drift. The total counts every declared test, selected or not.
+3. Pull requests: fixed seeds (one counter-based stream per hypothesis, `philox4x64(seed, index)`,
+   so adding a hypothesis changes no other): deterministic, the same verdicts everywhere, fast
+   (21 hypotheses in under a second).
+4. Background runs (a dispatch of the CI on main, `.github/workflows/ci.yml`): the run's number is
+   the seed (`LEVER_STATISTICAL_SEED`). A rejected hypothesis is tested again on a disjoint suite
+   (substream 1 instead of 0), at the first step of Holm's level; rejected again, the session fails,
+   non-blocking, and the background workflow opens an issue.
+5. The helper is itself tested (§2.2: "the level 4 checks are tested too"): its p-values against
+   mpmath (`tools/references/statistics.py`, 250 cases, df 1 to 1000; relative error below 1e-11,
+   3.9e-12 measured), Holm's procedure and Pearson's statistic on cases worked by hand, and its power
+   on the bias it is meant to see (a modulo by 3 · 2^62: p < 10^−100 at the session's sample size).
+
+The p-values are those of the chi-square law, Q(df/2, x/2) by its series and continued fraction
+(Numerical Recipes, §6.2) over `lever::exp` and `lever::log` (correctly rounded): the same bits
+everywhere, so the verdicts are deterministic. The helper lives in `tests/support/statistics.hpp`:
+statistics as a domain of the library (tests, estimators, their own guarantees) comes later; the
+helper moves there then.
+
+**Changed from the old code** (`wsl::random`, tag v0.6.0):
+
+- Two domains instead of one namespace; the engines' `RandomNumberEngine` interface (seed
+  sequences, `seed()`, `<<` and `>>` on streams) is not transplanted (charter §1: interoperability
+  with the standard library is not a topic before maturity; it cost `<array>` and `<iosfwd>`): a
+  generator is constructed from its seed, and the standard concept still holds.
+- Philox: keys (seed, stream) and substreams (i, j, k) that wrap instead of carrying; `seek` and
+  `position`; built-in arrays instead of `std::array`.
+- 128-bit arithmetic made portable (bigint's double-word product): no `__int128`, MSVC included.
+- `uniform_real`: when the first nonzero word leaves too few digits after its leading 1, the
+  missing digits now continue from the next word (the old code took a whole new word for the
+  fraction): the result is exactly U rounded down, a claim the reference checks with exact fractions,
+  where the old one held in law only. Its bits differ from the old code in those cases (probability
+  2^−12 per draw for double).
+- The draws take the generator as a forwarding reference (a substream can be a temporary).
+- Errors: preconditions with `LEVER_PRE`, not `noexcept` (Lakos rule), instead of
+  `std::domain_error`: n ≠ 0, a ≤ b, 0 ≤ num ≤ den ≠ 0, 0 ≤ p ≤ 1, a nonzero xoshiro state and an
+  odd PCG increment; each tested to terminate under `enforce`.
+- The approximate/exact tag (`wsl::exact`) is gone: both reals are exact laws, named by their law
+  (`uniform_real`, `uniform_dyadic`, the old fast one); `shuffle` takes arrays and ranges without
+  `<ranges>` and refuses proxies (`std::vector<bool>`).
+- Added: draws over `lever::integer` and `lever::rational` (the old exact draws used the big
+  integers of `detail` internally).
+- Not transplanted: the thread-local generator (`thread_generator`, `seed(n)`): a global state
+  (charter §4.8), and its draws depended on which thread came first (no R2); `uniform_real` with
+  tags; the machinery of the probability laws (`detail/lazy.hpp`, exact exponential and normal,
+  ziggurat, Walker's alias, choices of floating-point weights), which belongs to the domain of the
+  laws.
+
+**Compile time** (GCC 14, `ci/project/compile_budget.yml`): the probe of `<lever/generators.hpp>` costs
+227.7 M instructions (12 % of N2), that of `<lever/random.hpp>`, which includes the generators,
+293.6 M (10 % of N3); both budgets are kept. Measured besides: `<lever/generators/bit_generator.hpp>`
+111.2 M (mostly `<concepts>`), `<lever/generators/philox4x64.hpp>` 211.9 M,
+`<lever/random/uniform.hpp>` 258.8 M; the draws over the number types, `<lever/random/integer.hpp>`
+1441.4 M and `<lever/random/rational.hpp>` 1485.5 M, cost what `integer` and `rational` cost (S6,
+S7): that is why the relay does not include them (as `quantity` avoids pulling `integer`, S7). No
+`<array>`, `<random>`, `<ranges>`, `<algorithm>`, `<utility>` or iostream in the domain headers
+(the old engines needed `<array>` and `<iosfwd>`, the old draws `<random>`, `<ranges>` and
+`<stdexcept>`).
+
+Set aside: one domain for both (a generator claims no law; N2 versus N3); random seeds per run in
+pull requests (charter R5: fixed); the Kolmogorov–Smirnov test (its exact p-values need Marsaglia,
+Tsang and Wang's algorithm; the asymptotic one is too coarse to state a level): chi-square on bins
+sees what the draws need; recursive splitting by hashing keys (JAX's `split`: collisions are
+improbable, not impossible) instead of the substream coordinates (distinct by construction).
+
+## S17 — `real`: computable real numbers, transplanted (2026-12-06)
+
+**Placement** (charter §5.1–§5.2). The domain `real` (`<lever/real.hpp>`, N3 Realizations, M2
+Numbers: "ℝ by completion", after `rational`) declares `DEPENDS integer rational certified`: a real is
+born from the exact numbers of its stratum and read as its enclosure in `certified`; it includes
+`logic` (M0) and the substrate (`bigint`, `fpa`). Its engine, ball arithmetic in arbitrary precision
+in the manner of Arb (Johansson, IEEE Trans. Computers, 2017), is a means of the domain
+(`<lever/real/detail/ball.hpp>`, `lever::detail::reals`). The elementary functions on reals and the
+named constants join `elementary` (M4), as S14 did for certified numbers: `<lever/elementary/real.hpp>`
+(the functions, and the constants as reals), `<lever/elementary/constants.hpp>` (the constants in
+float, double and certified), the series in `lever::elementary::detail::balls` (`detail/balls.hpp`):
+exp, log, sin and π belong to analysis, and M4 may include M2. The double rule holds
+(`ci/project/double_rule.py`: 0 violation). Set aside: the functions in `real` (M2 would hold
+analysis); a domain of constants (π is defined by analysis; its float, double and certified forms are
+tables of the same domain).
+
+**Representation.** A real is a pointer to a node of an immutable graph shared by every real that
+refers to it: an exact dyadic value (an integer, a floating-point value, a rational whose denominator
+is a power of 2), a rational n/d, an operation (+ − × ÷, negation, abs, √, an integer power, a
+function of `elementary`) whose children are counted references, or a constant of the library. No
+operation computes: `x = a + b` makes a node. A read evaluates the node as a ball [c ± r], c an exact
+dyadic number (`bigint::natural` mantissa, 64-bit exponent), r an upper bound with a 64-bit mantissa or
++∞, at the precision p = 64 · 2^k of a level k < 9 (ceiling 16 384 bits, about 4 900 digits; the
+constants have two more levels for the reduction of large arguments). Every ball contains the exact
+value for every point of its operands' balls: centers rounded to p bits, and the rounding errors, the
+operands' radii and the series' remainders added to the radius.
+
+**Reads** (charter §2.1, §2.2 "exact"). `static_cast<double>(x)` (or float) is Ziv's strategy on the
+whole graph: the first level whose ball rounds to a single value gives the correct rounding (to
+nearest, ties to even, ±∞ beyond the range as IEEE 754 overflow, subnormals included) of the exact
+value of the whole expression; `lever::undecidable` when the ceiling does not decide (Richardson,
+J. Symbolic Logic 33, 1968: a value exactly halfway between two floating-point numbers and known only
+by balls, a divisor or an argument that may lie outside its domain). An exact zero, and a value whose
+sign is undecided but which rounds to zero, read +0; −0 only for a value certainly negative (the
+convention of S14). A dyadic bound is rounded by `lever::rational`'s correct conversion, on its 127
+leading bits and a sticky bit. `certified<F>(x)` (an explicit conversion of `real`, since `certified`
+does not know `real`) is the tightest enclosure the ceiling proves: two consecutive floating-point
+numbers around the value, the point when the value is a floating-point number known exactly, two ulps
+around a floating-point number equal to the real without proof (√2 · √2); `lever::undecidable` if no
+level bounds the real.
+
+**Comparisons** return `lever::tribool`, from the balls of both sides at each level: decided as soon
+as they separate, or when both are exact (the equality of two exact balls is decided); undecided at
+the ceiling. Exact graphs therefore decide their identities: integers, dyadic values, their sums,
+differences and products, exact quotients, exact square roots (√4 == 2, √(1/4) == 1/2), integer powers,
+and exp(0) == 1, log(1) == 0, sin(0) == 0 (a series of an exactly zero argument has a zero remainder).
+Equal reals known only by balls stay undecided (√2 · √2 == 2, sin(π) == 0, exp(log 7) == 7), and
+distinct ones are decided at the level that separates them (√2² + 2^−10 000 > 2 at 16 384 bits;
+2^−20 000 is beyond the ceiling). No `less(x, y, bits)` with a ceiling of its own (decision 64 of the
+old library): to add when a measured use needs to stop before the ceiling.
+
+**Mixing** (S6, S7, S14). Machine integers, `integer`, `rational` and `ratio` (`1/10_q`) convert
+implicitly and exactly (ℤ ⊂ ℚ ⊂ ℝ); a floating-point value never mixes in `+ − × /`, compound
+assignment or a comparison (deleted overloads, parameter
+`floating_point_values_do_not_mix_with_real_numbers`); `real(x)` takes the exact value of a finite x of
+any binary type that holds 2^64, ±∞ and NaN throw `std::domain_error`. A `certified<F>` operand gives a
+`certified<F>` result (the real enclosed at its tightest, then the certified operation). The functions
+of `elementary` accept exact numbers through the conversion, so `lever::exp(rational(1, 2))` is a real
+(ℚ is not closed under exp), while `lever::exp(2)` stays ambiguous (S13: `int` converts to double and
+to float by standard conversions, both better than to `real`).
+
+**Domains** (charter §4.4 case 3, as S14): an argument certainly outside the domain throws
+`std::domain_error` when read (a division by a real that is exactly 0, √ of a real certainly
+negative, log of a real certainly ≤ 0, atan2(0, 0), a negative power of 0, pow(x, y) with x certainly
+negative or x = 0 and y ≤ 0); an argument whose balls straddle the edge of the domain makes the ball
+unbounded at that level, hence `lever::undecidable` at the ceiling.
+
+**Structures: no field.** ℝ is a field and `real` computes in it exactly, but its equality is not
+decidable: `==` returns a tribool, so `real` is neither `std::regular` nor able to satisfy `field`
+honestly (charter §2.1; the reasoning of S14: copies and assignment are regular, `==` answers the
+question about the numbers). What it guarantees is S14's verdict "certified":
+`check_encloses_field<real>` never refutes an axiom (48 cases: integers, fractions, doubles, square
+roots, multiples of π), and for exact graphs the identities are proven (`tests/real/arithmetic.cpp`).
+`lever::vector<real, n>` is refused, as for certified numbers.
+
+**Thread safety** (decision 70 of the old library; charter R1). As the standard library's types:
+concurrent const operations need no synchronization, even on reals that share nodes. Counts are
+atomic (relaxed increments, acquire-release decrements); each node's ball at a level is computed
+outside any lock and published once by a compare-and-swap of a pointer (the old code: a mutex per
+node and a cache of optionals): two threads may compute the same level, both get the same ball (a
+node's ball depends only on the graph and the level), one is kept. A read gives the same bits whatever
+the threads or the order of reads. Destruction is iterative (a chain of 200 000 nodes is destroyed
+without recursion); evaluation is recursive along the graph (declared limit: a graph millions of nodes
+deep may exhaust the stack when read). Another: the exponents of the balls stay within ±2^60, so that
+no sum of two overflows; a sum, product, quotient or integer power beyond that scale (3 squared 70
+times) is unbounded and its read undecidable, never wrong (found by UBSan: 2^(−2^63) overflowed). The
+constants are static nodes, immortal and not counted,
+constant-initialized (`constinit`): no dynamic initialization, no allocation, their balls kept for the
+program's lifetime and shared by every thread.
+
+**Functions** (`<lever/elementary/real.hpp>`): `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`,
+`log1p`, `pow`, `sin`, `cos`, `tan`, `atan`, `atan2`, overloads in `lever` beside those on float,
+double and certified numbers. The old algorithms: exp by x = k ln 2 + t, t / 2^s, Taylor and s
+squarings; log by j square roots and atanh; sin and cos by quadrant after an exact reduction by π/2
+(π with as many more bits as x has before the point: every double up to 2^1100); atan by j halvings and
+the series; atan2 by quadrant; pow = exp(y log x) with a real exponent (x ≥ 0, x > 0 unless y > 0:
+charter §5.5), and `pow(x, k)` for a machine integer k and any sign of x by squaring, in `real` (an
+integer power is arithmetic). exp2, expm1, log2, log10, log1p and tan are graphs (exp(x ln 2),
+exp(x) − 1, …): one rounding of the whole. Unbounded beyond |x| = 2^60 for exp and 2^1100 for sin and
+cos (the read is then undecidable).
+
+**Constants** (`<lever/elementary/constants.hpp>`): those of `<numbers>` under the same names, as
+variable templates that name their type, `lever::numbers::pi_v<T>` for T = float, double (the correct
+rounding: the values of `<numbers>`), `certified<float>`, `certified<double>` (the tightest enclosure,
+constexpr) and `real` (the number, a constinit immortal node): e, log2e, log10e, pi, inv_pi,
+inv_sqrtpi, ln2, ln10, sqrt2, sqrt3, inv_sqrt3, phi; any other type is refused at compile time. π
+(Machin), ln 2 (2 atanh(1/3)) and e (Σ 1/n!) are computed in fixed point, one division by a word per
+term (O(p²) word operations instead of a ball product per term), and kept for the whole program (the
+old code recomputed π at every sin and cos); the others from them and from the kernels. The float,
+double and certified forms come from a table generated by `tools/references/real.py` (mpmath), checked
+against the reals and against `<numbers>`. In double, 2 · pi_v<double> / 3 is rounded twice;
+static_cast<double>(2 * pi_v<real> / 3) once (0x1.0c152382d7366p+1, where double arithmetic gives
+…65). Not transplanted: Euler's γ (`egamma`, Brent–McMillan: with the special functions on reals); the
+compile-time constant machinery of the old `number/constant.hpp` (a constant evaluated in the type it
+meets, operation by operation, with decimal literals `0.1_q`): it does not serve these constants, whose
+variable templates name the type (charter §2.1: the guarantee is carried by the type), and `_q` is
+already the integer literal of `ratio` (S7a: `1/10_q`).
+
+**Changed from the old code** (`wsl::real`, `real/detail/ball.hpp`, `functions.hpp`, `constants.hpp`,
+tag v0.6.0):
+
+- The engine on `bigint::natural` and `bigint`'s double-word primitives: no `unsigned __int128` (MSVC).
+- A bug: `add_up` counted the smaller bound as one unit of the larger from an exponent gap of 63, where
+  it can reach two units (an upper bound that was not one); the gap is now 64.
+- Exactness: a rounding to p bits that drops only zeros is exact, and the root of a perfect square is
+  exact (the old engine always added an error), so exact graphs decide their identities; the rounding
+  error is half a unit, not one.
+- A sum of two centers far apart (beyond p bits) adds the smaller to the radius instead of shifting
+  by the gap.
+- Every choice of terms and reductions with integers (the old code used `std::log2`, `std::sqrt` and
+  `std::ldexp` on doubles: a libm that differs by platform could change the balls, charter R3).
+- Domains: a division by an exact 0 throws `std::domain_error` (old: undecidable); √ of a ball that
+  straddles 0 is unbounded, hence undecidable at the ceiling (old: [0, √h], the number assumed in the
+  domain: the IEEE 1788 rule S14 set aside); pow(x, y) with an exponent that happens to be an exact
+  integer no longer squares (the result would depend on how y was written, real(2) or √4): `pow(x, k)`
+  takes a machine integer.
+- Comparisons from the balls of both operands (no temporary difference node); the certified
+  enclosure throws `lever::undecidable` when no level is bounded (old: [−∞, +∞]).
+- No `std::shared_ptr`, `std::mutex`, `std::function`, `std::optional`: intrusive counts, a lock-free
+  publication, function pointers, a pointer per level (compile time, below).
+- π, ln 2 and e in fixed point, kept for the program; the constants immortal and constant-initialized.
+- Not transplanted: text and formatting (`to_string`, `std::format`, `<<`: with the formatting of every
+  number type); `real::from_digits` (an exact uniform real whose digits come from a stream: with
+  `random`); the special functions on reals (`erf`, `erfc`, `erf_inv`, `lgamma`, `tgamma`, the Bernoulli
+  numbers, Brent–McMillan's γ) and the special functions on certified numbers computed through balls
+  (`certified_evaluator`): the next step, with `special`; `hypot` and `cbrt` (S13: with `root<n>`); the
+  hooks `real::apply` (the overloads are found by ADL); `less(x, y, bits)` (above).
+
+**Verification** (charter §2.2). Rank 1: `tools/references/real.py` (mpmath 1.4.1, PEP 723, run by the
+References job under uv; 1 s) writes the constant table and `tests/real/vectors.hpp` (112 KB): 240
+pairs of doubles (moderate, cancellations, exact ties of x + y, near the overflow, subnormal products,
+any binade) with the correct rounding in binary64 and binary32 of x + y, x − y, x · y, x / y, √|x| and
+(x + y)/3 − x·y/7, computed with Fractions and an integer square root and rounded by `fpa.py`'s exact
+rounding; 30 arguments for each of the 13 functions (`elementary.py`'s references: Ziv's decision at
+two precisions); 4 expressions of two arguments rounded once (exp(x) sin(y) + 1/3, log(x² + 1) −
+atan(y), √2 π x / 7, cos(x) |y|^(1/3) − e); the convergents p/q < 2^62 of each constant with its side.
+Rank 1 again, against `lever::rational`: the certified enclosures of the arithmetic vectors are the
+tightest ones of the exact values. Rank 2: sin, cos, atan, exp and log of reals at large and extreme
+arguments against the correctly rounded functions on double (S13, another algorithm). Rank 3:
+`check_encloses_field<real>`, the decided identities of exact graphs, the undecided ones and the reads
+that must throw (`tests/real/undecided.cpp`), the domains, copies and moves. Threads: 8 threads read,
+copy and compare one fresh graph whose shared nodes are driven to the ceiling, and read π
+concurrently: the same bits as a single thread. They pass with Apple Clang 21 (local build with
+`-DLEVER_WERROR=ON -DLEVER_CHECK_HEADERS=ON`; `build.sh release` with the undetectable-options variant:
+`real` joins `LEVER_UNDETECTABLE_OPTIONS_DOMAINS`, its headers are a protected region) and GCC 16
+(`-O1`, AddressSanitizer and UBSan, contracts enforced, hardened libstdc++, `-Werror`; the thread test
+under ThreadSanitizer). The detectable options are refused through `<lever/real.hpp>`
+(`real.floating_refused.*`), mixing a double is refused at compile time (`real.floating_mix_refused`),
+and under FTZ/DAZ a read or a birth from a double refuses to run (`real.subnormals_refused.{read,floating}`).
+MSVC is checked by the CI only.
+
+**Cost** (Apple Clang 21, `-O2`, x86-64, a read decided at the first levels): √2 or x·y + 1/3 about
+7 µs, exp 23 µs, sin 29 µs, log 69 µs, atan 96 µs; an undecided comparison evaluates every level:
+√2 · √2 == 2 2.4 ms, sin(π) == 0 0.18 s, exp(log 7) == 7 0.42 s.
+
+**Compile time** (GCC 14, `ci/project/compile_budget.yml`, pinned container): the probe of
+`<lever/real.hpp>` costs 1861.3 M instructions, 64 % of the N3 budget, which is kept: 319 M over
+`certified`'s 1542.0 M, of which `<atomic>` about 230 M (measured over `<lever/certified.hpp>`), the
+domain's own code about 90 M. The standard tools of the old code would not fit: `<memory>`
+(`std::shared_ptr`) adds 2.18 G (3.72 G, beyond N3), `<mutex>` 166 M; hence the intrusive counts and the
+lock-free publication. Measured by hand (not domain probes): `<lever/elementary/real.hpp>` 1917.1 M
+(66 %), `<lever/elementary/constants.hpp>` 1545.3 M; `<lever/elementary.hpp>` is unchanged (811.6 M):
+the functions on float and double do not pay for reals (S4).
+
+**Remaining** (the next steps, in this order): the special functions on reals and Euler's γ, then the
+special functions on certified numbers through balls (`special`); `root<n>`, `pow<y>` with exact
+rational exponents, `hypot` and `cbrt` with the notation of charter §5.5; the exact uniform real of a
+random stream (with `random`); text and formatting of every number type; a comparison with a ceiling
+of its own if a measured use needs it; the constants of Calcium and the symbolic level (charter §5.3,
+outside the skeleton).
+
 ## S19 — `mdarray`: multidimensional arrays, transplanted; lazy expressions measured and decided (2026-12-06)
 
 **Placement** (charter §5.1). The domain `mdarray` (`<lever/mdarray.hpp>`, N2 Substrate, outside the

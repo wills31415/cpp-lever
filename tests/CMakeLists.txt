@@ -44,7 +44,7 @@ endfunction()
 
 # Charter §4.1: Clang announces neither -fassociative-math, -freciprocal-math, -fno-signed-zeros,
 # -fno-trapping-math nor -ffp-contract=fast (no macro that <lever/core/floating.hpp> could refuse);
-# the protected regions of the fpa, elementary, certified and special headers keep their results exact (or
+# the protected regions of the fpa, elementary, certified, special and real headers keep their results exact (or
 # within their published bounds) under them
 # (<lever/fpa/environment.hpp>). Every test of the domains listed here is therefore built a second
 # time with these options, as <name>.undetectable_options (label floating-options), and must pass.
@@ -52,7 +52,7 @@ endfunction()
 # such options besides /fp:fast, refused too.
 set(LEVER_UNDETECTABLE_OPTIONS -fassociative-math -freciprocal-math -fno-signed-zeros -fno-trapping-math
     -ffp-contract=fast)
-set(LEVER_UNDETECTABLE_OPTIONS_DOMAINS fpa elementary certified special)
+set(LEVER_UNDETECTABLE_OPTIONS_DOMAINS fpa elementary certified special real)
 option(LEVER_UNDETECTABLE_OPTIONS_TESTS "Build the tests of charter 4.1 under Clang's undetectable options" ON)
 set(lever_undetectable_options_variant FALSE)
 if(LEVER_UNDETECTABLE_OPTIONS_TESTS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT MSVC)
@@ -144,6 +144,23 @@ lever_add_test(fpa/two_product_precondition.cpp SEMANTIC enforce TERMINATES
                EXPECT "contract violated: detail::two_product_applies\\(a, b\\)")
 lever_add_test(certified/bounds_precondition.cpp SEMANTIC enforce TERMINATES
                EXPECT "contract violated: valid_enclosure\\(low, high\\)")
+lever_add_test(generators/xoshiro_state_precondition.cpp SEMANTIC enforce TERMINATES
+               EXPECT "contract violated: \\(s0 \\| s1 \\| s2 \\| s3\\) != 0")
+lever_add_test(generators/pcg64_increment_precondition.cpp SEMANTIC enforce TERMINATES
+               EXPECT "contract violated: \\(odd_increment.low & 1u\\) != 0")
+# The narrow contracts of lever::random, one case each (design/decisions.md S16).
+lever_add_test(random/preconditions.cpp NAME random.precondition.uniform_below SEMANTIC enforce
+               DEFINITIONS LEVER_TEST_CASE=1 TERMINATES EXPECT "contract violated: n != 0")
+lever_add_test(random/preconditions.cpp NAME random.precondition.uniform_int SEMANTIC enforce
+               DEFINITIONS LEVER_TEST_CASE=2 TERMINATES EXPECT "contract violated: a <= b")
+lever_add_test(random/preconditions.cpp NAME random.precondition.bernoulli_ratio SEMANTIC enforce
+               DEFINITIONS LEVER_TEST_CASE=3 TERMINATES EXPECT "contract violated: den != 0 && num <= den")
+lever_add_test(random/preconditions.cpp NAME random.precondition.bernoulli_double SEMANTIC enforce
+               DEFINITIONS LEVER_TEST_CASE=4 TERMINATES EXPECT "contract violated: p >= 0 && p <= 1")
+lever_add_test(random/preconditions.cpp NAME random.precondition.uniform_below_integer SEMANTIC enforce
+               DEFINITIONS LEVER_TEST_CASE=5 TERMINATES EXPECT "contract violated: sign\\(n\\) > 0")
+lever_add_test(random/preconditions.cpp NAME random.precondition.bernoulli_rational SEMANTIC enforce
+               DEFINITIONS LEVER_TEST_CASE=6 TERMINATES EXPECT "contract violated: sign\\(p\\) >= 0 && p <= rational\\(1\\)")
 
 # Charter §4.1: in an environment that flushes subnormals to zero, fpa, the elementary functions and
 # certified numbers refuse to run; one case per kind of entry point. The test switches the processor's mode: x86-64
@@ -173,9 +190,15 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|arm64|aarch64|ARM64)$")
                        DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1}
                        TERMINATES EXPECT "flushes subnormal numbers to zero")
     endforeach()
+    foreach(case "1:read" "2:floating")
+        string(REGEX MATCH "^([0-9]+):([a-z_]+)$" _ "${case}")
+        lever_add_test(real/subnormals_refused.cpp NAME real.subnormals_refused.${CMAKE_MATCH_2}
+                       DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1}
+                       TERMINATES EXPECT "flushes subnormal numbers to zero")
+    endforeach()
 else()
     set_property(GLOBAL APPEND PROPERTY LEVER_DECLARED_TESTS fpa/subnormals_refused.cpp elementary/subnormals_refused.cpp
-                 certified/subnormals_refused.cpp special/subnormals_refused.cpp)
+                 certified/subnormals_refused.cpp special/subnormals_refused.cpp real/subnormals_refused.cpp)
 endif()
 
 # Mixing a floating-point value with an integer is refused, and the message says why (the name of
@@ -186,6 +209,8 @@ lever_add_compile_fail_test(rational.floating_mix_refused rational/floating_mix_
                             EXPECT "floating_point_values_do_not_mix_with_exact_rationals|attempting to reference a deleted function")
 lever_add_compile_fail_test(certified.floating_mix_refused certified/floating_mix_refused.cpp
                             EXPECT "floating_point_values_do_not_mix_with_certified_numbers|attempting to reference a deleted function")
+lever_add_compile_fail_test(real.floating_mix_refused real/floating_mix_refused.cpp
+                            EXPECT "floating_point_values_do_not_mix_with_real_numbers|attempting to reference a deleted function")
 # A named lazy expression is refused (design/decisions.md S19).
 lever_add_compile_fail_test(mdarray.named_expression_refused mdarray/named_expression_refused.cpp
                             EXPECT "a_named_expression_is_refused|attempting to reference a deleted function")
@@ -202,9 +227,9 @@ else()
                           "reciprocal_math:-freciprocal-math" "no_signed_zeros:-fno-signed-zeros")
     endif()
 endif()
-# The refusal is checked through core's header, and through fpa's, elementary's, certified's and
-# special's, which must include it.
-foreach(domain core fpa elementary certified special)
+# The refusal is checked through core's header, and through fpa's, elementary's, certified's,
+# special's and real's, which must include it.
+foreach(domain core fpa elementary certified special real)
     foreach(case IN LISTS cases)
         string(REGEX MATCH "^([a-z_]+):(.*)$" _ "${case}")
         separate_arguments(options NATIVE_COMMAND "${CMAKE_MATCH_2}")
@@ -227,6 +252,25 @@ foreach(case "1:sum:ratio_overflows_std_int64" "2:product:ratio_overflows_std_in
                                 OPTIONS -DLEVER_TEST_CASE=${CMAKE_MATCH_1} EXPECT "${CMAKE_MATCH_3}")
 endforeach()
 
+# Statistical tests (charter §2.2 rank 4, §7.3 R5; tests/support/statistics.hpp, design/decisions.md
+# S16). The hypotheses of the session are counted here: each entry is "<path>:<hypotheses>", and the
+# family-wise level of the session, LEVER_STATISTICAL_ALPHA, is shared among the executables in
+# proportion to their hypotheses (Holm's procedure within each). An executable fails if it tests
+# another number of hypotheses than it declares. The total counts every declared test, selected or
+# not: the level of a test does not depend on the selection.
+set(LEVER_STATISTICAL_ALPHA 0.001)
+set(LEVER_STATISTICAL_TESTS "random/statistics.cpp:21")
+set(lever_statistical_family 0)
+foreach(entry IN LISTS LEVER_STATISTICAL_TESTS)
+    string(REGEX MATCH "^(.+):([0-9]+)$" _ "${entry}")
+    math(EXPR lever_statistical_family "${lever_statistical_family} + ${CMAKE_MATCH_2}")
+endforeach()
+foreach(entry IN LISTS LEVER_STATISTICAL_TESTS)
+    string(REGEX MATCH "^(.+):([0-9]+)$" _ "${entry}")
+    lever_add_test(${CMAKE_MATCH_1} DEFINITIONS LEVER_STATISTICAL_HYPOTHESES=${CMAKE_MATCH_2}
+                   LEVER_STATISTICAL_FAMILY=${lever_statistical_family} LEVER_STATISTICAL_ALPHA=${LEVER_STATISTICAL_ALPHA})
+endforeach()
+
 # Every other test source is an ordinary test.
 file(GLOB_RECURSE sources RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp)
 get_property(declared GLOBAL PROPERTY LEVER_DECLARED_TESTS)
@@ -236,9 +280,15 @@ foreach(source IN LISTS sources)
     endif()
 endforeach()
 
+# Reals are safe between threads (design/decisions.md S17): this test runs threads.
+find_package(Threads REQUIRED)
+foreach(target real.threads real.threads.undetectable_options)
+    if(TARGET ${target})
+        target_link_libraries(${target} PRIVATE Threads::Threads)
+    endif()
+endforeach()
 # The R2 test of mdarray runs the leaves of its reductions on threads (design/decisions.md S19).
 if(TARGET mdarray.reproducibility)
-    find_package(Threads REQUIRED)
     target_link_libraries(mdarray.reproducibility PRIVATE Threads::Threads)
 endif()
 
