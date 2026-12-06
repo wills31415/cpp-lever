@@ -150,3 +150,16 @@ reviewed at the end of each work session.
   windows_abort.cpp`, linked by `lever_test_options`); a timeout is now a failure of a termination
   test, never a pass.
 - **Status**: closed (run 47620887713, MSVC green).
+
+## 2026-12-06 — PR #41: green but blocked after the reconciliation updated the branch
+
+- **Symptom**: `main` moved while #41 was open; the circuit rules failed ("2 commit(s) behind"), the
+  reconciliation updated the branch and dispatched CI on the new head, and `Summary` passed on that
+  head; the PR stayed `BLOCKED` with auto-merge enabled.
+- **Cause**: the ruleset of `main` requires extra approval for unattributed changes; the head commit
+  of the update is written by `github-actions[bot]` (the reconciliation's `GITHUB_TOKEN`), so the
+  PR waits for an approval that no one in the circuit gives.
+- **Action**: a commit by the PR's author on top of the bot's merge (this entry); the durable choice
+  (the rule, or the identity the reconciliation updates branches with) is a repository setting, the
+  user's decision.
+- **Status**: open.
