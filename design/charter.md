@@ -320,8 +320,13 @@ automatically, never written by hand.
 
 - A single PR open towards `main` at a time; the next step is prepared locally during CI. Branch
   required to be up to date; no run after merge (the PR has tested the merged tree).
-- Automatic reconciliation: a PR without a run is re-triggered (`workflow_dispatch`), never
-  closed and reopened; conflicts are reported.
+- The circuit writes under an identity of its own (an application installed on this repository
+  alone), whose pushes and pull requests start the workflows without approval; its key is never
+  given to a workflow that a pull request triggers.
+- Automatic reconciliation: a PR behind `main` is brought up to date, and a run that failed only on
+  the circuit's rules is re-run. Only a run of the PR's own event counts for it: a head without one
+  is reported, never re-triggered by hand (`workflow_dispatch`), nor closed and reopened. Conflicts
+  are reported.
 - Release PR kept up to date automatically (number deduced from the labels, CHANGELOG assembled
   from the fragments); merging it is the user's decision; tag and publication follow.
 - Parallel form (several agents): deferred (merge queue via an organization, or native stacks).
