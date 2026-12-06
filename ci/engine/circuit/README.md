@@ -15,7 +15,10 @@ enforced by a script or a workflow rather than written down; the repository-spec
 | Merge conflicts are reported | `reconcile.py` comments once per base tip |
 | Version and changelog derived from the fragments | `release.py` keeps the release pull request up to date |
 | Tag and release once the release pull request is merged (by hand) | `release.py` |
-| Every anomaly of the CI itself is logged before the next merge | `anomalies.py`, in the plan job |
+| Every anomaly of the CI itself becomes an issue when it happens | `anomalies.py` (workflow `CI anomalies`, at the end of each CI run and daily), `reconcile.py` for a pull request left blocked |
+| Closing an anomaly issue means it is explained | `incidents.py` reopens one closed with an empty Cause or Action |
+| A release waits until every anomaly issue is closed | `incidents.py gate`, in the `Summary` job of the release pull request |
+| The closed anomaly issues are archived at each release | `release.py`, in the release pull request |
 | Code under review never receives the writer's key | `ci/engine/secret_scope.py`, in the plan job |
 | The writer has its permissions and reaches this repository only | `identity.py check` (workflow `Circuit identity`, weekly and on demand) |
 
@@ -33,7 +36,9 @@ All run with Python 3.12 and PyYAML (`ci/engine/requirements.txt`), for example
   `repos/{repo}/collaborators/{login}/permission`). The decision is a pure function, tested.
 - `reconcile.py [--dry-run]`: for each open pull request, reports conflicts, updates a branch that
   is behind (as the writer: the update starts the pull request's tests), re-runs a run that failed
-  only at the rules once a label fixes them (at most 3 attempts in all), reports a head without a
+  only at the rules once a label fixes them (at most 3 attempts in all), re-runs the release pull
+  request's `Summary` once no anomaly issue holds its gate, records a pull request left blocked
+  (anomaly issues, below), reports a head without a
   run of its pull request (or with one held for approval) in the log and in one comment per head,
   re-enables auto-merge under the rule of `automerge.py`; dispatches the release workflow when the
   release pull request is stale or missing. Runs after each push to the base, every 15 minutes and
@@ -41,16 +46,62 @@ All run with Python 3.12 and PyYAML (`ci/engine/requirements.txt`), for example
 - `release.py [--dry-run]`: stateless. Publishes the version named by the version file if its
   changelog section exists and its tag does not; then builds the release branch from the base
   (version bumped by the highest kind among the fragments, changelog section prepended, fragments
-  deleted) and creates or updates the release pull request. Before 1.0.0 a breaking change bumps
-  the minor number; fragments whose kinds bump nothing wait for the next release. The push, the
+  deleted, closed anomaly issues archived) and creates or updates the release pull request. Before
+  1.0.0 a breaking change bumps the minor number; fragments whose kinds bump nothing wait for the
+  next release. The push, the
   pull request and the tag are the writer's: the pull request's tests start by themselves.
 - `identity.py env|check --slug SLUG`: the writer's bot as the author and committer of the commits
   the circuit builds; `check` verifies the reach of the installation (see below).
-- `anomalies.py [--report] [--since ISO]`: the anomalies of the CI itself (timeouts, unstable
-  verdicts, manual re-runs, duplicate runs, green pull requests blocked); exits 1 while the
-  incident log does not cite one's run id (see `ci/engine/README.md`).
+- `anomalies.py --run ID | --sweep | --report [--since ISO]`: the anomalies of the CI itself
+  (timeouts, unstable verdicts, manual re-runs, duplicate runs, green pull requests blocked), each
+  recorded as an issue (see `ci/engine/README.md`, "CI anomalies"). `--report` is the local tool:
+  every anomaly of the window and the issue that records it; it writes nothing.
+- `incidents.py issue --issue N --action ACTION | gate [--pr N]`: the anomaly issues (below).
 - `fragments.py`: the pure functions (names, versions, sections), tested in `tests/`
   (`python -m unittest discover -s ci/engine/circuit/tests`).
+
+## Anomaly issues
+
+The living record of each defect of the CI itself is an issue labelled `anomalies.label`
+(`ci/circuit.yml`); the archive (`anomalies.archive`) is assembled from the closed ones at each
+release, like the changelog from its fragments.
+
+- **Capture at the event.** The workflow `CI anomalies` runs the detector at the end of each CI run
+  on that run and its siblings on the same head; the reconciliation (every 15 minutes) finds an
+  open pull request left blocked; a daily sweep over `sweep_days` catches what a missed event or a
+  failed detector left out. Each occurrence carries a hidden marker (run, kind, subject): the
+  sweep never reports twice what an issue or a comment already records, nor a run the archive
+  cites.
+- **No flood.** A new occurrence of the kind of an open issue on the same subject (the job; for a
+  pull request blocked, a duplicate or a re-run, the pull request) is a comment of that issue, with
+  its facts and marker, not a new issue. The decision (new issue, comment, already recorded) is a
+  pure function, tested.
+- **Outsiders cannot block a release.** The repository is public and the issue template applies
+  the label for anyone. Only issues opened by `anomalies.bots` (the workflow token's bot, which the
+  detector writes as) or by a person with write access (admin, maintain or write, as for
+  auto-merge, `common.py`) count; another's is commented once and ignored by the gate and the
+  archive. Markers count only when a counted author wrote them.
+- **Closing means explained.** An issue closed with an empty Cause or Action (hidden comments do
+  not count) is reopened with a comment naming what is missing (`incidents.py issue`, on the
+  `issues` events, from the default branch). The release workflow applies the same check before
+  archiving, for a closure that started no workflow.
+- **The gate is at the release, in `Summary`.** The CI of the release pull request, and of it only,
+  fails at the `Release gate` step of its last, required job while a counted issue is open,
+  listing them; the matrix keeps its green verdicts. Closing the last one dispatches the
+  reconciliation, which re-runs the failed jobs of that run (`Summary` alone) as the circuit's
+  writer, at most 3 attempts in all; it also does so on its own schedule, so a closure seen while
+  the run was in progress is not lost. A failure at the gate is not a verdict of the commit for the
+  detector, and its re-run is not an anomaly.
+- **Archive.** The release commit appends one entry per counted issue closed and not yet archived:
+  title, date, link, Symptom, later occurrences, Cause, Action, status with what closed it.
+
+Every chain ends: the detector reads CI runs only (never its own runs or the reconciliation's) and
+writes with the workflow token, whose issues and comments start no workflow; a closure dispatches
+the reconciliation at most once, and its re-run of `Summary` ends a CI run whose end finds the gate
+open (nothing to re-run) or passed; re-runs are bounded by their attempts. The end of that run also
+starts the release workflow, which rebuilds the release pull request with the newly closed issue
+in the archive (one push, one new run); the archive is computed from the base and the issues, so
+the next build is unchanged and pushes nothing.
 
 ## The circuit's writer
 
