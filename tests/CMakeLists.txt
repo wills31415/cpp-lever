@@ -135,6 +135,7 @@ lever_add_test(core/contract_enforce.cpp NAME core.contract_quick_enforce SEMANT
 lever_add_test(bigint/subtract_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: b <= \\*this")
 lever_add_test(bigint/divide_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: !b.is_zero\\(\\)")
 lever_add_test(linear/vector_index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: i < n")
+lever_add_test(mdarray/index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: extents_\\.contains")
 lever_add_test(integer/divide_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: !b.is_zero\\(\\)")
 lever_add_test(integer/power_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: k >= 0")
 lever_add_test(fpa/fast_two_sum_precondition.cpp SEMANTIC enforce TERMINATES
@@ -210,6 +211,9 @@ lever_add_compile_fail_test(certified.floating_mix_refused certified/floating_mi
                             EXPECT "floating_point_values_do_not_mix_with_certified_numbers|attempting to reference a deleted function")
 lever_add_compile_fail_test(real.floating_mix_refused real/floating_mix_refused.cpp
                             EXPECT "floating_point_values_do_not_mix_with_real_numbers|attempting to reference a deleted function")
+# A named lazy expression is refused (design/decisions.md S19).
+lever_add_compile_fail_test(mdarray.named_expression_refused mdarray/named_expression_refused.cpp
+                            EXPECT "a_named_expression_is_refused|attempting to reference a deleted function")
 
 # Charter §4.1: every detectable value-changing option is refused, one test per option. Each
 # entry is "<name>:<options>"; GCC applies -fassociative-math only with -fno-signed-zeros
@@ -283,6 +287,10 @@ foreach(target real.threads real.threads.undetectable_options)
         target_link_libraries(${target} PRIVATE Threads::Threads)
     endif()
 endforeach()
+# The R2 test of mdarray runs the leaves of its reductions on threads (design/decisions.md S19).
+if(TARGET mdarray.reproducibility)
+    target_link_libraries(mdarray.reproducibility PRIVATE Threads::Threads)
+endif()
 
 # Architecture job (charter §7.3): every public header compiles on its own, without PCH.
 option(LEVER_CHECK_HEADERS "Compile every public header on its own" OFF)
