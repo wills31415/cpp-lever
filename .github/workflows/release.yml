@@ -1,4 +1,6 @@
 # Release: keeps the release pull request up to date; publishes the tag and release once it is merged.
+# Its writes are made as the circuit's app (ci/engine/circuit/README.md): the push to the release
+# branch and the opening of the pull request start the pull request's tests like anyone's.
 name: Release
 
 on:
@@ -17,10 +19,9 @@ on:
         default: false
 
 permissions:
-  actions: write        # dispatch the tests on the release branch
-  contents: write       # push the release branch, create tags and releases
+  contents: write       # delete the release branch when nothing is left to release
   issues: write         # create the release label
-  pull-requests: write  # create, update or close the release pull request
+  pull-requests: write  # update or close the release pull request
 
 concurrency:
   group: release
@@ -35,15 +36,31 @@ jobs:
       - name: Let the auto-merge land
         if: github.event_name == 'workflow_run'
         run: sleep 60
+      - name: Circuit token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc   # v3.4.0
+        with:
+          client-id: ${{ vars.CIRCUIT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CIRCUIT_APP_PRIVATE_KEY }}
+          permission-contents: write        # push the release branch, create the tag and release
+          permission-pull-requests: write   # open the release pull request (with its label)
+          permission-workflows: write       # the release branch carries the workflow changes of main
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false        # the push authenticates as the app (common.py)
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
           python-version: '3.12'
+      - name: Commit identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/identity.py env --slug "$SLUG"
       - name: Update the release pull request or publish
         env:
           GH_TOKEN: ${{ github.token }}
+          CIRCUIT_WRITER_TOKEN: ${{ steps.app.outputs.token }}
           DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
         run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/release.py $DRY_RUN

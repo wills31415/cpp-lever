@@ -1,0 +1,11 @@
+# A pull request workflow that names the guarded secret: refused.
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  build:
+    runs-on: any
+    steps:
+      - uses: some/action@v1
+        with:
+          key: ${{ secrets.GUARDED_KEY }}

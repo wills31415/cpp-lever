@@ -30,8 +30,15 @@ watch:
   label: watch
   kind: feature         # kind label of these pull requests (and of their fragment)
 
-# Workflow that tests a pull request (dispatched when a head commit has no run).
+# Workflow that tests a pull request. Only its runs of the pull request event satisfy the required
+# checks: the reconciliation reports a head without one, never dispatches it.
 ci_workflow: ci.yml
+
+# Secrets that code under review never receives (ci/engine/secret_scope.py, in the plan job): no
+# workflow triggered by an event that runs a pull request's code may reference them. The writer's
+# key (the app whose writes start workflows, ci/engine/circuit/README.md) is one.
+secret_scope:
+  guarded: [CIRCUIT_APP_PRIVATE_KEY]
 
 # Background runs (charter §7.4): the CI workflow on the base with every test, started when the
 # repository is idle, at most once per period, cancelled as soon as a pull request starts, never

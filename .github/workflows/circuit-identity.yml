@@ -1,0 +1,46 @@
+# Circuit identity: the app the circuit writes as (ci/engine/circuit/README.md) still has every
+# permission the circuit asks for (the token is refused otherwise) and reaches this repository only.
+# Prints the app's slug and bot identity. Writes nothing.
+name: Circuit identity
+
+on:
+  schedule:
+    - cron: '29 6 * * 1'   # once a week
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: circuit-identity
+
+jobs:
+  identity:
+    name: Circuit identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Circuit token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc   # v3.4.0
+        with:
+          client-id: ${{ vars.CIRCUIT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CIRCUIT_APP_PRIVATE_KEY }}
+          # Every permission the circuit's workflows request (release, reconcile, watch).
+          permission-actions: write
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
+          python-version: '3.12'
+      - name: Check the identity and the reach of the installation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CIRCUIT_WRITER_TOKEN: ${{ steps.app.outputs.token }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/identity.py check --slug "$SLUG"

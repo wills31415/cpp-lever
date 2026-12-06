@@ -73,6 +73,16 @@ reported, never fatal.
 merge conflict (a line beginning with seven `<` or seven `>` and a space). It is the first step of the
 plan job: a merge committed with its conflicts unresolved stops every run before any build.
 
+## Secret scope
+
+`secret_scope.py [--workflows DIR] [--config ci/circuit.yml]` fails, listing them, when a workflow
+triggered by an event that runs the code of a pull request (`pull_request`, `pull_request_target`,
+`merge_group`) references a guarded secret: by name (`secrets.NAME`, `secrets['NAME']`, in an
+expression or a condition) or through the whole context (`toJSON(secrets)`, `secrets: inherit`).
+The workflows are parsed, so a comment never counts. The guarded secrets are named in the
+`secret_scope` section of `ci/circuit.yml`, never in the engine. It runs in the plan job; tests on
+fixture workflows in `tests/test_secret_scope.py`. Why: `circuit/README.md`, the circuit's writer.
+
 ## CI anomalies
 
 `circuit/anomalies.py [--report] [--since ISO]` finds the defects of the CI itself (never a run that

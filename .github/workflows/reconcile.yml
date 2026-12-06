@@ -1,4 +1,6 @@
 # Reconciliation: keeps open pull requests up to date, tested and set to auto-merge.
+# Branch updates, re-runs and dispatches are made as the circuit's app (ci/engine/circuit/README.md):
+# an updated branch starts its pull request's tests like anyone's push.
 name: Reconcile
 
 on:
@@ -19,10 +21,10 @@ on:
         default: false
 
 permissions:
-  actions: write        # dispatch workflows
-  contents: write       # update branches
-  issues: write         # comment on conflicts
-  pull-requests: write  # auto-merge
+  actions: read         # read the runs and jobs of the CI
+  contents: write       # enable auto-merge
+  issues: write         # comment on conflicts and on heads without a run
+  pull-requests: write  # enable auto-merge
 
 concurrency:
   group: reconcile
@@ -37,6 +39,16 @@ jobs:
       - name: Let the auto-merge land
         if: github.event_name == 'workflow_run'
         run: sleep 60
+      - name: Circuit token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc   # v3.4.0
+        with:
+          client-id: ${{ vars.CIRCUIT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CIRCUIT_APP_PRIVATE_KEY }}
+          permission-actions: write         # dispatch the release workflow, re-run a run
+          permission-contents: write        # update a branch (a merge commit pushed to it)
+          permission-pull-requests: write   # update a pull request's branch
+          permission-workflows: write       # the update carries the workflow changes of main
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -47,5 +59,6 @@ jobs:
       - name: Reconcile open pull requests
         env:
           GH_TOKEN: ${{ github.token }}
+          CIRCUIT_WRITER_TOKEN: ${{ steps.app.outputs.token }}
           DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
         run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/reconcile.py $DRY_RUN

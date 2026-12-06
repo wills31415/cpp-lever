@@ -1,0 +1,9 @@
+# The condition of a step is an expression without its delimiters: refused.
+on:
+  pull_request:
+jobs:
+  build:
+    runs-on: any
+    steps:
+      - if: secrets.GUARDED_KEY != ''
+        run: echo yes

@@ -224,6 +224,14 @@ run ids it explains, one or several (`anomalies.py --report` lists them before a
   entry of #41 names the wrong cause: #41 was also green only through a dispatched run (47640992529)
   and merged once the author's push started a `pull_request` run; the extra approval for unattributed
   changes, since removed, may not have been the blocker.
-- **Action**: for 0.1.0, the user approves the waiting runs; then the circuit's design must change
-  (the reconciliation's dispatch cannot unblock a PR): to be decided once the cause is confirmed.
-- **Status**: open.
+- **Action**: for 0.1.0, the user approves the waiting runs. Then (decided by the user) the
+  circuit writes as a GitHub App installed on this repository only: the release and watch workflows
+  push and open their pull requests with its installation token, the reconciliation updates branches
+  with it, so `pull_request` runs start without approval. The reconciliation no longer dispatches
+  the CI of a pull request (a dispatched run cannot satisfy the required check): a head without a
+  run of its pull request, or with one held for approval, is reported (log and one comment per
+  head). The app's key never reaches code under review (`ci/engine/secret_scope.py`, in the plan
+  job); auto-merge is for authors with write access, never a bot. `ci/engine/circuit/README.md`,
+  "The circuit's writer".
+- **Status**: watched: fix written, to be confirmed by the next release PR's runs starting without
+  approval.

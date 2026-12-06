@@ -1,7 +1,7 @@
 # Platform watch (charter §7.4): a new stable version of a promised toolchain opens a pull request
 # that updates the Project file; merging it remains the user's decision (never auto-merged).
-# The pull request is opened with the workflow token, which triggers no workflow: the
-# reconciliation dispatches its tests.
+# The branch is pushed and the pull request opened as the circuit's app (ci/engine/circuit/README.md):
+# its tests start by themselves.
 # It also logs every change of the provider's runner images that cannot be pinned (charter §7.8)
 # as a comment of one issue.
 name: Watch
@@ -17,9 +17,9 @@ on:
         default: false
 
 permissions:
-  contents: write         # push the update branch
-  pull-requests: write    # open the pull request, label it, close a superseded one
-  issues: write           # comment the runner image changes on their issue
+  contents: write         # delete the branch of a superseded pull request
+  pull-requests: write    # close a superseded pull request
+  issues: write           # create the watch label; comment the runner image changes on their issue
   actions: read           # read the runner image records of the latest CI run
 
 concurrency:
@@ -32,14 +32,31 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - name: Circuit token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc   # v3.4.0
+        with:
+          client-id: ${{ vars.CIRCUIT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CIRCUIT_APP_PRIVATE_KEY }}
+          permission-contents: write        # push the update branch
+          permission-pull-requests: write   # open the pull request (with its labels)
+          permission-workflows: write       # a branch pushed again carries the workflow changes of main
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false        # the push authenticates as the app (common.py)
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
           python-version: '3.12'
+      - name: Commit identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/identity.py env --slug "$SLUG"
       - name: Propose the new toolchain versions
         env:
           GH_TOKEN: ${{ github.token }}
+          CIRCUIT_WRITER_TOKEN: ${{ steps.app.outputs.token }}
           APPLY: ${{ !inputs.dry-run && '--apply' || '' }}
         run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/watch.py $APPLY
       - name: Log the runner image changes

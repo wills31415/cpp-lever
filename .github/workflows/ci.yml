@@ -10,7 +10,8 @@ on:
     # Summary would then block the merge. A label that fixes the circuit rules makes the
     # reconciliation re-run the failed run instead (ci/engine/circuit/reconcile.py).
     types: [opened, synchronize, reopened]
-  # Dispatched by the reconciliation when a head commit has no run (charter §7.2).
+  # Background runs on main (background.yml) and runs by hand. A dispatched run never satisfies
+  # the required check of a pull request: only its `pull_request` run does.
   workflow_dispatch:
 
 permissions:
@@ -59,6 +60,10 @@ jobs:
           $PY -m unittest discover -s ci/engine/circuit/tests
           python3 -m unittest discover -s ci/adapters/cpp/tests
           python3 -m unittest discover -s ci/project/tests
+      - name: Secret scope
+        # Code under review never receives a guarded secret: no workflow triggered by a pull request
+        # references one (secret_scope in ci/circuit.yml).
+        run: $PY ci/engine/secret_scope.py
       - name: Translations
         # A translation lagging behind its source is reported, never blocking (charter §0).
         run: python3 ci/engine/translations.py check
