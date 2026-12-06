@@ -26,6 +26,7 @@ add_subdirectory(include/lever/rational)
 add_subdirectory(include/lever/linear)
 add_subdirectory(include/lever/quantity)
 add_subdirectory(include/lever/elementary)
+add_subdirectory(include/lever/special)
 
 lever_finalize()
 
