@@ -1,0 +1,373 @@
+// The elementary functions on certified numbers (design/decisions.md S14): lever::exp(x) encloses
+// the exponential of the number that x encloses, and likewise exp2, expm1, log, log2, log10, log1p,
+// pow, sin, cos, tan, atan and atan2, with the names of <lever/elementary.hpp>.
+//
+//     lever::certified<double> const x = 2;
+//     lever::exp(x); lever::log(x); lever::sin(x); lever::atan2(x, x); lever::pow(x, x);
+//
+// Guarantee "certified" (charter §2.2): the result contains the exact value of the function at every
+// point of the argument's enclosure. Each bound comes from the correctly rounded value r of the
+// function at a bound of the argument (<lever/elementary.hpp>, proven): the exact value lies
+// between the neighbours of r, so each bound lies within one ulp of the tightest enclosure, and is r
+// itself where a theorem makes the value a floating-point number (exp(0) = 1, log(1) = 0,
+// exp2(n) = 2^n, log2(2^n) = n, log10(10^n) = n, sin(0) = 0, cos(0) = 1, pow(x, 1) = x, …; by
+// Lindemann–Weierstrass, exp, log, sin, cos, tan and atan take no other floating-point value at a
+// floating-point argument): the image of such a point is a point. Ranges are kept: exp ≥ 0,
+// expm1 ≥ −1, sin and cos in [−1, 1]. Cost: one or two evaluations of the function per bound (sin
+// and cos also locate the quarter periods), as <lever/elementary.hpp>.
+//
+// Domains (charter §4.4 case 3 and §2.1): an enclosure entirely outside the domain throws
+// std::domain_error (log of [−2, 0], atan2 of the point (0, 0)); one that straddles its edge throws
+// lever::undecidable (log of [−1, 2], tan of an enclosure that contains a pole, atan2 of a box that
+// contains the origin or meets the cut y = 0, x < 0). pow(x, y) has a real exponent: x ≥ 0, and
+// x > 0 unless y > 0 (charter §5.5); integer and rational exponents of certified numbers, which
+// accept a negative base, are to come.
+//
+// Not included by <lever/elementary.hpp>: this header includes <lever/certified.hpp>, hence
+// lever::rational and lever::integer, which the functions on float and double do not need (S4).
+#pragma once
+
+#include <lever/certified/certified.hpp>
+#include <lever/elementary/exponential.hpp>
+#include <lever/elementary/trigonometric.hpp>
+#include <lever/fpa/environment.hpp>
+#include <lever/fpa/representation.hpp>
+#include <lever/fpa/rounding.hpp>
+#include <lever/logic/undecidable.hpp>
+
+#include <cstdint>
+#include <limits>
+#include <stdexcept>
+
+LEVER_FPA_PROTECTED_BEGIN
+
+namespace lever::elementary::detail {
+
+using access = ::lever::detail::certified_access;
+
+// The bounds of the exact value of a function whose correct rounding is r: r itself when the value
+// is exact, its neighbours otherwise.
+template <class F>
+constexpr F down_from(F r, bool exact) noexcept {
+    return exact ? r : fpa::detail::next_down(r);
+}
+
+template <class F>
+constexpr F up_from(F r, bool exact) noexcept {
+    return exact ? r : fpa::detail::next_up(r);
+}
+
+// At an infinite bound t of the argument, r is the limit of the function there; when that limit is
+// 0, −1 or ±∞, it is exact, and a valid bound since the number itself is finite.
+template <class F>
+constexpr bool exact_limit(F t, F r) noexcept {
+    return !fpa::detail::is_finite(t) && (fpa::detail::is_zero(r) || !fpa::detail::is_finite(r) || r == F(-1));
+}
+
+template <class F>
+constexpr F at_least(F x, F floor) noexcept {
+    return x < floor ? floor : x;
+}
+
+template <class F>
+constexpr F at_most(F x, F ceiling) noexcept {
+    return ceiling < x ? ceiling : x;
+}
+
+// The image of x by an increasing function f, `exact(t, f(t))` telling when f(t) is exact.
+template <class F, class Function, class Exact>
+constexpr certified<F> increasing(certified<F> const& x, Function f, Exact exact) {
+    F const low = f(x.lower());
+    F const high = f(x.upper());
+    return access::from_bounds(down_from(low, exact(x.lower(), low)), up_from(high, exact(x.upper(), high)));
+}
+
+// Whether t is an integer (finite).
+template <class F>
+constexpr bool is_integral(F t) noexcept {
+    if (!fpa::detail::is_finite(t)) {
+        return false;
+    }
+    if (fpa::detail::exponent_of(t) >= fpa::detail::fraction_bits<F>) {
+        return true;
+    }
+    return t == static_cast<F>(static_cast<std::int64_t>(t)); // |t| < 2^52
+}
+
+// The domain (edge, +∞) of a logarithm: entirely outside, std::domain_error; across its edge,
+// lever::undecidable.
+template <class F>
+constexpr void require_above(certified<F> const& x, F edge, char const* outside) {
+    if (x.upper() <= edge) {
+        throw std::domain_error(outside);
+    }
+    if (x.lower() <= edge) {
+        throw undecidable();
+    }
+}
+
+// The quarter periods that contain t: the integers k with k·π/2 ≤ t < (k + 1)·π/2 lie in [low,
+// high] (π/2 itself enclosed in two doubles); false when |t| is too large to locate them.
+struct quadrants {
+    std::int64_t low, high;
+};
+
+constexpr bool locate(double t, quadrants& q) noexcept {
+    constexpr double half_pi_down = 0x1.921fb54442d18p0; // < π/2
+    constexpr double half_pi_up = 0x1.921fb54442d19p0;   // > π/2
+    if (!fpa::detail::is_finite(t) || t > 0x1p50 || t < -0x1p50) {
+        return false;
+    }
+    double const a = fpa::divide(t, half_pi_down, fpa::toward_negative);
+    double const b = fpa::divide(t, half_pi_up, fpa::toward_negative);
+    double const c = fpa::divide(t, half_pi_down, fpa::toward_positive);
+    double const d = fpa::divide(t, half_pi_up, fpa::toward_positive);
+    auto const floor_of = [](double u) {
+        auto const k = static_cast<std::int64_t>(u); // |u| < 2^50
+        return static_cast<double>(k) > u ? k - 1 : k;
+    };
+    q = {floor_of(a < b ? a : b), floor_of(c > d ? c : d)};
+    return true;
+}
+
+// sin (shift 0) or cos (shift 1) of x: the values at the bounds, and ±1 when an extremum j·π/2 may
+// lie inside (sin: j ≡ 1 (max) or 3 (min) modulo 4; cos: j ≡ 0 or 2). The exact value at a
+// floating-point t is f(t) only for t = 0.
+template <class F, class Function>
+constexpr certified<F> periodic(certified<F> const& x, Function f, int shift) {
+    auto const exact = [](F t, F) { return fpa::detail::is_zero(t); };
+    F const one(1);
+    F const at_lower = f(x.lower());
+    F const at_upper = f(x.upper());
+    if (x.lower() == x.upper()) { // a point: no extremum strictly inside
+        return access::from_bounds(at_least(down_from(at_lower, exact(x.lower(), at_lower)), -one),
+                                   at_most(up_from(at_lower, exact(x.lower(), at_lower)), one));
+    }
+    quadrants qa{}, qb{};
+    if (!locate(static_cast<double>(x.lower()), qa) || !locate(static_cast<double>(x.upper()), qb) ||
+        qb.high - qa.low >= 4) {
+        return access::from_bounds(-one, one);
+    }
+    F const down_lower = down_from(at_lower, exact(x.lower(), at_lower));
+    F const down_upper = down_from(at_upper, exact(x.upper(), at_upper));
+    F const up_lower = up_from(at_lower, exact(x.lower(), at_lower));
+    F const up_upper = up_from(at_upper, exact(x.upper(), at_upper));
+    F low = down_lower < down_upper ? down_lower : down_upper;
+    F high = up_lower < up_upper ? up_upper : up_lower;
+    for (std::int64_t j = qa.low + 1; j <= qb.high; ++j) {
+        auto const r = ((j + shift) % 4 + 4) % 4;
+        if (r == 1) {
+            high = one;
+        } else if (r == 3) {
+            low = -one;
+        }
+    }
+    return access::from_bounds(at_least(low, -one), at_most(high, one));
+}
+
+// 10^n exactly for 0 ≤ n ≤ 22 (binary64) or 10 (binary32), the powers of ten that are
+// floating-point numbers; 0 otherwise.
+template <class F>
+constexpr F exact_power_of_ten(F n) noexcept {
+    int const largest = std::numeric_limits<F>::digits == 53 ? 22 : 10;
+    if (!is_integral(n) || n < F(0) || n > static_cast<F>(largest)) {
+        return F(0);
+    }
+    F p(1);
+    for (int i = 0; i < static_cast<int>(n); ++i) {
+        p *= F(10); // exact: 5^22 < 2^53, 5^10 < 2^24
+    }
+    return p;
+}
+
+} // namespace lever::elementary::detail
+
+LEVER_FPA_PROTECTED_END
+
+LEVER_FPA_PROTECTED_BEGIN
+
+namespace lever {
+
+// e^x, 2^x and e^x − 1: increasing on ℝ; exact at 0 (and 2^n at integers), at −∞ the limits 0 and −1.
+template <fpa::binary_format F>
+constexpr certified<F> exp(certified<F> const& x) {
+    using namespace elementary::detail;
+    auto const r = increasing(x, [](F t) { return lever::exp(t); },
+                              [](F t, F v) { return fpa::detail::is_zero(t) || exact_limit(t, v); });
+    return access::from_bounds(at_least(r.lower(), F(0)), r.upper());
+}
+
+template <fpa::binary_format F>
+constexpr certified<F> exp2(certified<F> const& x) {
+    using namespace elementary::detail;
+    auto const r = increasing(x, [](F t) { return lever::exp2(t); }, [](F t, F v) {
+        // 2^n is exact for an integer n when the result is neither 0 nor ∞ (no underflow, no overflow).
+        return exact_limit(t, v) || (is_integral(t) && !fpa::detail::is_zero(v) && fpa::detail::is_finite(v));
+    });
+    return access::from_bounds(at_least(r.lower(), F(0)), r.upper());
+}
+
+template <fpa::binary_format F>
+constexpr certified<F> expm1(certified<F> const& x) {
+    using namespace elementary::detail;
+    auto const r = increasing(x, [](F t) { return lever::expm1(t); },
+                              [](F t, F v) { return fpa::detail::is_zero(t) || exact_limit(t, v); });
+    return access::from_bounds(at_least(r.lower(), F(-1)), r.upper());
+}
+
+// Logarithms: increasing on their domain (0, +∞) ((−1, +∞) for log1p).
+template <fpa::binary_format F>
+constexpr certified<F> log(certified<F> const& x) {
+    using namespace elementary::detail;
+    require_above(x, F(0), "lever::log: the logarithm of a number that is not positive");
+    return increasing(x, [](F t) { return lever::log(t); },
+                      [](F t, F v) { return t == F(1) || exact_limit(t, v); });
+}
+
+template <fpa::binary_format F>
+constexpr certified<F> log2(certified<F> const& x) {
+    using namespace elementary::detail;
+    require_above(x, F(0), "lever::log2: the logarithm of a number that is not positive");
+    return increasing(x, [](F t) { return lever::log2(t); }, [](F t, F v) {
+        return exact_limit(t, v) ||
+               (fpa::detail::is_finite(t) && fpa::detail::two_to<F>(fpa::detail::exponent_of(t)) == t); // 2^n
+    });
+}
+
+template <fpa::binary_format F>
+constexpr certified<F> log10(certified<F> const& x) {
+    using namespace elementary::detail;
+    require_above(x, F(0), "lever::log10: the logarithm of a number that is not positive");
+    return increasing(x, [](F t) { return lever::log10(t); },
+                      [](F t, F v) { return exact_limit(t, v) || exact_power_of_ten(v) == t; }); // 10^n
+}
+
+template <fpa::binary_format F>
+constexpr certified<F> log1p(certified<F> const& x) {
+    using namespace elementary::detail;
+    require_above(x, F(-1), "lever::log1p: the logarithm of a number that is not greater than −1");
+    return increasing(x, [](F t) { return lever::log1p(t); },
+                      [](F t, F v) { return fpa::detail::is_zero(t) || exact_limit(t, v); });
+}
+
+// atan: increasing on ℝ, exact at 0 only (its limits ±π/2 are not floating-point numbers).
+template <fpa::binary_format F>
+constexpr certified<F> atan(certified<F> const& x) {
+    using namespace elementary::detail;
+    return increasing(x, [](F t) { return lever::atan(t); }, [](F t, F) { return fpa::detail::is_zero(t); });
+}
+
+template <fpa::binary_format F>
+constexpr certified<F> sin(certified<F> const& x) {
+    return elementary::detail::periodic(x, [](F t) { return lever::sin(t); }, 0);
+}
+
+template <fpa::binary_format F>
+constexpr certified<F> cos(certified<F> const& x) {
+    return elementary::detail::periodic(x, [](F t) { return lever::cos(t); }, 1);
+}
+
+// tan: increasing between its poles (2k + 1)·π/2. An enclosure that may contain a pole:
+// lever::undecidable (the number may be the pole, where tan is not defined; a floating-point number
+// never is one, so a point always has a value).
+template <fpa::binary_format F>
+constexpr certified<F> tan(certified<F> const& x) {
+    using namespace elementary::detail;
+    auto const exact = [](F t, F) { return fpa::detail::is_zero(t); };
+    if (x.lower() != x.upper()) {
+        quadrants qa{}, qb{};
+        if (!locate(static_cast<double>(x.lower()), qa) || !locate(static_cast<double>(x.upper()), qb)) {
+            throw undecidable();
+        }
+        for (std::int64_t j = qa.low + 1; j <= qb.high; ++j) {
+            if ((j % 2 + 2) % 2 == 1) {
+                throw undecidable();
+            }
+        }
+    }
+    return increasing(x, [](F t) { return lever::tan(t); }, exact);
+}
+
+// x^y for a real exponent y (charter §5.5): defined for x > 0, and for x = 0 when y > 0. Monotone in
+// each variable, so its extremes over the box are at the corners.
+template <fpa::binary_format F>
+constexpr certified<F> pow(certified<F> const& x, certified<F> const& y) {
+    using namespace elementary::detail;
+    constexpr F unbounded = std::numeric_limits<F>::infinity();
+    if (x.upper() < F(0) || (fpa::detail::is_zero(x.upper()) && y.upper() <= F(0))) {
+        throw std::domain_error("lever::pow: a real power of a negative number, or of 0 with an exponent ≤ 0");
+    }
+    if (x.lower() < F(0) || (fpa::detail::is_zero(x.lower()) && y.lower() <= F(0))) {
+        throw undecidable();
+    }
+    if (!fpa::detail::is_finite(x.upper()) || !fpa::detail::is_finite(y.lower()) ||
+        !fpa::detail::is_finite(y.upper())) {
+        return access::from_bounds(F(0), unbounded);
+    }
+    // a^b exact: 1^b, a^0, a^1, 0^b for b > 0, and a^n for an integer |n| ≤ 64 when r, neither 0 nor
+    // ∞, is a^n (checked in rationals).
+    auto const exact = [](F a, F b, F r) {
+        if (a == F(1) || fpa::detail::is_zero(b) || b == F(1) || fpa::detail::is_zero(a)) {
+            return true;
+        }
+        if (!is_integral(b) || b < F(-64) || F(64) < b || fpa::detail::is_zero(r) || !fpa::detail::is_finite(r)) {
+            return false;
+        }
+        return lever::pow(rational(a), static_cast<int>(b)) == rational(r);
+    };
+    F const as[2] = {x.lower(), x.upper()};
+    F const bs[2] = {y.lower(), y.upper()};
+    F low = unbounded;
+    F high = -unbounded;
+    for (F const a : as) {
+        for (F const b : bs) {
+            F const r = lever::pow(a, b);
+            bool const is_exact = exact(a, b, r);
+            F const down = down_from(r, is_exact);
+            F const up = up_from(r, is_exact);
+            low = down < low ? down : low;
+            high = high < up ? up : high;
+        }
+    }
+    return access::from_bounds(at_least(low, F(0)), high);
+}
+
+// atan2(y, x): the angle of the point (x, y) in (−π, π]. Over a box that neither contains the origin
+// nor meets the cut (y = 0, x < 0), the angle is continuous and its extremes are at the corners;
+// otherwise lever::undecidable, and std::domain_error for the point (0, 0) itself.
+template <fpa::binary_format F>
+constexpr certified<F> atan2(certified<F> const& y, certified<F> const& x) {
+    using namespace elementary::detail;
+    constexpr F unbounded = std::numeric_limits<F>::infinity();
+    bool const x_may_be_zero = x.lower() <= F(0) && F(0) <= x.upper();
+    bool const y_may_be_zero = y.lower() <= F(0) && F(0) <= y.upper();
+    if (x_may_be_zero && y_may_be_zero) {
+        if (fpa::detail::is_zero(x.lower()) && fpa::detail::is_zero(x.upper()) && fpa::detail::is_zero(y.lower()) &&
+            fpa::detail::is_zero(y.upper())) {
+            throw std::domain_error("lever::atan2: the angle of the origin is not defined");
+        }
+        throw undecidable();
+    }
+    if (x.lower() < F(0) && y.lower() < F(0) && F(0) <= y.upper()) {
+        throw undecidable(); // the box meets the cut: the angle may be π or near −π
+    }
+    F const ys[2] = {y.lower(), y.upper()}; // +0, never −0: a zero ordinate gives +0 or π
+    F const xs[2] = {x.lower(), x.upper()};
+    F low = unbounded;
+    F high = -unbounded;
+    for (F const b : ys) {
+        for (F const a : xs) {
+            F const r = lever::atan2(b, a);
+            bool const is_exact = fpa::detail::is_zero(b) && a > F(0); // atan2(0, a > 0) = 0
+            F const down = down_from(r, is_exact);
+            F const up = up_from(r, is_exact);
+            low = down < low ? down : low;
+            high = high < up ? up : high;
+        }
+    }
+    return access::from_bounds(low, high);
+}
+
+} // namespace lever
+
+LEVER_FPA_PROTECTED_END
