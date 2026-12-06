@@ -7,6 +7,7 @@
 
 #include "../support/check.hpp"
 
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <thread>

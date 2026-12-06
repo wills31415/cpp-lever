@@ -29,6 +29,10 @@ arch: x86_64
 #   quantity (N5)               158.9 M  (2026-12-06, dimensions, quantity, SI units, design/decisions.md S9)
 #   elementary (N3)             811.1 M  (2026-12-06, library cost: 791.8 M; correctly rounded exp, log, sin…,
 #                                         design/decisions.md S13; N3 kept: 28 % of it)
+#   generators (N2)             227.7 M  (2026-12-06, library cost: 208.4 M; Philox, SplitMix64, xoshiro256++, PCG64,
+#                                         design/decisions.md S16; N2 kept: 12 % of it)
+#   random (N3)                 293.6 M  (2026-12-06, library cost: 274.3 M; the draws over machine types and the
+#                                         generators; S16; N3 kept: 10 % of it)
 # A level without a budget has no domain yet: the check fails for a domain of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
 N0: 260_000_000

@@ -755,3 +755,163 @@ exp(T)` (`using namespace lever` would then prefer `::exp(double)`, a non-templa
 binary32 algorithms of their own (faster, but a second implementation to prove; the binary64 path
 and the midpoint test give the correct rounding at once); references computed at build time (the
 old way, not versioned): every job would need mpmath, and charter §7.6 asks for stored references.
+
+## S16 — `generators` and `random`: the sources of bits and the draws with an exact law, transplanted (2026-12-06)
+
+S14 and S15 are reserved for other steps of the transplantation.
+
+**Placement** (charter §5.1). Two domains, by the nature of their code:
+
+| Domain | Header | Level | Stratum | Depends on | Content |
+|---|---|---|---|---|---|
+| `generators` | `<lever/generators.hpp>` | N2 | substrate | `bigint` | the bit sources: `philox4x64`, `splitmix64`, `xoshiro256pp`, `pcg64`; the concept `bit_generator` |
+| `random` | `<lever/random.hpp>` | N3 | M6 | — | the draws with an exact law: uniform integers, reals, Bernoulli trials, shuffles; over `integer` and `rational` in `<lever/random/integer.hpp>` and `<lever/random/rational.hpp>` |
+
+A generator is a means (charter §5.1 names generators in the substrate): it claims no law, only
+words, and no mathematical object of a stratum. A draw realizes a law of probability on a number
+type, hence N3 in M6 (Randomness). `generators` declares `DEPENDS bigint` for the portable
+64 × 64 → 128-bit product (Philox's rounds, PCG64's congruence), as `fpa` does. `random` includes
+the substrate and the number types of M2 (a lower stratum), so it needs no `DEPENDS`; the double
+rule holds (`ci/project/double_rule.py`: 0 violation, 11 domains). The probability laws as objects
+(densities, distribution functions, quantiles, moments: the old `wsl::probability`) are another
+domain of M6, to come, which will depend on `random`.
+
+**Generators.** Each returns 64-bit words, satisfies `lever::generators::bit_generator` (the
+requirements of the standard's `uniform_random_bit_generator`, written without `<random>`; the
+standard engines satisfy it too), is regular, constexpr, and entirely specified: the same words on
+every platform, compiler and option set, and in constant evaluation.
+
+- `philox4x64` (Philox4x64-10, Salmon et al., SC 2011): counter-based. Key = (seed, stream); the
+  256-bit counter is (block, i, j, k): word 0 numbers the blocks of a substream, words 1 to 3 are
+  its coordinates. `g.substream(i, j, k)` is the generator of the variable (i, j, k), at its
+  first word, whatever the position of g; `seek` and `discard` cost O(1). The block number wraps
+  modulo 2^64 instead of carrying into the coordinates, so two substreams never share a word (a
+  substream holds 2^66 words); Random123 and NumPy carry, and differ only after 2^64 blocks.
+- `splitmix64`: its i-th word is `lever::mix(seed, i)` (core), so it is counter-based too.
+- `xoshiro256pp` (jumps of 2^128 and 2^192) and `pcg64` (`advance` in O(log n), 2^127 streams):
+  fast and sequential, for code that does not need R2.
+
+**Guarantees.**
+
+- *R1* (same seed, same draws, whatever the scheduling): every draw is a function of the words it
+  reads, and every generator is specified to the bit.
+- *R2* (draws indexed by the identity of the variables, charter §2.3): every draw takes its
+  generator as a forwarding reference, so `uniform_below(6, g.substream(i))` reads the substream of
+  variable i alone. The value of variable i depends on (seed, stream, i) only, whatever the order,
+  the threads, the nodes, and whatever the other draws consume (rejection consumes a variable
+  number of words: with one sequential stream, a rejection would shift every later variable).
+  Tested: 2000 variables of four draws each (a rejection sampler included), forward, backward and
+  on four threads, the same values.
+- *R3*: every draw is written on integers and bit patterns (no floating-point operation decides
+  anything; `uniform_real` assembles its bits, `uniform_dyadic` scales an integer below 2^53 by a
+  power of two, exactly): the same bits everywhere, in constant evaluation too. The floating-point
+  draws therefore have the R3 of the exact ones.
+- *Consumption* (charter §4.9): each function documents the words it reads, and the reference
+  vectors check the number read, case by case.
+
+**The draws** (`lever::random`): `random_bits` (64 bits from any generator: concatenation, and
+rejection for a range that is not a power of two), `uniform_below(n)` (Lemire's method),
+`uniform_int(a, b)` (every integer type up to 64 bits), `uniform_real<T>` (U rounded down to T:
+every x of [0, 1) with probability x⁺ − x, subnormals included), `uniform_dyadic<T>` (uniform on
+the multiples of 2^−p, one word), `bernoulli_trial(num, den)` and `bernoulli_trial(p)` for a
+binary64 p (U's words against p's binary expansion), `shuffle` (Fisher and Yates), and, in their
+own headers, `uniform_below(n)` and `uniform_int(a, b)` over `lever::integer` (rejection of
+bit_length(n) bits) and `bernoulli_trial(p)` over `lever::rational`. "Exact law": when the words
+are independent and uniform, each probability is exactly the stated one.
+
+**Verification of the laws** (charter §2.2): exactly wherever possible.
+
+- *By enumeration* (`tests/random/laws.cpp`): Lemire's method is generic in the word width; on
+  8-bit words, every word for every bound 1 to 255, and on 16-bit words, every word for 465
+  bounds, each outcome has exactly ⌊2^w / n⌋ accepted preimages. The rejection over `integer`:
+  every candidate below 2^k for 362 bounds below 2^12, under random high bits that must be masked.
+  Fisher and Yates: the n! sequences of choices give the n! permutations once each, n ≤ 6.
+  The offsets of `uniform_int` and `random_bits`' concatenation and rejection on chosen words.
+- *Against an independent specification* (`tools/references/random_draws.py`, standard library,
+  `--check` in the References job; 941 cases): `uniform_real<T>` is checked against the largest T
+  ≤ U computed from exact fractions (not from LEVER's bit assembly), the script also checking that
+  the words not read cannot change it; `bernoulli_trial(p)` against the decision "the prefix of U
+  settles U < p or U ≥ p", with p's exact value; Lemire and the integer rejection from their
+  specifications. Each case checks the result and the number of words read; a sample runs in
+  constant evaluation.
+- *Generators* (`tools/references/generators.py`, numpy 2.5.5 pinned, run under uv): Philox and
+  PCG64 against NumPy's bit generators; xoshiro256++'s jumps against the 2^128-th and 2^192-th
+  powers of its transition matrix over GF(2); splitmix64 against Vigna's published first word.
+- *Statistically* (rank 4), what only statistics can see: that the generators' words behave as
+  uniform independent words, and the draws fed by them (below).
+
+**R5 — the written rule for statistical tests** (charter §2.3, §7.3):
+
+1. A statistical hypothesis is stated as a law ("the frequencies of these k categories follow
+   these probabilities") and tested by Pearson's chi-square, every expected count at least 5
+   (Cochran), otherwise the hypothesis is refused as ill-posed. Verdicts use the charter's words:
+   "rejected" or "not rejected at level α", with the test, n, the statistic and p; never "equal".
+2. The session is counted: `tests/CMakeLists.txt` lists every statistical test executable with its
+   number of hypotheses (`LEVER_STATISTICAL_TESTS`); the session's family-wise level α = 0.001 is
+   shared among them in proportion to their hypotheses (Bonferroni between executables), Holm's
+   step-down procedure within each. The probability that a session rejects any true hypothesis is
+   at most α. An executable that tests another number of hypotheses than it declares fails, so the
+   count cannot drift. The total counts every declared test, selected or not.
+3. Pull requests: fixed seeds (one counter-based stream per hypothesis, `philox4x64(seed, index)`,
+   so adding a hypothesis changes no other): deterministic, the same verdicts everywhere, fast
+   (21 hypotheses in under a second).
+4. Background runs (a dispatch of the CI on main, `.github/workflows/ci.yml`): the run's number is
+   the seed (`LEVER_STATISTICAL_SEED`). A rejected hypothesis is tested again on a disjoint suite
+   (substream 1 instead of 0), at the first step of Holm's level; rejected again, the session fails,
+   non-blocking, and the background workflow opens an issue.
+5. The helper is itself tested (§2.2: "the level 4 checks are tested too"): its p-values against
+   mpmath (`tools/references/statistics.py`, 250 cases, df 1 to 1000; relative error below 1e-11,
+   3.9e-12 measured), Holm's procedure and Pearson's statistic on cases worked by hand, and its power
+   on the bias it is meant to see (a modulo by 3 · 2^62: p < 10^−100 at the session's sample size).
+
+The p-values are those of the chi-square law, Q(df/2, x/2) by its series and continued fraction
+(Numerical Recipes, §6.2) over `lever::exp` and `lever::log` (correctly rounded): the same bits
+everywhere, so the verdicts are deterministic. The helper lives in `tests/support/statistics.hpp`:
+statistics as a domain of the library (tests, estimators, their own guarantees) comes later; the
+helper moves there then.
+
+**Changed from the old code** (`wsl::random`, tag v0.6.0):
+
+- Two domains instead of one namespace; the engines' `RandomNumberEngine` interface (seed
+  sequences, `seed()`, `<<` and `>>` on streams) is not transplanted (charter §1: interoperability
+  with the standard library is not a topic before maturity; it cost `<array>` and `<iosfwd>`): a
+  generator is constructed from its seed, and the standard concept still holds.
+- Philox: keys (seed, stream) and substreams (i, j, k) that wrap instead of carrying; `seek` and
+  `position`; built-in arrays instead of `std::array`.
+- 128-bit arithmetic made portable (bigint's double-word product): no `__int128`, MSVC included.
+- `uniform_real`: when the first nonzero word leaves too few digits after its leading 1, the
+  missing digits now continue from the next word (the old code took a whole new word for the
+  fraction): the result is exactly U rounded down, a claim the reference checks with exact fractions,
+  where the old one held in law only. Its bits differ from the old code in those cases (probability
+  2^−12 per draw for double).
+- The draws take the generator as a forwarding reference (a substream can be a temporary).
+- Errors: preconditions with `LEVER_PRE`, not `noexcept` (Lakos rule), instead of
+  `std::domain_error`: n ≠ 0, a ≤ b, 0 ≤ num ≤ den ≠ 0, 0 ≤ p ≤ 1, a nonzero xoshiro state and an
+  odd PCG increment; each tested to terminate under `enforce`.
+- The approximate/exact tag (`wsl::exact`) is gone: both reals are exact laws, named by their law
+  (`uniform_real`, `uniform_dyadic`, the old fast one); `shuffle` takes arrays and ranges without
+  `<ranges>` and refuses proxies (`std::vector<bool>`).
+- Added: draws over `lever::integer` and `lever::rational` (the old exact draws used the big
+  integers of `detail` internally).
+- Not transplanted: the thread-local generator (`thread_generator`, `seed(n)`): a global state
+  (charter §4.8), and its draws depended on which thread came first (no R2); `uniform_real` with
+  tags; the machinery of the probability laws (`detail/lazy.hpp`, exact exponential and normal,
+  ziggurat, Walker's alias, choices of floating-point weights), which belongs to the domain of the
+  laws.
+
+**Compile time** (GCC 14, `ci/project/compile_budget.yml`): the probe of `<lever/generators.hpp>` costs
+227.7 M instructions (12 % of N2), that of `<lever/random.hpp>`, which includes the generators,
+293.6 M (10 % of N3); both budgets are kept. Measured besides: `<lever/generators/bit_generator.hpp>`
+111.2 M (mostly `<concepts>`), `<lever/generators/philox4x64.hpp>` 211.9 M,
+`<lever/random/uniform.hpp>` 258.8 M; the draws over the number types, `<lever/random/integer.hpp>`
+1441.4 M and `<lever/random/rational.hpp>` 1485.5 M, cost what `integer` and `rational` cost (S6,
+S7): that is why the relay does not include them (as `quantity` avoids pulling `integer`, S7). No
+`<array>`, `<random>`, `<ranges>`, `<algorithm>`, `<utility>` or iostream in the domain headers
+(the old engines needed `<array>` and `<iosfwd>`, the old draws `<random>`, `<ranges>` and
+`<stdexcept>`).
+
+Set aside: one domain for both (a generator claims no law; N2 versus N3); random seeds per run in
+pull requests (charter R5: fixed); the Kolmogorov–Smirnov test (its exact p-values need Marsaglia,
+Tsang and Wang's algorithm; the asymptotic one is too coarse to state a level): chi-square on bins
+sees what the draws need; recursive splitting by hashing keys (JAX's `split`: collisions are
+improbable, not impossible) instead of the substream coordinates (distinct by construction).
