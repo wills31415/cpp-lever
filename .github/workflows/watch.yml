@@ -50,3 +50,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
         run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/images.py $DRY_RUN
+      - name: Provider announcements
+        # Announcements of the provider that name a dependency of the repository (charter §7.4).
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/announcements.py $DRY_RUN

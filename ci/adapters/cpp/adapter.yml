@@ -4,3 +4,6 @@ tables:
   arch: architectures.yml       # keyed by the `arch` of the Project platforms
 jobs: jobs.yml                  # unique jobs (charter §7.8)
 watch: watch.py                 # platform watch: latest stable versions and their pins (charter §7.4)
+# Tools taken from the provider images, not pinned by the CI (charter §7.4: confronted with the
+# provider's announcements): the compilers of the image toolchains and the build tools used there.
+image_tools: [CMake, Visual Studio, Xcode]

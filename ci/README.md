@@ -99,6 +99,14 @@ A translated file names its source and the fingerprint of the source it was tran
 changed since; `python3 ci/engine/translations.py stamp <file>` records the new fingerprint once the
 translation is up to date.
 
+## Provider announcements
+
+Every day the watch confronts the provider's open announcements with what the repository depends
+on, inventoried automatically: runner labels and image names (`ci/platform.yml`), the actions the
+workflows use, the tools the adapter takes from the images (`image_tools`). Each announcement whose
+title names one of them is reported once in the issue "Platform watch: announcements" (charter
+§7.4).
+
 ## Matrix report
 
 Every day, `matrix-report.yml` counts, over the last 100 CI runs, the failures unique to one job (it
