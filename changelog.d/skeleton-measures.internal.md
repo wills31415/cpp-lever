@@ -1,1 +1,0 @@
-Measurements of the skeleton recorded: precompiled headers (−63 % build time, not adopted yet: a shared PCH changes what a test means) and lazy expressions (eager Kⁿ over rationals is 16 % slower than the hand loop).
