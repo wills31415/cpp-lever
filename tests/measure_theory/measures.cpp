@@ -37,27 +37,40 @@ constexpr bool extended_arithmetic() {
 static_assert(extended_arithmetic());
 static_assert(std::regular<mass> && std::totally_ordered<mass>);
 
-// The measures, in constant evaluation.
-constexpr bool measures_hold() {
-    auto const lambda = meas::lebesgue<rational>;
-    bool const lebesgue = lambda(line(open(-1), rational(1, 2))) == rational(3, 2) &&
-                          lambda(line(0, sets::infinity)) == mass(sets::infinity) && lambda(line(3, 1)) == 0 &&
-                          lambda(line(rational(1, 3))) == 0 && meas::total_mass(lambda) == mass(sets::infinity);
-    meas::counting_measure<integer> const counting;
-    bool const count = counting(sets::interval<integer>(open(0), 10)) == 10 &&
-                       counting(sets::interval<integer>(-3, open(-3))) == 0 &&
-                       counting(sets::interval<integer>(-sets::infinity, 0)) == meas::extended_nonnegative<integer>(sets::infinity);
-    auto const point = meas::dirac(rational(1, 3));
-    bool const dirac = point(line(0, 1)) == 1 && point(line(open(rational(1, 3)), 1)) == 0 && meas::total_mass(point) == 1;
-    auto const mixture = rational(1, 2) * lambda + meas::dirac(rational(0));
-    bool const sum = mixture(line(0, 1)) == rational(3, 2) && mixture(line(open(0), 1)) == rational(1, 2);
-    auto const image = meas::pushforward(lambda, meas::affine_map<rational>(3, 1));
-    bool const pushforward = image(line(1, 4)) == 1 && image(line(-sets::infinity, 0)) == mass(sets::infinity);
-    auto const uniform = meas::restriction(lambda, line(0, 1));
-    bool const restriction = uniform(line(rational(1, 2), 5)) == rational(1, 2) && meas::total_mass(uniform) == 1;
-    return lebesgue && count && dirac && sum && pushforward && restriction;
+// The measures, in constant evaluation: one function per measure, so that a compiler refusing one
+// names it.
+constexpr auto lebesgue_line = meas::lebesgue<rational>;
+constexpr bool lebesgue_holds() {
+    return lebesgue_line(line(open(-1), rational(1, 2))) == rational(3, 2) && lebesgue_line(line(0, sets::infinity)) == mass(sets::infinity) &&
+           lebesgue_line(line(3, 1)) == 0 && lebesgue_line(line(rational(1, 3))) == 0 && meas::total_mass(lebesgue_line) == mass(sets::infinity);
 }
-static_assert(measures_hold());
+static_assert(lebesgue_holds());
+constexpr bool counting_holds() {
+    meas::counting_measure<integer> const counting;
+    return counting(sets::interval<integer>(open(0), 10)) == 10 && counting(sets::interval<integer>(-3, open(-3))) == 0 &&
+           counting(sets::interval<integer>(-sets::infinity, 0)) == meas::extended_nonnegative<integer>(sets::infinity);
+}
+static_assert(counting_holds());
+constexpr bool dirac_holds() {
+    auto const point = meas::dirac(rational(1, 3));
+    return point(line(0, 1)) == 1 && point(line(open(rational(1, 3)), 1)) == 0 && meas::total_mass(point) == 1;
+}
+static_assert(dirac_holds());
+constexpr bool sum_holds() {
+    auto const mixture = rational(1, 2) * lebesgue_line + meas::dirac(rational(0));
+    return mixture(line(0, 1)) == rational(3, 2) && mixture(line(open(0), 1)) == rational(1, 2);
+}
+static_assert(sum_holds());
+constexpr bool pushforward_holds() {
+    auto const image = meas::pushforward(lebesgue_line, meas::affine_map<rational>(3, 1));
+    return image(line(1, 4)) == 1 && image(line(-sets::infinity, 0)) == mass(sets::infinity);
+}
+static_assert(pushforward_holds());
+constexpr bool restriction_holds() {
+    auto const uniform = meas::restriction(lebesgue_line, line(0, 1));
+    return uniform(line(rational(1, 2), 5)) == rational(1, 2) && meas::total_mass(uniform) == 1;
+}
+static_assert(restriction_holds());
 
 // What is a measure, and what is refused: the masses must be exact (a commutative ring by opt-in).
 static_assert(meas::measure<meas::lebesgue_measure<rational>> && meas::measure<meas::counting_measure<integer>>);
@@ -199,6 +212,7 @@ int main() {
     LEVER_TEST_CHECK(f.image(line()).is_empty());
 
     // Run time agrees with constant evaluation.
-    LEVER_TEST_CHECK(measures_hold() && extended_arithmetic());
+    LEVER_TEST_CHECK(lebesgue_holds() && counting_holds() && dirac_holds() && sum_holds() && pushforward_holds() &&
+                     restriction_holds() && extended_arithmetic());
     return LEVER_TEST_RESULT();
 }

@@ -92,7 +92,11 @@ constexpr I largest() noexcept {
 
 template <std::integral I>
 constexpr I smallest() noexcept {
-    return std::is_signed_v<I> ? static_cast<I>(-largest<I>() - 1) : I(0);
+    if constexpr (std::is_signed_v<I>) {
+        return static_cast<I>(-largest<I>() - 1);
+    } else {
+        return I(0);
+    }
 }
 
 template <class F>
