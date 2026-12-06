@@ -1,4 +1,5 @@
 # Auto-merge: every ready pull request towards main merges (merge commit) once `Summary` is green.
+# A pull request that starts also cancels the background runs in progress (charter §7.4).
 name: Circuit
 
 on:
@@ -9,7 +10,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  actions: write          # start the reconciliation
+  actions: write          # start the reconciliation, cancel background runs
 
 concurrency:
   group: circuit-${{ github.event.pull_request.number }}
@@ -43,3 +44,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run reconcile.yml --repo "$GITHUB_REPOSITORY" --ref main
+
+  cancel-background:
+    name: Cancel background runs
+    if: contains(fromJSON('["opened", "reopened", "synchronize"]'), github.event.action)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Cancel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/background.py cancel
