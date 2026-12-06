@@ -7,8 +7,8 @@
 //     div_euclid(-7, 2) == -4 && rem_euclid(-7, 2) == 1;            // −7 = −4 · 2 + 1
 //     static_cast<double>(n);                                        // correctly rounded
 //
-// ℤ is not closed under division: there is no `/` or `%` between integers (a / b will be a
-// lever::rational, defined with that type); the Euclidean division is div_euclid and rem_euclid.
+// ℤ is not closed under division: there is no `/` or `%` here (a / b is a lever::rational, defined
+// with that type in <lever/rational.hpp>); the Euclidean division is div_euclid and rem_euclid.
 // Machine integers mix with integers everywhere (implicit, exact conversion); floating-point
 // values never do (refused at compile time); integer(x) converts a floating-point x that is an
 // integer, exactly, and throws std::domain_error otherwise (design/decisions.md, S6).
