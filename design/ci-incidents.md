@@ -110,3 +110,12 @@ reviewed at the end of each work session.
 - **Action**: before dispatching, the reconciliation waits up to 60 s for a run of the head to show
   up.
 - **Status**: watched.
+
+## 2026-12-06 — integer branch, MSVC: exceptions without unwind semantics
+
+- **Symptom**: the first tests that throw (`std::domain_error`) gave warning C4530 ("C++ exception
+  handler used, but unwind semantics are not enabled"), an error under `/WX`, in the three MSVC jobs.
+- **Cause**: `ci/adapters/cpp/build.sh` passes `-DCMAKE_CXX_FLAGS=…`, which replaces CMake's MSVC
+  defaults (`/DWIN32 /D_WINDOWS /EHsc /GR`); no test had used exceptions before.
+- **Action**: the adapter restores the MSVC defaults in front of each variant's flags.
+- **Status**: watched (next MSVC run of the integer branch).

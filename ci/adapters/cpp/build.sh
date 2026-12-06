@@ -27,14 +27,18 @@ msvc=false
 hardening=-D_GLIBCXX_ASSERTIONS
 [[ $toolchain == apple-clang ]] && hardening=-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_DEBUG
 
+# CMAKE_CXX_FLAGS replaces CMake's defaults: for MSVC they carry C++ exception handling (/EHsc)
+# and RTTI (/GR), which the library needs (it throws std::domain_error).
+msvc_base="/DWIN32 /D_WINDOWS /EHsc /GR"
+
 case "$variant:$msvc" in
     release:false)      type=Release flags="" ; args+=("-DCMAKE_CXX_FLAGS_RELEASE=-O2 -DNDEBUG") ;;
-    release:true)       type=Release flags="" ;;
+    release:true)       type=Release flags="$msvc_base" ;;
     fma:false)          type=Release flags="-march=x86-64-v3 -ffp-contract=fast" ; args+=("-DCMAKE_CXX_FLAGS_RELEASE=-O2 -DNDEBUG") ;;
-    fma:true)           type=Release flags="/arch:AVX2 /fp:contract" ;;
+    fma:true)           type=Release flags="$msvc_base /arch:AVX2 /fp:contract" ;;
     verification:false) type=Debug flags="-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer $hardening"
                         args+=("-DCMAKE_CXX_FLAGS_DEBUG=-g -O1" -DLEVER_CONTRACT_SEMANTIC=enforce) ;;
-    verification:true)  type=Debug flags="/fsanitize=address" # ASan excludes /RTC1 and incremental linking
+    verification:true)  type=Debug flags="$msvc_base /fsanitize=address" # ASan excludes /RTC1 and incremental linking
                         args+=("-DCMAKE_CXX_FLAGS_DEBUG=/Zi /Ob0 /Od" "-DCMAKE_EXE_LINKER_FLAGS_DEBUG=/debug /INCREMENTAL:NO"
                                -DLEVER_CONTRACT_SEMANTIC=enforce)
                         # The tests load the ASan runtime of the toolset.
