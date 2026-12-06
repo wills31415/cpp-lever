@@ -1,4 +1,5 @@
-# Release: keeps the release pull request up to date; publishes the tag and release once it is merged.
+# Release: keeps the release pull request up to date (version, changelog, archive of the closed CI
+# anomaly issues in design/ci-incidents.md); publishes the tag and release once it is merged.
 # Its writes are made as the circuit's app (ci/engine/circuit/README.md): the push to the release
 # branch and the opening of the pull request start the pull request's tests like anyone's.
 name: Release
@@ -20,7 +21,8 @@ on:
 
 permissions:
   contents: write       # delete the release branch when nothing is left to release
-  issues: write         # create the release label
+  issues: write         # create the release label; read the CI anomaly issues to archive, reopen
+                        # one closed with an empty Cause or Action
   pull-requests: write  # update or close the release pull request
 
 concurrency:

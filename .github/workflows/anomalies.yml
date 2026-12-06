@@ -1,0 +1,120 @@
+# CI anomalies: each defect of the CI itself becomes one issue (label in ci/circuit.yml), when it
+# happens (ci/engine/circuit/anomalies.py), and stays open until it is explained (incidents.py).
+# - The end of each CI run: that run and its siblings on the same head commit.
+# - Daily: a sweep over the last days catches an event the detector missed (idempotent: markers).
+# - An issue event: an outsider's anomaly issue is commented once (it does not count); one closed
+#   with an empty Cause or Action is reopened; closing the last one dispatches the reconciliation,
+#   which re-runs the release pull request's gate (as the circuit's app).
+# Only CI runs are analysed (`workflows: [CI]`): never this workflow's runs, nor the reconciliation's.
+# Issues and comments are written with the workflow token, whose events start no workflow; no job
+# receives the circuit app's key. Every trigger runs the default branch's code.
+name: CI anomalies
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  schedule:
+    - cron: '41 5 * * *'   # the daily sweep
+  issues:
+    types: [opened, labeled, closed]
+  workflow_dispatch:
+    inputs:
+      run:
+        description: CI run id to analyse (empty for a sweep)
+        type: string
+        default: ''
+      dry-run:
+        description: Only report what would be recorded
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  run:
+    name: Analyse the run
+    if: github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.run != '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read         # the runs and jobs of the CI
+      checks: read          # the annotations of a cancelled job (time limit)
+      contents: read        # the rules of the base
+      issues: write         # open an issue or comment on one
+      pull-requests: read   # the pull request of the run
+    # One analysis per head commit at a time; a pending one replaced by a newer one loses nothing:
+    # each reads every run of the head.
+    concurrency:
+      group: ci-anomalies-${{ github.event.workflow_run.head_sha || inputs.run }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
+          python-version: '3.12'
+      - name: Record the anomalies of the run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id || inputs.run }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/anomalies.py --run "$RUN" $DRY_RUN
+
+  sweep:
+    name: Sweep
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.run == '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read         # the runs and jobs of the CI
+      checks: read          # the annotations of a cancelled job (time limit)
+      contents: read        # the history of the base, its rules
+      issues: write         # open an issue or comment on one; the auto-merge events of pull requests
+      pull-requests: read   # the pull requests of the window
+    concurrency:
+      group: ci-anomalies-sweep
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0              # the base as it was when a head turned green (signal `blocked`)
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
+          python-version: '3.12'
+      - name: Record the anomalies of the last days
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/anomalies.py --sweep $DRY_RUN
+
+  issue:
+    name: Anomaly issue
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write        # dispatch the reconciliation once the last anomaly issue is closed
+      contents: read
+      issues: write         # comment, reopen
+    concurrency:
+      group: ci-anomalies-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
+          python-version: '3.12'
+      - name: Check the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          ACTION: ${{ github.event.action }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/incidents.py issue --issue "$ISSUE" --action "$ACTION"
