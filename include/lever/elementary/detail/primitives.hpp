@@ -117,6 +117,15 @@ constexpr bool float_midpoint(double d) noexcept {
 // d rounded to binary32, to nearest, ±∞ from the overflow threshold on (the conversion of a value
 // beyond the range of float is left undefined by C++).
 constexpr float to_float(double d) noexcept {
+    if (d != d) {
+        // A NaN keeps its sign and the 23 leading bits of its fraction, quiet bit set: the rule of
+        // the hardware conversions, written out so that every compiler gives the same bits, in
+        // constant evaluation too (MSVC's constant evaluator gave another NaN; charter R3).
+        auto const b = std::bit_cast<std::uint64_t>(d);
+        auto const sign = static_cast<std::uint32_t>(b >> 63) << 31;
+        auto const fraction = static_cast<std::uint32_t>((b >> 29) & 0x7FFFFFu) | 0x400000u;
+        return std::bit_cast<float>(sign | 0x7F800000u | fraction);
+    }
     if (d >= 0x1.ffffffp127) {
         return std::numeric_limits<float>::infinity();
     }

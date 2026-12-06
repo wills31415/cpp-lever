@@ -119,3 +119,22 @@ reviewed at the end of each work session.
   defaults (`/DWIN32 /D_WINDOWS /EHsc /GR`); no test had used exceptions before.
 - **Action**: the adapter restores the MSVC defaults in front of each variant's flags.
 - **Status**: watched (next MSVC run of the integer branch).
+
+## 2026-12-06 — elementary branch: references that depend on the machine
+
+- **Symptom**: the References job regenerated `tests/elementary/vectors.hpp` and found it different
+  from the committed file, generated on macOS.
+- **Cause**: the generator chose some cases with the platform's libm (`2.0 ** t`, which calls C
+  `pow`, and `math.log`): glibc and macOS differ by an ulp on some arguments, so the cases differed.
+- **Action**: those calls go through mpmath, correctly rounded, the same everywhere; one line of the
+  vectors changed. Rule for every generator: only exact or correctly rounded operations choose cases.
+- **Status**: watched (next References run).
+
+## 2026-12-06 — elementary branch, MSVC: another NaN at compile time
+
+- **Symptom**: `static_assert`s comparing NaN bit patterns failed with MSVC only (binary32 results).
+- **Cause**: narrowing a binary64 NaN with `static_cast<float>` in constant evaluation gave MSVC a
+  NaN with other bits than the hardware conversion (charter R3: same bits everywhere).
+- **Action**: `to_float` narrows a NaN bit by bit with the hardware's rule (sign and the 23 leading
+  fraction bits, quiet bit set).
+- **Status**: watched (next MSVC run).

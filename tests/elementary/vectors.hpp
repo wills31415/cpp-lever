@@ -6677,7 +6677,6 @@ inline constexpr unary_case<std::uint64_t> log1p64[] = {
     {0x4026f5c7515589e1u, 0x4004316b36365dbeu},
     {0xbf6fa15a3c1a321cu, 0xbf6fb1067713b6edu},
     {0x3e01b93d2295a2e4u, 0x3e01b93d228200e1u},
-    {0x402a549fdc3ee135u, 0x400534d382ec7f63u},
     {0xbeb8cce6d2aa7f8au, 0xbeb8cce80632377fu},
     {0x3e59be1f65810a74u, 0x3e59be1f6053abccu},
     {0x3d81a3be3823e30bu, 0x3d81a3be3823cf99u},
@@ -6709,6 +6708,7 @@ inline constexpr unary_case<std::uint64_t> log1p64[] = {
     {0xbe579d724f9cc093u, 0xbe579d7253f81754u},
     {0xbfb9cd2477e2854cu, 0xbfbb323380def57fu},
     {0x3e34fa92fde3cf12u, 0x3e34fa92fd07c0f5u},
+    {0x3cb0015df1a960b1u, 0x3cb0015df1a960b0u},
 };
 
 inline constexpr unary_case<std::uint32_t> log1p32[] = {

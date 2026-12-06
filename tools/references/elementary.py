@@ -58,6 +58,17 @@ GENERATOR = "tools/references/elementary.py"
 mp.prec = 256
 
 
+# The platform's libm must not choose the cases: `2.0 ** t` (C pow) and math.log may differ by an
+# ulp between macOS and glibc, and the vectors then differ from one machine to another. These two
+# are correctly rounded through mpmath, hence the same everywhere.
+def pow2(t: float) -> float:
+    return float(mpf(2) ** mpf(t))
+
+
+def ln(x: float) -> float:
+    return float(mp.log(mpf(x)))
+
+
 # ---- Counter-based streams --------------------------------------------------------------------
 
 def splitmix64(x: int) -> int:
@@ -93,7 +104,7 @@ class Stream:
 
     def log_uniform(self, lo: float, hi: float) -> float:
         """± 2^u, u uniform in [lo, hi)."""
-        return self.sign() * 2.0 ** self.uniform(lo, hi)
+        return self.sign() * pow2(self.uniform(lo, hi))
 
 
 # ---- Formats ----------------------------------------------------------------------------------
@@ -640,7 +651,7 @@ def spread(name: str, f: Format, s: Stream) -> list:
             xs += [s.uniform(bottom, bottom + (37 if double else 25)) for _ in range(count(60))]   # subnormal results
         else:
             xs += [s.uniform(-1, 1) for _ in range(count(80))]
-        ln2 = math.log(2)
+        ln2 = ln(2.0)
         step = ln2 / EXP_N if name != "exp2" else 1 / EXP_N
         for k in range(-8, 9):                                     # boundaries of the subintervals
             xs += neighbours(f, k * step + step / 2)
@@ -706,12 +717,12 @@ def spread_binary(name: str, f: Format, s: Stream) -> list:
         pts += [(a, b) for a in values for b in values]
     elif name == "pow":
         for _ in range(count(300)):                                # y log x within the range
-            x = 2.0 ** s.uniform(-1000 if double else -120, 1000 if double else 120) * s.uniform(1, 2)
-            bound = (700 if double else 85) / max(abs(math.log(x)), 1e-300)
-            pts.append((x, s.sign() * min(2.0 ** s.uniform(-20, 20), bound)))
+            x = pow2(s.uniform(-1000 if double else -120, 1000 if double else 120)) * s.uniform(1, 2)
+            bound = (700 if double else 85) / max(abs(ln(x)), 1e-300)
+            pts.append((x, s.sign() * min(pow2(s.uniform(-20, 20)), bound)))
         for _ in range(count(80)):                                 # x near 1, y large
             x = 1 + s.log_uniform(-50 if double else -22, -2)
-            pts.append((x, s.sign() * 2.0 ** s.uniform(0, 40 if double else 20)))
+            pts.append((x, s.sign() * pow2(s.uniform(0, 40 if double else 20))))
         for _ in range(count(60)):                                 # negative bases, integer exponents
             pts.append((-s.uniform(0.25, 4), float(s.integer(-60, 60))))
         for _ in range(count(40)):                                 # results beyond the range
@@ -747,7 +758,7 @@ def hard_cases(name: str, f: Format, s: Stream, draws: int, keep: int) -> list[f
         if name in ("log", "log2", "log10"):
             return s.uniform(0.1, 10.0) * 2.0 ** s.integer(-1000, 1000) if double else s.uniform(0.1, 10.0) * 2.0 ** s.integer(-120, 120)
         if name == "log1p":
-            return 2.0 ** s.uniform(-54, 9.4) if s.word() & 1 else -(2.0 ** s.uniform(-54, -0.02))
+            return pow2(s.uniform(-54, 9.4)) if s.word() & 1 else -(pow2(s.uniform(-54, -0.02)))
         if name in ("sin", "cos", "tan"):
             return s.uniform(-2.0 ** 20, 2.0 ** 20) if s.word() % 10 < 7 else s.sign() * s.uniform(1, 2) * 2.0 ** s.integer(-20, 1000 if double else 120)
         if name == "atan":
