@@ -31,7 +31,11 @@ Values are evaluated at 192 and 384 bits; both must give the same answer, otherw
 doubles. The rational values (masses of the uniform laws, moments) are rounded exactly from Python's
 Fraction. A quantile of a law on ℤ is the least k with F(k) ≥ u, decided with F at the working
 precision; a case where F(k) lies within 2^-50 of u (relatively) is left out (the library decides F
-in double-double, within 2^-60). Points: chosen with exact operations only (ldexp, integer
+in double-double, within 2^-60). The gamma family (gamma, χ², beta, Student, Fisher: decision S24)
+takes its distribution functions and quantiles from the incomplete gamma and beta functions of
+special.py, each on the side that stays small (the other side directly when 1 minus it would
+cancel: mpmath's gammainc for Q of a tiny shape), the inverses in the variable that stays below 1/2.
+Points: chosen with exact operations only (ldexp, integer
 arithmetic, IEEE sums and products: never the platform's libm nor float **), from SplitMix64 of a
 fixed seed, a stream number and a counter.
 """
@@ -125,6 +129,8 @@ def accepted(v, bound: Fraction) -> tuple[int, int, int]:
     else:
         if v == 0:
             return 0, 0, 0
+        if mp.mag(v) < F.emin - F.precision - 8:       # far below the subnormals: ±0, without forming
+            return (F.sign if v < 0 else 0), 0, 0      # an exact rational of a huge exponent
         man, exp = from_mpf(v)
         r = round_dyadic(F, man, exp)[0]
         exact = Fraction(man) * Fraction(2) ** exp
@@ -448,8 +454,304 @@ def normal_tables(s: Stream) -> list:
             ("normal_moments", "ddd", moments)]
 
 
+# ---- The gamma family (design/decisions.md S24) -----------------------------------------------------
+
+def igamma_side(a, t, upper: bool):
+    """P(a, t) (Q(a, t) when upper), each accurate relatively: igamma_pair computes one side and takes
+    the other as 1 minus it; when the side asked for is that difference and it is too small for the
+    working precision (Q for a tiny shape), mpmath's gammainc gives it directly."""
+    p, q = sf.igamma_pair(a, t)
+    value = q if upper else p
+    derived = upper if t < a + 1 else not upper
+    if derived and value < mpf(2) ** -(mp.prec // 2):
+        value = mp.gammainc(a, t, mp.inf, regularized=True) if upper else mp.gammainc(a, 0, t, regularized=True)
+    return value
+
+
+def gamma_inverse(a, p: float, upper: bool):
+    """The t with P(a, t) = p (Q(a, t) = p when upper), solved on the smaller side (1 − p exact)."""
+    if p > 0.5:
+        return sf.gamma_inverse_exact(a, mpf(1 - Fraction(p)), not upper)
+    return sf.gamma_inverse_exact(a, mpf(p), upper)
+
+
+def gamma_log_pdf(a: float, lam: float, x: float):
+    A, L, X = mpf(a), mpf(lam), mpf(x)
+    return A * mp.log(L) + (A - 1) * mp.log(X) - L * X - mp.loggamma(A)
+
+
+def gamma_entropy(a: float, lam: float):
+    A = mpf(a)
+    with mp.extraprec(int(mp.log(A + 1, 2)) + 16):   # a + log Γ(a) + (1 − a) ψ(a) cancels
+        value = A - mp.log(mpf(lam)) + mp.loggamma(A) + (1 - A) * mp.digamma(A)
+    return +value
+
+
+def tail_probabilities(s: Stream, count: int, tiny: int) -> list[float]:
+    """`count` probabilities of (0, 1) (open_unit), and `tiny` of them as far as 2^-1074."""
+    ps = [s.open_unit() for _ in range(count)]
+    ps += [ef.pow2(-s.uniform(60, 1074)) for _ in range(tiny)]
+    return sorted({p for p in ps if 0 < p < 1})
+
+
+def gamma_tables(s: Stream) -> list:
+    laws = [(2.5, 2.0), (0.3, 1.0), (1.0, 3.0), (1e6, 1.0), (0.999, 1e3), (1e-3, 0.2), (50.0, 1e-200), (7.25, 1e100),
+            (3.0, 2.0), (1e-300, 1.0), (two(-60), 1.0), (1000.5, 0.01), (1e-3, 1.0), (60.0, 1.0)]
+    laws += [(ef.pow2(s.uniform(-10, 14)), ef.pow2(s.uniform(-30, 30))) for _ in range(4)]
+    pdf, log_pdf, cdf, ccdf, quantile, cquantile, moments = [], [], [], [], [], [], []
+    for a, lam in laws:
+        xs = []
+        for _ in range(10):
+            t = a * ef.pow2(s.uniform(-20, 3)) if s.word() & 3 else ef.pow2(s.uniform(-60, 1))
+            xs.append(t / lam)                        # IEEE: a point near t/λ
+        if a < 1:
+            xs += [two(-1070) / lam, 1e-310 / lam]    # λx below 2^-1000
+        for x in xs:
+            if not (0 < x < math.inf):
+                continue
+            pdf.append(((a, lam, x), reference(lambda: mp.exp(gamma_log_pdf(a, lam, x)), (), TIGHT)))
+            log_pdf.append(((a, lam, x), reference(lambda: gamma_log_pdf(a, lam, x), (), LOOSE)))
+            cdf.append(((a, lam, x), reference(lambda: igamma_side(mpf(a), mpf(x) * mpf(lam), False), (), TIGHT)))
+            ccdf.append(((a, lam, x), reference(lambda: igamma_side(mpf(a), mpf(x) * mpf(lam), True), (), TIGHT)))
+        if two(-30) <= a <= 2 ** 12:                   # the range of the inverses of P and Q (S18)
+            for p in tail_probabilities(s, 4, 1):
+                quantile.append(((a, lam, p), reference(lambda: gamma_inverse(mpf(a), p, False) / mpf(lam), (), TIGHT)))
+                cquantile.append(((a, lam, p), reference(lambda: gamma_inverse(mpf(a), p, True) / mpf(lam), (), TIGHT)))
+        fa, fl = Fraction(a), Fraction(lam)
+        moments.append(((a, lam, 0), accepted(fa / fl, EXACT)))
+        moments.append(((a, lam, 1), accepted(fa / fl ** 2, EXACT)))
+        moments.append(((a, lam, 2), accepted((fa - 1) / fl if a > 1 else Fraction(0), EXACT)))
+        moments.append(((a, lam, 3), reference(lambda: 2 / mp.sqrt(mpf(a)), (), TIGHT)))
+        moments.append(((a, lam, 4), accepted(6 / fa, EXACT)))
+        moments.append(((a, lam, 5), reference(lambda: gamma_entropy(a, lam), (), LOOSE)))
+    return [("gamma_pdf", "ddd", pdf), ("gamma_log_pdf", "ddd", log_pdf), ("gamma_cdf", "ddd", cdf),
+            ("gamma_ccdf", "ddd", ccdf), ("gamma_quantile", "ddd", quantile), ("gamma_cquantile", "ddd", cquantile),
+            ("gamma_moments", "ddd", moments)]
+
+
+def chi_squared_tables(s: Stream) -> list:
+    ks = [1.0, 3.0, 10.0, 0.5, 100.0, 2500.0, two(-59), two(21)] + [ef.pow2(s.uniform(-4, 12)) for _ in range(3)]
+    pdf, log_pdf, cdf, ccdf, quantile, cquantile, moments = [], [], [], [], [], [], []
+    for k in ks:
+        h = k / 2                                     # exact
+        for _ in range(8):
+            x = k * ef.pow2(s.uniform(-20, 3))
+            if not (0 < x < math.inf):
+                continue
+            pdf.append(((k, 0, x), reference(lambda: mp.exp(gamma_log_pdf(h, 0.5, x)), (), TIGHT)))
+            log_pdf.append(((k, 0, x), reference(lambda: gamma_log_pdf(h, 0.5, x), (), LOOSE)))
+            cdf.append(((k, 0, x), reference(lambda: igamma_side(mpf(h), mpf(x) / 2, False), (), TIGHT)))
+            ccdf.append(((k, 0, x), reference(lambda: igamma_side(mpf(h), mpf(x) / 2, True), (), TIGHT)))
+        if k <= 2 ** 13:
+            for p in tail_probabilities(s, 3, 1):
+                quantile.append(((k, 0, p), reference(lambda: 2 * gamma_inverse(mpf(h), p, False), (), TIGHT)))
+                cquantile.append(((k, 0, p), reference(lambda: 2 * gamma_inverse(mpf(h), p, True), (), TIGHT)))
+        fk = Fraction(k)
+        moments.append(((k, 0, 1), accepted(2 * fk, EXACT)))
+        moments.append(((k, 0, 2), accepted(max(fk - 2, Fraction(0)), EXACT)))
+        moments.append(((k, 0, 3), reference(lambda: mp.sqrt(8 / mpf(k)), (), TIGHT)))
+        moments.append(((k, 0, 4), accepted(12 / fk, EXACT)))
+        moments.append(((k, 0, 5), reference(lambda: gamma_entropy(h, 0.5), (), LOOSE)))
+    return [("chi_squared_pdf", "ddd", pdf), ("chi_squared_log_pdf", "ddd", log_pdf), ("chi_squared_cdf", "ddd", cdf),
+            ("chi_squared_ccdf", "ddd", ccdf), ("chi_squared_quantile", "ddd", quantile),
+            ("chi_squared_cquantile", "ddd", cquantile), ("chi_squared_moments", "ddd", moments)]
+
+
+def beta_log_pdf(a: float, b: float, x: float):
+    A, B, X = mpf(a), mpf(b), mpf(x)
+    return (A - 1) * mp.log(X) + (B - 1) * mp.log1p(-X) - sf.log_beta_exact(A, B)
+
+
+def beta_entropy(a: float, b: float):
+    A, B = mpf(a), mpf(b)
+    with mp.extraprec(int(mp.log(A + B + 1, 2)) + 16):   # (a + b − 2) ψ(a + b) cancels with the rest
+        value = sf.log_beta_exact(A, B) - (A - 1) * mp.digamma(A) - (B - 1) * mp.digamma(B) + (A + B - 2) * mp.digamma(A + B)
+    return +value
+
+
+def beta_inverse(a: float, b: float, p: float, complement: bool):
+    """The x with I_x(a, b) = p (1 − I_x(a, b) = p when complement), solved on the smaller side."""
+    if p > 0.5:
+        return sf.ibeta_inverse_exact(mpf(a), mpf(b), mpf(1 - Fraction(p)), not complement)
+    return sf.ibeta_inverse_exact(mpf(a), mpf(b), mpf(p), complement)
+
+
+def beta_tables(s: Stream) -> list:
+    laws = [(2.0, 5.0), (0.5, 0.5), (1.5, 1e8), (30.0, 70.0), (1e-3, 2.0), (2.5, 1e-2), (1e5, 3e5), (1.0, 1.0),
+            (1.0, 3.0), (0.2, 50.0), (2.0, 2.0), (12.0, 0.7), (two(-30), 3.0), (3.0, 1.0)]
+    laws += [(ef.pow2(s.uniform(-6, 10)), ef.pow2(s.uniform(-6, 10))) for _ in range(4)]
+    pdf, log_pdf, cdf, ccdf, quantile, cquantile, moments = [], [], [], [], [], [], []
+    for a, b in laws:
+        xs = []
+        for _ in range(8):
+            u = s.word() % 10
+            xs.append(s.unit53() if u < 4 else ef.pow2(s.uniform(-60, -1)) if u < 7 else 1 - ef.pow2(s.uniform(-53, -1)))
+        m = a / (a + b)                               # IEEE
+        xs += [m * f for f in (0.5, 1.0, 2.0)]
+        for x in xs:
+            if not (0 < x < 1):
+                continue
+            pdf.append(((a, b, x), reference(lambda: mp.exp(beta_log_pdf(a, b, x)), (), TIGHT)))
+            log_pdf.append(((a, b, x), reference(lambda: beta_log_pdf(a, b, x), (), LOOSE)))
+            cdf.append(((a, b, x), reference(lambda: sf.ibeta_exact(mpf(a), mpf(b), mpf(x)), (), TIGHT)))
+            ccdf.append(((a, b, x), reference(lambda: sf.ibetac_exact(mpf(a), mpf(b), mpf(x)), (), TIGHT)))
+        if max(a, b) <= 2 ** 12:
+            for p in tail_probabilities(s, 3, 1):
+                quantile.append(((a, b, p), reference(lambda: beta_inverse(a, b, p, False), (), TIGHT)))
+                cquantile.append(((a, b, p), reference(lambda: beta_inverse(a, b, p, True), (), TIGHT)))
+        fa, fb = Fraction(a), Fraction(b)
+        n = fa + fb
+        moments.append(((a, b, 0), accepted(fa / n, EXACT)))
+        moments.append(((a, b, 1), accepted(fa * fb / (n * n * (n + 1)), EXACT)))
+        if a > 1 and b > 1:
+            moments.append(((a, b, 2), accepted((fa - 1) / (n - 2), EXACT)))
+        moments.append(((a, b, 3), reference(lambda: 2 * (mpf(b) - mpf(a)) * mp.sqrt(mpf(a) + mpf(b) + 1)
+                                             / ((mpf(a) + mpf(b) + 2) * mp.sqrt(mpf(a) * mpf(b))), (), TIGHT)))
+        moments.append(((a, b, 4), accepted(6 * ((fa - fb) ** 2 * (n + 1) - fa * fb * (n + 2)) / (fa * fb * (n + 2) * (n + 3)), EXACT)))
+        if (a, b) != (1.0, 1.0):                      # 0: a relative bound would ask for 0 exactly
+            moments.append(((a, b, 5), reference(lambda: beta_entropy(a, b), (), LOOSE)))
+    return [("beta_pdf", "ddd", pdf), ("beta_log_pdf", "ddd", log_pdf), ("beta_cdf", "ddd", cdf),
+            ("beta_ccdf", "ddd", ccdf), ("beta_quantile", "ddd", quantile), ("beta_cquantile", "ddd", cquantile),
+            ("beta_moments", "ddd", moments)]
+
+
+def student_tail(nu: float, t: float):
+    """P(T > |t|) = I_x(ν/2, ½)/2, x = ν/(ν + t²)."""
+    n, tt = mpf(nu), mpf(t) ** 2
+    return sf.ibeta_exact(n / 2, mpf(1) / 2, n / (n + tt)) / 2
+
+
+def student_log_pdf(nu: float, t: float):
+    n = mpf(nu)
+    c = mp.loggamma((n + 1) / 2) - mp.loggamma(n / 2) - mp.log(n * mp.pi) / 2
+    return c - (n + 1) / 2 * mp.log1p(mpf(t) ** 2 / n)
+
+
+def student_quantile(nu: float, p: float):
+    """The t with P(T ≤ t) = p: I_x(ν/2, ½) = 2 min(p, 1 − p), t² = ν (1 − x)/x."""
+    tail = min(Fraction(p), 1 - Fraction(p))
+    n = mpf(nu)
+    x = sf.ibeta_inverse_exact(n / 2, mpf(1) / 2, mpf(2 * tail), False)
+    t = mp.sqrt(n * (1 - x) / x)
+    return -t if p < 0.5 else t
+
+
+def student_entropy(nu: float):
+    n = mpf(nu)
+    h, half = n / 2, mpf(1) / 2
+    with mp.extraprec(int(mp.log(n + 1, 2)) + 16):
+        value = (h + half) * (mp.digamma(h + half) - mp.digamma(h)) + mp.log(n) / 2 + \
+                (mp.loggamma(h) + mp.loggamma(half) - mp.loggamma(h + half))
+    return +value
+
+
+def student_t_tables(s: Stream) -> list:
+    nus = [1.0, 2.0, 5.0, 0.5, 30.0, 1e3, 3.7, 1e4, two(-20), two(30), 4.0] + [ef.pow2(s.uniform(-4, 10)) for _ in range(3)]
+    pdf, log_pdf, cdf, ccdf, quantile, cquantile, moments = [], [], [], [], [], [], []
+    for nu in nus:
+        for _ in range(8):
+            t = s.sign() * ef.pow2(s.uniform(-30, 30))
+            pdf.append(((nu, 0, t), reference(lambda: mp.exp(student_log_pdf(nu, t)), (), TIGHT)))
+            log_pdf.append(((nu, 0, t), reference(lambda: student_log_pdf(nu, t), (), LOOSE)))
+            cdf.append(((nu, 0, t), reference(lambda: student_tail(nu, t) if t < 0 else 1 - student_tail(nu, t), (), TIGHT)))
+            ccdf.append(((nu, 0, t), reference(lambda: student_tail(nu, t) if t > 0 else 1 - student_tail(nu, t), (), TIGHT)))
+        if nu <= 2 ** 13:
+            for p in tail_probabilities(s, 3, 1):
+                if p == 0.5:
+                    continue
+                quantile.append(((nu, 0, p), reference(lambda: student_quantile(nu, p), (), TIGHT)))
+                cquantile.append(((nu, 0, p), reference(lambda: -student_quantile(nu, p), (), TIGHT)))
+        fn = Fraction(nu)
+        if nu > 2:
+            moments.append(((nu, 0, 1), accepted(fn / (fn - 2), EXACT)))
+        if nu > 4:
+            moments.append(((nu, 0, 4), accepted(6 / (fn - 4), EXACT)))
+        moments.append(((nu, 0, 5), reference(lambda: student_entropy(nu), (), LOOSE)))
+    return [("student_t_pdf", "ddd", pdf), ("student_t_log_pdf", "ddd", log_pdf), ("student_t_cdf", "ddd", cdf),
+            ("student_t_ccdf", "ddd", ccdf), ("student_t_quantile", "ddd", quantile),
+            ("student_t_cquantile", "ddd", cquantile), ("student_t_moments", "ddd", moments)]
+
+
+def fisher_f_side(d1: float, d2: float, x: float, upper: bool):
+    """P(X ≤ x) = I_u(a, b) (or 1 − I_u(a, b)), u = d₁x/(d₁x + d₂), a = d₁/2, b = d₂/2: in the variable
+    u, or w = 1 − u = d₂/(d₁x + d₂) with the parameters exchanged, whichever stays below 1/2."""
+    D1, D2, X = mpf(d1), mpf(d2), mpf(x)
+    s = D1 * X + D2
+    a, b = D1 / 2, D2 / 2
+    if D1 * X <= D2:
+        u = D1 * X / s
+        return sf.ibetac_exact(a, b, u) if upper else sf.ibeta_exact(a, b, u)
+    w = D2 / s
+    return sf.ibeta_exact(b, a, w) if upper else sf.ibetac_exact(b, a, w)
+
+
+def fisher_f_log_pdf(d1: float, d2: float, x: float):
+    D1, D2, X = mpf(d1), mpf(d2), mpf(x)
+    a, b = D1 / 2, D2 / 2
+    return a * mp.log(D1 / D2) + (a - 1) * mp.log(X) - (a + b) * mp.log1p(D1 * X / D2) - sf.log_beta_exact(a, b)
+
+
+def fisher_f_quantile(d1: float, d2: float, p: float, upper: bool):
+    """x = d₂u/(d₁(1 − u)), u solved by beta_inverse in the variable that stays below 1/2."""
+    a, b = mpf(d1) / 2, mpf(d2) / 2
+    half = mpf(1) / 2
+    target = Fraction(p) if not upper else 1 - Fraction(p)   # I_u(a, b) = target
+    small = mpf(float(min(target, 1 - target)))              # exact: p, or 1 − p when it is ≤ 1/2
+    above = target > Fraction(1, 2)                          # the side 1 − I_u(a, b) is the smaller
+    in_u = small >= sf.ibetac_exact(a, b, half) if above else small <= sf.ibeta_exact(a, b, half)
+    if in_u:
+        u = sf.ibeta_inverse_exact(a, b, small, above)
+        return mpf(d2) * u / (mpf(d1) * (1 - u))
+    w = sf.ibeta_inverse_exact(b, a, small, not above)       # I_w(b, a) = 1 − target
+    return mpf(d2) * (1 - w) / (mpf(d1) * w)
+
+
+def fisher_f_entropy(d1: float, d2: float):
+    a, b = mpf(d1) / 2, mpf(d2) / 2
+    with mp.extraprec(int(mp.log(a + b + 1, 2)) + 16):
+        value = mp.log(b / a) + sf.log_beta_exact(a, b) + (1 - a) * mp.digamma(a) - (1 + b) * mp.digamma(b) + \
+            (a + b) * mp.digamma(a + b)
+    return +value
+
+
+def fisher_f_tables(s: Stream) -> list:
+    laws = [(5.0, 10.0), (1.0, 1.0), (2.0, 7.0), (30.0, 3.0), (0.5, 40.0), (100.0, 200.0), (2.0, 2.0), (9.0, 12.5),
+            (two(-20), 3.0), (4.0, two(30))]
+    laws += [(ef.pow2(s.uniform(-3, 12)), ef.pow2(s.uniform(-3, 12))) for _ in range(3)]
+    pdf, log_pdf, cdf, ccdf, quantile, cquantile, moments = [], [], [], [], [], [], []
+    for d1, d2 in laws:
+        for _ in range(8):
+            x = ef.pow2(s.uniform(-30, 30))
+            pdf.append(((d1, d2, x), reference(lambda: mp.exp(fisher_f_log_pdf(d1, d2, x)), (), TIGHT)))
+            log_pdf.append(((d1, d2, x), reference(lambda: fisher_f_log_pdf(d1, d2, x), (), LOOSE)))
+            cdf.append(((d1, d2, x), reference(lambda: fisher_f_side(d1, d2, x, False), (), TIGHT)))
+            ccdf.append(((d1, d2, x), reference(lambda: fisher_f_side(d1, d2, x, True), (), TIGHT)))
+        if max(d1, d2) <= 2 ** 13:
+            for p in tail_probabilities(s, 3, 1):
+                quantile.append(((d1, d2, p), reference(lambda: fisher_f_quantile(d1, d2, p, False), (), TIGHT)))
+                cquantile.append(((d1, d2, p), reference(lambda: fisher_f_quantile(d1, d2, p, True), (), TIGHT)))
+        f1, f2 = Fraction(d1), Fraction(d2)
+        if d2 > 2:
+            moments.append(((d1, d2, 0), accepted(f2 / (f2 - 2), EXACT)))
+        if d2 > 4:
+            moments.append(((d1, d2, 1), accepted(2 * f2 ** 2 * (f1 + f2 - 2) / (f1 * (f2 - 2) ** 2 * (f2 - 4)), EXACT)))
+        if d1 > 2:
+            moments.append(((d1, d2, 2), accepted((f1 - 2) / f1 * f2 / (f2 + 2), EXACT)))
+        if d2 > 6:
+            moments.append(((d1, d2, 3), reference(lambda: (2 * mpf(d1) + mpf(d2) - 2) * mp.sqrt(8 * (mpf(d2) - 4))
+                                                   / ((mpf(d2) - 6) * mp.sqrt(mpf(d1) * (mpf(d1) + mpf(d2) - 2))), (), TIGHT)))
+        if d2 > 8:
+            moments.append(((d1, d2, 4), accepted(12 * (f1 * (5 * f2 - 22) * (f1 + f2 - 2) + (f2 - 4) * (f2 - 2) ** 2)
+                                                  / (f1 * (f2 - 6) * (f2 - 8) * (f1 + f2 - 2)), EXACT)))
+        moments.append(((d1, d2, 5), reference(lambda: fisher_f_entropy(d1, d2), (), LOOSE)))
+    return [("fisher_f_pdf", "ddd", pdf), ("fisher_f_log_pdf", "ddd", log_pdf), ("fisher_f_cdf", "ddd", cdf),
+            ("fisher_f_ccdf", "ddd", ccdf), ("fisher_f_quantile", "ddd", quantile), ("fisher_f_cquantile", "ddd", cquantile),
+            ("fisher_f_moments", "ddd", moments)]
+
+
 FAMILIES = [discrete_uniform_tables, bernoulli_tables, binomial_tables, geometric_tables, poisson_tables,
-            uniform_tables, exponential_tables, normal_tables]
+            uniform_tables, exponential_tables, normal_tables, gamma_tables, chi_squared_tables, beta_tables,
+            student_t_tables, fisher_f_tables]
 
 
 def word_of(kind: str, v) -> int:
@@ -466,7 +768,9 @@ def vectors() -> str:
            "// two's complement integer, as the table's comment says), the bit pattern of the correct\n"
            "// rounding of the value, and how many doubles below and above it the published guarantee\n"
            "// accepts (0 and 0: the correct rounding). A table of moments holds in x the number of the\n"
-           "// moment: 0 mean, 1 variance, 2 excess kurtosis or entropy, 3 skewness or entropy (see each).\n",
+           "// moment: 0 mean, 1 variance, 2 excess kurtosis or entropy, 3 skewness or entropy (the laws of\n"
+           "// S23, see each); for the gamma family (S24): 0 mean, 1 variance, 2 mode, 3 skewness, 4 excess\n"
+           "// kurtosis, 5 entropy.\n",
            "#pragma once\n\n#include <cstdint>\n\nnamespace lever::test::probability_vectors {\n\n",
            "struct law_case {\n    std::uint64_t a, b, x, rounded;\n    std::int64_t below, above;\n};\n\n"]
     for number, family in enumerate(FAMILIES, 1):

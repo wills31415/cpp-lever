@@ -9,6 +9,8 @@
 //   laws::discrete_uniform, bernoulli,     laws on ℤ, over double (approximate within published
 //   binomial, geometric, poisson           bounds) or an exact field such as lever::rational (exact)
 //   laws::uniform, exponential, normal     laws on ℝ with a density
+//   laws::gamma, chi_squared, beta,        the gamma family (design/decisions.md S24), over double
+//   student_t, fisher_f
 //
 //   namespace prob = lever::probability;
 //   prob::laws::normal const N({.mean = 1, .stddev = 2});
@@ -23,11 +25,16 @@
 
 #include <lever/probability/law.hpp>
 #include <lever/probability/laws/bernoulli.hpp>
+#include <lever/probability/laws/beta.hpp>
 #include <lever/probability/laws/binomial.hpp>
+#include <lever/probability/laws/chi_squared.hpp>
 #include <lever/probability/laws/discrete_uniform.hpp>
 #include <lever/probability/laws/exponential.hpp>
+#include <lever/probability/laws/fisher_f.hpp>
+#include <lever/probability/laws/gamma.hpp>
 #include <lever/probability/laws/geometric.hpp>
 #include <lever/probability/laws/normal.hpp>
 #include <lever/probability/laws/poisson.hpp>
+#include <lever/probability/laws/student_t.hpp>
 #include <lever/probability/laws/uniform.hpp>
 #include <lever/probability/variable.hpp>
