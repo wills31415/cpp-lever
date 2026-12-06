@@ -53,6 +53,7 @@ jobs:
           $PY -m unittest discover -s ci/engine/tests
           $PY -m unittest discover -s ci/engine/circuit/tests
           python3 -m unittest discover -s ci/adapters/cpp/tests
+          python3 -m unittest discover -s ci/project/tests
       - name: Translations
         # A translation lagging behind its source is reported, never blocking (charter §0).
         run: python3 ci/engine/translations.py check
@@ -176,6 +177,11 @@ jobs:
         run: |
           cmake -S . -B build/headers -G Ninja -DCMAKE_CXX_COMPILER="$CXX" -DLEVER_CHECK_HEADERS=ON -DLEVER_WERROR=ON
           cmake --build build/headers --target headers_standalone
+      - name: Double rule
+        # Strata, levels and ownership on the include graph (charter §5.1); domains from CMake.
+        run: |
+          command -v python3 > /dev/null || { apt-get update -qq && apt-get install -y -qq python3 > /dev/null; }
+          python3 ci/project/double_rule.py --domains build/headers/lever-domains.json
 
   concurrency:
     name: ${{ fromJSON(needs.plan.outputs.unique).concurrency.name }}

@@ -20,6 +20,7 @@ import re
 import sys
 from functools import cache
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[3]
 INCLUDE = re.compile(r'^\s*#\s*include\s*(?:<(lever/[^>]+)>|"([^"]+)")', re.MULTILINE)
@@ -31,16 +32,41 @@ GRAPH = re.compile(r"^(include|tests)/.+\.(hpp|cpp)$")
 TESTS = "tests"
 
 
-@cache
-def direct_includes(path: Path) -> frozenset[Path]:
-    found = set()
-    for library, relative in INCLUDE.findall(path.read_text(encoding="utf-8", errors="replace")):
-        target = ROOT / "include" / library if library else path.parent / relative
-        if library and not target.suffix and target.with_suffix(".hpp").is_file():
+class Directive(NamedTuple):
+    line: int        # 1-based line of the target
+    library: str     # `lever/…` of `#include <lever/…>`, else ""
+    relative: str    # `…` of `#include "…"`, else ""
+    text: str        # the whole line, comments included
+
+
+def include_directives(path: Path) -> list[Directive]:
+    """Every `#include <lever/…>` and `#include "…"` of a file, in order."""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    found = []
+    for match in INCLUDE.finditer(text):
+        start = match.start(1) if match.group(1) else match.start(2)
+        begin = text.rfind("\n", 0, start) + 1
+        end = text.find("\n", start)
+        found.append(Directive(text.count("\n", 0, start) + 1, match.group(1) or "", match.group(2) or "",
+                               text[begin:end if end >= 0 else len(text)]))
+    return found
+
+
+def resolve(including: Path, directive: Directive, include_dirs: tuple[Path, ...] = (ROOT / "include",)) -> Path | None:
+    """The file a directive names: <lever/…> under the include directories, "…" next to the includer."""
+    candidates = [d / directive.library for d in include_dirs] if directive.library \
+        else [including.parent / directive.relative]
+    for target in candidates:
+        if directive.library and not target.suffix and target.with_suffix(".hpp").is_file():
             target = target.with_suffix(".hpp")   # relay without extension: <lever/core>
         if target.is_file():
-            found.add(target.resolve())
-    return frozenset(found)
+            return target.resolve()
+    return None
+
+
+@cache
+def direct_includes(path: Path) -> frozenset[Path]:
+    return frozenset(t for d in include_directives(path) if (t := resolve(path, d)) is not None)
 
 
 def closure(path: Path) -> set[str]:
