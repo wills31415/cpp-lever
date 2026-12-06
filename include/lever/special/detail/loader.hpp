@@ -129,8 +129,8 @@ constexpr double_double deviance(double x, double m_hi, double m_lo) noexcept {
             lo = l;
         }
     } else {
-        scaled const ratio = quotient(normalized(x, 0.0), normalized(m_hi, m_lo));
-        auto const [l_hi, l_lo] = log(ratio);
+        scaled const x_over_m = quotient(normalized(x, 0.0), normalized(m_hi, m_lo));
+        auto const [l_hi, l_lo] = log(x_over_m);
         double xl_hi = 0, xl_lo = 0;
         double const approx = magnitude(x * l_hi);
         if (approx >= 0x1p-900) {
@@ -210,8 +210,8 @@ constexpr double_double log_beta(double a, double b) noexcept {
         result = sum(result, log_gamma(q));
         return sum(result, negated(log_gamma(s_hi, s_lo)));
     }
-    scaled const ratio = normalized(p, 0.0) / q;
-    auto const [r_hi, r_lo] = unscaled(ratio);
+    scaled const p_over_q = normalized(p, 0.0) / q;
+    auto const [r_hi, r_lo] = unscaled(p_over_q);
     auto const l1 = log1p_positive(r_hi, r_lo);
     auto const ls = log(normalized(s_hi, s_lo));
     auto const [h_hi, h_lo] = sd::two_sum(q, -0.5);

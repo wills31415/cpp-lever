@@ -994,8 +994,8 @@ v0.6.0):
   inverses, with Temme's uniform expansion), `beta` and `lbeta`, the incomplete beta functions
   (`ibeta`, `ibetac` and their inverses), the modified Bessel function `cyl_bessel_i`, and the means
   they share (`detail/extended.hpp`, double-double with a separate exponent; `detail/loader.hpp`,
-  Loader's saddle-point decomposition): about 2 500 lines and three generated tables. The overloads
-  on `wsl::real` and `wsl::certified` (`numbers.hpp`) wait for those types.
+  Loader's saddle-point decomposition): about 2 500 lines and three generated tables (done: S18).
+  The overloads on `wsl::real` and `wsl::certified` (`numbers.hpp`) wait for those types.
 
 **References** (charter §2.2, rank 1). `tools/references/special.py` computes with mpmath 1.4.1,
 pinned by inline script metadata (PEP 723), and reuses the formats, the exact rounding and the
@@ -1394,6 +1394,156 @@ rational exponents, `hypot` and `cbrt` with the notation of charter §5.5; the e
 random stream (with `random`); text and formatting of every number type; a comparison with a ceiling
 of its own if a measured use needs it; the constants of Calcium and the symbolic level (charter §5.3,
 outside the skeleton).
+
+## S18 — `special`, continued: incomplete gamma and beta functions, I_ν, transplanted (2026-12-06)
+
+**Placement** (charter §5.1–§5.2). The rest of the old special functions joins the domain `special`
+of S15 (N3, M4), in three headers that `<lever/special.hpp>` includes: `incomplete_gamma.hpp`,
+`beta.hpp` (the complete and the incomplete beta functions) and `bessel.hpp`. Their means stay in
+`lever::special::detail`: `detail/extended.hpp` (namespace `extended`: double-double values with an
+exponent apart, so that no intermediate result overflows or falls into the subnormals and the
+result is rounded once; double-double products and sums; exp and expm1 of a double-double
+argument; log and log1p in double-double) and `detail/loader.hpp` (Loader's saddle-point
+decomposition, 2000: Stirling's error δ, the deviance bd0, log Γ and log B in double-double). Two
+generated tables: `detail/incomplete_gamma_tables.hpp` (lgamma(1 + a) by its series, Temme's
+coefficients, four constants) and `detail/bessel_tables.hpp` (Debye's polynomials). The double rule
+holds (0 violation). They stay in the domain header rather than in headers included on purpose (S4):
+the probe grows by 128.8 M instructions (below), far within N3.
+
+**Interface.** `lever::gamma_p`, `gamma_q`, `gamma_p_inv`, `gamma_q_inv`, `beta`, `lbeta`, `ibeta`,
+`ibetac`, `ibeta_inv`, `ibetac_inv`, `cyl_bessel_i`: the names of `<cmath>` where it has them (`beta`
+and `cyl_bessel_i`, C++17's mathematical special functions, with their order of arguments) and of
+Boost.Math otherwise (`lbeta`: the old name). Two plain overloads per function, every argument of
+one type, `double` or `float` (the float result is the double one rounded once); a mix of float and
+double, integers or `long double` are ambiguous, hence refused, as `pow` in S13 (the old code
+converted mixed and integer arguments to double). Wide contracts, `noexcept`, `constexpr`: outside
+the domain the result is NaN, the old rules, as in S15.
+
+**Guarantees, unchanged from the old code and now published in each header** (a forward bound, in
+ulps of the exact value v):
+
+| Function | double | float |
+|---|---|---|
+| every one of them | \|y − v\| < 0.51 ulp(v) | \|y − v\| < (1/2 + 2⁻²⁸) ulp(v) |
+| `lbeta` | the same, or \|y − v\| < 2⁻⁷⁰ | \|y − v\| < (1/2 + 2⁻²⁸) ulp(v) + 2⁻⁷⁰ |
+
+As in S15, the double bound is the one the old tests checked against mpmath (0.51 ulp), measured and
+not proven; the float bound follows from it. (The old headers said "bit-exact": the old design's
+reproducibility, same bits everywhere, which its decision 51 had already reduced to the R1 and R3 of
+the charter, as published here.) `lbeta` is accurate in absolute value only near the curve
+B(a, b) = 1, where log B vanishes, as the old header said (2⁻⁷⁰); its float bound adds the rounding
+to that absolute term, which the old code did not publish. Each incomplete function computes the
+smaller of its two sides and takes the other as 1 minus it: P and Q, I and 1 − I are accurate
+relatively, even where tiny. A bound is claimed where it was measured, and each header says where:
+P and Q for a from 2⁻⁶⁰ to 2²⁰ (their inverses for a up to 2¹² and probabilities down to 2⁻¹⁰⁰⁰);
+`beta` and `lbeta` for parameters from 2⁻⁴⁰ to 2⁴⁰; I and 1 − I for parameters from 2⁻³⁰ to 2²⁰
+(their inverses up to 2¹², probabilities down to 2⁻⁶⁰⁰); I_ν for ν up to 8192 and results from
+e⁻⁷⁰⁰ to e⁷⁰⁰. Beyond, the same algorithms give results that were not measured: P and Q stay in
+[0, 1], complementary and monotonic in x up to a = 10³⁰⁰ (tested), while the continued fraction of
+the incomplete beta function takes milliseconds for parameters of 2⁴⁰ and overflows (NaN) beyond
+about 2⁵⁰⁰, an open point (a uniform expansion would remove it, as Temme's does for P and Q).
+
+**Constant evaluation.** The functions are `constexpr`, but some arguments take many steps (the
+most expensive case of every 23rd of the vectors, measured with Clang): P and Q up to 300 000 of
+Clang's steps, their inverses a million, I and 1 − I a million, their inverses 16 million (a Newton
+iteration over continued fractions), I_ν 100 000; the functions of S15 stay within 30 000. That is
+beyond Clang's default limit (2²⁰ steps) for the inverses of the incomplete beta function, and may
+be beyond MSVC's for every family (not measured: MSVC counts its steps otherwise); GCC's default
+(2³³ operations) suffices. The headers say so, and the tests of these families raise the limits
+(`-fconstexpr-steps=100000000`, `/constexpr:steps1000000000`, in `tests/CMakeLists.txt`).
+
+**§4.1 protections**: every new header is a protected region; the tests of the new families run a
+second time under Clang's undetectable options and pass. The variant sees a missing protection:
+with the regions of the five new headers emptied, under those options at `-O2` (Apple Clang 21), the
+tests of the incomplete gamma and beta functions no longer end within two minutes (their continued
+fractions miss their stopping test and run to their caps; P(2.5, 1) is 10 ulps off besides), and 546
+of the 1 016 binary64 results of I_ν fall outside the bound. The detectable options are refused through `<lever/special.hpp>`
+(`special.floating_refused.*`), and every public function calls `require_subnormals()`: three new
+cases, `special.subnormals_refused.{gamma_q,ibeta,cyl_bessel_i}` (results in the subnormals).
+
+**Changed from the old code** (`wsl::special_functions`, `incomplete_gamma.hpp`,
+`incomplete_beta.hpp`, `bessel.hpp`, `detail/extended.hpp`, `detail/loader.hpp`, tag v0.6.0):
+
+- The tables and constants are identical, value for value; their generator asserts each truncation
+  bound before writing. The constants of the old extended arithmetic that served the laws of
+  `random` (entropies, skewnesses…) and its helpers unused here (`divide`, `ratio`, `interpolate`,
+  `next_below`, `exact_split`, `times`, `ceiling`, `stirling_error_derivative`) are not
+  transplanted; the approximate elementary functions it called become the correctly rounded ones of
+  `elementary` and `fpa`, as in S15.
+- `log_cyl_bessel_i` (log I_ν in double-double, for the von Mises law) is transplanted in
+  `lever::special::detail`, as it was: no public function, no published bound; it becomes public,
+  with its bound, when a law needs it.
+- Defects found, all present in the old code:
+  - `cyl_bessel_i` converted ν to a 64-bit integer to test it, undefined beyond 2⁶³ and for ±∞ (no
+    constant expression); for ν above 2⁹⁹⁵ the exact product within x/ν overflowed (I_ν(x) = 0 for
+    ν = x = 10³⁰⁸ instead of +∞): every double beyond 2⁵² is an integer, by its exponent, and for
+    ν ≥ 2¹⁰⁰⁰ the result is 0 or +∞ by the sign of η, x/ν formed on scaled operands;
+  - the inverses chose the side of the bracket by the sign of the slope, 0 where the density
+    underflows while the probability is 0 or 1: for concentrated laws (I_x(10⁵, 10¹⁰), P(a, x) for
+    a near the largest double) the search ended at a wrong point (1/2 for `ibeta_inv`, 2⁸⁰ for
+    `gamma_q_inv`); the direction now follows from the side alone (P and I increase with x, Q and
+    1 − I decrease);
+  - three exact products beyond the range of Dekker's product (factors above 2⁹⁹⁵) gave NaN: in
+    Stirling's error δ(y) (lbeta and the prefixes for parameters above 2⁹⁹⁵: δ(y) < 2⁻⁹⁰³ is now
+    1/(12y) in double), in the last Newton step of the inverses (`gamma_p_inv` near the largest
+    double: x scaled first), and the start of Wilson and Hilferty beyond 2¹⁰²³ fell back to the tails
+    with lgamma(a) = +∞ (now the largest double);
+  - log B(a, b) for a and b both above 2⁸⁰⁰ formed a + b, which may overflow (`lbeta(DBL_MAX, 2)`
+    was NaN, `beta` +∞): computed on parameters scaled by 2⁻²⁰⁰, homogeneous of degree 1 up to terms
+    below an ulp;
+  - Q(a, x) for a below 2⁻⁹⁰⁰ lost the products of a in the subnormals (1.4 ulps off for
+    a = x = 2⁻¹⁰⁷⁴): computed for a · 2²⁰⁰ and scaled back exactly (Q is linear in a far below an
+    ulp there);
+  - I_x(+∞, b) at x = 1 gave 0 instead of 1 (the rule for a = +∞ came before the one for x = 1);
+  - `beta(1, b)` for b ≤ 2⁻¹⁰²⁴ overflowed in 1/b (no constant expression for GCC): written out.
+- Constant evaluation: `is_finite` tested x − x == 0, a NaN for ±∞ (no constant expression for
+  Clang): on the bits now.
+- A slip of the transplant, caught by UBSan under GCC 16: `fpa`'s exponent of 0 is INT_MIN (the
+  old helper's was −1075), and normalizing a zero (a prefix that underflows, in the slope of an
+  inverse) negated it; a zero is now normalized to zero explicitly.
+- The old mixed and integer overloads and the deleted `long double` ones are not transplanted (S13).
+
+**References** (charter §2.2, rank 1). `tools/references/special.py` writes the two new tables and
+`tests/special/parametric_vectors.hpp` (660 KB, 8 725 cases, as in S15: the arguments, the correct
+rounding and the range the bound accepts, as bit patterns; the domain's vectors now weigh 1.3 MB).
+mpmath's `gammainc` does not converge for a near 10⁶ and its `betainc` takes minutes for large
+parameters: the references sum the series and continued fractions themselves, at the working
+precision (P and 2P bits, which must agree), and the inverses are solved by Newton's method in
+mpmath, bracketed, on the logarithm of the side asked for; `besseli` is mpmath's (seconds per value
+beyond ν = 10⁴, hence ν ≤ 8192). Two traps found on the way, both handled in the generator: log B
+from three log Γ cancels without warning (log B(2¹⁰²⁴, 2) came out 0 at both precisions: the terms
+are now computed with as many more bits as their magnitude), and a value far below the subnormals
+is rounded to ±0 without forming its exact rational (exp(−4·10⁸) took minutes). Points: a spread
+over each domain (the switch to Temme's expansion at a = 50 and |η| = 1, the far tails, small
+parameters, the means of the beta laws within six standard deviations, the switches of I_ν to
+Debye's and Hankel's expansions, integer orders), chosen with exact or correctly rounded operations
+only. The whole generator takes 3 min 42 s on a laptop (28 s before).
+
+**Tests.** The vectors at run time, and every 23rd case in constant evaluation; rank 3: exceptional
+values, P(1, x) = 1 − e^(−x), Q(1/2, x) = erfc(√x), P + Q = 1, I_x(1, 1) = x exactly, I_x(3, 1) = x³,
+I_x(a, b) = 1 − I_(1−x)(b, a) bit for bit, the symmetry of B, lbeta(1, b) = −log b, round trips
+through the inverses, I_(−n) = I_n and I_n(−x) = (−1)ⁿ I_n(x) bit for bit, I_(1/2)(x) = √(2/(πx))
+sinh x, the recurrence of I_ν across its regimes, and P and Q up to a = 10³⁰⁰. On the vectors (Apple
+Clang 21, `-O3`), every result is the correct rounding but one `lbeta` per format (within its
+bound), as the old measurements found (0.500 ulp, 100 %). They pass with Apple Clang 21 (local build
+with `-DLEVER_WERROR=ON`, `build.sh release` with the undetectable-options variant, `build.sh fma`)
+and GCC 16 (`-O1`, AddressSanitizer and UBSan, contracts enforced, `-Werror`; and `-O2
+-march=x86-64-v3 -ffp-contract=fast`, fused multiply-adds within the bounds), which evaluates the
+strided cases within its default limit. MSVC is checked by the CI only.
+
+**Cost** (Apple Clang 21, `-O2`, x86-64 without FMA, per call): P and Q 2 to 4 µs, their inverses 10
+to 13 µs (a from 2.5 to 100); `beta` 1.3 µs, `lbeta` 0.3 µs; I and 1 − I 6 µs (parameters of a few
+units) to 16 µs (hundreds), their inverses 55 to 135 µs; I_ν 1 to 2 µs by the series and Hankel's
+expansion, 13 µs by Debye's.
+
+**Compile time** (GCC 14, `ci/project/compile_budget.yml`, pinned container): the probe of
+`<lever/special.hpp>` costs 1071.6 M instructions (library cost 1052.4 M), 128.8 M more than S15's
+942.8 M, 37 % of the N3 budget, which is kept.
+
+Set aside: correctly rounded versions (S15: an accurate phase per function); a uniform expansion for
+the incomplete beta function of large parameters (DLMF 8.18); `log_cyl_bessel_i` and the other
+Bessel functions (J, Y, K) until a use needs them; the overloads on `real` and certified numbers
+(with the special functions on those types, S17).
 
 ## S19 — `mdarray`: multidimensional arrays, transplanted; lazy expressions measured and decided (2026-12-06)
 

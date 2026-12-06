@@ -12,9 +12,11 @@
 //
 // Each is approximate with a published bound on its forward error, in ulps of the exact value: 0.51
 // ulp in double, 1/2 + 2^-28 ulp in float (the double result rounded once), measured against mpmath
-// and not proven (charter §2.1); lgamma and digamma of a negative argument are accurate in absolute
-// value only near their zeros. Constexpr; the same bits for the same build, the same result up to the
-// bound elsewhere (charter R3). Exceptional values follow Annex F of the C standard where it defines
+// and not proven (charter §2.1), each header saying where; lgamma and digamma of a negative argument
+// are accurate in absolute value only near their zeros, lbeta near the curve B(a, b) = 1. Constexpr
+// (the incomplete functions and I_ν may need raised constant-evaluation step limits: their headers
+// say how many steps); the same bits for the same build, the same result up to the bound elsewhere
+// (charter R3). Exceptional values follow Annex F of the C standard where it defines
 // the function. Qualify the calls (lever::erf): with `using namespace lever`, erf(2.0) is ambiguous
 // with ::erf of <math.h>. Design: design/decisions.md S15, S18.
 #pragma once

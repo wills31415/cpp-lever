@@ -133,8 +133,11 @@ struct scaled {
 
 inline constexpr scaled scaled_zero{0.0, 0.0, 0};
 
-// hi > 0.
+// hi > 0, or hi = 0 for zero (a sum or a product that underflowed: scaled_zero).
 constexpr scaled normalized(double hi, double lo, int e = 0) noexcept {
+    if (hi == 0) {
+        return scaled_zero;
+    }
     int const eh = exponent_of(hi);
     return {scale(hi, -eh), scale(lo, -eh), e + eh};
 }

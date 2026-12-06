@@ -272,10 +272,10 @@ foreach(entry IN LISTS LEVER_STATISTICAL_TESTS)
 endforeach()
 
 # The incomplete gamma and beta functions, their inverses and I_ν take up to 16 million of Clang's
-# steps in constant evaluation (an inverse: a Newton iteration of continued fractions), beyond the
-# default limits of Clang (2^20 steps) and MSVC (design/decisions.md S18); GCC's default (2^33
-# operations) suffices. Their tests check a stride of the vectors in constant evaluation, so they
-# raise the limits.
+# steps in constant evaluation (an inverse of the incomplete beta function: a Newton iteration over
+# continued fractions), beyond Clang's default limit for that inverse (2^20 steps) and perhaps beyond
+# MSVC's for every family (design/decisions.md S18); GCC's default (2^33 operations) suffices. Their
+# tests check a stride of the vectors in constant evaluation, so they raise the limits.
 set(lever_long_constant_evaluation special/incomplete_gamma.cpp special/beta.cpp special/bessel.cpp)
 if(MSVC)
     set_source_files_properties(${lever_long_constant_evaluation} PROPERTIES COMPILE_OPTIONS /constexpr:steps1000000000)

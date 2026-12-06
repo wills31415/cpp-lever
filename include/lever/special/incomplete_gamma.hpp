@@ -21,7 +21,9 @@
 //   float   |result − v| < (1/2 + 2^−28) ulp(v): the double result rounded once to float, which the
 //           double bound implies.
 // Same bits for the same build (charter R1); from one compiler, platform or option set to another,
-// the same result up to the bound (R3). Constexpr.
+// the same result up to the bound (R3). Constexpr, but some arguments take many constant-evaluation
+// steps: up to 300 000 of Clang's steps for P and Q, a million for an inverse (Clang's default limit,
+// -fconstexpr-steps, is 2^20; MSVC's, /constexpr:steps, may be exceeded).
 // Exceptional values, and a NaN argument gives a NaN:
 //   NaN outside the domain a > 0, x ≥ 0 (p, q in [0, 1] for the inverses) and for a = x = +∞;
 //   P(a, 0) = 0, Q(a, 0) = 1; P(a, +∞) = 1, Q(a, +∞) = 0; P(+∞, x) = 0, Q(+∞, x) = 1 (x finite);
@@ -359,7 +361,7 @@ constexpr double gamma_inverse_start(double a, double t, bool upper) noexcept {
         double const w = (1.0 - c) + zp * sqrt_of(c);
         if (w > 0) {
             double const w3 = w * w * w;
-            if (a >= 0x1p1023 / w3) { // beyond the doubles (a·w³ would overflow): the largest
+            if (w3 >= 0x1p1023 / a) { // beyond the doubles (a·w³ would overflow): the largest (a ≥ 1)
                 return 0x1.fffffffffffffp+1023;
             }
             double const x = a * w3;

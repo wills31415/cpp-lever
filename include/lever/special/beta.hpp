@@ -28,7 +28,9 @@
 //           double bound implies; for lbeta, the double bound plus that rounding: |result − v| <
 //           (1/2 + 2^−28) ulp(v) + 2^−70.
 // Same bits for the same build (charter R1); from one compiler, platform or option set to another,
-// the same result up to the bound (R3). Constexpr.
+// the same result up to the bound (R3). Constexpr, but some arguments take more constant-evaluation
+// steps than the default limits of Clang (2^20: -fconstexpr-steps) and MSVC (/constexpr:steps) allow:
+// up to 16 million of Clang's steps for an inverse, a million for I and 1 − I.
 // Exceptional values, and a NaN argument gives a NaN:
 //   NaN outside the domain a, b > 0 (x, p, q in [0, 1]);
 //   beta(a, +∞) = beta(+∞, b) = +0, lbeta(a, +∞) = lbeta(+∞, b) = −∞; beta(1, b) = 1/b;

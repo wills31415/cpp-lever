@@ -13,7 +13,8 @@
 //   float   |result − v| < (1/2 + 2^−28) ulp(v): the double result rounded once to float, which the
 //           double bound implies.
 // Same bits for the same build (charter R1); from one compiler, platform or option set to another,
-// the same result up to the bound (R3). Constexpr.
+// the same result up to the bound (R3). Constexpr, but some arguments take up to 100 000 of Clang's
+// constant-evaluation steps, which MSVC's default limit (/constexpr:steps) may not allow.
 // Domain: ν ≥ 0 and x ≥ 0; for an integer ν also ν < 0 (I_(−n) = I_n) and x < 0 (I_n(−x) =
 // (−1)ⁿ I_n(x)); NaN elsewhere, and a NaN argument gives a NaN. Exceptional values: I_0(0) = 1,
 // I_ν(0) = +0 (ν ≠ 0), I_ν(+∞) = +∞, I_∞(x) = +0 (x finite); overflow gives +∞ and a result below
@@ -201,16 +202,16 @@ constexpr double cyl_bessel_i(double nu, double x) noexcept {
         return propagate(nu, x);
     }
     // Every double beyond 2^52 is an integer (is_integer would convert beyond 2^63: undefined).
-    bool const integer = xd::is_finite(nu) && (xd::magnitude(nu) >= 0x1p52 || is_integer(nu));
+    bool const integral = xd::is_finite(nu) && (xd::magnitude(nu) >= 0x1p52 || is_integer(nu));
     if (nu < 0) {
-        if (!integer) {
+        if (!integral) {
             return quiet_nan;
         }
         nu = -nu;
     }
     bool negative = false;
     if (x < 0) {
-        if (!integer) {
+        if (!integral) {
             return quiet_nan;
         }
         negative = is_odd_integer(nu);
