@@ -6,10 +6,14 @@ name: CI
 on:
   pull_request:
     branches: [main]
+    # labeled / unlabeled: the circuit rules read the labels.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  # Dispatched by the reconciliation when a head commit has no run (charter §7.2).
   workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.head_ref || github.ref_name }}
@@ -29,11 +33,21 @@ jobs:
       unique: ${{ steps.inventory.outputs.unique }}
     env:
       PY: uv run --no-project --with-requirements ci/engine/requirements.txt python
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@v10.4.2
       - name: Engine tests
-        run: $PY -m unittest discover -s ci/engine/tests
+        run: |
+          $PY -m unittest discover -s ci/engine/tests
+          $PY -m unittest discover -s ci/engine/circuit/tests
+      - name: Circuit rules
+        # One kind label, a changelog fragment, one PR at a time, branch up to date (charter §7.2).
+        run: $PY ci/engine/circuit/pr_checks.py
+      - name: Changed files
+        run: $PY ci/engine/circuit/changes.py --output "$RUNNER_TEMP/changed.txt"
       - name: Inventory (reference)
         # The inventory is a function of the Project file and the declared tables; a change of
         # the promise must show in ci/inventory.txt (charter §7.8).
