@@ -14,6 +14,7 @@
 
 #include <lever/core/contract.hpp>
 #include <lever/mdarray/detail/base.hpp>
+#include <lever/mdarray/detail/indexed_fwd.hpp>
 #include <lever/mdarray/extents.hpp>
 #include <lever/mdarray/layout.hpp>
 
@@ -77,6 +78,32 @@ public:
         requires(sizeof...(I) == rank())
     constexpr reference operator[](I... i) const {
         return pointer_[mapping_(i...)];
+    }
+
+    // The index notation (<lever/mdarray/indexed.hpp>): v[i, j], v[i, 0] with axes and integers,
+    // an expression of the statement where it is written (narrow contract: every integer lies in
+    // its dimension).
+    template <class... S>
+        requires(sizeof...(S) == rank() && detail::md::with_axes<S...>)
+    constexpr auto operator[](S const&... slots) const {
+        return detail::md::make_borrowed_leaf(*this, slots...);
+    }
+
+    // The element at position p (narrow contract: p lies in the index set).
+    template <class J>
+    constexpr reference operator[](mdposition<rank(), J> const& p) const {
+        return pointer_[mapping_.offset(detail::md::make_position(extents(), p))];
+    }
+
+    // i, or p, lies in the index set (always checked).
+    template <detail::md::index_integer... I>
+        requires(sizeof...(I) == rank())
+    constexpr bool contains(I... i) const noexcept {
+        return extents().contains(i...);
+    }
+    template <class J>
+    constexpr bool contains(mdposition<rank(), J> const& p) const noexcept {
+        return extents().contains(p);
     }
 
     // Internal: the element at a position known to lie in the index set.
