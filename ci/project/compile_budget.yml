@@ -35,8 +35,9 @@ arch: x86_64
 #   certified (N3)             1542.4 M  (2026-12-06, library cost: 1523.1 M, over rational's 1479.5 M; S14;
 #                                         <lever/elementary/certified.hpp>, outside the domain probes: 2109.0 M,
 #                                         73 % of N3; N3 kept)
-#   special (N3)                942.8 M  (2026-12-06, library cost: 923.6 M, elementary's included; erf, lgamma…
-#                                         with published bounds, design/decisions.md S15; N3 kept: 33 % of it)
+#   special (N3)               1071.6 M  (2026-12-06, library cost: 1052.3 M, elementary's included; erf, lgamma…
+#                                         with published bounds, S15: 942.8 M; with the incomplete gamma and beta
+#                                         functions and I_ν, design/decisions.md S18: +128.8 M; N3 kept: 37 % of it)
 #   generators (N2)             227.7 M  (2026-12-06, library cost: 208.4 M; Philox, SplitMix64, xoshiro256++, PCG64,
 #                                         design/decisions.md S16; N2 kept: 12 % of it)
 #   random (N3)                 293.6 M  (2026-12-06, library cost: 274.3 M; the draws over machine types and the
