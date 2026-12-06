@@ -306,7 +306,9 @@ set(LEVER_STATISTICAL_ALPHA 0.001)
 # limit in the slowest configuration (MSVC's debug build with AddressSanitizer), and ctest runs them
 # in parallel.
 set(LEVER_STATISTICAL_TESTS "random/statistics.cpp:21" "probability/statistics_discrete.cpp:8"
-    "probability/statistics_exact.cpp:3" "probability/statistics_continuous.cpp:12"
+    "probability/statistics_exact_binomial.cpp:1" "probability/statistics_exact_geometric.cpp:1"
+    "probability/statistics_exact_bernoulli.cpp:1" "probability/statistics_continuous.cpp:3"
+    "probability/statistics_gamma.cpp:9"
     "probability/statistics_variables.cpp:3")
 set(lever_statistical_family 0)
 foreach(entry IN LISTS LEVER_STATISTICAL_TESTS)
