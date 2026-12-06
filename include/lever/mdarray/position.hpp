@@ -502,7 +502,7 @@ public:
         using S = std::make_signed_t<std::common_type_t<IndexType, J>>;
         mddisplacement<N, S> r;
         S values[N == 0 ? 1 : N]{};
-        for (std::size_t k = 0; k < N; ++k) values[k] = detail::md::difference<S>(p.values_[k], q.values_[k]);
+        for (std::size_t k = 0; k < N; ++k) values[k] = detail::md::difference<S>(p.component_unchecked(k), q.component_unchecked(k));
         if constexpr (N > 0) r = mddisplacement<N, S>(values);
         return r;
     }
