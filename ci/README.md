@@ -44,6 +44,13 @@ that moves the latest promised version only (the oldest is the user's choice), p
 and regenerates the inventory. It is labelled `watch`: never auto-merged, merging is the user's
 decision; closing it declines that version for good. Without `--apply`, a dry run prints the diff.
 
+## Inherited compiler cache
+
+Each configuration job of a PR leaves its ccache directory as an artifact; the next PR starts from
+those of the last merged PR (no job runs after a merge), where the toolchain declares the
+`compiler-cache` capability. The hit rate is measured in the run summary, for information
+(charter §7.6).
+
 ## Background runs
 
 When the repository is idle (no CI run for two hours, at most once a day), `background.yml`

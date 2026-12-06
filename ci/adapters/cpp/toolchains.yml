@@ -1,18 +1,19 @@
 # Compilers: declared properties, never detected on the runner (charter §7.8).
-# `capabilities`: sanitizers the compiler supports on its platforms.
+# `capabilities`: sanitizers the compiler supports on its platforms; `compiler-cache`: ccache can
+# wrap it with the generator used (not MSVC: the Visual Studio generator ignores compiler launchers).
 # `containers`: pinned image per version, used only on runners that allow containers.
 # Digests fetched from Docker Hub on 2026-12-06 (multi-arch indexes: amd64 and arm64).
 gcc:
   display: GCC
-  capabilities: [address, undefined, thread]
+  capabilities: [address, undefined, thread, compiler-cache]
   containers:
     "14": gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13
     "16": gcc:16.2.0@sha256:05005d4d1cb504925eb8241930b9fb8c8ade4b09d031b14943781391d6086cde
 clang:
   display: Clang
-  capabilities: [address, undefined, thread]
+  capabilities: [address, undefined, thread, compiler-cache]
   containers:           # Clang is installed in the image at the start of the job
     "18": ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
     "23": ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
-apple-clang: {display: Apple Clang, capabilities: [address, undefined, thread]}
+apple-clang: {display: Apple Clang, capabilities: [address, undefined, thread, compiler-cache]}
 msvc: {display: MSVC, capabilities: [address]}

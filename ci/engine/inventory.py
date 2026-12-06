@@ -184,7 +184,8 @@ def _label(display: str, c: dict) -> str:
 
 
 def _public(c: dict) -> dict:
-    return {k: v for k, v in c.items() if k != "capabilities"}
+    # Capabilities stay in the job: workflow steps may depend on a declared capability.
+    return dict(c)
 
 
 def compute(model: Model) -> Inventory:
