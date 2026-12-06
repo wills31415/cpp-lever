@@ -212,3 +212,18 @@ run ids it explains, one or several (`anomalies.py --report` lists them before a
 - **Action**: `failed_only_at_rules` (`ci/engine/circuit/reconcile.py`) sets aside the required check
   whose failure is derived from another job's, as the detector does; unit-tested.
 - **Status**: closed once merged.
+
+## 2026-12-06 — release PR #12: green in a dispatched run, blocked as a pull request
+
+- **Symptom**: #12 (opened and updated by the workflow token) shows `BLOCKED` while `Summary` succeeded
+  on its head 3bdccb9 in run 47664221617, dispatched by the reconciliation; its two `pull_request`
+  runs (CI 47664222900, Circuit 47664222969) wait for approval (`action_required`), and the PR has no
+  check rollup at all.
+- **Cause** (probable, to confirm): the required check is satisfied only by a run of the pull
+  request's own event; a dispatched run on the same commit does not count for the PR. If so, the
+  entry of #41 names the wrong cause: #41 was also green only through a dispatched run (47640992529)
+  and merged once the author's push started a `pull_request` run; the extra approval for unattributed
+  changes, since removed, may not have been the blocker.
+- **Action**: for 0.1.0, the user approves the waiting runs; then the circuit's design must change
+  (the reconciliation's dispatch cannot unblock a PR): to be decided once the cause is confirmed.
+- **Status**: open.
