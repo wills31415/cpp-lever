@@ -5,8 +5,9 @@
 #
 #     ci/project/references.sh <changed-files>     (one path per line, or ALL)
 #
-# - ALL (unknown path, dispatch without a PR, background run), or any change under tools/references/
-#   (generators import each other's helpers): every generator;
+# - ALL (unknown path, dispatch without a PR, background run), any change under tools/references/
+#   (generators import each other's helpers) or of the infrastructure (.github/, ci/, cmake/, the root
+#   CMakeLists.txt): every generator;
 # - otherwise, a generator named in the first four lines of a changed file (every generated file names
 #   its generator in its header; documentation that merely cites a generator does not count).
 # A generator that declares its requirements (PEP 723 inline metadata, pinned versions) runs under uv.
@@ -14,7 +15,9 @@ set -euo pipefail
 changed=$1
 
 generators=()
-if grep -qx 'ALL' "$changed" || grep -q '^tools/references/' "$changed"; then
+# The infrastructure that runs them (the workflows, the CI scripts, the build) checks all, as the test
+# selection does for an unknown path.
+if grep -qx 'ALL' "$changed" || grep -qE '^(tools/references/|\.github/|ci/|cmake/|CMakeLists\.txt$)' "$changed"; then
     generators=(tools/references/*.py)
 else
     for generator in tools/references/*.py; do
