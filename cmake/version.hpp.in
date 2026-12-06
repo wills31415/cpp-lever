@@ -1,0 +1,18 @@
+// Generated from VERSION by CMake (cmake/lever.cmake): do not edit.
+#pragma once
+
+#define LEVER_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define LEVER_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define LEVER_VERSION_PATCH @PROJECT_VERSION_PATCH@
+#define LEVER_VERSION_STRING "@PROJECT_VERSION@"
+
+namespace lever {
+
+// Version readable at run time as well as at compile time (charter §4.8).
+struct version_info {
+    int major, minor, patch;
+};
+
+inline constexpr version_info version{LEVER_VERSION_MAJOR, LEVER_VERSION_MINOR, LEVER_VERSION_PATCH};
+
+} // namespace lever

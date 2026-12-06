@@ -1,0 +1,127 @@
+# CI (charter §7). The plan job computes the job inventory; configuration jobs build and test one
+# variant each; unique jobs run once on their host configuration; Summary is the only required
+# check. No run after a merge: the PR tested the merged tree (branch up to date required).
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      config: ${{ steps.inventory.outputs.config }}
+      unique: ${{ steps.inventory.outputs.unique }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Inventory
+        id: inventory
+        # Bootstrap: a fixed sample of the inventory until the engine computes it from the
+        # Project file.
+        run: |
+          echo "config=$(jq -c .config ci/bootstrap-matrix.json)" >> "$GITHUB_OUTPUT"
+          echo "unique=$(jq -c .unique ci/bootstrap-matrix.json)" >> "$GITHUB_OUTPUT"
+          jq -r '.config.include[].name' ci/bootstrap-matrix.json
+
+  config:
+    name: ${{ matrix.name }}
+    needs: plan
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.config) }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: ci/adapters/cpp/setup.sh ${{ matrix.toolchain }} ${{ matrix.version }}
+      - name: Build and test
+        run: ci/adapters/cpp/build.sh ${{ matrix.variant }} ${{ matrix.toolchain }}
+
+  architecture:
+    name: ${{ fromJSON(needs.plan.outputs.unique).architecture.name }}
+    needs: plan
+    runs-on: ${{ fromJSON(needs.plan.outputs.unique).architecture.runner }}
+    container: ${{ fromJSON(needs.plan.outputs.unique).architecture.container }}
+    timeout-minutes: 30
+    env:
+      TOOLCHAIN: ${{ fromJSON(needs.plan.outputs.unique).architecture.toolchain }}
+      VERSION: ${{ fromJSON(needs.plan.outputs.unique).architecture.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: ci/adapters/cpp/setup.sh "$TOOLCHAIN" "$VERSION"
+      - name: Prefixed macros
+        run: ci/project/check_macros.sh
+      - name: Headers compile on their own
+        run: |
+          cmake -S . -B build/headers -G Ninja -DCMAKE_CXX_COMPILER="$CXX" -DLEVER_CHECK_HEADERS=ON -DLEVER_WERROR=ON
+          cmake --build build/headers --target headers_standalone
+
+  concurrency:
+    name: ${{ fromJSON(needs.plan.outputs.unique).concurrency.name }}
+    needs: plan
+    runs-on: ${{ fromJSON(needs.plan.outputs.unique).concurrency.runner }}
+    container: ${{ fromJSON(needs.plan.outputs.unique).concurrency.container }}
+    timeout-minutes: 60
+    env:
+      TOOLCHAIN: ${{ fromJSON(needs.plan.outputs.unique).concurrency.toolchain }}
+      VERSION: ${{ fromJSON(needs.plan.outputs.unique).concurrency.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: ci/adapters/cpp/setup.sh "$TOOLCHAIN" "$VERSION"
+      - name: ThreadSanitizer
+        run: ci/adapters/cpp/build.sh thread "$TOOLCHAIN"
+
+  package:
+    name: ${{ fromJSON(needs.plan.outputs.unique).package.name }}
+    needs: plan
+    runs-on: ${{ fromJSON(needs.plan.outputs.unique).package.runner }}
+    container: ${{ fromJSON(needs.plan.outputs.unique).package.container }}
+    timeout-minutes: 30
+    env:
+      TOOLCHAIN: ${{ fromJSON(needs.plan.outputs.unique).package.toolchain }}
+      VERSION: ${{ fromJSON(needs.plan.outputs.unique).package.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: ci/adapters/cpp/setup.sh "$TOOLCHAIN" "$VERSION"
+      - name: Install and find_package
+        run: ci/adapters/cpp/package.sh
+
+  summary:
+    name: Summary
+    if: always()
+    needs: [plan, config, architecture, concurrency, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Summary
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          {
+            echo "| Job group | Result |"
+            echo "|---|---|"
+            jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"' <<< "$RESULTS"
+          } >> "$GITHUB_STEP_SUMMARY"
+          bad=$(jq -r '[to_entries[] | select(.value.result != "success")] | map(.key) | join(", ")' <<< "$RESULTS")
+          if [[ -n $bad ]]; then echo "Not green: $bad"; exit 1; fi
+          echo "All jobs green."

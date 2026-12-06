@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# C++ adapter: configures, builds and tests one variant (charter §7.8).
+#
+#     ci/adapters/cpp/build.sh <variant> <toolchain> [extra CMake arguments...]
+#
+# Variants: release (-O2, no instrumentation), verification (sanitizers available to the
+# toolchain, hardened standard library, contracts enforced, -O1), fma (release with fused
+# multiply-add allowed), thread (ThreadSanitizer, Concurrency job). CXX comes from setup.sh.
+set -euo pipefail
+variant=$1 toolchain=$2
+shift 2
+
+build=build/$variant
+# Git Bash on Windows rewrites arguments that look like paths (/fsanitize=address): not here.
+export MSYS2_ARG_CONV_EXCL='*'
+
+args=(-DLEVER_WERROR=ON)
+msvc=false
+[[ $toolchain == msvc ]] && msvc=true
+
+# Standard library hardening: libc++ for Apple Clang, libstdc++ for GCC and Clang on Linux.
+hardening=-D_GLIBCXX_ASSERTIONS
+[[ $toolchain == apple-clang ]] && hardening=-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_DEBUG
+
+case "$variant:$msvc" in
+    release:false)      type=Release flags="" ; args+=("-DCMAKE_CXX_FLAGS_RELEASE=-O2 -DNDEBUG") ;;
+    release:true)       type=Release flags="" ;;
+    fma:false)          type=Release flags="-march=x86-64-v3 -ffp-contract=fast" ; args+=("-DCMAKE_CXX_FLAGS_RELEASE=-O2 -DNDEBUG") ;;
+    fma:true)           type=Release flags="/arch:AVX2 /fp:contract" ;;
+    verification:false) type=Debug flags="-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer $hardening"
+                        args+=("-DCMAKE_CXX_FLAGS_DEBUG=-g -O1" -DLEVER_CONTRACT_SEMANTIC=enforce) ;;
+    verification:true)  type=Debug flags="/fsanitize=address" # ASan excludes /RTC1 and incremental linking
+                        args+=("-DCMAKE_CXX_FLAGS_DEBUG=/Zi /Ob0 /Od" "-DCMAKE_EXE_LINKER_FLAGS_DEBUG=/debug /INCREMENTAL:NO"
+                               -DLEVER_CONTRACT_SEMANTIC=enforce)
+                        # The tests load the ASan runtime of the toolset.
+                        asan=$(ls -d "/c/Program Files/Microsoft Visual Studio/"*/*/VC/Tools/MSVC/*/bin/Hostx64/x64 | tail -1)
+                        export PATH="$asan:$PATH" ;;
+    thread:false)       type=Debug flags="-fsanitize=thread -fno-omit-frame-pointer"
+                        args+=("-DCMAKE_CXX_FLAGS_DEBUG=-g -O1" -DLEVER_CONTRACT_SEMANTIC=enforce) ;;
+    *) echo "variant $variant is not available for $toolchain" >&2; exit 1 ;;
+esac
+
+generator=()
+if ! $msvc && command -v ninja > /dev/null; then generator=(-G Ninja); fi
+if ! $msvc; then args+=("-DCMAKE_CXX_COMPILER=${CXX:?CXX is set by setup.sh}"); fi
+
+set -x
+cmake -S . -B "$build" "${generator[@]}" -DCMAKE_BUILD_TYPE=$type "-DCMAKE_CXX_FLAGS=$flags" "${args[@]}" "$@"
+cmake --build "$build" --config $type --parallel 4
+ctest --test-dir "$build" -C $type --output-on-failure --parallel 4 --no-tests=error --timeout 300 \
+      --output-junit junit.xml

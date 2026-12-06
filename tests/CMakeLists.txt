@@ -1,0 +1,99 @@
+# Tests: one executable per file, named after its path (tests/core/contract_observe.cpp ->
+# core.contract_observe).
+#
+#     lever_add_test(<path> [TERMINATES [EXPECT <regex>]] [DEFINITIONS <def>...])
+
+function(lever_test_options target)
+    target_link_libraries(${target} PRIVATE lever::lever)
+    set_target_properties(${target} PROPERTIES COMPILE_WARNING_AS_ERROR ${LEVER_WERROR})
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    endif()
+endfunction()
+
+function(lever_add_test path)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "TERMINATES" "NAME;SEMANTIC;EXPECT" "")
+    if(arg_NAME)
+        set(name ${arg_NAME})
+    else()
+        string(REGEX REPLACE "\\.cpp$" "" name ${path})
+        string(REPLACE "/" "." name ${name})
+    endif()
+    add_executable(${name} ${path})
+    lever_test_options(${name})
+    # A test that names its contract semantic keeps it; the others follow the build's.
+    # (Compared as strings: "ignore" is a false constant for if().)
+    if("${arg_SEMANTIC}" STREQUAL "")
+        set(arg_SEMANTIC "${LEVER_CONTRACT_SEMANTIC}")
+    endif()
+    if(NOT "${arg_SEMANTIC}" STREQUAL "")
+        string(TOUPPER ${arg_SEMANTIC} semantic)
+        target_compile_definitions(${name} PRIVATE LEVER_CONTRACT_SEMANTIC=LEVER_CONTRACT_${semantic})
+    endif()
+    if(arg_TERMINATES)
+        set(expect "")
+        if(arg_EXPECT)
+            set(expect -DEXPECT=${arg_EXPECT})
+        endif()
+        add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${name}> ${expect}
+                 -P ${PROJECT_SOURCE_DIR}/cmake/expect_termination.cmake)
+    else()
+        add_test(NAME ${name} COMMAND ${name})
+    endif()
+endfunction()
+
+# Compile-fail test: the target is excluded from the build; building it must fail with a message
+# matching EXPECT. Such tests share the build tree, hence the resource lock.
+function(lever_add_compile_fail_test name path)
+    cmake_parse_arguments(PARSE_ARGV 2 arg "" "EXPECT" "OPTIONS")
+    add_executable(${name} EXCLUDE_FROM_ALL ${path})
+    target_link_libraries(${name} PRIVATE lever::lever)
+    target_compile_options(${name} PRIVATE ${arg_OPTIONS})
+    add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DBUILD_DIR=${PROJECT_BINARY_DIR} -DTARGET=${name}
+             -DCONFIG=$<CONFIG> -DEXPECT=${arg_EXPECT} -P ${PROJECT_SOURCE_DIR}/cmake/expect_build_failure.cmake)
+    set_tests_properties(${name} PROPERTIES RESOURCE_LOCK build_tree)
+endfunction()
+
+lever_add_test(core/core.cpp)
+lever_add_test(core/version.cpp)
+lever_add_test(core/contract_ignore.cpp SEMANTIC ignore)
+lever_add_test(core/contract_observe.cpp SEMANTIC observe)
+lever_add_test(core/contract_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: 1 \\+ 1 == 3")
+lever_add_test(core/contract_enforce.cpp NAME core.contract_quick_enforce SEMANTIC quick_enforce TERMINATES)
+
+# Charter §4.1: every detectable value-changing option is refused, one test per option. Each
+# entry is "<name>:<options>"; GCC applies -fassociative-math only with -fno-signed-zeros
+# -fno-trapping-math, hence the combination.
+if(MSVC)
+    set(cases "fp_fast:/fp:fast")
+else()
+    set(cases "fast_math:-ffast-math" "finite_math_only:-ffinite-math-only")
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        list(APPEND cases "associative_math:-fassociative-math -fno-signed-zeros -fno-trapping-math"
+                          "reciprocal_math:-freciprocal-math" "no_signed_zeros:-fno-signed-zeros")
+    endif()
+endif()
+foreach(case IN LISTS cases)
+    string(REGEX MATCH "^([a-z_]+):(.*)$" _ "${case}")
+    separate_arguments(options NATIVE_COMMAND "${CMAKE_MATCH_2}")
+    lever_add_compile_fail_test(core.floating_refused.${CMAKE_MATCH_1} core/floating_refused.cpp
+                                OPTIONS ${options} EXPECT "C\\+\\+ LEVER refuses")
+endforeach()
+
+# Architecture job (charter §7.3): every public header compiles on its own, without PCH.
+option(LEVER_CHECK_HEADERS "Compile every public header on its own" OFF)
+if(LEVER_CHECK_HEADERS)
+    file(GLOB_RECURSE headers RELATIVE ${PROJECT_SOURCE_DIR}/include CONFIGURE_DEPENDS
+         ${PROJECT_SOURCE_DIR}/include/lever/*.hpp)
+    set(units "")
+    foreach(header IN LISTS headers)
+        string(MAKE_C_IDENTIFIER ${header} unit)
+        set(unit ${CMAKE_CURRENT_BINARY_DIR}/headers/${unit}.cpp)
+        file(CONFIGURE OUTPUT ${unit} CONTENT "#include <${header}>\n#include <${header}>\n")
+        list(APPEND units ${unit})
+    endforeach()
+    add_library(headers_standalone OBJECT ${units})
+    lever_test_options(headers_standalone)
+endif()

@@ -1,0 +1,23 @@
+# C++ LEVER: header-only C++23 library (charter §5.4).
+cmake_minimum_required(VERSION 3.28)
+
+file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/VERSION LEVER_VERSION LIMIT_COUNT 1)
+project(lever VERSION ${LEVER_VERSION} LANGUAGES CXX)
+
+set(LEVER_TOP_LEVEL ${PROJECT_IS_TOP_LEVEL})
+option(LEVER_BUILD_TESTS "Build the tests" ${LEVER_TOP_LEVEL})
+option(LEVER_WERROR "Treat warnings as errors in tests" OFF)
+set(LEVER_CONTRACT_SEMANTIC "" CACHE STRING
+    "Contract semantic for the tests: ignore, observe, enforce or quick_enforce (empty: default)")
+
+include(cmake/lever.cmake)
+
+# Domains, in stratum order (charter §5.1).
+add_subdirectory(include/lever/core)
+
+lever_finalize()
+
+if(LEVER_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
