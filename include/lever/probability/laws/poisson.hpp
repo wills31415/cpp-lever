@@ -59,8 +59,8 @@ public:
 
     constexpr explicit poisson(parameters q) : mu_(q.mean) {
         namespace fp = fpa::detail;
+        fp::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(q.mean > 0 && probability::detail::is_finite(q.mean));
-        fp::require_subnormals();
         if (mu_ < 10) {
             exp_minus_mu_ = special::detail::exp_of(-mu_);
         } else { // the constants of PTRS

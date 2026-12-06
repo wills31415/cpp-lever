@@ -95,8 +95,8 @@ public:
     };
 
     constexpr explicit binomial(parameters q) : n_(q.trials), p_(q.p) {
+        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(q.trials >= 0 && q.p >= 0 && q.p <= 1);
-        fpa::detail::require_subnormals();
         prepare();
     }
 

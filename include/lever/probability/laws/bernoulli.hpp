@@ -52,8 +52,8 @@ public:
     };
 
     constexpr explicit bernoulli(parameters q) : p_(q.p) {
+        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(q.p >= 0 && q.p <= 1);
-        fpa::detail::require_subnormals();
     }
 
     constexpr double p() const noexcept { return p_; }

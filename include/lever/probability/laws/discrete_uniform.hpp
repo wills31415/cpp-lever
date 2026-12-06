@@ -69,8 +69,8 @@ public:
     };
 
     constexpr explicit discrete_uniform(parameters q) : low_(q.lower), high_(q.upper) {
+        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(q.lower <= q.upper);
-        fpa::detail::require_subnormals();
     }
 
     constexpr I lower() const noexcept { return low_; }

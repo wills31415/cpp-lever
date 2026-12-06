@@ -1,0 +1,47 @@
+// Every kind of narrow contract of lever::probability (charter §4.4): under the enforce semantic, a
+// violation is reported and the program terminates. One case per contract (LEVER_TEST_CASE,
+// tests/CMakeLists.txt). The parameters go through a volatile value, so that nothing is decided at
+// compile time.
+#include <lever/probability.hpp>
+#include <lever/rational.hpp>
+
+#include <cstdint>
+
+int main() {
+    namespace prob = lever::probability;
+    namespace laws = lever::probability::laws;
+    using lever::rational;
+    [[maybe_unused]] volatile int one = 1;
+    [[maybe_unused]] lever::generators::philox4x64 g(1);
+#if LEVER_TEST_CASE == 1
+    bool const result = laws::binomial({.trials = -one, .p = 0.5}).mean() > 0;
+#elif LEVER_TEST_CASE == 2
+    bool const result = laws::geometric({.p = 0.0 * one}).mean() > 0;
+#elif LEVER_TEST_CASE == 3
+    bool const result = laws::normal({.mean = 0, .stddev = 0.0 * one}).mean() > 0;
+#elif LEVER_TEST_CASE == 4
+    bool const result = laws::normal({.mean = 0, .stddev = 1}).quantile(1.5 * one) > 0;
+#elif LEVER_TEST_CASE == 5
+    bool const result = laws::discrete_uniform({.lower = one, .upper = 0}).mean() > 0;
+#elif LEVER_TEST_CASE == 6
+    bool const result = laws::bernoulli<rational>({.p = rational(2 * one)}).mean() > 0;
+#elif LEVER_TEST_CASE == 7
+    prob::space first;
+    prob::space second;
+    prob::variable const X(first, laws::bernoulli({.p = 0.5}));
+    bool const result = X(prob::outcome(second, g)) > 0;
+#elif LEVER_TEST_CASE == 8
+    prob::space first;
+    prob::space second;
+    prob::variable const X(first, laws::bernoulli({.p = 0.5}));
+    prob::variable const Y(second, laws::bernoulli({.p = 0.5}));
+    bool const result = (X + Y)(g) > 0;
+#elif LEVER_TEST_CASE == 9
+    prob::space omega;
+    prob::variable const X(omega, laws::discrete_uniform({.lower = INT64_MAX - one, .upper = INT64_MAX}));
+    bool const result = (X + X)(g) > 0;
+#else
+#    error "unknown LEVER_TEST_CASE"
+#endif
+    return result ? 0 : 1;
+}

@@ -50,8 +50,8 @@ public:
     };
 
     constexpr explicit exponential(parameters q) : rate_(q.rate) {
+        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(q.rate > 0 && probability::detail::is_finite(q.rate));
-        fpa::detail::require_subnormals();
     }
 
     constexpr double rate() const noexcept { return rate_; }

@@ -54,8 +54,8 @@ public:
     };
 
     constexpr explicit uniform(parameters q) : low_(q.lower), high_(q.upper) {
+        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(q.lower < q.upper && probability::detail::is_finite(q.lower) && probability::detail::is_finite(q.upper));
-        fpa::detail::require_subnormals();
     }
 
     constexpr double lower() const noexcept { return low_; }

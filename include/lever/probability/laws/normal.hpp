@@ -56,8 +56,8 @@ public:
     };
 
     constexpr explicit normal(parameters q) : mean_(q.mean), sigma_(q.stddev) {
+        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(probability::detail::is_finite(q.mean) && q.stddev > 0 && probability::detail::is_finite(q.stddev));
-        fpa::detail::require_subnormals();
     }
 
     constexpr double stddev() const noexcept { return sigma_; }
