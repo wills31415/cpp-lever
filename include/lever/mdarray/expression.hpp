@@ -345,6 +345,11 @@ public:
 
     constexpr extents_type const& extents() const noexcept { return extents_; }
 
+    // An expression is not one truth value: `if (a < b)` is refused (S22); say which is meant,
+    // lever::all(a < b), lever::any(a < b), or a == b for the equality of two arrays.
+    template <class an_expression_is_not_one_truth_value_reduce_it_with_all_any_or_count = void>
+    explicit operator bool() const = delete;
+
     // The value at a position of the index set.
     template <class P>
     constexpr value_type at(P const& p) const {
@@ -463,6 +468,208 @@ struct call_op {
     }
 };
 
+// --- Comparisons and truth values (design/decisions.md S22) ----------------------------------------
+
+// A truth value compares only with a truth value: a bool is not a number.
+template <class A, class B>
+concept same_truth_kind = std::is_same_v<A, bool> == std::is_same_v<B, bool>;
+
+// Two integers (not bool, not characters): compared on their mathematical values.
+template <class A, class B>
+concept integer_pair = index_integer<A> && index_integer<B>;
+
+// a < b and a = b on the mathematical values of two integers, without the trap −1 < 0u (the
+// comparisons of std::cmp_less and std::cmp_equal, without <utility>).
+template <class A, class B>
+constexpr bool integer_less(A a, B b) noexcept {
+    using common_type = std::common_type_t<A, B>;
+    using unsigned_common = std::make_unsigned_t<common_type>;
+    if constexpr (std::is_signed_v<A> == std::is_signed_v<B>) {
+        return static_cast<common_type>(a) < static_cast<common_type>(b);
+    } else if constexpr (std::is_signed_v<A>) {
+        return a < 0 || static_cast<unsigned_common>(a) < static_cast<unsigned_common>(b);
+    } else {
+        return b >= 0 && static_cast<unsigned_common>(a) < static_cast<unsigned_common>(b);
+    }
+}
+template <class A, class B>
+constexpr bool integer_equal(A a, B b) noexcept {
+    using common_type = std::common_type_t<A, B>;
+    using unsigned_common = std::make_unsigned_t<common_type>;
+    if constexpr (std::is_signed_v<A> == std::is_signed_v<B>) {
+        return static_cast<common_type>(a) == static_cast<common_type>(b);
+    } else if constexpr (std::is_signed_v<A>) {
+        return a >= 0 && static_cast<unsigned_common>(a) == static_cast<unsigned_common>(b);
+    } else {
+        return b >= 0 && static_cast<unsigned_common>(a) == static_cast<unsigned_common>(b);
+    }
+}
+
+// The six comparisons, elementwise: those of the elements (IEEE 754 for floating-point values: a
+// comparison with a NaN is false, except ≠), integers compared on their values.
+struct less_op {
+    template <class A, class B>
+        requires same_truth_kind<A, B> && requires(A const& a, B const& b) { a < b; }
+    constexpr auto operator()(A const& a, B const& b) const {
+        if constexpr (integer_pair<A, B>) {
+            return integer_less(a, b);
+        } else {
+            return promoted<A, B>(a) < promoted<B, A>(b);
+        }
+    }
+};
+struct less_equal_op {
+    template <class A, class B>
+        requires same_truth_kind<A, B> && requires(A const& a, B const& b) { a <= b; }
+    constexpr auto operator()(A const& a, B const& b) const {
+        if constexpr (integer_pair<A, B>) {
+            return !integer_less(b, a);
+        } else {
+            return promoted<A, B>(a) <= promoted<B, A>(b);
+        }
+    }
+};
+struct greater_op {
+    template <class A, class B>
+        requires same_truth_kind<A, B> && requires(A const& a, B const& b) { a > b; }
+    constexpr auto operator()(A const& a, B const& b) const {
+        if constexpr (integer_pair<A, B>) {
+            return integer_less(b, a);
+        } else {
+            return promoted<A, B>(a) > promoted<B, A>(b);
+        }
+    }
+};
+struct greater_equal_op {
+    template <class A, class B>
+        requires same_truth_kind<A, B> && requires(A const& a, B const& b) { a >= b; }
+    constexpr auto operator()(A const& a, B const& b) const {
+        if constexpr (integer_pair<A, B>) {
+            return !integer_less(a, b);
+        } else {
+            return promoted<A, B>(a) >= promoted<B, A>(b);
+        }
+    }
+};
+struct equal_op {
+    template <class A, class B>
+        requires same_truth_kind<A, B> && requires(A const& a, B const& b) { a == b; }
+    constexpr auto operator()(A const& a, B const& b) const {
+        if constexpr (integer_pair<A, B>) {
+            return integer_equal(a, b);
+        } else {
+            return promoted<A, B>(a) == promoted<B, A>(b);
+        }
+    }
+};
+struct not_equal_op {
+    template <class A, class B>
+        requires same_truth_kind<A, B> && requires(A const& a, B const& b) { a != b; }
+    constexpr auto operator()(A const& a, B const& b) const {
+        if constexpr (integer_pair<A, B>) {
+            return !integer_equal(a, b);
+        } else {
+            return promoted<A, B>(a) != promoted<B, A>(b);
+        }
+    }
+};
+
+// The connectives, on truth values only (a number is not a truth value): both operands are always
+// evaluated (an operand of an elementwise operation is computed before the operation).
+struct and_op {
+    template <class A, class B>
+        requires(std::is_same_v<A, bool> && std::is_same_v<B, bool>)
+    constexpr bool operator()(A const& a, B const& b) const noexcept {
+        return a && b;
+    }
+};
+struct or_op {
+    template <class A, class B>
+        requires(std::is_same_v<A, bool> && std::is_same_v<B, bool>)
+    constexpr bool operator()(A const& a, B const& b) const noexcept {
+        return a || b;
+    }
+};
+struct not_op {
+    template <class A>
+        requires std::is_same_v<A, bool>
+    constexpr bool operator()(A const& a) const noexcept {
+        return !a;
+    }
+};
+
+// The common value of two operands (where, min, max): their common type, unless it would lose
+// values — integers of different signedness in an unsigned type (−1 would become 2⁶⁴ − 1) — or mix
+// a truth value with a number.
+template <class A, class B>
+concept common_value =
+    same_truth_kind<A, B> && requires { typename std::common_type_t<A, B>; } &&
+    (!integer_pair<A, B> || std::is_signed_v<std::common_type_t<A, B>> || (std::is_unsigned_v<A> && std::is_unsigned_v<B>));
+
+template <class A, class B>
+using common_value_t = std::common_type_t<A, B>;
+
+// where(c, x, y): x where c holds, y elsewhere, in their common value.
+struct where_op {
+    template <class Truth, class A, class B>
+        requires(std::is_same_v<Truth, bool> && common_value<A, B> &&
+                 requires(A const& a, B const& b) {
+                     static_cast<common_value_t<A, B>>(a);
+                     static_cast<common_value_t<A, B>>(b);
+                 })
+    constexpr common_value_t<A, B> operator()(Truth const& c, A const& a, B const& b) const {
+        if (c) {
+            return static_cast<common_value_t<A, B>>(a);
+        } else {
+            return static_cast<common_value_t<A, B>>(b);
+        }
+    }
+};
+
+template <class T>
+constexpr bool is_nan_value(T const& x) noexcept {
+    if constexpr (std::is_floating_point_v<T>) {
+        return x != x;
+    } else {
+        return false;
+    }
+}
+
+// min(a, b), max(a, b) elementwise, in the common value: a NaN wins (as the reductions min and
+// max, S19); equal values give the first (min(+0, −0) is +0).
+struct lesser_op {
+    template <class A, class B>
+        requires(common_value<A, B> && requires(common_value_t<A, B> const& x) { x < x; })
+    constexpr common_value_t<A, B> operator()(A const& a, B const& b) const {
+        using result_type = common_value_t<A, B>;
+        result_type const first = static_cast<result_type>(a);
+        result_type const second = static_cast<result_type>(b);
+        if (is_nan_value(first)) {
+            return first;
+        } else if (is_nan_value(second) || second < first) {
+            return second;
+        } else {
+            return first;
+        }
+    }
+};
+struct greater_of_op {
+    template <class A, class B>
+        requires(common_value<A, B> && requires(common_value_t<A, B> const& x) { x < x; })
+    constexpr common_value_t<A, B> operator()(A const& a, B const& b) const {
+        using result_type = common_value_t<A, B>;
+        result_type const first = static_cast<result_type>(a);
+        result_type const second = static_cast<result_type>(b);
+        if (is_nan_value(first)) {
+            return first;
+        } else if (is_nan_value(second) || first < second) {
+            return second;
+        } else {
+            return first;
+        }
+    }
+};
+
 } // namespace detail::md
 
 // --- Operators, found by argument-dependent lookup for arrays, views and expressions only ---------
@@ -483,7 +690,26 @@ LEVER_MDARRAY_BINARY_OPERATOR(+, add_op)
 LEVER_MDARRAY_BINARY_OPERATOR(-, subtract_op)
 LEVER_MDARRAY_BINARY_OPERATOR(*, multiply_op)
 LEVER_MDARRAY_BINARY_OPERATOR(/, divide_op)
+// Comparisons give a mask (design/decisions.md S22): `a < b` is the set {a < b}, an expression of
+// truth values. `==` and `!=` keep their meaning of a regular type (a bool, the equality of two
+// arrays); the elementwise ones are lever::equal and lever::not_equal (<lever/mdarray/mask.hpp>).
+LEVER_MDARRAY_BINARY_OPERATOR(<, less_op)
+LEVER_MDARRAY_BINARY_OPERATOR(<=, less_equal_op)
+LEVER_MDARRAY_BINARY_OPERATOR(>, greater_op)
+LEVER_MDARRAY_BINARY_OPERATOR(>=, greater_equal_op)
+// The connectives of masks, elementwise: both operands are always evaluated.
+LEVER_MDARRAY_BINARY_OPERATOR(&&, and_op)
+LEVER_MDARRAY_BINARY_OPERATOR(||, or_op)
 #undef LEVER_MDARRAY_BINARY_OPERATOR
+
+template <class A>
+    requires md::elementwise_operands<md::not_op, A>
+constexpr auto operator!(A&& a) {
+    return md::make_elementwise(md::not_op{}, md::forward<A>(a));
+}
+template <class A, class a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression = void>
+    requires md::refused_operands<A>
+auto operator!(A&&) = delete;
 
 template <class A>
     requires md::elementwise_operands<md::negate_op, A>

@@ -160,6 +160,10 @@ concept refused_reduction = named_expression<A>;
 template <class A>
 using reduction_value_t = std::remove_cvref_t<decltype(declval<row_major<operand_t<A>> const&>()(std::size_t{}))>;
 
+// A reduction of truth values (a mask): counted, never summed (design/decisions.md S22).
+template <class A>
+concept truth_reduction = reducible<A> && std::is_same_v<reduction_value_t<A>, bool>;
+
 struct minimum_op {
     template <class T>
     constexpr T operator()(T const& a, T const& b) const {
@@ -186,8 +190,8 @@ struct maximum_op {
 // Σ of the elements, in the order of the tree above; T() for no element. The type is that of a
 // sum of two elements.
 template <class A>
-    requires detail::md::reducible<A> &&
-             requires(detail::md::reduction_value_t<A> const& x) { x + x; }
+    requires(detail::md::reducible<A> && !detail::md::truth_reduction<A> &&
+             requires(detail::md::reduction_value_t<A> const& x) { x + x; })
 constexpr auto sum(A&& a) {
     auto const source = detail::md::make_operand(detail::md::forward<A>(a));
     detail::md::row_major<decltype(source)> const x(source);
@@ -199,8 +203,8 @@ constexpr auto sum(A&& a) {
 
 // Π of the elements, in the order of the tree above; T(1) for no element.
 template <class A>
-    requires detail::md::reducible<A> &&
-             requires(detail::md::reduction_value_t<A> const& x) { x * x; }
+    requires(detail::md::reducible<A> && !detail::md::truth_reduction<A> &&
+             requires(detail::md::reduction_value_t<A> const& x) { x * x; })
 constexpr auto prod(A&& a) {
     auto const source = detail::md::make_operand(detail::md::forward<A>(a));
     detail::md::row_major<decltype(source)> const x(source);
@@ -253,5 +257,14 @@ void min(A&&) = delete;
 template <class A, class a_named_expression_is_refused_reduce_the_expression_where_it_is_written = void>
     requires detail::md::refused_reduction<A>
 void max(A&&) = delete;
+
+// A sum or a product of truth values is refused (S22): lever::count(m) counts them, lever::all(m)
+// and lever::any(m) say whether every one or some one holds.
+template <class A, class a_sum_of_truth_values_is_refused_count_them_with_lever_count = void>
+    requires detail::md::truth_reduction<A>
+void sum(A&&) = delete;
+template <class A, class a_product_of_truth_values_is_refused_use_lever_all = void>
+    requires detail::md::truth_reduction<A>
+void prod(A&&) = delete;
 
 } // namespace lever
