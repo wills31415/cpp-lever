@@ -178,3 +178,45 @@ Set aside: one non-template tag `vector_space` with the field as a separate trai
 of the structure; with template tags, a type that is a vector space over two fields, as ℂ over ℝ and
 over ℂ, can declare a tag deriving from both); `std::array` storage (cost above); a static_assert in an unconstrained constructor for the number
 of components (a clearer message, but `std::constructible_from` would lie, charter §2.1).
+
+## S7a — `rational`, first part: the compile-time `ratio` and the literal `_q`
+
+The domain `rational` (N3, M2) starts with the fixed-size compile-time rational of charter §5.5;
+`lever::rational`, unbounded over `lever::integer`, joins it later (S7), with `DEPENDS integer`.
+
+**`lever::ratio`**: the name of the notion (a ratio of two integers), short in signatures
+(`template <ratio y>`), and distinct from the number type `lever::rational`. Two `std::int64_t`,
+`num` and `den`, always normalized (gcd 1, `den > 0`), so that equal values are equal template
+arguments (`tag<2/4_q>` is `tag<1/2_q>`). It is a structural type, hence public members: they are
+read-only by convention, the constructors normalize and assigning a member does not (declared
+risk; no structural type can hide its members). Range: ±(2⁶³ − 1); −2⁶³ is excluded, so that
+negation and absolute value never overflow.
+
+**Consteval, everything**: construction, `+ - * /`, unary `+ -`, `< <= > >=` (defaulted `==` is
+constexpr). During constant evaluation, a result out of range or a division by zero calls a
+non-constexpr function named after the cause (`ratio_overflows_std_int64`,
+`ratio_division_by_zero`): a compile error that names the cause, never a wrong value (charter
+§2.1). Intermediates are reduced first (`(max/2)·(2/max)` = 1 compiles); the order is exact over
+the whole range (continued fractions, no cross-multiplication). **At run time, arithmetic is
+refused** (a consteval call with run-time operands does not compile): a ratio is a constant that
+can be copied and read at run time, nothing more. Arithmetic on rationals at run time is the job of
+`lever::rational` (unbounded); a narrow contract here would either cost a check per operation or
+let a wrong value through in release builds.
+
+**Conversions**: from every integer type except `bool`, implicit (ℤ ⊂ ℚ), so that one template
+parameter `ratio y` takes `pow<2>` and `pow<1/3_q>` alike; nothing converts from a floating-point
+type. `ratio` does not opt in to `field`: a field needs its arithmetic at run time
+(`lever::rational` will). The conversion to `lever::rational` comes with it (charter §5.5:
+"converted to `rational` elsewhere").
+
+**The literal**: `n_q` (in `lever::literals`) is n/1, so `1/3_q` is an `int` divided by a ratio,
+and `-1/3_q` is (−1)/3. Declared trap: integer operations before the first ratio stay integer
+operations (`1/2/3_q` is `(1/2)/3` = 0); write `1/(2*3_q)` or `1/6_q`.
+
+Compile budget: the probe `<lever/rational.hpp>` costs 123.2 M instructions (GCC 14, mostly
+`<concepts>`); the N3 budget is 250 M, to be raised if `integer` and `lever::rational` need it.
+
+Set aside: `std::ratio` (a type, not a value: no `pow<1/3_q>`, no readable arithmetic);
+`__int128` intermediates (absent from MSVC); constexpr operations with a narrow contract at run
+time (see above); an aggregate (unnormalized values would be distinct template arguments).
+

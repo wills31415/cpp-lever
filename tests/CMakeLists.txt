@@ -120,6 +120,17 @@ foreach(case IN LISTS cases)
                                 LABEL floating-options)
 endforeach()
 
+# The compile-time ratio (design/decisions.md S7a): leaving the range or dividing by zero during
+# constant evaluation is a compile error naming the cause; arithmetic at run time is refused. Each
+# entry is "<case>:<name>:<expected message>".
+foreach(case "1:sum:ratio_overflows_std_int64" "2:product:ratio_overflows_std_int64"
+             "3:literal:ratio_overflows_std_int64" "4:division_by_zero:ratio_division_by_zero"
+             "5:zero_denominator:ratio_division_by_zero" "6:run_time:constant expression")
+    string(REGEX MATCH "^([0-9]+):([a-z_]+):(.*)$" _ "${case}")
+    lever_add_compile_fail_test(rational.ratio_refused.${CMAKE_MATCH_2} rational/ratio_refused.cpp
+                                OPTIONS -DLEVER_TEST_CASE=${CMAKE_MATCH_1} EXPECT "${CMAKE_MATCH_3}")
+endforeach()
+
 # Every other test source is an ordinary test.
 file(GLOB_RECURSE sources RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp)
 get_property(declared GLOBAL PROPERTY LEVER_DECLARED_TESTS)
