@@ -196,3 +196,16 @@ run ids it explains, one or several (`anomalies.py --report` lists them before a
   fix, merged at 04:08:35.
 - **Action**: none beyond those entries' fixes; the detector now finds such runs by itself.
 - **Status**: closed (no duplicate run after PR #25 in the history read).
+
+## 2026-12-06 — the reconciliation could never re-run a run that failed only at the rules
+
+- **Symptom**: found by reading, while writing the anomaly detector: in run 47640833899 (#41, branch
+  behind `main`), the plan failed at "Circuit rules" and `Summary` failed with it; the
+  reconciliation's `rerun_if_rules_fixed` returns as soon as a failed step is not the rules step, so
+  `Summary`'s own failed step made it give up. It did not matter so far: every PR was opened with its
+  label, and #41 was updated and re-dispatched instead.
+- **Cause**: the required check that aggregates the other jobs fails with them; the test counted its
+  step as a failure of its own.
+- **Action**: `failed_only_at_rules` (`ci/engine/circuit/reconcile.py`) sets aside the required check
+  whose failure is derived from another job's, as the detector does; unit-tested.
+- **Status**: closed once merged.

@@ -20,9 +20,19 @@ import time
 from urllib.parse import quote
 
 from common import Log, gh, gh_api, git, labels, load_config, open_prs, repository
+from anomalies import derived_failure, protection
 from pr_checks import RULES_STEP, check
 from release import pending_level, release_pr
 
+
+
+def failed_only_at_rules(jobs: list[dict], required: frozenset[str]) -> bool:
+    """The run failed only at the pull request rules: every failed step is the rules step, the
+    required check that aggregates the other jobs (and fails with them) aside."""
+    own = [j for j in jobs if j.get("conclusion") == "failure"
+           and not (j["name"] in required and derived_failure(j, jobs))]
+    steps = {s["name"] for j in own for s in j.get("steps") or [] if s.get("conclusion") == "failure"}
+    return bool(steps) and steps <= {RULES_STEP}
 
 class Reconciler:
     def __init__(self, cfg, repo: str, log: Log, dry: bool):
@@ -76,9 +86,8 @@ class Reconciler:
         if run["status"] != "completed" or run["conclusion"] != "failure":
             return
         jobs = gh_api(f"repos/{self.repo}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
-        failed = {(j["name"], s["name"]) for j in jobs for s in j.get("steps") or []
-                  if s.get("conclusion") == "failure"}
-        if not failed or any(step != RULES_STEP for _, step in failed):
+        required, _ = protection(self.repo, self.cfg.base)
+        if not failed_only_at_rules(jobs, required):
             return
         if check(self.cfg, self.repo, n):
             self.log(f"#{n}: the pull request rules still fail")
