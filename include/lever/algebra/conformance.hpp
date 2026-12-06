@@ -4,6 +4,8 @@
 //     auto const report = lever::conformance::check_field<gf7>(
 //         [](std::uint64_t u) { return gf7(static_cast<int>(u % 7)); });
 //     // report.passed; report.failure: the first axiom that failed and the sample indices.
+//     auto const plane = lever::conformance::check_vector_space<lever::vector<gf7, 2>, gf7>(
+//         sample_vector, sample_scalar); // vectors and scalars, each a function of an index
 //
 // Samples are drawn by index through lever::mix(seed, index): the same seed gives the same
 // samples, whatever the order (charter R1). The verdict is exact equality: the skeleton's types
@@ -34,36 +36,67 @@ struct options {
 
 namespace detail {
 
-// Draws the samples of case `c`: indices are lever::mix(seed, 3c), (3c + 1), (3c + 2).
+// Three samples of T drawn at the indices lever::mix(seed, first), (first + 1), (first + 2).
 template <class T, class Sample>
-struct case_samples {
+struct samples {
     std::uint64_t ia, ib, ic;
     T a, b, c;
 
-    case_samples(Sample const& sample, std::uint64_t seed, std::size_t index)
-        : ia(lever::mix(seed, 3 * index)), ib(lever::mix(seed, 3 * index + 1)), ic(lever::mix(seed, 3 * index + 2)),
+    samples(Sample const& sample, std::uint64_t seed, std::uint64_t first)
+        : ia(lever::mix(seed, first)), ib(lever::mix(seed, first + 1)), ic(lever::mix(seed, first + 2)),
           a(sample(ia)), b(sample(ib)), c(sample(ic)) {}
+
+    std::string indices() const {
+        return std::to_string(ia) + ", " + std::to_string(ib) + ", " + std::to_string(ic);
+    }
 };
 
-inline std::string where(char const* axiom, std::uint64_t a, std::uint64_t b, std::uint64_t c) {
-    return std::string(axiom) + " fails for the samples of indices " + std::to_string(a) + ", " +
-           std::to_string(b) + ", " + std::to_string(c);
-}
+// Case `c` of a structure on one set: its samples are drawn at positions 3c, 3c + 1, 3c + 2.
+template <class T, class Sample>
+struct case_samples : samples<T, Sample> {
+    case_samples(Sample const& sample, std::uint64_t seed, std::size_t index)
+        : samples<T, Sample>(sample, seed, 3 * std::uint64_t(index)) {}
 
-// Runs `law(samples) -> char const*` (nullptr: holds) on every case; stops at the first failure.
-template <class T, class Sample, class Law>
-report run(Sample const& sample, options const& opts, Law const& law) {
+    std::string where() const { return "the samples of indices " + this->indices(); }
+};
+
+// Case `c` of a vector space: vectors u, v, w at positions 6c to 6c + 2, scalars a, b, c at
+// positions 6c + 3 to 6c + 5 (independent of the vectors drawn with them).
+template <class V, class K, class SampleV, class SampleK>
+struct vector_case_samples {
+    samples<V, SampleV> vectors;
+    samples<K, SampleK> scalars;
+
+    vector_case_samples(SampleV const& sample_vector, SampleK const& sample_scalar, std::uint64_t seed,
+                        std::size_t index)
+        : vectors(sample_vector, seed, 6 * std::uint64_t(index)),
+          scalars(sample_scalar, seed, 6 * std::uint64_t(index) + 3) {}
+
+    std::string where() const {
+        return "the vectors of indices " + vectors.indices() + " and the scalars of indices " + scalars.indices();
+    }
+};
+
+// Runs `law(draw(c)) -> char const*` (nullptr: holds) on every case c; stops at the first failure.
+template <class Draw, class Law>
+report run_cases(options const& opts, Draw const& draw, Law const& law) {
     report r;
     for (std::size_t i = 0; i < opts.cases; ++i) {
-        case_samples<T, Sample> s(sample, opts.seed, i);
+        auto const s = draw(i);
         ++r.cases;
         if (char const* axiom = law(s)) {
             r.passed = false;
-            r.failure = where(axiom, s.ia, s.ib, s.ic);
+            r.failure = std::string(axiom) + " fails for " + s.where();
             return r;
         }
     }
     return r;
+}
+
+// The cases of a structure on one set T.
+template <class T, class Sample, class Law>
+report run(Sample const& sample, options const& opts, Law const& law) {
+    return run_cases(opts, [&](std::size_t i) { return case_samples<T, Sample>(sample, opts.seed, i); }, law);
 }
 
 template <class T>
@@ -86,6 +119,30 @@ char const* ring_laws(S const& s) {
     if (value<T>(a * one) != a || value<T>(one * a) != a) return "1 is the identity of *";
     if (value<T>(a * value<T>(b + c)) != value<T>(value<T>(a * b) + value<T>(a * c))) return "left distributivity";
     if (value<T>(value<T>(a + b) * c) != value<T>(value<T>(a * c) + value<T>(b * c))) return "right distributivity";
+    return nullptr;
+}
+
+// The axioms of a vector space V over K, on vectors u, v, w and scalars a, b.
+template <class V, class K, class S>
+char const* vector_space_laws(S const& s) {
+    V const zero{};
+    K const one(1);
+    V const& u = s.vectors.a;
+    V const& v = s.vectors.b;
+    V const& w = s.vectors.c;
+    K const& a = s.scalars.a;
+    K const& b = s.scalars.b;
+    if (value<V>(value<V>(u + v) + w) != value<V>(u + value<V>(v + w))) return "associativity of +";
+    if (value<V>(u + v) != value<V>(v + u)) return "commutativity of +";
+    if (value<V>(u + zero) != u) return "V() is the identity of +";
+    if (value<V>(u + value<V>(-u)) != zero) return "-u is the opposite of u";
+    if (value<V>(u - v) != value<V>(u + value<V>(-v))) return "u - v = u + (-v)";
+    if (value<V>(value<K>(a + b) * u) != value<V>(value<V>(a * u) + value<V>(b * u)))
+        return "(a + b)u = au + bu";
+    if (value<V>(a * value<V>(u + v)) != value<V>(value<V>(a * u) + value<V>(a * v))) return "a(u + v) = au + av";
+    if (value<V>(value<K>(a * b) * u) != value<V>(a * value<V>(b * u))) return "(ab)u = a(bu)";
+    if (value<V>(one * u) != u) return "1u = u";
+    if (value<V>(u * a) != value<V>(a * u)) return "ua = au";
     return nullptr;
 }
 
@@ -118,6 +175,19 @@ report check_field(Sample sample, options const& opts = {}) {
         if (s.b != zero && detail::value<T>(detail::value<T>(s.a / s.b) * s.b) != s.a) return "(a / b) * b = a";
         return nullptr;
     });
+}
+
+// V over K: vectors drawn by `sample_vector`, scalars by `sample_scalar`, both functions of an index
+// taken by value, as above.
+template <class V, class K, class SampleV, class SampleK>
+    requires vector_space<V, K>
+report check_vector_space(SampleV sample_vector, SampleK sample_scalar, options const& opts = {}) {
+    return detail::run_cases(
+        opts,
+        [&](std::size_t i) {
+            return detail::vector_case_samples<V, K, SampleV, SampleK>(sample_vector, sample_scalar, opts.seed, i);
+        },
+        [](auto const& s) { return detail::vector_space_laws<V, K>(s); });
 }
 
 } // namespace lever::conformance
