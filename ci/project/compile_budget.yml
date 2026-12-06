@@ -62,6 +62,9 @@ arch: x86_64
 #                                         numbers (<vector>, about 770 M) for the lazy reals and the exact moments,
 #                                         measure_theory, random; lever::rational not included; design/decisions.md
 #                                         S23; N3 kept: 69 % of it)
+#                              2079.1 M  (2026-12-06, library cost: 2059.9 M; the gamma family — gamma, χ², beta,
+#                                         Student, Fisher — over special's incomplete functions, no new standard
+#                                         header: +66.8 M; design/decisions.md S24; N3 kept: 72 % of it)
 # A level without a budget has no domain yet: the check fails for a domain of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
 N0: 260_000_000

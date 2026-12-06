@@ -1,8 +1,11 @@
 # CI incidents
 
-Every abnormal event of the CI or of the circuit, logged as soon as it is noticed: where, symptom
-(with figures), cause, action, status (open, watched, closed). Open and watched entries are
-reviewed at the end of each work session.
+Every defect of the CI or of the circuit themselves, logged as soon as it is noticed: a wrong
+verdict (a failure that is not the code's, a pass that should have failed), a hang or a timeout, a
+missing, duplicated or lost run, a merge blocked or let through wrongly, a gap a check should have
+covered. A run that fails because the code is wrong is the CI doing its job: its lesson goes with the
+code (design/decisions.md), not here. Each entry: where, symptom (with figures), cause, action, status
+(open, watched, closed). Open and watched entries are reviewed at the end of each work session.
 
 ## 2026-12-06 — PR #1, Verification · MSVC: compiler flags rewritten into paths
 
@@ -175,4 +178,4 @@ reviewed at the end of each work session.
 - **Action**: auto-merge disabled on #42 at once, the conflicts resolved in a new commit (both sides
   kept, S20 then S21); `ci/engine/conflict_markers.sh` now runs first in the plan job and fails on
   any committed marker.
-- **Status**: closed once the check is merged.
+- **Status**: closed (#43 merged: the check runs first in the plan job).
