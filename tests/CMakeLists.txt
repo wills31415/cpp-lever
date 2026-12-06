@@ -143,6 +143,23 @@ lever_add_test(fpa/two_product_precondition.cpp SEMANTIC enforce TERMINATES
                EXPECT "contract violated: detail::two_product_applies\\(a, b\\)")
 lever_add_test(certified/bounds_precondition.cpp SEMANTIC enforce TERMINATES
                EXPECT "contract violated: valid_enclosure\\(low, high\\)")
+lever_add_test(generators/xoshiro_state_precondition.cpp SEMANTIC enforce TERMINATES
+               EXPECT "contract violated: \\(s0 \\| s1 \\| s2 \\| s3\\) != 0")
+lever_add_test(generators/pcg64_increment_precondition.cpp SEMANTIC enforce TERMINATES
+               EXPECT "contract violated: \\(odd_increment.low & 1u\\) != 0")
+# The narrow contracts of lever::random, one case each (design/decisions.md S16).
+lever_add_test(random/preconditions.cpp NAME random.precondition.uniform_below SEMANTIC enforce
+               DEFINITIONS LEVER_TEST_CASE=1 TERMINATES EXPECT "contract violated: n != 0")
+lever_add_test(random/preconditions.cpp NAME random.precondition.uniform_int SEMANTIC enforce
+               DEFINITIONS LEVER_TEST_CASE=2 TERMINATES EXPECT "contract violated: a <= b")
+lever_add_test(random/preconditions.cpp NAME random.precondition.bernoulli_ratio SEMANTIC enforce
+               DEFINITIONS LEVER_TEST_CASE=3 TERMINATES EXPECT "contract violated: den != 0 && num <= den")
+lever_add_test(random/preconditions.cpp NAME random.precondition.bernoulli_double SEMANTIC enforce
+               DEFINITIONS LEVER_TEST_CASE=4 TERMINATES EXPECT "contract violated: p >= 0 && p <= 1")
+lever_add_test(random/preconditions.cpp NAME random.precondition.uniform_below_integer SEMANTIC enforce
+               DEFINITIONS LEVER_TEST_CASE=5 TERMINATES EXPECT "contract violated: sign\\(n\\) > 0")
+lever_add_test(random/preconditions.cpp NAME random.precondition.bernoulli_rational SEMANTIC enforce
+               DEFINITIONS LEVER_TEST_CASE=6 TERMINATES EXPECT "contract violated: sign\\(p\\) >= 0 && p <= rational\\(1\\)")
 
 # Charter §4.1: in an environment that flushes subnormals to zero, fpa, the elementary functions and
 # certified numbers refuse to run; one case per kind of entry point. The test switches the processor's mode: x86-64
@@ -221,6 +238,25 @@ foreach(case "1:sum:ratio_overflows_std_int64" "2:product:ratio_overflows_std_in
     string(REGEX MATCH "^([0-9]+):([a-z_]+):(.*)$" _ "${case}")
     lever_add_compile_fail_test(rational.ratio_refused.${CMAKE_MATCH_2} rational/ratio_refused.cpp
                                 OPTIONS -DLEVER_TEST_CASE=${CMAKE_MATCH_1} EXPECT "${CMAKE_MATCH_3}")
+endforeach()
+
+# Statistical tests (charter §2.2 rank 4, §7.3 R5; tests/support/statistics.hpp, design/decisions.md
+# S16). The hypotheses of the session are counted here: each entry is "<path>:<hypotheses>", and the
+# family-wise level of the session, LEVER_STATISTICAL_ALPHA, is shared among the executables in
+# proportion to their hypotheses (Holm's procedure within each). An executable fails if it tests
+# another number of hypotheses than it declares. The total counts every declared test, selected or
+# not: the level of a test does not depend on the selection.
+set(LEVER_STATISTICAL_ALPHA 0.001)
+set(LEVER_STATISTICAL_TESTS "random/statistics.cpp:21")
+set(lever_statistical_family 0)
+foreach(entry IN LISTS LEVER_STATISTICAL_TESTS)
+    string(REGEX MATCH "^(.+):([0-9]+)$" _ "${entry}")
+    math(EXPR lever_statistical_family "${lever_statistical_family} + ${CMAKE_MATCH_2}")
+endforeach()
+foreach(entry IN LISTS LEVER_STATISTICAL_TESTS)
+    string(REGEX MATCH "^(.+):([0-9]+)$" _ "${entry}")
+    lever_add_test(${CMAKE_MATCH_1} DEFINITIONS LEVER_STATISTICAL_HYPOTHESES=${CMAKE_MATCH_2}
+                   LEVER_STATISTICAL_FAMILY=${lever_statistical_family} LEVER_STATISTICAL_ALPHA=${LEVER_STATISTICAL_ALPHA})
 endforeach()
 
 # Every other test source is an ordinary test.

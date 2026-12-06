@@ -37,6 +37,10 @@ arch: x86_64
 #                                         73 % of N3; N3 kept)
 #   special (N3)                942.8 M  (2026-12-06, library cost: 923.6 M, elementary's included; erf, lgamma…
 #                                         with published bounds, design/decisions.md S15; N3 kept: 33 % of it)
+#   generators (N2)             227.7 M  (2026-12-06, library cost: 208.4 M; Philox, SplitMix64, xoshiro256++, PCG64,
+#                                         design/decisions.md S16; N2 kept: 12 % of it)
+#   random (N3)                 293.6 M  (2026-12-06, library cost: 274.3 M; the draws over machine types and the
+#                                         generators; S16; N3 kept: 10 % of it)
 # A level without a budget has no domain yet: the check fails for a domain of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
 N0: 260_000_000
