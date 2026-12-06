@@ -74,7 +74,7 @@ concept array_operand = array_like<T> || unnamed_expression<T>;
 // Anything else is a scalar, applied at every position (whether the operation exists on the
 // elements is checked separately).
 template <class T>
-concept scalar_operand = !array_like<T> && !expression<T> && !is_extents<std::remove_cvref_t<T>>;
+concept scalar_operand = !array_like<T> && !expression<T> && !is_extents<std::remove_cvref_t<T>> && !indexed<T> && !axis_like<T>;
 
 template <class T>
 concept operand = array_operand<T> || scalar_operand<T>;
@@ -405,28 +405,40 @@ concept elementwise_operands =
 template <class... T>
 concept refused_operands = (named_expression<T> || ...) && ((operand<T> || named_expression<T>) && ...);
 
+// An integer operand of a floating-point operation, converted explicitly: the usual arithmetic
+// conversion, the same value, without the warning of -Wconversion on every instantiation (a
+// position i in 0.5 * i, an array of integers times a double).
+template <class A, class B>
+constexpr decltype(auto) promoted(A const& a) noexcept {
+    if constexpr (std::is_integral_v<A> && std::is_floating_point_v<B>) {
+        return static_cast<B>(a);
+    } else {
+        return (a);
+    }
+}
+
 struct add_op {
     template <class A, class B>
     constexpr auto operator()(A const& a, B const& b) const -> decltype(a + b) {
-        return a + b;
+        return promoted<A, B>(a) + promoted<B, A>(b);
     }
 };
 struct subtract_op {
     template <class A, class B>
     constexpr auto operator()(A const& a, B const& b) const -> decltype(a - b) {
-        return a - b;
+        return promoted<A, B>(a) - promoted<B, A>(b);
     }
 };
 struct multiply_op {
     template <class A, class B>
     constexpr auto operator()(A const& a, B const& b) const -> decltype(a * b) {
-        return a * b;
+        return promoted<A, B>(a) * promoted<B, A>(b);
     }
 };
 struct divide_op {
     template <class A, class B>
     constexpr auto operator()(A const& a, B const& b) const -> decltype(a / b) {
-        return a / b;
+        return promoted<A, B>(a) / promoted<B, A>(b);
     }
 };
 struct negate_op {
@@ -530,8 +542,17 @@ public:
         return detail::md::make_elementwise(detail::md::call_op<F>{f_}, detail::md::forward<T>(t)...);
     }
 
+    // In the index notation (<lever/mdarray/indexed.hpp>): F(x[i], x[j]), an expression whose
+    // arguments are scopes of their own (guard 2).
+    template <class... T>
+        requires((detail::md::indexed<T> || ...) || (detail::md::axis_like<T> || ...))
+    constexpr auto operator()(T&&... t) const {
+        return detail::md::make_function_node(f_, detail::md::forward<T>(t)...);
+    }
+
     template <class... T>
         requires(!(detail::md::array_like<T> || ...) && !(detail::md::expression<T> || ...) &&
+                 !(detail::md::indexed<T> || ...) && !(detail::md::axis_like<T> || ...) &&
                  requires(F const& f, T&&... t) { f(detail::md::forward<T>(t)...); })
     constexpr decltype(auto) operator()(T&&... t) const {
         return f_(detail::md::forward<T>(t)...);

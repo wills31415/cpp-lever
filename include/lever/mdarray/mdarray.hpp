@@ -295,6 +295,30 @@ public:
         return storage_.data()[mapping_(i...)];
     }
 
+    // The index notation (<lever/mdarray/indexed.hpp>): m[i, j], m[i, 0] with axes and integers,
+    // an expression of the statement where it is written (narrow contract: every integer lies in
+    // its dimension). A temporary array is moved into the expression, which owns it.
+    template <class... S>
+        requires(sizeof...(S) == rank() && detail::md::with_axes<S...>)
+    constexpr auto operator[](S const&... slots) & {
+        return detail::md::make_borrowed_leaf(view(), slots...);
+    }
+    template <class... S>
+        requires(sizeof...(S) == rank() && detail::md::with_axes<S...>)
+    constexpr auto operator[](S const&... slots) const& {
+        return detail::md::make_borrowed_leaf(view(), slots...);
+    }
+    template <class... S>
+        requires(sizeof...(S) == rank() && detail::md::with_axes<S...>)
+    constexpr auto operator[](S const&... slots) && {
+        return detail::md::make_owned_leaf(detail::md::move(*this), slots...);
+    }
+    template <class... S>
+        requires(sizeof...(S) == rank() && detail::md::with_axes<S...>)
+    constexpr auto operator[](S const&... slots) const&& {
+        return detail::md::make_owned_leaf(mdarray(*this), slots...);
+    }
+
     // The element at position p (narrow contract: p lies in the index set).
     template <class J>
     constexpr reference operator[](mdposition<rank(), J> const& p) {

@@ -3,8 +3,10 @@
 // and displacements (S21).
 #pragma once
 
+#include <lever/mdarray/axes.hpp>
 #include <lever/mdarray/expression.hpp>
 #include <lever/mdarray/extents.hpp>
+#include <lever/mdarray/indexed.hpp>
 #include <lever/mdarray/layout.hpp>
 #include <lever/mdarray/mdarray.hpp>
 #include <lever/mdarray/position.hpp>
