@@ -1,5 +1,7 @@
 # Charte de la refondation — version 1 (2026-12-04, nom et langue le 2026-12-05)
 
+> Traduction française de [`design/charter.md`](charter.md), qui est la source et fait référence.
+
 Statut : charte confrontée à une recherche documentaire,
 décisions 1 à 30 tranchées avec l'utilisateur. À figer après le squelette vertical, qui doit
 valider les points marqués « à mesurer ». Remplace les « priorités de conception » de l'ancien

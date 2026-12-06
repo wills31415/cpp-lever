@@ -87,4 +87,4 @@ reviewed at the end of each work session.
   arithmetic placed independently of `ldmxcsr`). The result is now stored in a `volatile` before the
   barrier that precedes the restore: it must be computed under the flushing mode. GCC 16 passes
   from `-O0` to `-O3`, with and without sanitizers.
-- **Status**: watched (confirm on the next run).
+- **Status**: closed (run 47595143510: 25 jobs green).

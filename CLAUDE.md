@@ -5,9 +5,8 @@ and physics (horizon: all of mathematics and all of physics, physics last). This
 refoundation of `wills31415/cpp-libraries` (frozen at its last tag): the architecture is designed
 from scratch, proven algorithms are transplanted one by one, each reviewed.
 
-The design charter is `design/charter.fr.md` (French, current reference). Every design decision
-follows it. The English version, `design/charter.md`, is to be written and becomes the source; the
-French file then becomes its translation.
+The design charter is `design/charter.md` (English, the reference and source). Every design
+decision follows it. `design/charter.fr.md` is its French translation.
 
 ## Language and names
 
