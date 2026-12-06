@@ -7,7 +7,8 @@
 //   s.cdf(2.0); s.quantile(0.975); s.pdf(0.0);
 //
 // Over double only. Guarantees (charter §2.1; forward bounds measured against mpmath on the reference
-// vectors, for ν from 2^−20 to 2^30, the quantiles up to 2^13):
+// vectors, for ν from 2^−20 to 2^30, the quantiles up to 2^13; the entropy, where it vanishes, within
+// 2^−70 absolutely):
 //   mean 0 (ν > 1), median, mode 0, skewness 0  exact; NaN where the moment does not exist (the mean
 //   (ν > 3)                                     for ν ≤ 1, the skewness for ν ≤ 3)
 //   variance ν/(ν − 2) (ν > 2),                 correctly rounded (exactly, then rounded once); +∞ for

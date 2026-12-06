@@ -8,8 +8,9 @@
 //
 // Over double only (its distribution function is a real number: design/decisions.md S24, what
 // remains). Guarantees (charter §2.1; forward bounds measured against mpmath on the reference vectors,
-// for shapes from 2^−60 to 2^20, rates from 2^−1000 to 2^1000 — the range of the incomplete gamma
-// function, S18 —, the quantiles for shapes up to 2^12):
+// for shapes from 10^−300 to 10^6 and rates from 10^−200 to 10^100, the quantiles for shapes from 2^−30
+// to 2^12, the range of the inverses of the incomplete gamma function, S18; the entropy, where it
+// vanishes, within 2^−70 absolutely):
 //   mean a/λ, variance a/λ², mode (a − 1)/λ    correctly rounded (exactly, then rounded once; the
 //   (0 for a ≤ 1), excess_kurtosis 6/a         mode 0 for a ≤ 1)
 //   skewness 2/√a                              |y − v| < 0.51 ulp(v)
@@ -20,7 +21,8 @@
 //                                              one rounding
 //   cdf P(a, λx), ccdf Q(a, λx)                |y − v| < 0.51 ulp(v): the incomplete gamma function at
 //                                              the rounded λx, corrected to the first order by the
-//                                              density times the error of the product
+//                                              density times the error of the product; below λx =
+//                                              2^−1000, P = (λx)^a/Γ(1 + a), Q = −expm1 of its log
 //   quantile, cquantile                        |y − v| < 0.51 ulp(v): the inverse of the incomplete
 //                                              gamma function in double-double, divided by λ, one
 //                                              rounding; in the subnormals, log x from P ≈ (λx)^a/Γ(1 + a)

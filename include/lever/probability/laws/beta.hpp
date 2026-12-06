@@ -8,8 +8,8 @@
 //
 // Over double only (its distribution function is a real number: design/decisions.md S24, what
 // remains). Guarantees (charter §2.1; forward bounds measured against mpmath on the reference vectors,
-// for shapes from 2^−30 to 2^40 — those of the incomplete beta function, S18 —, the quantiles for
-// shapes up to 2^12):
+// for shapes from 2^−30 to 10^8, the quantiles for shapes up to 2^12; the entropy, where it vanishes —
+// beta(1, 1) —, within 2^−70 absolutely):
 //   mean α/(α + β), variance αβ/((α + β)²       correctly rounded (exactly, then rounded once)
 //   (α + β + 1)), mode (α − 1)/(α + β − 2)
 //   (0 or 1 at an end; NaN when it is not

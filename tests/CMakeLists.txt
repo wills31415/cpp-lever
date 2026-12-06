@@ -321,7 +321,7 @@ endforeach()
 # tests check a stride of the vectors in constant evaluation, so they raise the limits; so do those
 # of the gamma family of laws, which call them (S24).
 set(lever_long_constant_evaluation special/incomplete_gamma.cpp special/beta.cpp special/bessel.cpp
-    probability/vectors_gamma.cpp)
+    probability/vectors_gamma.cpp probability/gamma_family.cpp)
 if(MSVC)
     set_source_files_properties(${lever_long_constant_evaluation} PROPERTIES COMPILE_OPTIONS /constexpr:steps1000000000)
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
