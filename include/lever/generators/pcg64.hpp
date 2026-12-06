@@ -47,11 +47,11 @@ public:
     }
 
     // A given state and increment; the increment must be odd.
-    static constexpr pcg64 from_state(uint128 state, uint128 increment) {
-        LEVER_PRE((increment.low & 1u) != 0);
+    static constexpr pcg64 from_state(uint128 current, uint128 odd_increment) {
+        LEVER_PRE((odd_increment.low & 1u) != 0);
         pcg64 g;
-        g.state_ = state;
-        g.increment_ = increment;
+        g.state_ = current;
+        g.increment_ = odd_increment;
         return g;
     }
 

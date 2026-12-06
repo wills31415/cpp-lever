@@ -143,7 +143,20 @@ lever_add_test(fpa/two_product_precondition.cpp SEMANTIC enforce TERMINATES
 lever_add_test(generators/xoshiro_state_precondition.cpp SEMANTIC enforce TERMINATES
                EXPECT "contract violated: \\(s0 \\| s1 \\| s2 \\| s3\\) != 0")
 lever_add_test(generators/pcg64_increment_precondition.cpp SEMANTIC enforce TERMINATES
-               EXPECT "contract violated: \\(increment.low & 1u\\) != 0")
+               EXPECT "contract violated: \\(odd_increment.low & 1u\\) != 0")
+# The narrow contracts of lever::random, one case each (design/decisions.md S16).
+lever_add_test(random/preconditions.cpp NAME random.precondition.uniform_below SEMANTIC enforce
+               DEFINITIONS LEVER_TEST_CASE=1 TERMINATES EXPECT "contract violated: n != 0")
+lever_add_test(random/preconditions.cpp NAME random.precondition.uniform_int SEMANTIC enforce
+               DEFINITIONS LEVER_TEST_CASE=2 TERMINATES EXPECT "contract violated: a <= b")
+lever_add_test(random/preconditions.cpp NAME random.precondition.bernoulli_ratio SEMANTIC enforce
+               DEFINITIONS LEVER_TEST_CASE=3 TERMINATES EXPECT "contract violated: den != 0 && num <= den")
+lever_add_test(random/preconditions.cpp NAME random.precondition.bernoulli_double SEMANTIC enforce
+               DEFINITIONS LEVER_TEST_CASE=4 TERMINATES EXPECT "contract violated: p >= 0 && p <= 1")
+lever_add_test(random/preconditions.cpp NAME random.precondition.uniform_below_integer SEMANTIC enforce
+               DEFINITIONS LEVER_TEST_CASE=5 TERMINATES EXPECT "contract violated: sign\\(n\\) > 0")
+lever_add_test(random/preconditions.cpp NAME random.precondition.bernoulli_rational SEMANTIC enforce
+               DEFINITIONS LEVER_TEST_CASE=6 TERMINATES EXPECT "contract violated: sign\\(p\\) >= 0 && p <= rational\\(1\\)")
 
 # Charter §4.1: in an environment that flushes subnormals to zero, fpa and the elementary functions
 # refuse to run; one case per kind of entry point. The test switches the processor's mode: x86-64
