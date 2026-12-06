@@ -17,8 +17,8 @@
 // constant-evaluation steps, which MSVC's default limit (/constexpr:steps) may not allow.
 // Domain: ν ≥ 0 and x ≥ 0; for an integer ν also ν < 0 (I_(−n) = I_n) and x < 0 (I_n(−x) =
 // (−1)ⁿ I_n(x)); NaN elsewhere, and a NaN argument gives a NaN. Exceptional values: I_0(0) = 1,
-// I_ν(0) = +0 (ν ≠ 0), I_ν(+∞) = +∞, I_∞(x) = +0 (x finite); overflow gives +∞ and a result below
-// the subnormals +0.
+// I_ν(0) = +0 (ν ≠ 0), I_ν(+∞) = +∞ (ν finite), I_∞(x) = +0 (x > 0, +∞ included, as in the old
+// code); overflow gives +∞ and a result below the subnormals +0.
 // Regimes (all in double-double, one final rounding):
 // - ν ≥ 50: Debye's uniform expansion (DLMF 10.41.3), I_ν(νz) = e^(νη) Σ_k u_k(t)/ν^k / (√(2πν)
 //   (1 + z²)^(1/4)), t = 1/√(1 + z²), η = √(1 + z²) + log(z/(1 + √(1 + z²))), 28 polynomials u_k
