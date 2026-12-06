@@ -20,16 +20,14 @@ runners:
     source: https://docs.github.com/en/actions/reference/runners/github-hosted-runners
   - os: macos
     arch: x86_64
-    label: macos-15-intel
+    label: macos-26-intel
     pool: macos
     containers: false
     checked: 2026-12-06
     source: https://docs.github.com/en/actions/reference/runners/github-hosted-runners
-    # Retirement announced for the macOS 15 images (Intel and arm64): deprecation from
-    # 2027-08-02, unsupported from 2027-11-29 (checked 2026-12-06):
-    # https://github.com/actions/runner-images/issues/15456
-    # Unverified: that x86_64 macOS runners as a whole end around August 2027. The runner table
-    # above also lists macos-26-intel (checked 2026-12-06).
+    # macOS 26 on Intel, as in the previous CI of the project. Announced (checked 2026-12-06):
+    # the macOS 15 images retire in 2027 (https://github.com/actions/runner-images/issues/15456);
+    # unverified: the end date of x86-64 macOS runners as a whole (the platform watch tracks it).
   - os: windows
     arch: x86_64
     label: windows-2025
