@@ -15,6 +15,7 @@ enforced by a script or a workflow rather than written down; the repository-spec
 | Merge conflicts are reported | `reconcile.py` comments once per base tip |
 | Version and changelog derived from the fragments | `release.py` keeps the release pull request up to date |
 | Tag and release once the release pull request is merged (by hand) | `release.py` |
+| Every anomaly of the CI itself is logged before the next merge | `anomalies.py`, in the plan job |
 
 ## Scripts
 
@@ -36,5 +37,8 @@ All run with Python 3.12 and PyYAML (`ci/engine/requirements.txt`), for example
   (version bumped by the highest kind among the fragments, changelog section prepended, fragments
   deleted) and creates or updates the release pull request. Before 1.0.0 a breaking change bumps
   the minor number; fragments whose kinds bump nothing wait for the next release.
+- `anomalies.py [--report] [--since ISO]`: the anomalies of the CI itself (timeouts, unstable
+  verdicts, manual re-runs, duplicate runs, green pull requests blocked); exits 1 while the
+  incident log does not cite one's run id (see `ci/engine/README.md`).
 - `fragments.py`: the pure functions (names, versions, sections), tested in `tests/`
   (`python -m unittest discover -s ci/engine/circuit/tests`).

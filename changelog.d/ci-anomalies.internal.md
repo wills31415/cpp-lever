@@ -1,0 +1,1 @@
+The plan job finds the anomalies of the CI itself in the provider's history (timeouts, unstable verdicts, manual re-runs, duplicate runs, green pull requests blocked) and fails while `design/ci-incidents.md` does not cite their run ids.

@@ -7,6 +7,11 @@ covered. A run that fails because the code is wrong is the CI doing its job: its
 code (design/decisions.md), not here. Each entry: where, symptom (with figures), cause, action, status
 (open, watched, closed). Open and watched entries are reviewed at the end of each work session.
 
+The plan job of every CI run finds the anomalies of the CI itself in the provider's history
+(`ci/engine/circuit/anomalies.py`: timeouts, unstable verdicts, manual re-runs, duplicate runs,
+green pull requests blocked) and fails while one of them is not explained here: an entry cites the
+run ids it explains, one or several (`anomalies.py --report` lists them before a push).
+
 ## 2026-12-06 — PR #1, Verification · MSVC: compiler flags rewritten into paths
 
 - **Symptom**: CMake's compiler check failed; the command line showed
@@ -104,15 +109,16 @@ code (design/decisions.md), not here. Each entry: where, symptom (with figures),
 
 ## 2026-12-06 — PR #23: two runs on one commit after a push (race with the reconciliation)
 
-- **Symptom**: after a push to `algebra`, the `pull_request` run (03:58:32) and a `workflow_dispatch`
-  run (03:58:37) started on the same commit; the second cancelled the first (same concurrency
+- **Symptom**: after a push to `algebra`, the `pull_request` run (03:58:32, run 47605886803) and a
+  `workflow_dispatch` run (03:58:37, run 47605892459) started on the same commit; the second cancelled the first (same concurrency
   group). Its `Summary` did not run this time, so nothing blocked; had it run, the merge would have
   been blocked as in PR #4.
 - **Cause**: a reconciliation running at that moment saw the new head before GitHub registered its
   `pull_request` run, and dispatched one.
 - **Action**: before dispatching, the reconciliation waits up to 60 s for a run of the head to show
   up.
-- **Status**: closed (no duplicate run since, PRs #24 to #31).
+- **Status**: closed (one more duplicate in PR #25, from a reconciliation started before this fix
+  was merged: see the entry of the anomaly detector below; none since).
 
 ## 2026-12-06 — integer branch, MSVC: exceptions without unwind semantics
 
@@ -143,7 +149,7 @@ code (design/decisions.md), not here. Each entry: where, symptom (with figures),
 
 ## 2026-12-06 — PR #31, Verification · MSVC: a hang counted as a termination, then a 60-minute timeout
 
-- **Symptom**: the job exceeded its 60-minute limit in "Build and test"; each
+- **Symptom**: the job exceeded its 60-minute limit in "Build and test" (run 47617042469); each
   `fpa.subnormals_refused.*` test took exactly 120 s and "passed", and the new-test repetition (×5)
   multiplied it. The same job took 7 minutes on the branch before (no repetition there).
 - **Cause**: the debug C runtime of MSVC shows a dialog box on `abort()`; only the contract test
@@ -158,7 +164,8 @@ code (design/decisions.md), not here. Each entry: where, symptom (with figures),
 
 - **Symptom**: `main` moved while #41 was open; the circuit rules failed ("2 commit(s) behind"), the
   reconciliation updated the branch and dispatched CI on the new head, and `Summary` passed on that
-  head; the PR stayed `BLOCKED` with auto-merge enabled.
+  head (run 47640992529, 11:00:26); the PR stayed `BLOCKED` with auto-merge enabled (10.5 minutes
+  between that green run and the merge, which needed the commit below).
 - **Cause**: the ruleset of `main` requires extra approval for unattributed changes; the head commit
   of the update is written by `github-actions[bot]` (the reconciliation's `GITHUB_TOKEN`), so the
   PR waits for an approval that no one in the circuit gives.
@@ -179,3 +186,29 @@ code (design/decisions.md), not here. Each entry: where, symptom (with figures),
   kept, S20 then S21); `ci/engine/conflict_markers.sh` now runs first in the plan job and fails on
   any committed marker.
 - **Status**: closed (#43 merged: the check runs first in the plan job).
+
+## 2026-12-06 — PRs #3 and #25: duplicate runs found by the anomaly detector
+
+- **Symptom**: the first report of `ci/engine/circuit/anomalies.py` over the day found two
+  duplicate runs never logged. PR #3: two `pull_request` runs on `adc969c9` (runs 47592453424,
+  cancelled, and 47592453519). PR #25: the `pull_request` run 47606822454 (04:09:46), cancelled by
+  the dispatched run 47606830300 (04:09:52) on the same commit `dcb829d6`.
+- **Cause**: PR #3, the `opened` then `labeled` events of `gh pr create --label` (the cause of the
+  PR #4 entry, fixed there). PR #25, the race of the PR #23 entry: the reconciliation that
+  dispatched (`workflow_run` on `1beb6904`, started 04:08:35) ran the code from before PR #24's
+  fix, merged at 04:08:35.
+- **Action**: none beyond those entries' fixes; the detector now finds such runs by itself.
+- **Status**: closed (no duplicate run after PR #25 in the history read).
+
+## 2026-12-06 — the reconciliation could never re-run a run that failed only at the rules
+
+- **Symptom**: found by reading, while writing the anomaly detector: in run 47640833899 (#41, branch
+  behind `main`), the plan failed at "Circuit rules" and `Summary` failed with it; the
+  reconciliation's `rerun_if_rules_fixed` returns as soon as a failed step is not the rules step, so
+  `Summary`'s own failed step made it give up. It did not matter so far: every PR was opened with its
+  label, and #41 was updated and re-dispatched instead.
+- **Cause**: the required check that aggregates the other jobs fails with them; the test counted its
+  step as a failure of its own.
+- **Action**: `failed_only_at_rules` (`ci/engine/circuit/reconcile.py`) sets aside the required check
+  whose failure is derived from another job's, as the detector does; unit-tested.
+- **Status**: closed once merged.

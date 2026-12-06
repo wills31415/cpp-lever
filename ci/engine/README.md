@@ -73,6 +73,32 @@ reported, never fatal.
 merge conflict (a line beginning with seven `<` or seven `>` and a space). It is the first step of the
 plan job: a merge committed with its conflicts unresolved stops every run before any build.
 
+## CI anomalies
+
+`circuit/anomalies.py [--report] [--since ISO]` finds the defects of the CI itself (never a run that
+fails because of the code) in the provider's history and fails while the incident log does not
+cite their run ids; it runs in the plan job, right after the circuit rules, so an entry is written
+before the next merge. Signals, each keyed by a run id:
+
+- **timeout**: a job stopped at its time limit (reported `cancelled`, with the provider's
+  annotation); a cancellation by a newer run of the branch, by hand or by the background rule is
+  not one;
+- **unstable**: the same job on the same head commit both succeeded and failed, across runs or
+  attempts (failures at the circuit rules or at this check, and a failed required check that only
+  aggregates other failures, are not verdicts of the commit); key: each failing run;
+- **rerun**: a run attempt > 1 whose previous attempt failed elsewhere than at the circuit rules;
+- **duplicate**: a head commit tested again after its `pull_request` run (a second one, or a
+  dispatch); dispatches before the pull request and runs held for approval are normal;
+- **blocked**: a pull request green on a head up to date with the base (when the rules require
+  it), with auto-merge enabled, not merged within `blocked_minutes`; key: the green run.
+
+Configuration in the `anomalies` section of `ci/circuit.yml` (log, `since`, `window_days`,
+`blocked_minutes`); the required checks and the up-to-date rule come from the rules of the base.
+Only runs created after `since` and within the window are listed; jobs, annotations, pull request
+events and comparisons are read only where a signal needs them. The detection is a pure function of
+the history, tested in `circuit/tests/test_anomalies.py`. `--report` prints every anomaly, logged or
+not, and never fails (before a push, or with an earlier `--since` to audit the history).
+
 ## Boundary
 
 The engine is generic, to be extracted into its own repository: nothing under `ci/engine/` names

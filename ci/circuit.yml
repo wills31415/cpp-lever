@@ -60,3 +60,17 @@ images:
   artifact: image-
   issue: "Platform watch: runner images"
   label: watch
+
+# Anomalies of the CI itself (ci/engine/circuit/anomalies.py, step "CI anomalies logged" of the plan
+# job): timeouts, unstable verdicts, manual re-runs, duplicate runs, green pull requests blocked.
+# Each is keyed by a run id; one not cited in `log` fails the plan job, so the entry is written
+# before the next merge. Only runs created after `since` (earlier history is logged by pull
+# request) and within `window_days` are read. A pull request green, up to date and with auto-merge
+# enabled is blocked when it is not merged within `blocked_minutes` (on the history of 2026-12-06,
+# auto-merge took 2 to 7 s; the one blocked PR, #41, waited 10.5 min). The required checks and the
+# up-to-date rule are read from the rules of `base`.
+anomalies:
+  log: design/ci-incidents.md
+  since: "2026-12-06T14:28:00Z"
+  window_days: 14
+  blocked_minutes: 5
