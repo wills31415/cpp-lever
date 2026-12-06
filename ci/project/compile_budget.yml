@@ -20,9 +20,12 @@ arch: x86_64
 #   core (N0)                   129.7 M  (library cost: 110.5 M)
 #   algebra (N1)                112.1 M  (2026-12-06, without the conformance suites: see design/decisions.md S4;
 #                                         112.6 M with the vector space structure)
+#   rational (N3)               123.2 M  (2026-12-06, the compile-time ratio only, design/decisions.md S7a;
+#                                         may be raised when lever::rational and integer join)
 #   linear (N4)                 168.9 M  (2026-12-06, built-in array: 420.8 M with <array>, design/decisions.md S8)
 # A level without a budget has no domain yet: the check fails for a domain of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
 N0: 260_000_000
 N1: 220_000_000
+N3: 250_000_000
 N4: 340_000_000
