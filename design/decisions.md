@@ -1763,7 +1763,6 @@ the cost rule of charter §4.4).
 refusal of narrowing into a result (`lever::mdarray<double, …> c = int_array + 1` is refused; with
 deduction, `lever::mdarray c = int_array + 1` is an array of ints).
 
-<<<<<<< HEAD
 ## S20 — `sets` and `measure_theory`: intervals with honest membership, measures with exact masses, transplanted (2026-12-06)
 
 **Placement** (charter §5.1–§5.2). Two domains:
@@ -1939,7 +1938,7 @@ densities with respect to a reference measure (with integration and the laws); t
 with floating-point bounds rounded outward (the N3 part, with the supports of laws); unions of
 intervals (the algebra of sets they generate) and the measure of a finite union; σ-algebras as objects,
 when an algorithm needs one beyond the Borel sets of the line.
-=======
+
 ## S21 — `mdarray`, continued: positions and displacements, axes and the index notation, reductions along axes (2026-12-06)
 
 **Placement.** The same domain (`<lever/mdarray.hpp>`, N2, substrate, `core` only; double rule: 0
@@ -2134,4 +2133,3 @@ at each call with Apple Clang 21 and GCC 16 (tested); MSVC is checked by the CI 
 conflate two calls, the test fails to compile, never a silent sum; narrowing in index statements
 (`A[i, i] = 1` refused for an array of doubles, the rule of S19); the reuse of the axis of an
 entirely bound reduction, not detected (the old V9).
->>>>>>> origin/main
