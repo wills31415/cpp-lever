@@ -173,14 +173,19 @@ public:
                 return result(false); // NaN and ±∞ are no points of the line
             }
         }
-        result const above = low_.infinite ? result(true) : low_.open ? result(low_.value < element) : result(low_.value <= element);
-        result const below = high_.infinite ? result(true) : high_.open ? result(element < high_.value) : result(element <= high_.value);
+        result const above = low_.infinite ? result(true)
+                             : low_.open   ? result(low_.value < element)
+                                           : result(low_.value <= element);
+        result const below = high_.infinite ? result(true)
+                             : high_.open    ? result(element < high_.value)
+                                             : result(element <= high_.value);
         return above && below;
     }
 
     // I ⊆ J.
     constexpr bool subset_of(interval const& other) const {
-        return empty_ || (!other.empty_ && !lower_admits_more(low_, other.low_) && !upper_admits_more(high_, other.high_));
+        return empty_ ||
+               (!other.empty_ && !lower_admits_more(low_, other.low_) && !upper_admits_more(high_, other.high_));
     }
 
     // The equality of sets.

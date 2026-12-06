@@ -79,19 +79,21 @@ char const* point_laws(S const& set_a, S const& set_b, X const& element) {
     if (set_a.subset_of(set_b) && (in_a && !in_b).is_true()) return "A ⊆ B and x ∈ A ⟹ x ∈ B";
     if (truth(S().contains(element)).is_true()) return "x ∉ ∅";
     if constexpr (requires { convex_hull(set_a, set_b); }) {
-        if ((in_a && !truth(S(convex_hull(set_a, set_b)).contains(element))).is_true()) return "x ∈ A ⟹ x ∈ hull(A, B)";
+        if ((in_a && !truth(S(convex_hull(set_a, set_b)).contains(element))).is_true()) {
+            return "x ∈ A ⟹ x ∈ hull(A, B)";
+        }
     }
     return nullptr;
 }
 
 template <class S, class X, class Case>
-char const* set_laws(Case const& sample) {
-    S const& set_a = sample.a;
-    S const& set_b = sample.b;
-    S const& set_c = sample.c;
+char const* set_laws(Case const& drawn_case) {
+    S const& set_a = drawn_case.a;
+    S const& set_b = drawn_case.b;
+    S const& set_c = drawn_case.c;
     S const none{};
-    if (char const* broken = point_laws(set_a, set_b, sample.x)) return broken;
-    if (char const* broken = point_laws(set_a, set_b, sample.y)) return broken;
+    if (char const* broken = point_laws(set_a, set_b, drawn_case.x)) return broken;
+    if (char const* broken = point_laws(set_a, set_b, drawn_case.y)) return broken;
     S const meet(intersection(set_a, set_b));
     if (!(meet == S(intersection(set_b, set_a)))) return "A ∩ B = B ∩ A";
     if (!(S(intersection(meet, set_c)) == S(intersection(set_a, S(intersection(set_b, set_c)))))) {
@@ -123,11 +125,11 @@ char const* set_laws(Case const& sample) {
 template <class S, class DrawSet, class DrawPoint>
     requires set_operations<S, decltype(std::declval<DrawPoint const&>()(std::uint64_t()))>
 report check_set_operations(DrawSet draw_set, DrawPoint draw_point, options const& opts = {}) {
-    using point = decltype(draw_point(std::uint64_t()));
-    using sample = detail::set_case<S, point, DrawSet, DrawPoint>;
+    using point_type = decltype(draw_point(std::uint64_t()));
+    using case_type = detail::set_case<S, point_type, DrawSet, DrawPoint>;
     return detail::run_cases(
-        opts, [&](std::size_t i) { return sample(draw_set, draw_point, opts.seed, i); },
-        [](sample const& drawn) { return detail::set_laws<S, point>(drawn); });
+        opts, [&](std::size_t i) { return case_type(draw_set, draw_point, opts.seed, i); },
+        [](case_type const& drawn) { return detail::set_laws<S, point_type>(drawn); });
 }
 
 } // namespace lever::conformance

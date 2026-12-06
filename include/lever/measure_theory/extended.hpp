@@ -39,7 +39,7 @@ public:
     // A value of K, nonnegative; implicit (K₊ ⊂ [0, +∞]), also from what converts to K (an int).
     template <class U>
         requires std::convertible_to<U const&, K> && (!std::same_as<U, extended_nonnegative>)
-    constexpr extended_nonnegative(U const& value) : value_(value) { // implicit
+    constexpr extended_nonnegative(U const& amount) : value_(amount) { // implicit
         LEVER_PRE(!(value_ < K(0)));
     }
 
@@ -99,7 +99,7 @@ public:
 
 private:
     // A sum or a product of nonnegative values: nonnegative, not checked again.
-    constexpr extended_nonnegative(K const& value, int) : value_(value) {}
+    constexpr extended_nonnegative(K const& amount, int) : value_(amount) {}
 
     constexpr bool is_zero() const { return !infinite_ && value_ == K(0); }
 

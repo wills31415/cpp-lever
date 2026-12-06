@@ -39,7 +39,7 @@ public:
     using value_type = typename M::value_type;
     using mass_type = typename M::mass_type;
 
-    constexpr scaled_measure(mass_type const& factor, M const& base) : factor_(factor), base_(base) {}
+    constexpr scaled_measure(mass_type const& scale, M const& measured) : factor_(scale), base_(measured) {}
 
     constexpr extended_nonnegative<mass_type> const& factor() const noexcept { return factor_; }
     constexpr M const& base() const noexcept { return base_; }
@@ -67,7 +67,7 @@ public:
     using value_type = typename M::value_type;
     using mass_type = typename M::mass_type;
 
-    constexpr sum_measure(M const& first, N const& second) : first_(first), second_(second) {}
+    constexpr sum_measure(M const& left, N const& right) : first_(left), second_(right) {}
 
     constexpr M const& first() const noexcept { return first_; }
     constexpr N const& second() const noexcept { return second_; }
@@ -95,8 +95,8 @@ public:
     using value_type = typename M::value_type;
     using mass_type = typename M::mass_type;
 
-    constexpr restricted_measure(M const& base, sets::interval<value_type> const& domain)
-        : base_(base), domain_(domain) {}
+    constexpr restricted_measure(M const& measured, sets::interval<value_type> const& restricted_to)
+        : base_(measured), domain_(restricted_to) {}
 
     constexpr M const& base() const noexcept { return base_; }
     constexpr sets::interval<value_type> const& domain() const noexcept { return domain_; }
@@ -147,7 +147,8 @@ constexpr sets::interval<K> from_sides(bool lower_infinite, bool lower_open, K c
 template <ordered_field K>
 class affine_map {
 public:
-    constexpr affine_map(K const& slope, K const& intercept) : slope_(slope), intercept_(intercept) {
+    constexpr affine_map(K const& slope_value, K const& intercept_value)
+        : slope_(slope_value), intercept_(intercept_value) {
         LEVER_PRE(!(slope_ == K(0)));
     }
 
@@ -199,7 +200,7 @@ public:
     using value_type = typename M::value_type;
     using mass_type = typename M::mass_type;
 
-    constexpr pushforward_measure(M const& base, F const& map) : base_(base), map_(map) {}
+    constexpr pushforward_measure(M const& measured, F const& through) : base_(measured), map_(through) {}
 
     constexpr M const& base() const noexcept { return base_; }
     constexpr F const& map() const noexcept { return map_; }

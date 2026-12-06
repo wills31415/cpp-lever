@@ -65,7 +65,8 @@ template <ordered_field K>
 inline constexpr lebesgue_measure<K> lebesgue{};
 
 template <class Z, class K = Z>
-    requires sets::interval_bound<Z> && sets::discrete_order_v<Z> && mass_ring<K> && std::constructible_from<K, Z const&>
+    requires sets::interval_bound<Z> && sets::discrete_order_v<Z> && mass_ring<K> &&
+             std::constructible_from<K, Z const&>
 struct counting_measure {
     using value_type = Z;
     using mass_type = K;
@@ -88,7 +89,7 @@ public:
     using value_type = T;
     using mass_type = K;
 
-    constexpr explicit dirac_measure(T const& point) : point_(point) {
+    constexpr explicit dirac_measure(T const& location) : point_(location) {
         if constexpr (std::floating_point<T>) {
             LEVER_PRE(point_ == point_ && point_ != std::numeric_limits<T>::infinity() &&
                       point_ != -std::numeric_limits<T>::infinity());

@@ -50,27 +50,27 @@ struct measure_case {
 };
 
 template <class M, class Case>
-char const* measure_laws(M const& mu, Case const& sample) {
-    using set = sets::interval<typename M::value_type>;
-    using mass = measure_theory::mass_t<M>;
-    set const& set_a = sample.a;
-    set const& set_b = sample.b;
-    auto const& point = sample.c;
-    mass const mass_a = mu(set_a);
-    mass const mass_b = mu(set_b);
-    if (!(mu(set()) == mass())) return "μ(∅) = 0";
+char const* measure_laws(M const& mu, Case const& drawn_case) {
+    using interval_type = sets::interval<typename M::value_type>;
+    using mass_value = measure_theory::mass_t<M>;
+    interval_type const& set_a = drawn_case.a;
+    interval_type const& set_b = drawn_case.b;
+    auto const& split = drawn_case.c;
+    mass_value const mass_a = mu(set_a);
+    mass_value const mass_b = mu(set_b);
+    if (!(mu(interval_type()) == mass_value())) return "μ(∅) = 0";
     if (mass_a.is_finite() && mass_a.value() < typename M::mass_type(0)) return "μ(A) ≥ 0";
-    set const meet = intersection(set_a, set_b);
-    mass const mass_meet = mu(meet);
+    interval_type const meet = intersection(set_a, set_b);
+    mass_value const mass_meet = mu(meet);
     if (set_a.subset_of(set_b) && !(mass_a <= mass_b)) return "A ⊆ B ⟹ μ(A) ≤ μ(B)";
     if (!(mass_meet <= mass_a) || !(mass_meet <= mass_b)) return "μ(A ∩ B) ≤ μ(A)";
-    set const before(-sets::infinity, sets::open(point));
-    set const from(point, sets::infinity);
+    interval_type const before(-sets::infinity, sets::open(split));
+    interval_type const from(split, sets::infinity);
     if (!(mu(intersection(set_a, before)) + mu(intersection(set_a, from)) == mass_a)) {
         return "μ(A) = μ(A ∩ ]−∞, c[) + μ(A ∩ [c, +∞[)";
     }
-    set const up_to(-sets::infinity, point);
-    set const after(sets::open(point), sets::infinity);
+    interval_type const up_to(-sets::infinity, split);
+    interval_type const after(sets::open(split), sets::infinity);
     if (!(mu(intersection(set_a, up_to)) + mu(intersection(set_a, after)) == mass_a)) {
         return "μ(A) = μ(A ∩ ]−∞, c]) + μ(A ∩ ]c, +∞[)";
     }
@@ -86,10 +86,10 @@ char const* measure_laws(M const& mu, Case const& sample) {
 // index taken by value (see <lever/algebra/conformance.hpp>: MSVC C4180).
 template <measure_theory::measure M, class DrawSet, class DrawPoint>
 report check_measure(M const& mu, DrawSet draw_set, DrawPoint draw_point, options const& opts = {}) {
-    using sample = detail::measure_case<typename M::value_type, DrawSet, DrawPoint>;
+    using case_type = detail::measure_case<typename M::value_type, DrawSet, DrawPoint>;
     return detail::run_cases(
-        opts, [&](std::size_t i) { return sample(draw_set, draw_point, opts.seed, i); },
-        [&](sample const& drawn) { return detail::measure_laws(mu, drawn); });
+        opts, [&](std::size_t i) { return case_type(draw_set, draw_point, opts.seed, i); },
+        [&](case_type const& drawn) { return detail::measure_laws(mu, drawn); });
 }
 
 } // namespace lever::conformance

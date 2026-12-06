@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
+#include <type_traits>
 
 namespace {
 
@@ -19,6 +20,12 @@ namespace vectors = lever::test::sets_vectors;
 
 constexpr double value_of(std::uint64_t bits) { return std::bit_cast<double>(bits); }
 constexpr int value_of(std::int32_t number) { return number; }
+
+// NaN patterns are checked at run time only: compilers differ on NaNs in constant evaluation.
+constexpr bool nan_bits(std::uint64_t bits) {
+    return (bits & 0x7ff0000000000000u) == 0x7ff0000000000000u && (bits & 0x000fffffffffffffu) != 0;
+}
+constexpr bool nan_bits(std::int32_t) { return false; }
 
 template <class T, class V, class Low>
 constexpr sets::interval<T> with_upper(Low const& low, vectors::argument<V> const& upper) {
@@ -70,7 +77,9 @@ constexpr bool case_holds(vectors::interval_case<V> const& c, V const (&points)[
     sets::interval<T> const second = build<T>(c.b_lower, c.b_upper);
     bool members = true;
     for (std::size_t k = 0; k < n; ++k) {
-        members = members && first.contains(value_of(points[k])) == (((c.membership >> k) & 1u) != 0);
+        if (!std::is_constant_evaluated() || !nan_bits(points[k])) {
+            members = members && first.contains(value_of(points[k])) == (((c.membership >> k) & 1u) != 0);
+        }
     }
     return members && matches(first, c.a) && matches(second, c.b) && matches(intersection(first, second), c.meet) &&
            matches(convex_hull(first, second), c.hull) && first.subset_of(second) == c.subset &&
