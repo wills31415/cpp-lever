@@ -8,7 +8,8 @@ For each open pull request targeting the base:
    the workflow token trigger no workflow; never close and reopen); its run failed only on the
    pull request rules, which a label change now satisfies -> re-run that same run (a second run on
    the same commit would leave the failed check in place);
-4. auto-merge dropped -> re-enable it (not for drafts nor the release pull request).
+4. auto-merge dropped -> re-enable it (not for drafts nor the pull requests merged by hand: the
+   release one and those of the platform watch).
 Also dispatches the release workflow when releasable fragments wait without a release pull request.
 
 Usage: reconcile.py [--dry-run] [--config ci/circuit.yml]
@@ -129,7 +130,7 @@ class Reconciler:
             self.log(f"#{n}: {head[:12]} has no `{self.cfg.ci_workflow}` run")
             self.dispatch(self.cfg.ci_workflow, branch)
 
-        if not is_release and not pr["isDraft"] and not pr["autoMergeRequest"]:
+        if not labels(pr) & self.cfg.by_hand and not pr["isDraft"] and not pr["autoMergeRequest"]:
             self.act(f"#{n}: enable auto-merge",
                      lambda: gh("pr", "merge", str(n), "--repo", self.repo, "--auto", "--merge"))
 

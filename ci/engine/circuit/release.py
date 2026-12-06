@@ -18,7 +18,7 @@ import os
 import tempfile
 from pathlib import PurePosixPath
 
-from common import Log, gh, gh_json, git, load_config, repository
+from common import Log, ensure_label, gh, gh_json, git, load_config, repository
 from fragments import (Fragment, assemble_section, bump, extract_section, format_version,
                        insert_section, parse_fragment_name, parse_version, release_level)
 
@@ -100,12 +100,6 @@ def build_commit(base: str, message: str, writes: dict[str, str], removals: list
         return git("commit-tree", tree, "-p", base, "-m", message, env=env)
 
 
-def ensure_label(repo: str, label: str) -> None:
-    if label not in gh("label", "list", "--repo", repo, "--limit", "200", "--json", "name", "-q", ".[].name").split("\n"):
-        gh("label", "create", label, "--repo", repo, "--color", "5319e7",
-           "--description", "Release pull request (merged by hand)")
-
-
 def update_release_pr(cfg, repo: str, base: str, log, dry: bool) -> None:
     fragments = pending_fragments(cfg, base, log)
     level = release_level(cfg.kind(f.kind).bump for f in fragments)
@@ -146,7 +140,7 @@ def update_release_pr(cfg, repo: str, base: str, log, dry: bool) -> None:
         return
     if not same:
         git("push", "--force", "origin", f"{commit}:refs/heads/{cfg.release_branch}")
-    ensure_label(repo, cfg.release_label)
+    ensure_label(repo, cfg.release_label, "Release pull request (merged by hand)")
     if pr:
         gh("pr", "edit", str(pr["number"]), "--repo", repo, "--title", title, "--body", body)
         log(f"#{pr['number']}: release pull request updated")

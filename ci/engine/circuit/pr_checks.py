@@ -4,7 +4,8 @@
    from rules 1 to 3);
 2. the pull request adds a non-empty changelog fragment `<fragments>/<slug>.<kind>.md` whose kind
    matches the label (optional for the kinds marked `fragment_optional`);
-3. one pull request at a time: no older open pull request targets the base, except the release one;
+3. one pull request at a time: no older open pull request targets the base, except those merged by
+   hand (the release one, those of the platform watch, which may wait for the user's decision);
 4. the branch is up to date with the base (the reconciliation workflow updates it).
 
 Usage: pr_checks.py [--pr N] [--config ci/circuit.yml]
@@ -77,8 +78,8 @@ def check(cfg, repo: str, number: int) -> list[str]:
             errors.append(f"exactly one kind label is required among {cfg.kind_names}; found {kinds or 'none'}")
         errors += check_fragments(cfg, repo, pr, kinds[0] if len(kinds) == 1 else None)
         older = [p["number"] for p in open_prs(repo, cfg.base)
-                 if p["number"] < number and cfg.release_label not in labels(p)]
-        if older:
+                 if p["number"] < number and not labels(p) & cfg.by_hand]
+        if older and cfg.watch_label not in labels(pr):
             errors.append(f"one pull request at a time: {', '.join(f'#{n}' for n in older)} "
                           f"already open towards `{cfg.base}`")
     cmp = gh_api(f"repos/{repo}/compare/{quote(pr['baseRefName'])}...{pr['headRefOid']}")

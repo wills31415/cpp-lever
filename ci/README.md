@@ -35,6 +35,15 @@ changelog fragment `changelog.d/<slug>.<kind>.md`; the plan job checks these rul
 tested; the release PR is assembled from the fragments and merged by the user. Details:
 `ci/engine/circuit/README.md`.
 
+## Platform watch
+
+Once a day (workflow `Watch`), `ci/engine/watch.py` asks the adapter for the latest stable version
+of each promised toolchain (`ci/adapters/cpp/watch.py`: GCC release tags and the official image,
+LLVM releases and apt.llvm.org). A newer one opens a pull request `watch/<toolchain>-<version>`
+that moves the latest promised version only (the oldest is the user's choice), pins its container
+and regenerates the inventory. It is labelled `watch`: never auto-merged, merging is the user's
+decision; closing it declines that version for good. Without `--apply`, a dry run prints the diff.
+
 ## Summary
 
 `Summary` is the only required check. It reports each job's result and its measured queue and
@@ -45,4 +54,5 @@ run times, the critical path and the measured peak of simultaneous jobs.
 ```sh
 uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/inventory.py show
 python3 -m unittest discover -s ci/adapters/cpp/tests
+uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/watch.py   # dry run
 ```
