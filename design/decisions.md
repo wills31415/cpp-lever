@@ -1539,7 +1539,7 @@ units) to 16 µs (hundreds), their inverses 55 to 135 µs; I_ν 1 to 2 µs by th
 expansion, 13 µs by Debye's.
 
 **Compile time** (GCC 14, `ci/project/compile_budget.yml`, pinned container): the probe of
-`<lever/special.hpp>` costs 1071.6 M instructions (library cost 1052.4 M), 128.8 M more than S15's
+`<lever/special.hpp>` costs 1071.6 M instructions (library cost 1052.3 M), 128.8 M more than S15's
 942.8 M, 37 % of the N3 budget, which is kept.
 
 Set aside: correctly rounded versions (S15: an accurate phase per function); a uniform expansion for
