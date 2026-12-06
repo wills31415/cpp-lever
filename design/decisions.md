@@ -1457,9 +1457,10 @@ second time under Clang's undetectable options and pass. The variant sees a miss
 with the regions of the five new headers emptied, under those options at `-O2` (Apple Clang 21), the
 tests of the incomplete gamma and beta functions no longer end within two minutes (their continued
 fractions miss their stopping test and run to their caps; P(2.5, 1) is 10 ulps off besides), and 546
-of the 1 016 binary64 results of I_ν fall outside the bound. The detectable options are refused through `<lever/special.hpp>`
-(`special.floating_refused.*`), and every public function calls `require_subnormals()`: three new
-cases, `special.subnormals_refused.{gamma_q,ibeta,cyl_bessel_i}` (results in the subnormals).
+of the 1 016 binary64 results of I_ν fall outside the bound. The detectable options are refused
+through `<lever/special.hpp>` (`special.floating_refused.*`), and every public function calls
+`require_subnormals()`: three new cases, `special.subnormals_refused.{gamma_q,ibeta,cyl_bessel_i}`
+(results in the subnormals).
 
 **Changed from the old code** (`wsl::special_functions`, `incomplete_gamma.hpp`,
 `incomplete_beta.hpp`, `bessel.hpp`, `detail/extended.hpp`, `detail/loader.hpp`, tag v0.6.0):
@@ -1475,9 +1476,10 @@ cases, `special.subnormals_refused.{gamma_q,ibeta,cyl_bessel_i}` (results in the
   with its bound, when a law needs it.
 - Defects found, all present in the old code:
   - `cyl_bessel_i` converted ν to a 64-bit integer to test it, undefined beyond 2⁶³ and for ±∞ (no
-    constant expression); for ν above 2⁹⁹⁵ the exact product within x/ν overflowed (I_ν(x) = 0 for
-    ν = x = 10³⁰⁸ instead of +∞): every double beyond 2⁵² is an integer, by its exponent, and for
-    ν ≥ 2¹⁰⁰⁰ the result is 0 or +∞ by the sign of η, x/ν formed on scaled operands;
+    constant expression); for ν above 2⁹⁹⁵ the exact product within x/ν overflowed (a meaningless
+    result for ν = x = 10³⁰⁸, where +∞ is due): every double beyond 2⁵² is an integer, by its
+    exponent, and for ν ≥ 2¹⁰⁰⁰ the result is 0 or +∞ by the sign of η, x/ν formed on scaled
+    operands;
   - the inverses chose the side of the bracket by the sign of the slope, 0 where the density
     underflows while the probability is 0 or 1: for concentrated laws (I_x(10⁵, 10¹⁰), P(a, x) for
     a near the largest double) the search ended at a wrong point (1/2 for `ibeta_inv`, 2⁸⁰ for
@@ -1513,7 +1515,7 @@ mpmath, bracketed, on the logarithm of the side asked for; `besseli` is mpmath's
 beyond ν = 10⁴, hence ν ≤ 8192). Two traps found on the way, both handled in the generator: log B
 from three log Γ cancels without warning (log B(2¹⁰²⁴, 2) came out 0 at both precisions: the terms
 are now computed with as many more bits as their magnitude), and a value far below the subnormals
-is rounded to ±0 without forming its exact rational (exp(−4·10⁸) took minutes). Points: a spread
+is now rounded to ±0 without forming its exact rational (for exp(−4·10⁸), that took minutes). Points: a spread
 over each domain (the switch to Temme's expansion at a = 50 and |η| = 1, the far tails, small
 parameters, the means of the beta laws within six standard deviations, the switches of I_ν to
 Debye's and Hankel's expansions, integer orders), chosen with exact or correctly rounded operations
