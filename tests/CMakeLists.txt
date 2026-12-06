@@ -1,7 +1,9 @@
 # Tests: one executable per file, named after its path (tests/core/contract_observe.cpp ->
-# core.contract_observe).
+# core.contract_observe). Every tests/<domain>/*.cpp is a test on its own: adding one touches no
+# build file. Only tests that need options are declared, before the automatic registration:
 #
-#     lever_add_test(<path> [TERMINATES [EXPECT <regex>]] [DEFINITIONS <def>...])
+#     lever_add_test(<path> [NAME <name>] [SEMANTIC <semantic>] [TERMINATES [EXPECT <regex>]])
+#     lever_add_compile_fail_test(<name> <path> EXPECT <regex> OPTIONS <option>...)
 
 # Test selection (charter §7.5): LEVER_TEST_SELECTION names a file listing the test sources to
 # build (ci/adapters/cpp/select_tests.py, from the include graph), or ALL; unset means all.
@@ -32,6 +34,7 @@ endfunction()
 
 function(lever_add_test path)
     cmake_parse_arguments(PARSE_ARGV 1 arg "TERMINATES" "NAME;SEMANTIC;EXPECT" "")
+    set_property(GLOBAL APPEND PROPERTY LEVER_DECLARED_TESTS ${path})
     lever_is_selected(${path} selected)
     if(NOT selected)
         return()
@@ -69,6 +72,7 @@ endfunction()
 # matching EXPECT. Such tests share the build tree, hence the resource lock.
 function(lever_add_compile_fail_test name path)
     cmake_parse_arguments(PARSE_ARGV 2 arg "" "EXPECT" "OPTIONS")
+    set_property(GLOBAL APPEND PROPERTY LEVER_DECLARED_TESTS ${path})
     lever_is_selected(${path} selected)
     if(NOT selected)
         return()
@@ -81,8 +85,6 @@ function(lever_add_compile_fail_test name path)
     set_tests_properties(${name} PROPERTIES RESOURCE_LOCK build_tree)
 endfunction()
 
-lever_add_test(core/core.cpp)
-lever_add_test(core/version.cpp)
 lever_add_test(core/contract_ignore.cpp SEMANTIC ignore)
 lever_add_test(core/contract_observe.cpp SEMANTIC observe)
 lever_add_test(core/contract_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: 1 \\+ 1 == 3")
@@ -107,6 +109,15 @@ foreach(case IN LISTS cases)
     list(GET options 0 refused)
     lever_add_compile_fail_test(core.floating_refused.${CMAKE_MATCH_1} core/floating_refused.cpp
                                 OPTIONS ${options} EXPECT "C\\+\\+ LEVER refuses ${refused}")
+endforeach()
+
+# Every other test source is an ordinary test.
+file(GLOB_RECURSE sources RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp)
+get_property(declared GLOBAL PROPERTY LEVER_DECLARED_TESTS)
+foreach(source IN LISTS sources)
+    if(NOT source MATCHES "^(support|package)/" AND NOT source IN_LIST declared)
+        lever_add_test(${source})
+    endif()
 endforeach()
 
 # Architecture job (charter §7.3): every public header compiles on its own, without PCH.

@@ -10,7 +10,8 @@ A test is selected when its include closure (itself, every `#include <lever/…>
 include/, every `#include "…"` relative to the including file, transitively) contains a changed
 file. Every directive counts, even under #if: an over-approximation, so no test is ever missed.
 Paths that cannot change any test (documentation, changelog fragments) select nothing; any other
-path outside include/ and tests/ (build files, CI, Project file…) selects everything.
+path that is not a C++ source under include/ or tests/ (build files, CI, Project file…) selects
+everything.
 """
 
 from __future__ import annotations
@@ -24,7 +25,9 @@ ROOT = Path(__file__).resolve().parents[3]
 INCLUDE = re.compile(r'^\s*#\s*include\s*(?:<(lever/[^>]+)>|"([^"]+)")', re.MULTILINE)
 # No test source depends on these (the package consumer is the Package job's, which always runs).
 NEUTRAL = re.compile(r"^(design/|changelog\.d/|tests/package/|LICENSE$|[^/]+\.md$|\.gitignore$)")
-GRAPH = re.compile(r"^(include/|tests/)")
+# C++ sources go through the graph; any other file, even under include/ or tests/ (CMakeLists.txt…),
+# may change how every test is built: it selects everything.
+GRAPH = re.compile(r"^(include|tests)/.+\.(hpp|cpp)$")
 TESTS = "tests"
 
 

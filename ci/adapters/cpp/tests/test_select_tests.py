@@ -22,7 +22,8 @@ class Selection(unittest.TestCase):
         self.assertEqual(select(["changelog.d/x.fix.md", "design/charter.md", "README.md"]), [])
 
     def test_unknown_paths_select_everything(self):
-        for path in ("CMakeLists.txt", "cmake/lever.cmake", "project.yml", ".github/workflows/ci.yml"):
+        for path in ("CMakeLists.txt", "cmake/lever.cmake", "project.yml", ".github/workflows/ci.yml",
+                     "tests/CMakeLists.txt", "include/lever/core/CMakeLists.txt"):
             self.assertEqual(select([path]), "ALL", path)
 
     def test_package_consumer_is_not_a_test_source(self):
