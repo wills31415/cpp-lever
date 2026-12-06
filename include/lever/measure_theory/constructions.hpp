@@ -162,8 +162,23 @@ public:
     constexpr sets::interval<K> preimage(sets::interval<K> const& set) const { return transform(set, true); }
 
 private:
+    // Written with if, not ?:, between values of K: the constant evaluation of MSVC's debug runtime
+    // loses track of a temporary of a non-trivially destructible type in a conditional operator.
     constexpr K apply(K const& x, bool inverse) const {
-        return inverse ? K(K(x - intercept_) / slope_) : (*this)(x);
+        if (inverse) {
+            return K(K(x - intercept_) / slope_);
+        }
+        return (*this)(x);
+    }
+
+    constexpr K side(sets::interval<K> const& set, bool lower_side, bool inverse) const {
+        if (lower_side ? !set.bounded_below() : !set.bounded_above()) {
+            return K(0);
+        }
+        if (lower_side) {
+            return apply(set.lower(), inverse);
+        }
+        return apply(set.upper(), inverse);
     }
 
     constexpr sets::interval<K> transform(sets::interval<K> const& set, bool inverse) const {
@@ -172,8 +187,8 @@ private:
         }
         bool const lower_infinite = !set.bounded_below();
         bool const upper_infinite = !set.bounded_above();
-        K const lower = lower_infinite ? K(0) : apply(set.lower(), inverse);
-        K const upper = upper_infinite ? K(0) : apply(set.upper(), inverse);
+        K const lower = side(set, true, inverse);
+        K const upper = side(set, false, inverse);
         if (K(0) < slope_) {
             return detail::from_sides(lower_infinite, set.lower_is_open(), lower, upper_infinite, set.upper_is_open(),
                                       upper);
