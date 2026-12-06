@@ -120,17 +120,17 @@ constexpr quantity<D, K> operator*(K const& k, unit<D>) {
 }
 
 template <field K, dimension D>
-constexpr quantity<dimensions::dimensionless / D, K> operator/(K const& k, unit<D>) {
-    return detail::quantity_access::make<dimensions::dimensionless / D>(k);
+constexpr quantity<dimension_quotient<dimensions::dimensionless, D>, K> operator/(K const& k, unit<D>) {
+    return detail::quantity_access::make<dimension_quotient<dimensions::dimensionless, D>>(k);
 }
 
 template <dimension A, dimension B>
-constexpr unit<A * B> operator*(unit<A>, unit<B>) {
+constexpr unit<dimension_product<A, B>> operator*(unit<A>, unit<B>) {
     return {};
 }
 
 template <dimension A, dimension B>
-constexpr unit<A / B> operator/(unit<A>, unit<B>) {
+constexpr unit<dimension_quotient<A, B>> operator/(unit<A>, unit<B>) {
     return {};
 }
 
@@ -157,16 +157,16 @@ constexpr quantity<D, K> operator-(quantity<D, K> const& a) {
 
 // Product and quotient: dimensions multiply and divide.
 template <dimension A, dimension B, field K>
-constexpr quantity<A * B, K> operator*(quantity<A, K> const& a, quantity<B, K> const& b) {
+constexpr quantity<dimension_product<A, B>, K> operator*(quantity<A, K> const& a, quantity<B, K> const& b) {
     using access = detail::quantity_access;
-    return access::make<A * B>(K(access::value(a) * access::value(b)));
+    return access::make<dimension_product<A, B>>(K(access::value(a) * access::value(b)));
 }
 
 // Division by a quantity of value zero violates the precondition of K's division.
 template <dimension A, dimension B, field K>
-constexpr quantity<A / B, K> operator/(quantity<A, K> const& a, quantity<B, K> const& b) {
+constexpr quantity<dimension_quotient<A, B>, K> operator/(quantity<A, K> const& a, quantity<B, K> const& b) {
     using access = detail::quantity_access;
-    return access::make<A / B>(K(access::value(a) / access::value(b)));
+    return access::make<dimension_quotient<A, B>>(K(access::value(a) / access::value(b)));
 }
 
 // Scalar multiplication (the vector space over K); the scalar converts to K, as in K.
@@ -189,21 +189,21 @@ constexpr quantity<D, K> operator/(quantity<D, K> const& q, std::type_identity_t
 }
 
 template <dimension D, field K>
-constexpr quantity<dimensions::dimensionless / D, K> operator/(std::type_identity_t<K> const& k,
+constexpr quantity<dimension_quotient<dimensions::dimensionless, D>, K> operator/(std::type_identity_t<K> const& k,
                                                               quantity<D, K> const& q) {
     using access = detail::quantity_access;
-    return access::make<dimensions::dimensionless / D>(K(k / access::value(q)));
+    return access::make<dimension_quotient<dimensions::dimensionless, D>>(K(k / access::value(q)));
 }
 
 // A quantity in a unit: q * u and q / u (so q / si::metre is dimensionless for a length q).
 template <dimension D, field K, dimension E>
-constexpr quantity<D * E, K> operator*(quantity<D, K> const& q, unit<E>) {
-    return detail::quantity_access::make<D * E>(detail::quantity_access::value(q));
+constexpr quantity<dimension_product<D, E>, K> operator*(quantity<D, K> const& q, unit<E>) {
+    return detail::quantity_access::make<dimension_product<D, E>>(detail::quantity_access::value(q));
 }
 
 template <dimension D, field K, dimension E>
-constexpr quantity<D / E, K> operator/(quantity<D, K> const& q, unit<E>) {
-    return detail::quantity_access::make<D / E>(detail::quantity_access::value(q));
+constexpr quantity<dimension_quotient<D, E>, K> operator/(quantity<D, K> const& q, unit<E>) {
+    return detail::quantity_access::make<dimension_quotient<D, E>>(detail::quantity_access::value(q));
 }
 
 // q^y for an exact exponent known at compile time (charter §5.5): the dimension is D^y, and the
@@ -213,13 +213,13 @@ constexpr quantity<D / E, K> operator/(quantity<D, K> const& q, unit<E>) {
 // dimension of a root is computed on dimensions themselves: pow<1/2_q>(dimensions::area).
 template <ratio y, dimension D, field K>
     requires(y.is_integer())
-constexpr quantity<detail::dimension_power(D, y), K> pow(quantity<D, K> const& q) {
+constexpr quantity<dimension_power_v<D, y>, K> pow(quantity<D, K> const& q) {
     using access = detail::quantity_access;
     K const& x = access::value(q);
     if constexpr (y.num >= 0) {
-        return access::make<detail::dimension_power(D, y)>(detail::power(x, static_cast<std::uint64_t>(y.num)));
+        return access::make<dimension_power_v<D, y>>(detail::power(x, static_cast<std::uint64_t>(y.num)));
     } else {
-        return access::make<detail::dimension_power(D, y)>(K(K(1) / detail::power(x, static_cast<std::uint64_t>(-y.num))));
+        return access::make<dimension_power_v<D, y>>(K(K(1) / detail::power(x, static_cast<std::uint64_t>(-y.num))));
     }
 }
 

@@ -56,6 +56,16 @@ consteval dimension dimension_power(dimension const& d, ratio y) {
 
 } // namespace detail
 
+// Products, quotients and powers of dimensions as variable templates, for template arguments in
+// signatures: their initializers are always constant-evaluated, whereas a consteval call written in
+// a template argument list during deduction is rejected by MSVC (CI, 2026-12-06).
+template <dimension A, dimension B>
+inline constexpr dimension dimension_product = A * B;
+template <dimension A, dimension B>
+inline constexpr dimension dimension_quotient = A / B;
+template <dimension D, ratio y>
+inline constexpr dimension dimension_power_v = detail::dimension_power(D, y);
+
 // d^y for an exact rational y: exponents are multiplied by y.
 template <ratio y>
 consteval dimension pow(dimension const& d) {
