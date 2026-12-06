@@ -1957,3 +1957,146 @@ at each call with Apple Clang 21 and GCC 16 (tested); MSVC is checked by the CI 
 conflate two calls, the test fails to compile, never a silent sum; narrowing in index statements
 (`A[i, i] = 1` refused for an array of doubles, the rule of S19); the reuse of the axis of an
 entirely bound reduction, not detected (the old V9).
+
+## S22 — `mdarray`, continued: comparisons and masks in both worlds, indexing a whole-array expression (2026-12-06)
+
+**Placement.** The same domain (`<lever/mdarray.hpp>`, N2, substrate, `core` only; double rule: 0
+violation). New header `mask.hpp` (`equal`, `not_equal`, `where`, the elementwise `min` and `max`, the
+whole-array `all`, `any`, `count`, `argmin`, `argmax`); the comparison and connective operators join
+those of `expression.hpp` (whole arrays) and `indexed.hpp` (the index notation), the reducers along
+axes join `indexed.hpp`, the refusal of sums of truth values `reduce.hpp` and the rules of a
+statement.
+
+**The spelling: `<` gives a mask, `==` stays the equality of two arrays.** S19 made `==` of two arrays
+a `bool` (charter §4.2: a regular type), so elementwise comparison needs its own spelling. The old
+design (I10, I13) made all six operators masks, as `std::valarray`, with `equal(a, b)` for the
+`bool`; only `==` and `!=` change:
+
+- Whole arrays: `a < b`, `a <= b`, `a > b`, `a >= b` give a mask, an expression of `bool`
+  (`lever::mdarray m = a < b;` is a `mdarray<bool, …>`), as {f < g} in measure theory is the set of
+  the points where f < g; `a == b` and `a != b` are one `bool`, the equality of the arrays; the
+  elementwise ones are named `lever::equal(a, b)` and `lever::not_equal(a, b)` (the names of NumPy's
+  elementwise functions; the old `equal` was the `bool`). Precedents: xtensor (`==` a `bool`,
+  `xt::equal` elementwise, `<` elementwise), Eigen (`==` of matrices a `bool`, `cwiseEqual` a mask).
+- The index notation: every comparison, `==` included, is the family of truth values at each
+  position: `m[i] = x[i] == y[i]` is (xᵢ = yᵢ)ᵢ, never the equality of two arrays (an index
+  expression is not a regular type, it belongs to its statement).
+
+Set aside: named functions only (`lever::less(a, b)`: heavier for the common case,
+`where(a < 0, 0.0, a)`); comparisons in the index notation only (the whole-array world would lose
+`where(a > 0, a, 0.0)`); a wrapper (`lever::elementwise(a) == b`, Eigen's `.array()`): a second
+spelling of every comparison; `==` as a mask (not regular, S19); Julia's dotted operators (`.==`: not
+C++). The asymmetry (`<` a mask, `==` a `bool`) is the cost; a misuse never passes silently: a mask
+is not one truth value (`if (a < b)`, `bool t = a < b` refused), and `a == b` is never accepted where a
+mask is expected (`where(a == b, x, y)` refused with a message; `count(a == b)` has no overload).
+
+**A truth value is not a number** (rules, refused at compile time; a deleted overload whose template
+parameter names the rule, as in S19 and S21):
+
+- the connectives `&&`, `||`, `!` (elementwise, both operands always evaluated, as `std::valarray`),
+  `where`'s condition, `all`, `any` and `count` take truth values (`bool`): `all(a)` of doubles and
+  `!a` are refused (compare first, `all(a != 0)`); a truth value compares only with a truth value
+  (`m < 1`, `x[i] < true` refused); a mask is not written into numbers (`x[i] = x[i] < 1.0`: the
+  narrowing rule of S19);
+- a sum or a product of truth values is refused in both worlds (`lever::sum(a > 0)`,
+  `lever::sum(i)(x[i] < 0.0)`, and the implicit sums of the index notation: a sixth rule of the
+  statement, `a_sum_of_truth_values_is_refused_use_lever_count_all_or_any`, so `bool t = x[i] <
+  y[i];` and `if (x[i] < y[i])` are refused: "for all i" or "for some i" is not said);
+- in a numeric operation a truth value is an Iverson bracket: `(x > 0) * x`, `double s = (x[i] > 0)
+  * x[i]` (Σ of the positive terms), `band[i, j] = (i - j <= 1 && j - i <= 1) * a[i, j]`, for
+  machine numbers, which take a `bool` as 0 or 1; `lever::rational` does not mix with `bool`, so its
+  arrays use `where`.
+
+**Values** (charter §2.3 and §4.4):
+
+- Integers are compared on their mathematical values, never the trap −1 < 0u (the comparisons of
+  `std::cmp_less` and `std::cmp_equal`, written without `<utility>`): `ints < 0u` holds at −1.
+- `where(c, x, y)`, `min(a, b)`, `max(a, b)` give the common type of their values, refused when it
+  would lose values (integers of different signedness in an unsigned type: `min(ints, 0u)`) or mix a
+  truth value with a number: `max(x, 0.0)`, `min(a, b)`, `max(x[i], 0.0)`, `min(a[i], b[j])`.
+- NaN (IEEE 754, charter §4.4 case 2): a comparison with a NaN is false except `≠`
+  (`not_equal(v, v)` finds the NaNs); `min` and `max` elementwise let a NaN win (the first operand's
+  first), as S19's reductions do; `argmin` and `argmax` give the position of the first NaN, so
+  `a[argmin(a)]` is `min(a)`, NaN included (NumPy's rule, kept from the old design).
+- Ties (R2): `argmin(a)` and `argmax(a)` give the first position in row-major order, whatever the
+  layout (a `layout_left` array whose storage meets the tie at (1, 0) first gives (0, 1)), as a
+  `lever::mdposition` of the extents' index type; `min` and `max` of equal values give the first
+  (`min(+0, −0)` is +0, `argmin({+0, −0})` is 0). Narrow contract: at least one element (`LEVER_PRE`,
+  tested to terminate under `enforce`).
+- Empty sets: `all` holds, `any` does not, `count` is 0 (`count` of a whole array is
+  `make_signed_t<index_type>`, as in the old design, after `std::ranges::count`; along axes a
+  `std::ptrdiff_t`, the type of positions).
+
+**The index notation.** The comparisons and connectives at each position (above);
+`lever::where(c, x, y)` with axes compared (`L[i, j] = where(i >= j, a[i, j], 0.0)`, the lower
+triangle; `where(i == j, 1.0, 0.0)` is δ); the reducers `lever::all(i, …)(…)`, `any`, `count` (one or
+more axes, as `sum`), `argmin(j)(…)` and `argmax(j)(…)` along one axis, a `std::ptrdiff_t` (as in the
+old design; along several axes, nest them, or a position type later); entirely bound, they are values
+at once (`auto n = lever::count(i)(x[i] == y[i]);`), otherwise expressions of their statement
+(`r[i] = lever::argmax(j)(a[i, j])`, `above[i] = lever::count(j)(a[i, j] > a[i, i])`). `max(i, j)`
+of two axes remains the reduction along them (S21); the larger of two positions is
+`where(i < j, j, i)`.
+
+**Indexing a whole-array expression** (S21's next item). An unnamed whole-array expression takes axes
+and integers as an array does: `(a + b)[i, j]`, `(a - b)[i] * (a - b)[i]`, `(a * 2)[1, j]` (narrow
+contract: every integer lies in its dimension, tested to terminate), `(a < b)[i]`. It is a leaf of
+the index notation that owns the expression (S19's rule: the expression borrows its arrays for the
+statement) and reads it at the positions of the statement. A named expression is refused (`e[i]`).
+Aliasing (charter §2.1): the expression's arrays are compared with the target as address ranges; any
+overlap computes the statement into a temporary first (`x[i, j] = (x + 0.0)[j, i]`, a transpose, is
+right), even where the expression reads the target at the element written: exact, not the fastest;
+finer detection waits for a measured need.
+
+**Pit of success** (charter §4.5). *Length*: `c = lever::where(a > 0, a, 0.0);` and `auto n =
+lever::count(a > 0);` against a loop with a branch and an accumulator. *Speed*: the operations are
+elementwise nodes of S19 (one fused loop) and reducers of S21 (`all` and `any` stop at the first
+decisive term). *Error messages*: GCC prints the template parameter of the deleted overload (the
+rule); Clang prints it for function templates (`[with … a_sum_of_truth_values_is_refused_… = void]`),
+not for a conversion function template: `if (a < b)` shows the declaration line, which carries the
+rule in a comment, and `bool t = x[i] < y[i]` shows only `'operator bool<bool, void>' has been
+explicitly marked deleted`, so the compile-fail test of the sixth rule uses an assignment
+(`below[j] = x[i] < a[i, j]`), whose note names it.
+
+**Changed from the old code** (`wsl::mdarray`, tag v0.6.0): `==` and `!=` of whole arrays are not
+masks (S19); `equal` is the elementwise one (the old one was the `bool`); `all`, `any`, `count`, the
+connectives and `where`'s condition take `bool` only (the old ones converted any value); a truth value
+compared with a number, integers of different signedness without a lossless common type, a single
+`bool` as `where`'s condition are refused; `%` and the functions of `<cmath>` elementwise are not part
+of this step; `(a + b)[i]` is new.
+
+**Compile time** (GCC 14, `ci/project/compile_budget.yml`, pinned container): the probe of
+`<lever/mdarray.hpp>` costs 402.9 M instructions (library cost 383.6 M), against 375.9 M before
+(+27.0 M: the comparison functors and operators, `mask.hpp`, the reducers and the expression leaf),
+21 % of the N2 budget (1.9 G), which is kept. No standard header is added.
+
+**Verification** (charter §2.2, ranks 2 and 3: the hand-written loop, exact values).
+`tests/mdarray/mask.cpp` (every comparison, connective, `where`, `min`, `max` against the loop on
+doubles and `lever::rational`; `==` a `bool`; integers at the limits of their types; `all`, `any`,
+`count`, empty arrays; `argmin`, `argmax` in both layouts, of views and expressions, their index type;
+NaN and signed zeros; shapes; aliasing; constant evaluation), `mask_indexed.cpp` (the same at each
+position, Iverson brackets, axes compared, reducers along axes per row and entirely bound, ties and
+NaN, empty lengths, rationals, constant evaluation), `mask_rules.cpp` (every rule through the traits,
+in both worlds), `expression_indexed.cpp` (`(a + b)[i, j]` against the loop, sections, sums, masks,
+rank, static and dynamic lengths, aliasing, named expressions, constant evaluation),
+`argmin_enforce.cpp`, `expression_index_enforce.cpp` and the compile-fail tests
+`mdarray.truth_sum_refused` and `mdarray.mask_truth_value_refused`. They pass with Apple Clang 21
+(local build with `-DLEVER_WERROR=ON -DLEVER_CHECK_HEADERS=ON`, all tests, the headers on their own)
+and GCC 16 (`-O1`, AddressSanitizer and UBSan, `_GLIBCXX_ASSERTIONS`, contracts enforced, `-Werror`,
+the headers on their own). MSVC is checked by the CI only. Found on the way: Apple Clang 21 crashes
+(segmentation fault) on an assignment, inside a requires-expression, whose right-hand side calls a
+deleted function with a deduced return type (`auto f(…) = delete`); the deleted functions of
+`mask.hpp` return `void`.
+
+**Remaining**: slices, `roll`, `shift` (the old design's provisional names, `u.slice(a, b)`,
+`roll(u, k)`, `shift(u, k, clamp)` or `shift(u, k, fill(0))`, were never implemented: a design
+question, one at a time); masks of undecided comparisons (`lever::tribool` elements from `certified`
+and `real`, which N2 cannot name: a binding header); Iverson brackets for number types that do not
+take a `bool`; `argmin` and `argmax` along several axes (a position); the larger of two axes'
+positions without `where`; finer aliasing for indexed expressions; and S21's list (lanes and cache
+blocking, fixed-step plans, labelled axes, the multiple axis, the binding header of positions, views of
+sections, `at()`, `submdspan`, exact sums, the execution layer, `std::mdspan` interoperability, the
+functions of `<cmath>` elementwise).
+
+**Open, for the user**: the spelling (`<` a mask, `==` a `bool`, `lever::equal` elementwise), the
+alternatives above; `count` of a whole array as `make_signed_t<index_type>` against `std::ptrdiff_t`
+along axes.
