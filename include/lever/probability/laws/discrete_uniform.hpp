@@ -104,7 +104,7 @@ public:
         if (k < low_ || k > high_) {
             return -probability::detail::infinity;
         }
-        return -entropy();
+        return 0.0 - entropy(); // +0 for a law of one point (not −0)
     }
     // P(X ≤ k) = (k − a + 1)/n.
     constexpr double cdf(I k) const noexcept {

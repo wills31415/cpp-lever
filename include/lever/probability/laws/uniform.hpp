@@ -90,7 +90,7 @@ public:
         if (!(x >= low_ && x < high_)) {
             return probability::detail::is_nan(x) ? x : -probability::detail::infinity;
         }
-        return -entropy();
+        return 0.0 - entropy(); // +0 for a law of one point (not −0)
     }
     constexpr double cdf(double x) const noexcept {
         if (!(x > low_)) {
@@ -117,7 +117,7 @@ public:
         if (p == 1) {
             return high_;
         }
-        return clamp(probability::detail::interpolate(low_, high_, p));
+        return probability::detail::interpolate(low_, high_, p); // may round to b: not clamped (the draw is)
     }
     // The x with P(X > x) = q: b − q (b − a), without forming 1 − q.
     constexpr double cquantile(double q) const {
@@ -128,7 +128,7 @@ public:
         if (q == 0) {
             return high_;
         }
-        return clamp(-probability::detail::interpolate(-high_, -low_, q));
+        return -probability::detail::interpolate(-high_, -low_, q);
     }
 
     friend constexpr bool operator==(uniform const&, uniform const&) = default;
