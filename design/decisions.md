@@ -3105,6 +3105,14 @@ The step of S26 that settles G (b), except common subexpressions:
   (`auto t = c[i, k]; t = …`) stays refused. The nodes of the index notation are copyable too.
 - **Not yet**: common subexpressions computed once (6.2), and the engine shared with the random
   variables (6.1); the lifetime nets N1 (`lifetimebound`) and N3 (the registry of the checked mode).
+- **Common subexpressions, measured and postponed.** A first form — two operands of one type that read
+  the same values (`e * e`), detected where the expression is built, the operand computed once per
+  element — was written and measured (Apple Clang 21, `-O2`, 10⁶ doubles, `((x·1.5 + y)/(y + 2))²`):
+  3.4 to 3.9 ns per element against 1.0 for the hand-written loop, written once or twice. The test per
+  element keeps the loop from being vectorized, and compilers already merge cheap pure operations; the
+  gain exists only for costly functions (`lever::exp` written twice: ×2, S26). It waits for the library
+  functions over arrays (S26, point 4: `lever::exp(x)` of an array, not implemented yet), with a trait
+  marking the costly operations and the choice made once per loop, not per element.
 - Tested: `tests/mdarray/named.cpp` (a live formula, operands, copies, owned temporaries, indexing,
   closed axes and their broadcast, evaluation at each use) and the traits of the rules, flipped where
   S19 refused; the 21 tests of `mdarray` pass with Apple Clang 21 and the five rule and named tests
@@ -3136,3 +3144,25 @@ assignments of arrays.
 forwarding parameters of the operators it would also warn when a temporary array is moved into an
 expression, which owns it; it needs overloads by value category, a step of its own. N3 (the registry
 of the checked mode) and the common subexpressions (6.2) remain.
+
+## S35 — The elementary functions on arrays and in the index notation (2026-12-08)
+
+S26's point 4 for the functions of `elementary`: `lever::exp`, `exp2`, `expm1`, `log`, `log2`, `log10`,
+`log1p`, `sin`, `cos`, `tan`, `atan`, `pow` and `atan2` accept an array, a view, an expression or an
+operand of the index notation (axes included), and give the pointwise image — an expression, lazy,
+evaluated in the one loop of its statement: `a = lever::exp(x)` ≡ `a[i] = lever::exp(x[i])` ≡
+`a[i] = lever::exp(x)[i]`, bit for bit (tested). One mechanism: `lever::vectorize` of a lambda that calls
+the function on the elements, both worlds at once; the function on numbers is unchanged.
+
+Placement: `<lever/elementary/mdarray.hpp>`, a header of its own included on purpose, as
+`<lever/elementary/certified.hpp>`: `mdarray` (N2, the substrate) cannot include `elementary` (N3), and
+`<lever/elementary.hpp>` does not make every user of the functions on numbers pay the arrays. The double
+rule holds (N3 includes N2).
+
+The special functions follow, in `<lever/special/mdarray.hpp>`: the same mechanism, the tag
+`lever::approximate` passed through (`lever::erfc(x, lever::approximate)`; untagged, refused on arrays as
+on numbers; `tests/special/mdarray.cpp`). Not yet: the common subexpressions (S33: now that a costly function applies to arrays, `exp(x) *
+exp(x)` is the case to measure).
+
+Tested: `tests/elementary/mdarray.cpp` (the three writings equal, binary functions with scalars on either
+side, composition, a named formula, axes as values, a softmax) with Apple Clang 21 and GCC 14.

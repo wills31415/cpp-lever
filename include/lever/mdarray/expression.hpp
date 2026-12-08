@@ -341,6 +341,21 @@ inline constexpr bool is_scalar_leaf = std::is_void_v<typename Leaf::extents_typ
 
 // --- The elementwise node ------------------------------------------------------------------------
 
+template <class F>
+struct call_op;
+
+// Whether an expression calls a function (lever::vectorize, the functions of elementary and special
+// on arrays) somewhere in its tree. Such a loop gets no forced vectorization: Clang 23 reports one it
+// cannot do (-Wpass-failed, an error under -Werror) when the function is not inlined into vector code.
+template <class T>
+struct calls_a_function : std::false_type {};
+template <class F>
+struct calls_a_function<call_op<F>> : std::true_type {};
+template <template <class...> class Template, class... A>
+struct calls_a_function<Template<A...>> : std::bool_constant<(calls_a_function<A>::value || ...)> {};
+template <class T>
+inline constexpr bool calls_a_function_v = calls_a_function<std::remove_cvref_t<T>>::value;
+
 template <class Op, class... Leaves>
 class elementwise : public mdops::operand, public expression_tag {
 public:
@@ -439,9 +454,10 @@ public:
     constexpr void evaluate_into(T* out, Mapping const& m) const {
         if constexpr (flat_for<typename Mapping::layout_type>) {
             std::size_t const n = static_cast<std::size_t>(extents_.size());
-            if constexpr (std::is_same_v<T, bool>) {
+            if constexpr (std::is_same_v<T, bool> || calls_a_function_v<elementwise>) {
                 // A mask: comparisons branch (integers compared on their values, S22), and Clang
-                // reports a forced vectorization it cannot do; no hint for truth values.
+                // reports a forced vectorization it cannot do; no hint for truth values, nor for a
+                // call of a function (calls_a_function).
                 for (std::size_t k = 0; k < n; ++k) out[k] = static_cast<T>(flat(k));
             } else {
                 LEVER_MDARRAY_INDEPENDENT_LOOP
