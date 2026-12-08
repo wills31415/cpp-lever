@@ -29,12 +29,14 @@
 // part of the guarantee. Only float and double: another argument type is refused (no overload).
 #pragma once
 
+#include <lever/core/approximate.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/special/detail/error_function_tables.hpp>
 #include <lever/special/detail/primitives.hpp>
 
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
 
@@ -306,44 +308,59 @@ constexpr double erfc_inv(double z) noexcept {
 namespace lever {
 
 // erf x (the bound and the exceptional values: the top of this file).
-constexpr double erf(double x) noexcept {
+constexpr double erf(double x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::erf(x);
 }
-constexpr float erf(float x) noexcept {
+constexpr float erf(float x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::to_float(special::detail::erf(static_cast<double>(x)));
 }
 
 // erfc x = 1 − erf x.
-constexpr double erfc(double x) noexcept {
+constexpr double erfc(double x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::erfc(x);
 }
-constexpr float erfc(float x) noexcept {
+constexpr float erfc(float x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::to_float(special::detail::erfc(static_cast<double>(x)));
 }
 
 // erf⁻¹ y; domain [−1, 1] (NaN outside).
-constexpr double erf_inv(double y) noexcept {
+constexpr double erf_inv(double y, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::erf_inv(y);
 }
-constexpr float erf_inv(float y) noexcept {
+constexpr float erf_inv(float y, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::to_float(special::detail::erf_inv(static_cast<double>(y)));
 }
 
 // erfc⁻¹ z; domain [0, 2] (NaN outside).
-constexpr double erfc_inv(double z) noexcept {
+constexpr double erfc_inv(double z, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::erfc_inv(z);
 }
-constexpr float erfc_inv(float z) noexcept {
+constexpr float erfc_inv(float z, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::to_float(special::detail::erfc_inv(static_cast<double>(z)));
 }
+
+// Without lever::approximate the reference is asked for, and none exists yet: refused, by a deleted
+// overload whose parameter names the rule (design/decisions.md S27).
+template <class... T, class erf_has_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
+    requires(sizeof...(T) > 0 && (std::is_arithmetic_v<T> && ...))
+void erf(T...) = delete;
+template <class... T, class erfc_has_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
+    requires(sizeof...(T) > 0 && (std::is_arithmetic_v<T> && ...))
+void erfc(T...) = delete;
+template <class... T, class erf_inv_has_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
+    requires(sizeof...(T) > 0 && (std::is_arithmetic_v<T> && ...))
+void erf_inv(T...) = delete;
+template <class... T, class erfc_inv_has_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
+    requires(sizeof...(T) > 0 && (std::is_arithmetic_v<T> && ...))
+void erfc_inv(T...) = delete;
 
 } // namespace lever
 

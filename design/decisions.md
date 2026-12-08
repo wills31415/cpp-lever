@@ -3013,3 +3013,17 @@ The second step of S26 (E and F2):
 F2), which needs a type of their own for the values of axes and counts (today `std::ptrdiff_t`, like
 any data): `a[i] = i` into doubles stays refused, `a[i] = lever::cast<double>(i)` writes it. The
 signedness refusal on every operator (F1) is the next step.
+
+## S30 — `lever::approximate`, implemented for the special functions (2026-12-08)
+
+The first part of S27, decision 1. `<lever/core/approximate.hpp>` (N0) defines the tag
+`lever::approximate_t` and its value `lever::approximate` (an explicit default constructor: `{}` never
+makes one by accident). Every public special function — `erf`, `erfc`, `erf_inv`, `erfc_inv`, `tgamma`,
+`lgamma`, `digamma`, `beta`, `lbeta`, `ibeta`, `ibetac`, `ibeta_inv`, `ibetac_inv`, `gamma_p`,
+`gamma_q`, `gamma_p_inv`, `gamma_q_inv`, `cyl_bessel_i`, for `double` and `float` — takes it as its
+last argument, with the bound published in its header unchanged. Called without it, a function asks
+for the reference, which none has yet: a deleted overload refuses the call and names the rule
+(`erf_has_no_correctly_rounded_version_yet_ask_for_lever_approximate`), tested by a trait and by the
+compile-fail test `special.untagged_refused`. The calls of the laws (binomial, Poisson) pass the tag.
+The day a function gets a correctly rounded version (Ziv's method), its untagged overload computes it
+and the tagged code does not change. The laws over `double` (decision 2) are the next step.

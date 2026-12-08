@@ -195,7 +195,7 @@ private:
                 continue;
             }
             double const lhs = special::detail::log_of(v) + log_inv_alpha_ - special::detail::log_of(a_ / fp::unfused_mul(us, us) + b_);
-            double const rhs = -mu_ + fp::unfused_mul(k, log_mu_) - lever::lgamma(k + 1);
+            double const rhs = -mu_ + fp::unfused_mul(k, log_mu_) - lever::lgamma(k + 1, lever::approximate);
             if (lhs <= rhs) {
                 return static_cast<I>(k);
             }

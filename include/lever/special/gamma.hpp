@@ -32,11 +32,13 @@
 // refused (no overload).
 #pragma once
 
+#include <lever/core/approximate.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/special/detail/gamma_tables.hpp>
 #include <lever/special/detail/primitives.hpp>
 
 #include <cstdint>
+#include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
 
@@ -398,34 +400,46 @@ constexpr double digamma(double x) noexcept {
 namespace lever {
 
 // Γ(x) (the bound and the exceptional values: the top of this file).
-constexpr double tgamma(double x) noexcept {
+constexpr double tgamma(double x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::tgamma(x);
 }
-constexpr float tgamma(float x) noexcept {
+constexpr float tgamma(float x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::to_float(special::detail::tgamma(static_cast<double>(x)));
 }
 
 // log |Γ(x)|.
-constexpr double lgamma(double x) noexcept {
+constexpr double lgamma(double x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::lgamma(x);
 }
-constexpr float lgamma(float x) noexcept {
+constexpr float lgamma(float x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::to_float(special::detail::lgamma(static_cast<double>(x)));
 }
 
 // ψ(x) = Γ'(x)/Γ(x).
-constexpr double digamma(double x) noexcept {
+constexpr double digamma(double x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::digamma(x);
 }
-constexpr float digamma(float x) noexcept {
+constexpr float digamma(float x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::to_float(special::detail::digamma(static_cast<double>(x)));
 }
+
+// Without lever::approximate the reference is asked for, and none exists yet: refused, by a deleted
+// overload whose parameter names the rule (design/decisions.md S27).
+template <class... T, class tgamma_has_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
+    requires(sizeof...(T) > 0 && (std::is_arithmetic_v<T> && ...))
+void tgamma(T...) = delete;
+template <class... T, class lgamma_has_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
+    requires(sizeof...(T) > 0 && (std::is_arithmetic_v<T> && ...))
+void lgamma(T...) = delete;
+template <class... T, class digamma_has_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
+    requires(sizeof...(T) > 0 && (std::is_arithmetic_v<T> && ...))
+void digamma(T...) = delete;
 
 } // namespace lever
 

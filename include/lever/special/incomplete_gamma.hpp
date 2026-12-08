@@ -48,6 +48,7 @@
 // part of the guarantee. Only float and double, both arguments of one type.
 #pragma once
 
+#include <lever/core/approximate.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/special/detail/extended.hpp>
 #include <lever/special/detail/incomplete_gamma_tables.hpp>
@@ -55,6 +56,7 @@
 #include <lever/special/detail/primitives.hpp>
 #include <lever/special/error_function.hpp>
 #include <lever/special/gamma.hpp>
+#include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
 
@@ -509,44 +511,59 @@ constexpr double gamma_q_inv(double a, double q) noexcept {
 namespace lever {
 
 // P(a, x) (the bound and the exceptional values: the top of this file).
-constexpr double gamma_p(double a, double x) noexcept {
+constexpr double gamma_p(double a, double x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::gamma_p(a, x);
 }
-constexpr float gamma_p(float a, float x) noexcept {
+constexpr float gamma_p(float a, float x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::to_float(special::detail::gamma_p(static_cast<double>(a), static_cast<double>(x)));
 }
 
 // Q(a, x) = 1 − P(a, x).
-constexpr double gamma_q(double a, double x) noexcept {
+constexpr double gamma_q(double a, double x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::gamma_q(a, x);
 }
-constexpr float gamma_q(float a, float x) noexcept {
+constexpr float gamma_q(float a, float x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::to_float(special::detail::gamma_q(static_cast<double>(a), static_cast<double>(x)));
 }
 
 // The x with P(a, x) = p.
-constexpr double gamma_p_inv(double a, double p) noexcept {
+constexpr double gamma_p_inv(double a, double p, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::gamma_p_inv(a, p);
 }
-constexpr float gamma_p_inv(float a, float p) noexcept {
+constexpr float gamma_p_inv(float a, float p, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::to_float(special::detail::gamma_p_inv(static_cast<double>(a), static_cast<double>(p)));
 }
 
 // The x with Q(a, x) = q.
-constexpr double gamma_q_inv(double a, double q) noexcept {
+constexpr double gamma_q_inv(double a, double q, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::gamma_q_inv(a, q);
 }
-constexpr float gamma_q_inv(float a, float q) noexcept {
+constexpr float gamma_q_inv(float a, float q, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::to_float(special::detail::gamma_q_inv(static_cast<double>(a), static_cast<double>(q)));
 }
+
+// Without lever::approximate the reference is asked for, and none exists yet: refused, by a deleted
+// overload whose parameter names the rule (design/decisions.md S27).
+template <class... T, class gamma_p_has_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
+    requires(sizeof...(T) > 0 && (std::is_arithmetic_v<T> && ...))
+void gamma_p(T...) = delete;
+template <class... T, class gamma_q_has_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
+    requires(sizeof...(T) > 0 && (std::is_arithmetic_v<T> && ...))
+void gamma_q(T...) = delete;
+template <class... T, class gamma_p_inv_has_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
+    requires(sizeof...(T) > 0 && (std::is_arithmetic_v<T> && ...))
+void gamma_p_inv(T...) = delete;
+template <class... T, class gamma_q_inv_has_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
+    requires(sizeof...(T) > 0 && (std::is_arithmetic_v<T> && ...))
+void gamma_q_inv(T...) = delete;
 
 } // namespace lever
 

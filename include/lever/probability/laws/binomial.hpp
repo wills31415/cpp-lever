@@ -266,7 +266,7 @@ private:
         alpha_ = fp::unfused_mul(2.83 + 5.1 / b_, spq);
         lpq_ = special::detail::log_of(pp / qq);
         m_ = probability::detail::xd::floor_nonnegative(fp::unfused_mul(n + 1, pp));
-        h_ = lever::lgamma(m_ + 1) + lever::lgamma((n - m_) + 1);
+        h_ = lever::lgamma(m_ + 1, lever::approximate) + lever::lgamma((n - m_) + 1, lever::approximate);
     }
 
     // Inversion for n p' < 10, BTRS otherwise; X = n − X' when p > 1/2.
@@ -305,7 +305,7 @@ private:
                     break;
                 }
                 v = special::detail::log_of(fp::unfused_mul(v, alpha_) / (a_ / fp::unfused_mul(us, us) + b_));
-                double const bound = (h_ - lever::lgamma(kf + 1)) - lever::lgamma((n - kf) + 1) + fp::unfused_mul(kf - m_, lpq_);
+                double const bound = (h_ - lever::lgamma(kf + 1, lever::approximate)) - lever::lgamma((n - kf) + 1, lever::approximate) + fp::unfused_mul(kf - m_, lpq_);
                 if (v <= bound) {
                     k = static_cast<I>(kf);
                     break;

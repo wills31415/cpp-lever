@@ -34,12 +34,14 @@
 // part of the guarantee. Only float and double, both arguments of one type.
 #pragma once
 
+#include <lever/core/approximate.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/special/detail/bessel_tables.hpp>
 #include <lever/special/detail/extended.hpp>
 #include <lever/special/detail/loader.hpp>
 #include <lever/special/detail/primitives.hpp>
 #include <lever/special/incomplete_gamma.hpp>
+#include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
 
@@ -235,14 +237,20 @@ constexpr double cyl_bessel_i(double nu, double x) noexcept {
 namespace lever {
 
 // I_ν(x) (the bound and the exceptional values: the top of this file).
-constexpr double cyl_bessel_i(double nu, double x) noexcept {
+constexpr double cyl_bessel_i(double nu, double x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::cyl_bessel_i(nu, x);
 }
-constexpr float cyl_bessel_i(float nu, float x) noexcept {
+constexpr float cyl_bessel_i(float nu, float x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::to_float(special::detail::cyl_bessel_i(static_cast<double>(nu), static_cast<double>(x)));
 }
+
+// Without lever::approximate the reference is asked for, and none exists yet: refused, by a deleted
+// overload whose parameter names the rule (design/decisions.md S27).
+template <class... T, class cyl_bessel_i_has_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
+    requires(sizeof...(T) > 0 && (std::is_arithmetic_v<T> && ...))
+void cyl_bessel_i(T...) = delete;
 
 } // namespace lever
 
