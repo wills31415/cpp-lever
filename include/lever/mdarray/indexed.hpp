@@ -303,6 +303,150 @@ struct closes_its_axes {
         requires(applies && (condition) == 6)                                                                     \
     declaration = delete;
 
+// --- Positions and counts written into floating point (design/decisions.md S26 A.4, F2; S38) -------
+//
+// An integer is written into a floating-point element only if the conversion is exact for every
+// value (F2). Positions and counts are bounded by the lengths: the range of an expression of axes,
+// integer constants, +, −, ×, min, max, δ and counts is computed once per statement,
+// and the statement writes into doubles when it lies within ±2⁵³ (±2²⁴ for float; narrow contract:
+// LEVER_PRE). a[i] = i, h[i, j] = i + j, c[i] = lever::count[j](a[i, j] > 0) write into doubles.
+
+// [lo, hi], or not representable in std::ptrdiff_t (ok false).
+struct position_range {
+    std::ptrdiff_t lo = 0;
+    std::ptrdiff_t hi = 0;
+    bool ok = true;
+};
+
+namespace position_arithmetic {
+
+inline constexpr std::ptrdiff_t most = PTRDIFF_MAX;
+inline constexpr std::ptrdiff_t least = PTRDIFF_MIN;
+
+constexpr bool add(std::ptrdiff_t a, std::ptrdiff_t b, std::ptrdiff_t& r) noexcept {
+    if ((b > 0 && a > most - b) || (b < 0 && a < least - b)) return false;
+    r = a + b;
+    return true;
+}
+constexpr std::uint64_t magnitude(std::ptrdiff_t a) noexcept {
+    return a < 0 ? std::uint64_t(0) - static_cast<std::uint64_t>(a) : static_cast<std::uint64_t>(a);
+}
+constexpr bool multiply(std::ptrdiff_t a, std::ptrdiff_t b, std::ptrdiff_t& r) noexcept {
+    if (a == 0 || b == 0) {
+        r = 0;
+        return true;
+    }
+    std::uint64_t const ma = magnitude(a), mb = magnitude(b);
+    if (ma > UINT64_MAX / mb) return false;
+    std::uint64_t const m = ma * mb;
+    bool const negative = (a < 0) != (b < 0);
+    if (negative) {
+        if (m > magnitude(least)) return false;
+        r = m == magnitude(least) ? least : -static_cast<std::ptrdiff_t>(m);
+    } else {
+        if (m > static_cast<std::uint64_t>(most)) return false;
+        r = static_cast<std::ptrdiff_t>(m);
+    }
+    return true;
+}
+
+constexpr position_range sum(position_range a, position_range b) noexcept {
+    position_range r;
+    r.ok = a.ok && b.ok && add(a.lo, b.lo, r.lo) && add(a.hi, b.hi, r.hi);
+    return r;
+}
+constexpr position_range negation(position_range a) noexcept {
+    if (!a.ok || a.lo == least) return {0, 0, false};
+    return {-a.hi, -a.lo, true};
+}
+constexpr position_range product(position_range a, position_range b) noexcept {
+    if (!a.ok || !b.ok) return {0, 0, false};
+    std::ptrdiff_t p[4]{};
+    if (!multiply(a.lo, b.lo, p[0]) || !multiply(a.lo, b.hi, p[1]) || !multiply(a.hi, b.lo, p[2]) ||
+        !multiply(a.hi, b.hi, p[3])) {
+        return {0, 0, false};
+    }
+    position_range r{p[0], p[0], true};
+    for (std::ptrdiff_t const x : p) {
+        r.lo = x < r.lo ? x : r.lo;
+        r.hi = x > r.hi ? x : r.hi;
+    }
+    return r;
+}
+
+// The operations whose range follows from their operands' (0: none).
+template <class Op>
+inline constexpr int kind = 0;
+template <>
+inline constexpr int kind<add_op> = 1;
+template <>
+inline constexpr int kind<subtract_op> = 2;
+template <>
+inline constexpr int kind<multiply_op> = 3;
+template <>
+inline constexpr int kind<negate_op> = 4;
+template <>
+inline constexpr int kind<lesser_op> = 5;
+template <>
+inline constexpr int kind<greater_of_op> = 6;
+
+template <class Op, class... R>
+constexpr position_range combine(R... r) noexcept {
+    position_range const x[]{r...};
+    if constexpr (kind<Op> == 4) {
+        return negation(x[0]);
+    } else if constexpr (kind<Op> == 1) {
+        return sum(x[0], x[1]);
+    } else if constexpr (kind<Op> == 2) {
+        return sum(x[0], negation(x[1]));
+    } else if constexpr (kind<Op> == 3) {
+        return product(x[0], x[1]);
+    } else if constexpr (kind<Op> == 5) {
+        return {x[0].lo < x[1].lo ? x[0].lo : x[1].lo, x[0].hi < x[1].hi ? x[0].hi : x[1].hi, x[0].ok && x[1].ok};
+    } else {
+        return {x[0].lo > x[1].lo ? x[0].lo : x[1].lo, x[0].hi > x[1].hi ? x[0].hi : x[1].hi, x[0].ok && x[1].ok};
+    }
+}
+
+// The number of terms of a reduction along Bound: the product of their lengths.
+template <class Axes, class L, class... Ids>
+constexpr position_range terms(tlist<Ids...>, L const& lengths) noexcept {
+    position_range r{1, 1, true};
+    ((r.ok = r.ok && multiply(r.hi, lengths.n[tindex_v<Ids, Axes>], r.hi)), ...);
+    r.lo = r.hi;
+    return r;
+}
+
+// Every integer of the range is a value of the floating-point type F.
+template <class F>
+constexpr bool fits_exactly(position_range r) noexcept {
+    if (!r.ok) return false;
+    constexpr int digits = std::numeric_limits<F>::digits;
+    if constexpr (digits >= 63) {
+        return true;
+    } else {
+        constexpr std::uint64_t limit = std::uint64_t(1) << digits;
+        return magnitude(r.lo) <= limit && magnitude(r.hi) <= limit;
+    }
+}
+
+} // namespace position_arithmetic
+
+// A node whose values are positions or counts: its range is known from the lengths.
+template <class Node, class Axes, class L>
+concept position_valued = requires(Node const& n, L const& l) {
+    { n.template range<Axes>(l) } -> std::same_as<position_range>;
+};
+
+// The statement Lhs = Rhs writes positions or counts into floating-point elements T: no implicit sum
+// (its range would depend on the focus), every node a position or a count.
+template <class T, class Lhs, class LhsStatic, class Rhs>
+concept positions_into_floating =
+    std::is_floating_point_v<T> && std::is_integral_v<typename Rhs::value_type> &&
+    !std::is_same_v<typename Rhs::value_type, bool> && statement<Lhs, LhsStatic, Rhs>::summed::size == 0 &&
+    position_valued<Rhs, typename statement<Lhs, LhsStatic, Rhs>::ctx::axes,
+                    axis_lengths<statement<Lhs, LhsStatic, Rhs>::ctx::size>>;
+
 template <class Node>
 class indexed_base : public indexed_tag, public mdops::operand {
 public:
@@ -313,6 +457,19 @@ public:
                  converts_exactly<decltype(evaluate_scalar(declval<Node const&>())), T>)
     constexpr operator T() const {
         return T{evaluate_scalar(static_cast<Node const&>(*this))};
+    }
+    // A count or a position into a floating-point number, within its exact integers (S38).
+    template <class T>
+        requires(scalar_target<T> && verdict<tlist<>, tlist<>, Node> == 0 &&
+                 !converts_exactly<decltype(evaluate_scalar(declval<Node const&>())), T> &&
+                 positions_into_floating<T, tlist<>, tlist<>, Node>)
+    constexpr operator T() const {
+        Node const& node = static_cast<Node const&>(*this);
+        using ctx = typename statement<tlist<>, tlist<>, Node>::ctx;
+        axis_lengths<ctx::size> lengths;
+        node.template bind<typename ctx::axes>(lengths);
+        LEVER_PRE(position_arithmetic::fits_exactly<T>(node.template range<typename ctx::axes>(lengths)));
+        return static_cast<T>(evaluate_scalar(node));
     }
 
     LEVER_MDARRAY_REFUSED_STATEMENTS(operator R() const, scalar_target<R>, (verdict<tlist<>, tlist<>, Node>))
@@ -420,7 +577,8 @@ public:
     template <class R>
         requires(writable && indexed_operand_rhs<R> &&
                  verdict<tunique_t<occurrences>, static_lengths, indexed_t<R>> == 0 &&
-                 converts_exactly<indexed_value_t<R>, value_type>)
+                 (converts_exactly<indexed_value_t<R>, value_type> ||
+                  positions_into_floating<value_type, tunique_t<occurrences>, static_lengths, indexed_t<R>>))
     constexpr void operator=(R&& rhs) && {
         assign(to_indexed(md::forward<R>(rhs)));
     }
@@ -586,6 +744,17 @@ public:
         return value_;
     }
     template <class Axes, class L>
+        requires(std::is_integral_v<T> && !std::is_same_v<T, bool>)
+    constexpr position_range range(L const&) const noexcept {
+        if constexpr (std::is_unsigned_v<T>) {
+            if (value_ > static_cast<std::make_unsigned_t<std::ptrdiff_t>>(PTRDIFF_MAX)) return {0, 0, false};
+        } else if constexpr (sizeof(T) > sizeof(std::ptrdiff_t)) {
+            if (value_ > PTRDIFF_MAX || value_ < PTRDIFF_MIN) return {0, 0, false};
+        }
+        auto const v = static_cast<std::ptrdiff_t>(value_);
+        return {v, v, true};
+    }
+    template <class Axes, class L>
     constexpr void bind(L&) const noexcept {}
     template <class F>
     constexpr void for_each_leaf(F&&) const noexcept {}
@@ -614,6 +783,12 @@ public:
     constexpr std::ptrdiff_t compute(P const& positions, L const&) const noexcept {
         return positions.v[tindex_v<Id, typename Ctx::axes>];
     }
+    // Its positions: [0, n − 1].
+    template <class Axes, class L>
+    constexpr position_range range(L const& lengths) const noexcept {
+        std::ptrdiff_t const n = lengths.n[tindex_v<Id, Axes>];
+        return {0, n > 0 ? n - 1 : 0, true};
+    }
     template <class Axes, class L>
     constexpr void bind(L&) const noexcept {}
     template <class F>
@@ -640,6 +815,11 @@ public:
     constexpr T compute(P const& positions, L const&) const {
         using axes_list = typename Ctx::axes;
         return positions.v[tindex_v<First, axes_list>] == positions.v[tindex_v<Second, axes_list>] ? T(1) : T(0);
+    }
+    template <class Axes, class L>
+        requires(std::is_integral_v<T> && !std::is_same_v<T, bool>)
+    constexpr position_range range(L const&) const noexcept {
+        return {0, 1, true};
     }
     template <class Axes, class L>
     constexpr void bind(L&) const noexcept {}
@@ -683,6 +863,12 @@ public:
     template <class Ctx, class P, class L>
     LEVER_MDARRAY_INLINE constexpr auto compute(P const& positions, L const& lengths) const {
         return children_.apply([&](auto const&... c) { return op_(evaluate<Ctx>(c, positions, lengths)...); });
+    }
+    template <class Axes, class L>
+        requires(position_arithmetic::kind<Op> != 0 && (position_valued<Children, Axes, L> && ...))
+    constexpr position_range range(L const& lengths) const noexcept {
+        return children_.apply(
+            [&](auto const&... c) { return position_arithmetic::combine<Op>(c.template range<Axes>(lengths)...); });
     }
     template <class Axes, class L>
     constexpr void bind(L& lengths) const {
@@ -909,6 +1095,14 @@ public:
     LEVER_MDARRAY_INLINE constexpr auto compute(P const& positions, L const& lengths) const {
         return reduce_along<Kind, Ctx, Bound>(positions, lengths,
                                               [&](P const& q) -> decltype(auto) { return evaluate<Ctx>(child_, q, lengths); });
+    }
+    // A count of N terms: [0, N]. (A sum of positions has no length to run over: an axis gets its
+    // length from an array, which is data.)
+    template <class Axes, class L>
+        requires std::is_same_v<Kind, count_kind>
+    constexpr position_range range(L const& lengths) const noexcept {
+        position_range const n = position_arithmetic::terms<Axes>(Bound{}, lengths);
+        return {0, n.hi, n.ok};
     }
     template <class Axes, class L>
     constexpr void bind(L& lengths) const {
@@ -1142,6 +1336,10 @@ constexpr void indexed_leaf<Source, Extents, Layout, Slots...>::assign(Rhs const
     axis_lengths<statement_axes> lengths;
     bind<axes_list>(lengths);
     rhs.template bind<axes_list>(lengths);
+    if constexpr (!converts_exactly<typename Rhs::value_type, value_type>) {
+        // Positions or counts into floating point: their range, once per statement (S38).
+        LEVER_PRE(position_arithmetic::fits_exactly<value_type>(rhs.template range<axes_list>(lengths)));
+    }
 
     // The innermost loop runs along the contiguous dimension of the target: its first axis in
     // layout_left, its last otherwise.

@@ -39,7 +39,10 @@ temporaries, at the speed of the hand-written loop (design/decisions.md S19).
   the element written is computed into a temporary first (value semantics).
 - **Writing** an expression into an array: only when the conversion is exact for every value (ints into
   doubles, not int64 into doubles nor doubles into floats or ints); `lever::cast<T>(…)` converts
-  explicitly, in both worlds (`<lever/mdarray/cast.hpp>`).
+  explicitly, in both worlds (`<lever/mdarray/cast.hpp>`). Positions and counts are bounded by the
+  lengths, so they write into doubles: `a[i] = i`, `h[i, j] = 2 * i + j`,
+  `c[i] = lever::count[j](m[i, j] > 0)` (their range checked once per statement: within ±2⁵³, ±2²⁴
+  for float).
 - **Integers of different signedness**: two arrays whose common type would be unsigned (−1 + 0u) are
   refused; a scalar adopts the arrays' integer type when it fits (`counts + 1`), and violates a contract
   otherwise.

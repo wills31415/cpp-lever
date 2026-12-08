@@ -3244,3 +3244,27 @@ context), reductions of whole arrays (`lever::sum(exp(x) * exp(x))`), twins amon
 Tested: `tests/mdarray/common_subexpressions.cpp` (calls counted: twins at any depth, named
 expressions, different operands, unmarked functions, scalars and zeros; the same bits for the
 elementary functions) with Apple Clang 21 and GCC 14; the whole suite with Apple Clang 21.
+
+## S38 — Positions and counts written into floating point (2026-12-08)
+
+S26 (A.4) and F2 decided it, S29 left it: positions and counts are bounded by the lengths, so a
+statement may write them into floating-point elements when every value is exact there.
+
+- **Which expressions.** Those whose every node is a position or a count: an axis ([0, n − 1]), an
+  integer constant, `+`, `−`, `×`, unary `−`, `lever::min`, `lever::max` of them, δ of integers ([0, 1]),
+  and `lever::count[…](…)` ([0, N] for N terms, whatever it counts). A datum (an element of an array
+  of integers) is no position: `v[i] = n[i] + i` stays refused, `lever::cast<double>(…)` writes it. A
+  sum of positions has no length to run over (an axis gets its length from an array, which is data),
+  so sums are not among them.
+- **The check.** The range of the expression is computed from the lengths, once per statement, in
+  `std::ptrdiff_t` with every overflow detected; the statement writes when it lies within ±2⁵³ (±2²⁴
+  for float, the exact integers of the type; always for 64-bit significands). Otherwise: a narrow
+  contract (`LEVER_PRE`), as the adoption of scalars (S34). Both targets: an element (`a[i] = i`) and a
+  scalar (`double s = lever::count[i](x[i] > 0)`).
+- **Alternative set aside**: a type of their own for the values of axes and counts (S29's note): it
+  would change the value type every user sees (`i - j`, `a[i] * i`) for one rule; the range, computed
+  from the tree, gives the same guarantee without it.
+
+Tested: `tests/mdarray/positions_into_doubles.cpp` (positions, min/max, products, counts, constant
+evaluation, the refusals), `tests/mdarray/positions_enforce.cpp` (10⁸ · i into floats terminates under
+enforce) with Apple Clang 21 and GCC 14; the whole suite with Apple Clang 21.
