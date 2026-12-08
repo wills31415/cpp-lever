@@ -266,7 +266,7 @@ public:
     // A left-hand side without axes: `double s = x[i] * x[i];` (every axis is summed).
     template <class T>
         requires(scalar_target<T> && verdict<tlist<>, tlist<>, Node> == 0 &&
-                 converts_without_narrowing<decltype(evaluate_scalar(declval<Node const&>())), T>)
+                 converts_exactly<decltype(evaluate_scalar(declval<Node const&>())), T>)
     constexpr operator T() && {
         return T{evaluate_scalar(static_cast<Node const&>(*this))};
     }
@@ -381,7 +381,7 @@ public:
     template <class R>
         requires(writable && indexed_operand_rhs<R> &&
                  verdict<tunique_t<occurrences>, static_lengths, indexed_t<R>> == 0 &&
-                 converts_without_narrowing<indexed_value_t<R>, value_type>)
+                 converts_exactly<indexed_value_t<R>, value_type>)
     constexpr void operator=(R&& rhs) && {
         assign(to_indexed(md::forward<R>(rhs)));
     }
@@ -1300,6 +1300,56 @@ template <class T = int, class A, class B>
 constexpr auto kronecker(A const&, B const&) noexcept {
     return detail::md::indexed_kronecker<typename A::id_type, typename B::id_type, T>();
 }
+
+// --- From the index notation to an array: lever::make_mdarray[i, j](…) -------------------------------
+
+namespace detail::md {
+
+// The family (e_{i,j})_{i,j} of an expression of the index notation, as a new array (S26, E): the
+// brackets name its axes in the order of its dimensions; every length comes from an array where the
+// axis labels a dimension, static when that dimension is; computed at once, as the statement
+// result[i, j] = e.
+template <class... Ids>
+struct array_builder {
+    // Every axis of the brackets labels a dimension of an array of the expression: no target gives
+    // its length (an axis absent on the right would be broadcast over an unknown length).
+    template <class R>
+    static constexpr bool lengths_known = included<tlist<Ids...>, typename indexed_t<R>::provided>;
+
+    template <class R>
+        requires(indexed_operand_rhs<R> && verdict<tlist<Ids...>, tlist<>, indexed_t<R>> == 0 && lengths_known<R>)
+    constexpr auto operator()(R&& rhs) const {
+        auto node = to_indexed(md::forward<R>(rhs));
+        using rhs_type = decltype(node);
+        using value_type = std::remove_cvref_t<typename rhs_type::value_type>;
+        using ctx = typename statement<tlist<Ids...>, tlist<>, rhs_type>::ctx;
+        using extents_type = lever::extents<std::size_t, static_length_of<Ids, typename rhs_type::static_lengths>::value...>;
+        axis_lengths<ctx::size> lengths;
+        node.template bind<typename ctx::axes>(lengths);
+        lever::mdarray<value_type, extents_type> result(
+            extents_type(static_cast<std::size_t>(lengths.n[tindex_v<Ids, typename ctx::axes>])...));
+        result[mdaxis<Ids>{}...] = md::move(node);
+        return result;
+    }
+
+    LEVER_MDARRAY_REFUSED_STATEMENTS(void operator()(R&&) const, indexed_operand_rhs<R>,
+                                     (verdict<tlist<Ids...>, tlist<>, indexed_t<R>>))
+    template <class R, class an_axis_between_the_brackets_labels_no_dimension_its_length_is_unknown = void>
+        requires(indexed_operand_rhs<R> && verdict<tlist<Ids...>, tlist<>, indexed_t<R>> == 0 && !lengths_known<R>)
+    void operator()(R&&) const = delete;
+};
+
+struct make_mdarray_brackets {
+    template <class... A>
+        requires(sizeof...(A) > 0 && distinct_axes<A...>)
+    constexpr auto operator[](A const&...) const noexcept {
+        return array_builder<typename A::id_type...>{};
+    }
+};
+
+} // namespace detail::md
+
+inline constexpr detail::md::make_mdarray_brackets make_mdarray{};
 
 } // namespace lever
 

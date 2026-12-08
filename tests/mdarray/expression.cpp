@@ -39,10 +39,13 @@ concept summable = requires(A&& a) { lever::sum(static_cast<A&&>(a)); };
 static_assert(summable<E> && !summable<E&> && summable<M&>);
 static_assert(!std::is_copy_constructible_v<E>);
 
-// No narrowing into the result.
+// Only exact conversions into the result (design/decisions.md S26, F2): doubles are not ints, ints
+// are doubles, int64 are not, doubles are not floats.
 static_assert(!std::is_constructible_v<lever::mdarray<int, D2>, E>);
-static_assert(std::is_constructible_v<lever::mdarray<double, D2>, decltype(std::declval<lever::mdarray<int, D2> const&>() + 1)> ==
-              false);
+static_assert(std::is_constructible_v<lever::mdarray<double, D2>, decltype(std::declval<lever::mdarray<int, D2> const&>() + 1)>);
+static_assert(!std::is_constructible_v<lever::mdarray<double, D2>,
+                                       decltype(std::declval<lever::mdarray<long long, D2> const&>() + 1LL)>);
+static_assert(!std::is_constructible_v<lever::mdarray<float, D2>, decltype(std::declval<M const&>() + 1.0)>);
 
 // The deduced array: a static extent wins over a dynamic one.
 static_assert(std::is_same_v<decltype(lever::mdarray(std::declval<M23 const&>() * std::declval<M const&>())), M23>);
