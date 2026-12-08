@@ -1,0 +1,16 @@
+# The pinned uv (and, when asked, Python) that every job of the repository runs its scripts with:
+# one place to pin it. A local action: the job checks the repository out first.
+name: uv
+description: Install the pinned uv
+inputs:
+  python-version:
+    description: Python version for uv to provide (empty for the runner's own)
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v10.4.2
+      with:
+        version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
+        python-version: ${{ inputs.python-version }}

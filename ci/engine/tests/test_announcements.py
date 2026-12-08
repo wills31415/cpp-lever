@@ -35,8 +35,10 @@ class Matching(unittest.TestCase):
         (root / "ci/platform.yml").write_text("runners:\n  - label: runner-1\n    names: [Image One]\n")
         (root / "project.yml").write_text("adapter: a\n")
         (root / "ci/adapters/a/adapter.yml").write_text("image_tools: [Tool X]\n")
-        (root / ".github/workflows/w.yml").write_text("steps:\n  - uses: owner/action@v1\n")
-        self.assertEqual(dependencies(root), ["Image One", "Tool X", "owner/action", "runner-1"])
+        (root / ".github/workflows/w.yml").write_text("steps:\n  - uses: owner/action@v1\n  - uses: ./.github/actions/c\n")
+        (root / ".github/actions/c").mkdir(parents=True)
+        (root / ".github/actions/c/action.yml").write_text("runs:\n  steps:\n    - uses: owner/inner@v2\n")
+        self.assertEqual(dependencies(root), ["Image One", "Tool X", "owner/action", "owner/inner", "runner-1"])
 
 
 if __name__ == "__main__":

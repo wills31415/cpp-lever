@@ -1,6 +1,9 @@
 # Unique jobs (charter §7.8): each runs once, on the first configuration (Project file order)
 # whose compiler has every capability in `requires`.
-architecture: {display: Architecture, requires: []}
-references: {display: References, requires: []}
-concurrency: {display: Concurrency, requires: [thread]}
-package: {display: Package, requires: []}
+#   run: the job's script, from the repository root (it runs locally the same way);
+#   host: on the runner itself (no container, no toolchain, uv available), default false;
+#   selective: does nothing when the change concerns no test, default false.
+architecture: {display: Architecture, requires: [], run: ci/project/jobs/architecture.sh}
+references: {display: References, requires: [], run: ci/project/jobs/references.sh, host: true}
+concurrency: {display: Concurrency, requires: [thread], run: ci/adapters/cpp/jobs/concurrency.sh, selective: true}
+package: {display: Package, requires: [], run: ci/adapters/cpp/package.sh}

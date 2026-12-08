@@ -4,7 +4,8 @@
 The dependencies are inventoried automatically, never listed by hand:
 - the runner labels of the platform facts (`runners[].label` in ci/platform.yml) and the names the
   provider gives their images in its announcements (`runners[].names`);
-- the actions the workflows use (`uses: owner/name@…` in .github/workflows/*.yml);
+- the actions the workflows use (`uses: owner/name@…` in .github/workflows/*.yml and in the
+  repository's own composite actions, .github/actions/*/action.yml);
 - the tools the adapter takes from the provider images (`image_tools` in its adapter.yml).
 
 The provider's open announcements (an issue label of a repository, both from the `announcements`
@@ -40,7 +41,7 @@ def dependencies(root: Path) -> list[str]:
     platform = yaml.safe_load((root / "ci/platform.yml").read_text(encoding="utf-8")) or {}
     words = {r["label"] for r in platform.get("runners", []) if r.get("label")}
     words |= {name for r in platform.get("runners", []) for name in r.get("names", [])}
-    for workflow in sorted((root / ".github/workflows").glob("*.yml")):
+    for workflow in sorted([*(root / ".github/workflows").glob("*.yml"), *(root / ".github/actions").glob("*/action.yml")]):
         words |= set(USES.findall(workflow.read_text(encoding="utf-8")))
     project = yaml.safe_load((root / "project.yml").read_text(encoding="utf-8")) or {}
     adapter_file = root / "ci/adapters" / str(project.get("adapter", "")) / "adapter.yml"

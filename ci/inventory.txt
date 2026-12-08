@@ -29,7 +29,7 @@ FMA · MSVC · windows-x86_64  [windows-2025]
 
 ## Unique jobs (4)
 Architecture · GCC 14 · linux-x86_64  [ubuntu-24.04, container gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13]
-References · GCC 14 · linux-x86_64  [ubuntu-24.04, container gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13]
+References · GCC 14 · linux-x86_64  [ubuntu-24.04]
 Concurrency · GCC 14 · linux-x86_64  [ubuntu-24.04, container gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13]
 Package · GCC 14 · linux-x86_64  [ubuntu-24.04, container gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13]
 

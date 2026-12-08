@@ -49,7 +49,8 @@ variants:
 FILES = {
     "ci/adapters/demo/adapter.yml": "tables: {toolchain: tc.yml}\njobs: jobs.yml\nwatch: fake_watch.py\n",
     "ci/adapters/demo/tc.yml": "t1: {display: T1}\nt2: {display: T2}\nt3: {display: T3}\n",
-    "ci/adapters/demo/jobs.yml": "plain: {display: Plain, requires: []}\n",
+    "ci/adapters/demo/jobs.yml": "plain: {display: Plain, requires: [], run: ci/adapters/demo/plain.sh}\n",
+    "ci/adapters/demo/plain.sh": "",
     "ci/adapters/demo/fake_watch.py": (
         "def latest(toolchain):\n    return {'t1': '4'}.get(toolchain)\n\n"
         "def pin(toolchain, version, root, promised):\n    return []\n"),

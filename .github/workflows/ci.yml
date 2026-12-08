@@ -1,6 +1,6 @@
 # CI (charter §7). The plan job computes the job inventory; configuration jobs build and test one
-# variant each; unique jobs run once on their host configuration; Summary is the only required
-# check. No run after a merge: the PR tested the merged tree (branch up to date required).
+# variant each; unique jobs run their script once on their host configuration; Summary is the only
+# required check. No run after a merge: the PR tested the merged tree (branch up to date required).
 name: CI
 
 on:
@@ -48,9 +48,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@v10.4.2
-        with:
-          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
+      - uses: ./.github/actions/uv
       - name: No conflict markers
         run: ci/engine/conflict_markers.sh
       - name: Engine tests
@@ -210,120 +208,60 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  architecture:
-    name: ${{ fromJSON(needs.plan.outputs.unique).architecture.name }}
+  unique:
+    # Each unique job runs its script (ci/adapters/cpp/jobs.yml), which works locally the same way.
+    name: ${{ matrix.name }}
     needs: plan
-    runs-on: ${{ fromJSON(needs.plan.outputs.unique).architecture.runner }}
-    container: ${{ fromJSON(needs.plan.outputs.unique).architecture.container }}
-    timeout-minutes: ${{ fromJSON(needs.plan.outputs.unique).architecture.timeout }}
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.unique) }}
     env:
-      TOOLCHAIN: ${{ fromJSON(needs.plan.outputs.unique).architecture.toolchain }}
-      VERSION: ${{ fromJSON(needs.plan.outputs.unique).architecture.version }}
-    steps:
-      - uses: actions/checkout@v7
-      - name: Toolchain
-        run: ci/adapters/cpp/setup.sh "$TOOLCHAIN" "$VERSION"
-      - name: Prefixed macros
-        run: ci/project/check_macros.sh
-      - name: Headers compile on their own
-        run: |
-          cmake -S . -B build/headers -G Ninja -DCMAKE_CXX_COMPILER="$CXX" -DLEVER_CHECK_HEADERS=ON -DLEVER_WERROR=ON
-          cmake --build build/headers --target headers_standalone
-      - name: Double rule
-        # Strata, levels and ownership on the include graph (charter §5.1); domains from CMake.
-        run: |
-          command -v python3 > /dev/null || { apt-get update -qq && apt-get install -y -qq python3 > /dev/null; }
-          python3 ci/project/double_rule.py --domains build/headers/lever-domains.json
-      - name: Compile budget
-        # Instructions per probe unit (valgrind, exact), blocking beyond the budget of the level
-        # (charter §4.3, §7.3); budgets in ci/project/compile_budget.yml.
-        run: |
-          apt-get install -y -qq --no-install-recommends valgrind > /dev/null
-          python3 ci/project/compile_budget.py --domains build/headers/lever-domains.json
-
-  concurrency:
-    name: ${{ fromJSON(needs.plan.outputs.unique).concurrency.name }}
-    needs: plan
-    runs-on: ${{ fromJSON(needs.plan.outputs.unique).concurrency.runner }}
-    container: ${{ fromJSON(needs.plan.outputs.unique).concurrency.container }}
-    timeout-minutes: ${{ fromJSON(needs.plan.outputs.unique).concurrency.timeout }}
-    env:
-      TOOLCHAIN: ${{ fromJSON(needs.plan.outputs.unique).concurrency.toolchain }}
-      VERSION: ${{ fromJSON(needs.plan.outputs.unique).concurrency.version }}
+      TOOLCHAIN: ${{ matrix.toolchain }}
+      VERSION: ${{ matrix.version }}
       SELECTION: ${{ needs.plan.outputs.selection }}
       REPEAT_SOURCES: ${{ needs.plan.outputs.repeat }}
+      CHANGED: ${{ needs.plan.outputs.changed }}
+      # A selective job does nothing when the change concerns no test (charter §7.8).
+      IDLE: ${{ matrix.selective && needs.plan.outputs.tests != 'true' }}
     steps:
       - name: Nothing to test
-        if: needs.plan.outputs.tests != 'true'
+        if: env.IDLE == 'true'
         run: echo "No test is concerned by this change."
       - uses: actions/checkout@v7
-        if: needs.plan.outputs.tests == 'true'
+        if: env.IDLE != 'true'
+      - uses: ./.github/actions/uv
+        if: env.IDLE != 'true' && matrix.host
       - name: Toolchain
-        if: needs.plan.outputs.tests == 'true'
+        if: env.IDLE != 'true' && !matrix.host
         run: ci/adapters/cpp/setup.sh "$TOOLCHAIN" "$VERSION"
-      - name: ThreadSanitizer
-        if: needs.plan.outputs.tests == 'true'
-        run: |
-          printf '%s\n' "$SELECTION" > "$RUNNER_TEMP/selection.txt"
-          ci/adapters/cpp/build.sh thread "$TOOLCHAIN" "-DLEVER_TEST_SELECTION=$RUNNER_TEMP/selection.txt"
-
-  references:
-    name: ${{ fromJSON(needs.plan.outputs.unique).references.name }}
-    needs: plan
-    runs-on: ${{ fromJSON(needs.plan.outputs.unique).references.runner }}
-    timeout-minutes: ${{ fromJSON(needs.plan.outputs.unique).references.timeout }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
-        with:
-          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
-      - name: Committed vectors are what their generators write
-        # Only the generators whose script or generated files the PR changes (all of them for an
-        # unknown path or a run without a PR): ci/project/references.sh.
+      - name: Run
+        if: env.IDLE != 'true'
         env:
-          CHANGED: ${{ needs.plan.outputs.changed }}
-        run: |
-          printf '%s\n' "$CHANGED" > "$RUNNER_TEMP/changed.txt"
-          ci/project/references.sh "$RUNNER_TEMP/changed.txt"
-      # The durable reference store (charter §7.6) needs a dedicated release, the user's decision:
-      # until then, the families that need mpmath commit their vectors (design/decisions.md S13).
-      - run: echo "No reference store yet; the mpmath vectors are committed and checked above."
-
-  package:
-    name: ${{ fromJSON(needs.plan.outputs.unique).package.name }}
-    needs: plan
-    runs-on: ${{ fromJSON(needs.plan.outputs.unique).package.runner }}
-    container: ${{ fromJSON(needs.plan.outputs.unique).package.container }}
-    timeout-minutes: ${{ fromJSON(needs.plan.outputs.unique).package.timeout }}
-    env:
-      TOOLCHAIN: ${{ fromJSON(needs.plan.outputs.unique).package.toolchain }}
-      VERSION: ${{ fromJSON(needs.plan.outputs.unique).package.version }}
-    steps:
-      - uses: actions/checkout@v7
-      - name: Toolchain
-        run: ci/adapters/cpp/setup.sh "$TOOLCHAIN" "$VERSION"
-      - name: Install and find_package
-        run: ci/adapters/cpp/package.sh
+          RUN: ${{ matrix.run }}
+        run: '"./$RUN"'
 
   summary:
     name: Summary
     if: always()
-    needs: [plan, config, architecture, references, concurrency, package]
+    needs: [plan, config, unique]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: ci          # the engine and the circuit's configuration
+          sparse-checkout: |           # the engine, the circuit's configuration, the uv action
+            ci
+            .github/actions
       - name: Summary
         env:
           GH_TOKEN: ${{ github.token }}
           NEEDS: ${{ toJSON(needs) }}
         run: python3 ci/engine/summary.py --needs "$NEEDS" --repo "$GITHUB_REPOSITORY" --run "$GITHUB_RUN_ID"
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: ./.github/actions/uv
         if: ${{ !cancelled() }}
-        with:
-          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
       - name: Release gate
         # The release pull request, and it only, fails here while a CI anomaly issue counted by
         # ci/engine/circuit/incidents.py is open (the matrix keeps its verdicts); closing the last
