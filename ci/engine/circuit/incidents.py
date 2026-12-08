@@ -20,8 +20,9 @@ anyone. Another's issue is commented once and ignored by the gate and the archiv
     incidents.py gate [--pr N]   in the `Summary` job: the release pull request, and it only, fails
         while a counted anomaly issue is open, listing them.
 
-The archive (`anomalies.archive`) is assembled by release.py: one entry per counted issue closed
-and not yet archived, in the release pull request.
+The archive (`anomalies.archive`) is an index assembled by release.py: one line per counted issue
+closed and not yet archived (opened, title, what closed it, the issue), in the release pull
+request; the issue keeps the details.
 """
 
 from __future__ import annotations
@@ -145,12 +146,10 @@ class Record:
         return (found[0][1], clean(found[0][2])) if found else None
 
 
-def decide(o: Occurrence, records: list[Record], trusted, archived: set[int] = frozenset()) -> tuple[str, int | None]:
-    """What to do with an occurrence: ("reported", n) when an issue or comment already records it
-    (or the archive cites its run), ("comment", n) when a counted issue of the same kind and
-    subject is open, ("issue", None) otherwise."""
-    if o.run in archived:
-        return "reported", None
+def decide(o: Occurrence, records: list[Record], trusted) -> tuple[str, int | None]:
+    """What to do with an occurrence: ("reported", n) when an issue or comment already records it,
+    ("comment", n) when a counted issue of the same kind and subject is open, ("issue", None)
+    otherwise."""
     key = (o.run, o.kind, clean(o.subject))
     for r in records:
         if key in {(run, kind, clean(s)) for run, kind, s in r.keys(trusted)}:
@@ -237,30 +236,18 @@ def gate(pr_labels: set[str], release_label: str, records: list[Record], trust) 
 
 # --- The archive ------------------------------------------------------------------------------------
 
-def field_lines(name: str, text: str) -> str:
-    """A bullet of an archive entry; a multi-line or list value is indented under it."""
-    lines = text.strip().splitlines() or ["(none)"]
-    if re.match(r"^\s*([-*+]|\d+\.)\s", lines[0]):
-        return f"- **{name}**:\n" + "\n".join(f"  {line}" if line.strip() else "" for line in lines)
-    return f"- **{name}**: {lines[0]}" + "".join(f"\n  {line}" if line.strip() else "\n" for line in lines[1:])
-
-
-def run_url(issue_url: str, run: int) -> str:
-    return f"{issue_url.split('/issues/')[0]}/actions/runs/{run}"
+def cell(text: str) -> str:
+    """Text for one cell of a Markdown table."""
+    return " ".join(text.split()).replace("|", "\\|")
 
 
 def archive_entry(r: Record, trusted) -> str:
-    s = {k.lower(): v for k, v in sections(r.body).items()}
+    """One line of the index: opened, incident (title, later occurrences), what closed it, issue."""
     title = r.title[len(TITLE_PREFIX):] if r.title.startswith(TITLE_PREFIX) else r.title
     first = {k[0] for k in markers(r.body)}
-    later = sorted({k[0] for a, b in r.comments if trusted(a) for k in markers(b)} - first)
-    lines = [f"## {r.created[:10]} — {title}", "", f"- **Issue**: [#{r.number}]({r.url})",
-             field_lines("Symptom", s.get("symptom", ""))]
-    if later:
-        lines.append("- **Later occurrences**: " + ", ".join(f"run [{n}]({run_url(r.url, n)})" for n in later))
-    lines += [field_lines("Cause", s.get("cause", "")), field_lines("Action", s.get("action", "")),
-              f"- **Status**: closed ({r.closed[:10]}, {r.closer or f'[#{r.number}]({r.url})'})."]
-    return "\n".join(lines) + "\n"
+    later = len({k[0] for a, b in r.comments if trusted(a) for k in markers(b)} - first)
+    incident = cell(title) + (f" ({later} later occurrence{'s' if later > 1 else ''})" if later else "")
+    return f"| {r.created[:10]} | {incident} | {r.closer or 'closed by hand'} | [#{r.number}]({r.url}) |\n"
 
 
 def archived_in(text: str, r: Record) -> bool:
@@ -275,9 +262,9 @@ def assemble(text: str, records: list[Record], trusted) -> tuple[str, list[Recor
                   key=lambda r: (r.closed, r.number))
     done = [r for r in todo if not missing(r.body)]
     incomplete = [r for r in todo if missing(r.body)]
-    out = text.rstrip("\n") + "\n"
+    out = text.rstrip("\n") + "\n"   # the index ends the file: each line is appended to its table
     for r in done:
-        out += "\n" + archive_entry(r, trusted)
+        out += archive_entry(r, trusted)
     return out, done, incomplete
 
 
@@ -338,7 +325,7 @@ def records(repo: str, label: str) -> list[Record]:
         after = page["pageInfo"]["endCursor"]
 
 
-def file(repo: str, s: Settings, found: list[Occurrence], log, dry: bool, archived: set[int] = frozenset()) -> None:
+def file(repo: str, s: Settings, found: list[Occurrence], log, dry: bool) -> None:
     """Record each occurrence: a new issue, a comment on the open issue of its kind and subject, or
     nothing when already recorded. Issues and comments are written with the workflow token."""
     if not found:
@@ -349,7 +336,7 @@ def file(repo: str, s: Settings, found: list[Occurrence], log, dry: bool, archiv
         ensure_label(repo, s.label, "Anomaly of the CI itself: Symptom, Cause, Action; closed once explained",
                      "b60205")
     for o in found:
-        action, n = decide(o, recs, trust, archived)
+        action, n = decide(o, recs, trust)
         what = f"run {o.run} [{o.kind}] {o.subject}"
         if action == "reported":
             log(f"{what}: already recorded" + (f" (#{n})" if n else " (archive)"))

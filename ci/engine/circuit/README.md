@@ -86,8 +86,7 @@ release, like the changelog from its fragments.
   on that run and its siblings on the same head; the reconciliation (every 15 minutes) finds an
   open pull request left blocked; a daily sweep over `sweep_days` catches what a missed event or a
   failed detector left out. Each occurrence carries a hidden marker (run, kind, subject): the
-  sweep never reports twice what an issue or a comment already records, nor a run the archive
-  cites.
+  sweep never reports twice what an issue or a comment already records, closed issues included.
 - **No flood.** A new occurrence of the kind of an open issue on the same subject (the job; for a
   pull request blocked, a duplicate or a re-run, the pull request) is a comment of that issue, with
   its facts and marker, not a new issue. The decision (new issue, comment, already recorded) is a
@@ -108,8 +107,9 @@ release, like the changelog from its fragments.
   alone) as the circuit's writer, at most 3 attempts in all; every pass does so too, so a closure
   seen while the run was in progress is not lost. A failure at the gate is not a verdict of the commit for the
   detector, and its re-run is not an anomaly.
-- **Archive.** The release commit appends one entry per counted issue closed and not yet archived:
-  title, date, link, Symptom, later occurrences, Cause, Action, status with what closed it.
+- **Archive.** The archive is an index: the release commit appends one line per counted issue
+  closed and not yet archived (the date it was opened, its title and later occurrences, what
+  closed it, the issue); the issue keeps the Symptom, Cause and Action.
 
 Every chain ends: the detector reads CI runs only (never the runs of `Converge`) and writes with
 the workflow token, whose issues and comments start no workflow; a closure starts one pass, whose

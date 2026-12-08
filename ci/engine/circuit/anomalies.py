@@ -425,11 +425,6 @@ def blocked_open(pr: dict, runs: list[dict], jobs: Mapping[int, list[dict]], ena
                   ("blocked",))
 
 
-def cited(log_text: str) -> set[int]:
-    """The run ids the archive cites (any number of 8 digits or more)."""
-    return {int(m) for m in re.findall(r"(?<!\d)(\d{8,})(?!\d)", log_text)}
-
-
 # --- Occurrences: what an issue records -----------------------------------------------------------
 
 PR_IN_WHERE = re.compile(r"\(#(\d+)\)$")
@@ -617,17 +612,15 @@ def main() -> None:
     log(f"read on demand: jobs of {len(jobs)} run(s), annotations of {len(notes)} job(s), events of "
         f"{len(merges)} pull request(s), {len(behind)} comparison(s) with `{s.base}`")
 
-    archive = root() / inc.archive
-    archived = cited(archive.read_text()) if archive.exists() else set()
     found_occurrences = occurrences(found, by_id)
     if not args.report:
-        incidents.file(repo, inc, found_occurrences, log, args.dry_run, archived)
+        incidents.file(repo, inc, found_occurrences, log, args.dry_run)
         log(f"{len(found_occurrences)} occurrence(s) of an anomaly")
         return
     recs, trust = incidents.records(repo, inc.label), incidents.Trust(repo, inc.bots)
     for o in found_occurrences:
-        action, n = incidents.decide(o, recs, trust, archived)
-        state = {"reported": f"recorded in #{n}" if n else "archived",
+        action, n = incidents.decide(o, recs, trust)
+        state = {"reported": f"recorded in #{n}",
                  "comment": f"NOT RECORDED (would be a comment on #{n})", "issue": "NOT RECORDED"}[action]
         log(f"{state}: run {o.run} [{o.kind}] {o.subject}: {dict(o.facts)['Detail']}")
     log(f"{len(found_occurrences)} occurrence(s) of an anomaly")

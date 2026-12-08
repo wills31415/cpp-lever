@@ -88,9 +88,6 @@ class Decide(unittest.TestCase):
         commented = rec(4, issue_body(occ(100)), comments=[(OUTSIDER_LOGIN, occurrence_comment(occ(101)))])
         self.assertEqual(decide(occ(101), [commented], trusted), ("comment", 4))
 
-    def test_run_in_the_archive(self):
-        self.assertEqual(decide(occ(101), [], trusted, archived={101}), ("reported", None))
-
 
 class Closing(unittest.TestCase):
     def test_detector_issue_misses_cause_and_action(self):
@@ -165,7 +162,8 @@ class Gate(unittest.TestCase):
 
 
 class Archive(unittest.TestCase):
-    HEAD = "# CI incidents\n\nHeader.\n\n## 2026-01-01 — an old entry\n\n- **Status**: closed.\n"
+    HEAD = ("# CI incidents\n\nHeader.\n\n| Opened | Incident | Fixed by | Issue |\n|---|---|---|---|\n"
+            "| 2026-01-01 | an old entry | a fix | — |\n")
 
     def closed(self, number=7, author=BOT, **kw):
         body = filled(issue_body(occ(101)), **kw)
@@ -175,26 +173,19 @@ class Archive(unittest.TestCase):
 
     def test_entry(self):
         entry = archive_entry(self.closed(), trusted)
-        self.assertTrue(entry.startswith("## 2026-01-10 — job stopped at its time limit, `Build · A`\n\n"))
-        self.assertIn(f"- **Issue**: [#7]({URL}/issues/7)", entry)
-        self.assertIn("- **Symptom**:\n  - **Kind**: `timeout`", entry)
-        self.assertIn(f"- **Later occurrences**: run [202]({URL}/actions/runs/202)", entry)
-        self.assertNotIn("303", entry)   # an outsider's comment
-        self.assertIn("- **Cause**: A cache key missed the compiler version.", entry)
-        self.assertIn("- **Action**: Key fixed in #9; green since.", entry)
-        self.assertIn(f"- **Status**: closed (2026-01-12, [#9]({URL}/pull/9)).", entry)
+        self.assertEqual(entry, f"| 2026-01-10 | job stopped at its time limit, `Build · A` (1 later occurrence) "
+                                f"| [#9]({URL}/pull/9) | [#7]({URL}/issues/7) |\n")   # an outsider's comment: no
 
-    def test_closed_by_hand(self):
+    def test_closed_by_hand_and_a_pipe(self):
         r = self.closed()
-        r.closer = ""
-        self.assertIn(f"- **Status**: closed (2026-01-12, [#7]({URL}/issues/7)).", archive_entry(r, trusted))
+        r.closer, r.title, r.comments = "", "CI anomaly: a | b", []
+        self.assertEqual(archive_entry(r, trusted), f"| 2026-01-10 | a \\| b | closed by hand | [#7]({URL}/issues/7) |\n")
 
-    def test_assembly_appends_once(self):
+    def test_assembly_appends_once_to_the_table(self):
         records = [self.closed(7), rec(8, issue_body(occ(102)))]   # the open one waits
         text, done, incomplete = assemble(self.HEAD, records, trusted)
-        self.assertTrue(text.startswith(self.HEAD))
+        self.assertEqual(text, self.HEAD + archive_entry(self.closed(7), trusted))
         self.assertEqual(([r.number for r in done], incomplete), ([7], []))
-        self.assertEqual(text.count("## 2026-01-10"), 1)
         again, done2, _ = assemble(text, records, trusted)
         self.assertEqual((again, done2), (text, []))
 
@@ -204,7 +195,7 @@ class Archive(unittest.TestCase):
         self.assertEqual((text, done, [r.number for r in incomplete]), (self.HEAD, [], [7]))
 
     def test_issue_number_prefix_is_not_a_citation(self):
-        text = self.HEAD + f"\n- **Issue**: [#70]({URL}/issues/70)\n"
+        text = self.HEAD + f"| 2026-01-02 | other | a fix | [#70]({URL}/issues/70) |\n"
         _, done, _ = assemble(text, [self.closed(7)], trusted)
         self.assertEqual([r.number for r in done], [7])
 
