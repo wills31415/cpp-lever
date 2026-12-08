@@ -1,0 +1,72 @@
+# `core` — what every domain relies on
+
+Level N0 (outside the strata). Header `<lever/core.hpp>`, CMake target `lever::core`.
+Example: [`examples/core/contracts.cpp`](../../examples/core/contracts.cpp).
+
+## Narrow contracts — `<lever/core/contract.hpp>`
+
+`LEVER_PRE(condition)` states the precondition of a function with a narrow contract (charter §4.4,
+level 4). It is checked according to `LEVER_CONTRACT_SEMANTIC`, one of the four semantics of C++26
+contracts:
+
+| Semantic | A violation |
+|---|---|
+| `LEVER_CONTRACT_IGNORE` | is not checked (the condition is not evaluated) |
+| `LEVER_CONTRACT_OBSERVE` | is reported on `stderr`, and execution goes on |
+| `LEVER_CONTRACT_ENFORCE` | is reported on `stderr`, then the program terminates |
+| `LEVER_CONTRACT_QUICK_ENFORCE` | terminates at once |
+
+The default is enforce, and ignore under `NDEBUG`. The semantic must be the same in every translation
+unit of a program. A function with a narrow contract is never `noexcept` (Lakos rule). `LEVER_PRE`
+will be replaced by `pre` and `contract_assert` once every compiler of the CI offers them.
+
+```cpp
+double mean(double const* values, int n) {
+    LEVER_PRE(n > 0);
+    …
+}
+```
+
+## Compiler options — `<lever/core/floating.hpp>`, `<lever/core/subnormals.hpp>`
+
+Options that break exact or certified results (charter §4.1) never do so silently:
+
+- options the compiler announces (`-ffast-math` and its parts under GCC, `/fp:fast` under MSVC)
+  are refused at compile time;
+- options it does not announce (Clang's `-fassociative-math`, `-ffp-contract=fast`…) are covered by
+  local protection in the floating-point headers, and tested by the CI;
+- subnormal numbers flushed to zero at run time (FTZ/DAZ, set by `crtfastmath.o` or by hand) cannot
+  be seen at compile time: `lever::subnormals_preserved()` checks them, once, before any exact or
+  certified function, which then refuses to run.
+
+| Function | Result | Cost |
+|---|---|---|
+| `bool lever::subnormals_preserved() noexcept` | true when results are not flushed to zero and subnormal operands are not read as zero | a few floating-point operations |
+
+## Counter-based mixing — `<lever/core/mix.hpp>`
+
+| Function | Result | Cost |
+|---|---|---|
+| `constexpr std::uint64_t lever::mix(std::uint64_t seed, std::uint64_t index) noexcept` | a 64-bit value determined by (seed, index), well spread over its 2⁶⁴ values | a few integer operations |
+
+The finalizer of SplitMix64 (Steele, Lea and Flood, 2014) applied to a Weyl sequence. The i-th value
+of a stream depends on (seed, i) only, never on the order of the draws or on how the work is split
+(charter R1, R2). Not a cryptographic hash.
+
+## Version — `<lever/core/version.hpp>`
+
+`lever::version` (`major`, `minor`, `patch`), readable at compile time and at run time, and the
+macros `LEVER_VERSION_MAJOR`, `LEVER_VERSION_MINOR`, `LEVER_VERSION_PATCH`, `LEVER_VERSION_STRING`.
+Generated from the file `VERSION` by CMake.
+
+## Conformance suites — `<lever/core/conformance.hpp>`
+
+The frame of the conformance suites (a report, the options of a run, the loop over cases that stops
+at the first counterexample). The suites themselves belong to the domains of their notions
+(`algebra`, `sets`, `measure_theory`). Not included by `<lever/core.hpp>`: it costs `<string>`, which
+the tests pay, not the users.
+
+## Design
+
+[`design/decisions.md`](../../design/decisions.md): S1 (the map of the domains), S3 (conformance
+suites), S4 (what a domain's header includes).

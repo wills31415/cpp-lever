@@ -20,7 +20,13 @@ class Selection(unittest.TestCase):
         self.assertIn("tests/core/version.cpp", select(["tests/support/check.hpp"]))
 
     def test_neutral_paths_select_nothing(self):
-        self.assertEqual(select(["changelog.d/x.fix.md", "design/charter.md", "README.md"]), [])
+        self.assertEqual(select(["changelog.d/x.fix.md", "design/charter.md", "README.md",
+                                 "docs/README.md", "docs/core/README.fr.md"]), [])
+
+    def test_examples_are_selected_like_tests(self):
+        chosen = select(["include/lever/core/contract.hpp"])
+        self.assertIn("examples/core/contracts.cpp", chosen)
+        self.assertEqual(select(["examples/core/contracts.cpp"]), ["examples/core/contracts.cpp"])
 
     def test_unknown_paths_select_everything(self):
         for path in ("CMakeLists.txt", "cmake/lever.cmake", "project.yml", ".github/workflows/ci.yml",
