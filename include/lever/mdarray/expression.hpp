@@ -286,6 +286,29 @@ struct expression_ref {
     constexpr decltype(auto) flat(std::size_t k) const { return expression->flat(k); }
     template <class Layout>
     static constexpr bool flat_for = Expression::template flat_for<Layout>;
+
+    // Common subexpressions (S37): a named expression used twice in a statement is computed once.
+    template <class W, class Ctx>
+        requires requires(Expression const& e, W const& w, Ctx& ctx) { e.read(w, ctx); }
+    constexpr value_type read(W const& w, Ctx& ctx) const {
+        if constexpr (Ctx::template holds<expression_ref>) {
+            auto& slot = ctx.template slot<expression_ref>();
+            if (slot.active) {
+                if (!slot.filled) {
+                    slot.value = expression->read(w, ctx);
+                    slot.filled = true;
+                }
+                return slot.value;
+            }
+        }
+        return expression->read(w, ctx);
+    }
+    template <class F>
+        requires requires(Expression const& e, F& f) { e.visit(f); }
+    constexpr void visit(F& f) const {
+        f(*this);
+        expression->visit(f);
+    }
     template <class T, class Mapping>
     constexpr bool reads_elsewhere(T const* out, Mapping const& m) const noexcept {
         return expression->reads_elsewhere(out, m);
@@ -356,6 +379,189 @@ struct calls_a_function<Template<A...>> : std::bool_constant<(calls_a_function<A
 template <class T>
 inline constexpr bool calls_a_function_v = calls_a_function<std::remove_cvref_t<T>>::value;
 
+// --- Common subexpressions (design/decisions.md S37) ---------------------------------------------
+//
+// A subexpression that calls a costly pure function and occurs several times in a statement, reading
+// the same values (lever::exp(x) * lever::exp(x), e * e for a named e), is computed once per element.
+// Decided once per statement, never per element; only for trees that call a function (cheap
+// operations are merged by the compilers, and a test per element would keep the loop from being
+// vectorized: S33).
+
+// A function of the library marks itself pure (using lever_pure = void): the same arguments give the
+// same value, and nothing else happens. A function of the user is called at each occurrence, as
+// written.
+template <class F>
+concept marked_pure = requires { typename F::lever_pure; };
+template <class Op>
+inline constexpr bool pure_op = true;
+template <class F>
+inline constexpr bool pure_op<call_op<F>> = marked_pure<F>;
+
+template <class... T>
+struct type_list {};
+template <class... L>
+struct concat_lists;
+template <>
+struct concat_lists<> {
+    using type = type_list<>;
+};
+template <class... A>
+struct concat_lists<type_list<A...>> {
+    using type = type_list<A...>;
+};
+template <class... A, class... B, class... Rest>
+struct concat_lists<type_list<A...>, type_list<B...>, Rest...> {
+    using type = typename concat_lists<type_list<A..., B...>, Rest...>::type;
+};
+
+// Every subtree of a tree, as a list of types (with repetitions); specialized for the nodes below.
+template <class T>
+struct subtrees {
+    using type = type_list<T>;
+};
+// Whether every operation of a tree is pure.
+template <class T>
+inline constexpr bool pure_tree = true;
+// Whether a subtree is shared when it occurs twice: a node, pure, that calls a function.
+template <class T>
+inline constexpr bool shareable_node = false;
+
+template <class T, class List>
+inline constexpr std::size_t occurrences = 0;
+template <class T, class... L>
+inline constexpr std::size_t occurrences<T, type_list<L...>> = (std::size_t{std::is_same_v<T, L>} + ... + 0);
+
+template <class Done, class Rest, class All>
+struct shared_types_of;
+template <class... D, class All>
+struct shared_types_of<type_list<D...>, type_list<>, All> {
+    using type = type_list<D...>;
+};
+template <class... D, class H, class... R, class All>
+struct shared_types_of<type_list<D...>, type_list<H, R...>, All> {
+    static constexpr bool take = shareable_node<H> && occurrences<H, All> >= 2 && !(std::is_same_v<H, D> || ...);
+    using type = typename shared_types_of<std::conditional_t<take, type_list<D..., H>, type_list<D...>>, type_list<R...>,
+                                          All>::type;
+};
+// The subtrees of Tree shared when their occurrences read the same values.
+template <class Tree>
+using shared_types = typename shared_types_of<type_list<>, typename subtrees<Tree>::type, typename subtrees<Tree>::type>::type;
+
+// One value per shared subtree, for the element being computed.
+template <class Node>
+struct shared_slot {
+    Node const* first = nullptr;
+    bool active = true;
+    bool filled = false;
+    typename Node::value_type value{};
+};
+template <class List>
+struct shared_context;
+template <>
+struct shared_context<type_list<>> {
+    template <class N>
+    static constexpr bool holds = false;
+    constexpr void reset() noexcept {}
+    constexpr bool any_active() const noexcept { return false; }
+};
+template <class H, class... T>
+struct shared_context<type_list<H, T...>> : shared_context<type_list<T...>> {
+    using base = shared_context<type_list<T...>>;
+    shared_slot<H> here;
+    template <class N>
+    static constexpr bool holds = std::is_same_v<N, H> || (std::is_same_v<N, T> || ...);
+    template <class N>
+    constexpr shared_slot<N>& slot() noexcept {
+        if constexpr (std::is_same_v<N, H>) {
+            return here;
+        } else {
+            return base::template slot<N>();
+        }
+    }
+    constexpr void reset() noexcept {
+        here.filled = false;
+        base::reset();
+    }
+    constexpr bool any_active() const noexcept { return (here.active && here.first != nullptr) || base::any_active(); }
+};
+
+// Where an element is read: its rank in the storage (flat), or its position.
+struct flat_place {
+    std::size_t k;
+};
+template <class Leaf, class W>
+constexpr decltype(auto) read_leaf(Leaf const& leaf, W const& w) {
+    if constexpr (std::is_same_v<W, flat_place>) {
+        return leaf.flat(w.k);
+    } else {
+        return leaf.at(w);
+    }
+}
+// A node reads through the context; a leaf directly.
+template <class Leaf, class W, class Ctx>
+constexpr decltype(auto) read_shared(Leaf const& leaf, W const& w, Ctx& ctx) {
+    if constexpr (requires { leaf.read(w, ctx); }) {
+        return leaf.read(w, ctx);
+    } else {
+        return read_leaf(leaf, w);
+    }
+}
+template <class Leaf, class F>
+constexpr void visit_nodes(Leaf const& leaf, F& f) {
+    if constexpr (requires { leaf.visit(f); }) leaf.visit(f);
+}
+
+// Whether two leaves of one type read the same values: the same storage through the same mapping, the
+// same scalar (a zero is not compared: −0 and +0 differ for some functions), the same named expression. Two
+// temporaries are never compared (O(n)).
+template <class View>
+struct view_leaf;
+template <class Array>
+struct owned_leaf;
+template <class T>
+struct scalar_leaf;
+template <class Expression>
+struct expression_ref;
+template <class Op>
+constexpr bool same_op(Op const& a, Op const& b) {
+    if constexpr (std::is_empty_v<Op>) {
+        return true;
+    } else if constexpr (requires { a.f; }) {
+        return same_op(a.f, b.f);
+    } else if constexpr (requires { bool(a == b); } && !std::is_floating_point_v<Op>) {
+        return a == b;
+    } else {
+        return false;
+    }
+}
+template <class View>
+constexpr bool same_values(view_leaf<View> const& a, view_leaf<View> const& b) {
+    return a.view.data_handle() == b.view.data_handle() && a.view.mapping() == b.view.mapping();
+}
+template <class Array>
+constexpr bool same_values(owned_leaf<Array> const& a, owned_leaf<Array> const& b) {
+    return &a == &b;
+}
+template <class T>
+constexpr bool same_values(scalar_leaf<T> const& a, scalar_leaf<T> const& b) {
+    if constexpr (std::is_floating_point_v<T>) {
+        return a.value == b.value && a.value != T(0); // two zeros may differ in sign: not shared
+    } else if constexpr (std::is_arithmetic_v<T>) {
+        return a.value == b.value;
+    } else {
+        return false;
+    }
+}
+template <class Expression>
+constexpr bool same_values(expression_ref<Expression> const& a, expression_ref<Expression> const& b) {
+    return a.expression == b.expression;
+}
+template <class Node>
+    requires requires(Node const& n) { n.same_values_as(n); }
+constexpr bool same_values(Node const& a, Node const& b) {
+    return a.same_values_as(b);
+}
+
 template <class Op, class... Leaves>
 class elementwise : public mdops::operand, public expression_tag {
 public:
@@ -416,6 +622,36 @@ public:
         return operands_.apply([&](auto const&... leaf) { return op_(leaf.at(p)...); });
     }
 
+    // Common subexpressions (S37): the value at w, a shared subtree computed once per element.
+    template <class W, class Ctx>
+    constexpr value_type read(W const& w, Ctx& ctx) const {
+        if constexpr (Ctx::template holds<elementwise>) {
+            auto& slot = ctx.template slot<elementwise>();
+            if (slot.active) {
+                if (!slot.filled) {
+                    slot.value = compute(w, ctx);
+                    slot.filled = true;
+                }
+                return slot.value;
+            }
+        }
+        return compute(w, ctx);
+    }
+    template <class F>
+    constexpr void visit(F& f) const {
+        f(*this);
+        operands_.apply([&](auto const&... leaf) {
+            (visit_nodes(leaf, f), ...);
+            return 0;
+        });
+    }
+    constexpr bool same_values_as(elementwise const& other) const {
+        if (!same_op(op_, other.op_)) return false;
+        return operands_.apply([&](auto const&... mine) {
+            return other.operands_.apply([&](auto const&... theirs) { return (same_values(mine, theirs) && ...); });
+        });
+    }
+
     // The k-th value in the order of the storage, when every operand has the layout of the result.
     constexpr value_type flat(std::size_t k) const {
         return operands_.apply([&](auto const&... leaf) { return op_(leaf.flat(k)...); });
@@ -452,6 +688,37 @@ public:
     // shapes and the aliasing).
     template <class T, class Mapping>
     constexpr void evaluate_into(T* out, Mapping const& m) const {
+        if constexpr (!std::is_same_v<shared_types<elementwise>, type_list<>>) {
+            // Common subexpressions: decided once, for the whole statement (S37).
+            shared_context<shared_types<elementwise>> ctx;
+            auto gather = [&](auto const& node) {
+                using node_alias = std::remove_cvref_t<decltype(node)>;
+                if constexpr (decltype(ctx)::template holds<node_alias>) {
+                    auto& slot = ctx.template slot<node_alias>();
+                    if (slot.first == nullptr) {
+                        slot.first = &node;
+                    } else if (slot.active) {
+                        slot.active = same_values(*slot.first, node);
+                    }
+                }
+            };
+            visit(gather);
+            if (ctx.any_active()) {
+                if constexpr (flat_for<typename Mapping::layout_type>) {
+                    std::size_t const n = static_cast<std::size_t>(extents_.size());
+                    for (std::size_t k = 0; k < n; ++k) {
+                        ctx.reset();
+                        out[k] = static_cast<T>(read(flat_place{k}, ctx));
+                    }
+                } else {
+                    for_each_position(m.extents(), [&](position<typename Mapping::extents_type> const& p) {
+                        ctx.reset();
+                        out[m.offset(p)] = static_cast<T>(read(p, ctx));
+                    });
+                }
+                return;
+            }
+        }
         if constexpr (flat_for<typename Mapping::layout_type>) {
             std::size_t const n = static_cast<std::size_t>(extents_.size());
             if constexpr (std::is_same_v<T, bool> || calls_a_function_v<elementwise>) {
@@ -471,10 +738,37 @@ public:
     }
 
 private:
+    template <class W, class Ctx>
+    constexpr value_type compute(W const& w, Ctx& ctx) const {
+        return operands_.apply([&](auto const&... leaf) { return op_(read_shared(leaf, w, ctx)...); });
+    }
+
     Op op_;
     operands<Leaves...> operands_;
     extents_type extents_{};
 };
+
+// The trees of common subexpressions (S37), for the node and the named expressions it borrows.
+template <class Op, class... L>
+struct subtrees<elementwise<Op, L...>> {
+    using type = typename concat_lists<type_list<elementwise<Op, L...>>, typename subtrees<L>::type...>::type;
+};
+template <class E>
+struct subtrees<expression_ref<E>> {
+    using type = typename concat_lists<type_list<expression_ref<E>>, typename subtrees<E>::type>::type;
+};
+template <class Op, class... L>
+inline constexpr bool pure_tree<elementwise<Op, L...>> = pure_op<Op> && (pure_tree<L> && ...);
+template <class E>
+inline constexpr bool pure_tree<expression_ref<E>> = pure_tree<E>;
+template <class Op, class... L>
+inline constexpr bool shareable_node<elementwise<Op, L...>> =
+    calls_a_function_v<elementwise<Op, L...>> && pure_tree<elementwise<Op, L...>> &&
+    std::is_default_constructible_v<typename elementwise<Op, L...>::value_type>;
+template <class E>
+inline constexpr bool shareable_node<expression_ref<E>> =
+    calls_a_function_v<E> && pure_tree<E> && std::is_default_constructible_v<typename E::value_type> &&
+    requires(E const& e, flat_place const& w, shared_context<type_list<>>& ctx) { e.read(w, ctx); };
 
 template <class Op, class... T>
 constexpr auto make_elementwise(Op op, T&&... t) {

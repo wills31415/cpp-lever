@@ -22,30 +22,44 @@ concept family = md::array_like<T> || md::expression<T> || md::indexed<T> || md:
 
 } // namespace detail::special_arrays
 
+// Each function is a pure functor (lever_pure): an occurrence repeated in a statement, reading the
+// same values, is computed once per element (design/decisions.md S37).
+#define LEVER_SPECIAL_POINTWISE_FUNCTOR(name)                                                                   \
+    namespace detail::special_arrays {                                                                          \
+    struct name##_function {                                                                                    \
+        using lever_pure = void;                                                                                \
+        template <class... X>                                                                                   \
+        constexpr auto operator()(X const&... x) const {                                                        \
+            return lever::name(x..., lever::approximate);                                                       \
+        }                                                                                                       \
+    };                                                                                                          \
+    }
+
 #define LEVER_SPECIAL_POINTWISE_UNARY(name)                                                                     \
+    LEVER_SPECIAL_POINTWISE_FUNCTOR(name)                                                                       \
     template <class A>                                                                                          \
         requires detail::special_arrays::family<A>                                                              \
     constexpr auto name(A&& a, approximate_t) {                                                                 \
-        return lever::vectorize([](auto const& x) { return lever::name(x, lever::approximate); })(               \
-            detail::md::forward<A>(a));                                                                         \
+        return lever::vectorize(detail::special_arrays::name##_function{})(detail::md::forward<A>(a));          \
     }
 
 #define LEVER_SPECIAL_POINTWISE_BINARY(name)                                                                    \
+    LEVER_SPECIAL_POINTWISE_FUNCTOR(name)                                                                       \
     template <class A, class B>                                                                                 \
         requires(detail::special_arrays::family<A> || detail::special_arrays::family<B>)                        \
     constexpr auto name(A&& a, B&& b, approximate_t) {                                                          \
-        return lever::vectorize([](auto const& x, auto const& y) { return lever::name(x, y, lever::approximate); })( \
-            detail::md::forward<A>(a), detail::md::forward<B>(b));                                              \
+        return lever::vectorize(detail::special_arrays::name##_function{})(detail::md::forward<A>(a),           \
+                                                                           detail::md::forward<B>(b));          \
     }
 
 #define LEVER_SPECIAL_POINTWISE_TERNARY(name)                                                                   \
+    LEVER_SPECIAL_POINTWISE_FUNCTOR(name)                                                                       \
     template <class A, class B, class C>                                                                        \
         requires(detail::special_arrays::family<A> || detail::special_arrays::family<B> ||                      \
                  detail::special_arrays::family<C>)                                                             \
     constexpr auto name(A&& a, B&& b, C&& c, approximate_t) {                                                   \
-        return lever::vectorize([](auto const& x, auto const& y, auto const& z) {                               \
-            return lever::name(x, y, z, lever::approximate);                                                    \
-        })(detail::md::forward<A>(a), detail::md::forward<B>(b), detail::md::forward<C>(c));                    \
+        return lever::vectorize(detail::special_arrays::name##_function{})(                                     \
+            detail::md::forward<A>(a), detail::md::forward<B>(b), detail::md::forward<C>(c));                   \
     }
 
 LEVER_SPECIAL_POINTWISE_UNARY(erf)
@@ -67,6 +81,7 @@ LEVER_SPECIAL_POINTWISE_TERNARY(ibetac)
 LEVER_SPECIAL_POINTWISE_TERNARY(ibeta_inv)
 LEVER_SPECIAL_POINTWISE_TERNARY(ibetac_inv)
 
+#undef LEVER_SPECIAL_POINTWISE_FUNCTOR
 #undef LEVER_SPECIAL_POINTWISE_UNARY
 #undef LEVER_SPECIAL_POINTWISE_BINARY
 #undef LEVER_SPECIAL_POINTWISE_TERNARY
