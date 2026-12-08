@@ -8,7 +8,9 @@
                                         (one per run), never blocking anything.
 
 A background run is a run of the CI workflow on the base branch started by workflow_dispatch;
-with no pull request, the CI considers every path (all tests).
+with no pull request, the CI considers every path (all tests). It is dispatched as the circuit's
+writer: the end of a run the workflow token started starts no workflow, so neither `report` nor the
+anomaly detector would ever see it.
 """
 
 import argparse
@@ -16,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 
 import yaml
 
-from common import Log, ensure_label, gh, gh_api, load_config, repository, root
+from common import Log, ensure_label, gh, gh_api, gh_write, load_config, repository, root
 
 
 def settings() -> dict:
@@ -49,7 +51,7 @@ def start(cfg, repo: str, log: Log, dry: bool) -> None:
     if dry:
         log(f"would dispatch `{cfg.ci_workflow}` on `{cfg.base}`")
         return
-    gh("workflow", "run", cfg.ci_workflow, "--repo", repo, "--ref", cfg.base)
+    gh_write("workflow", "run", cfg.ci_workflow, "--repo", repo, "--ref", cfg.base)
     log(f"background run dispatched: `{cfg.ci_workflow}` on `{cfg.base}`")
 
 

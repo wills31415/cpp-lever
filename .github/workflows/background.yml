@@ -1,6 +1,8 @@
 # Background runs (charter §7.4): when the repository is idle, the whole CI runs on main (every
 # test); a pull request that starts cancels them (circuit.yml); a failure opens an issue and never
-# blocks anything.
+# blocks anything. The CI is dispatched as the circuit's app (ci/engine/circuit/README.md): the end
+# of a run the workflow token started would start no workflow (neither the report below nor the
+# anomaly detector).
 name: Background
 
 on:
@@ -17,7 +19,7 @@ on:
         default: false
 
 permissions:
-  actions: write            # dispatch the CI workflow
+  actions: read             # the runs of the CI workflow (the dispatch is the app's)
   contents: read
   issues: write             # report a failure
 
@@ -31,6 +33,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - name: Circuit token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc   # v3.4.0
+        with:
+          client-id: ${{ vars.CIRCUIT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CIRCUIT_APP_PRIVATE_KEY }}
+          permission-actions: write         # dispatch the CI workflow
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -40,6 +49,7 @@ jobs:
       - name: Start
         env:
           GH_TOKEN: ${{ github.token }}
+          CIRCUIT_WRITER_TOKEN: ${{ steps.app.outputs.token }}
           DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
         run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/background.py start $DRY_RUN
 

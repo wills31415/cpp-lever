@@ -10,6 +10,9 @@ Each one is keyed by a run id, its kind and its subject (the job, or the pull re
   attempts). A failure at the circuit-rules step or at the release gate depends on the pull
   request and the issues, not on the commit; a failed required check that only aggregates failed
   or cancelled jobs is not a verdict of its own. Key: each failing run.
+- lost: a job of a CI run whose runner was lost (the provider says so in an annotation: the runner
+  lost communication with the server, or received a shutdown signal); its failure is not a verdict
+  of the code. Key: the run.
 - rerun: a run attempt > 1 whose previous attempt failed elsewhere than at the circuit rules or
   the release gate (re-running those is the reconciliation's design). Key: the run.
 - duplicate: a head commit tested twice by the events of pull requests: a second `pull_request`
@@ -60,6 +63,7 @@ FORMER_STEP = "CI anomalies logged"
 # Kind -> the title of its issue.
 KINDS = {
     "timeout": "job stopped at its time limit",
+    "lost": "runner lost during a job",
     "unstable": "unstable verdict",
     "rerun": "run re-run after a failure",
     "duplicate": "commit tested twice",
@@ -68,6 +72,10 @@ KINDS = {
 
 # The provider's annotation on a job stopped at its time limit (its conclusion is `cancelled`).
 TIMEOUT_MARK = "exceeded the maximum execution time"
+
+# The provider's annotations on a job whose runner was lost (its conclusion is `failure` or
+# `cancelled`; every remaining step, post steps included, fails).
+LOST_MARKS = ("lost communication with the server", "received a shutdown signal")
 
 FAILED = ("failure", "cancelled", "timed_out")
 
@@ -224,7 +232,29 @@ class History:
                                             + (f"; annotation: \"{note.strip()}\"" if note else "")))
         return out
 
-    # 2. Unstable verdicts.
+    # 2. Lost runners.
+    def lost(self) -> list[Anomaly]:
+        out = []
+        for run in self.runs:
+            if run["conclusion"] == "success":
+                continue
+            for attempt in by_attempt(self.jobs_of(run)).values():
+                for job in attempt:
+                    c = job.get("conclusion")
+                    if not (c == "failure" and not exempt_failure(job, self.s) and not (
+                                job["name"] in self.s.required and derived_failure(job, attempt))
+                            or c == "cancelled" and not self.superseded(run, job)):
+                        continue   # only a job that ended of its own is read
+                    notes = self.annotations.get(job["id"]) or []
+                    note = next((m for m in notes if any(k in m for k in LOST_MARKS)), None)
+                    if note:
+                        took = instant(job["completed_at"]) - instant(job["started_at"])
+                        out.append(self.anomaly(run, "lost", job["name"],
+                                                f"runner lost after {minutes(took)} (attempt {job.get('run_attempt', 1)}); "
+                                                f"annotation: \"{note.strip()}\""))
+        return out
+
+    # 3. Unstable verdicts.
     def unstable(self) -> list[Anomaly]:
         heads: dict[str, list[dict]] = defaultdict(list)
         for run in self.runs:
@@ -251,7 +281,7 @@ class History:
                     out.append(self.anomaly(run, "unstable", name, detail))
         return out
 
-    # 3. Manual re-runs.
+    # 4. Manual re-runs.
     def reruns(self) -> list[Anomaly]:
         out = []
         for run in self.runs:
@@ -269,7 +299,7 @@ class History:
                 out.append(self.anomaly(run, "rerun", "", f"attempt {n} re-ran attempt {n - 1}, which failed at {where}"))
         return out
 
-    # 4. Duplicate runs.
+    # 5. Duplicate runs.
     def duplicates(self) -> list[Anomaly]:
         heads: dict[str, list[dict]] = defaultdict(list)
         for run in self.runs:
@@ -294,7 +324,7 @@ class History:
                                         f"({tested[0]['event']})"))
         return out
 
-    # 5. Green pull requests blocked.
+    # 6. Green pull requests blocked.
     def green(self, sha: str) -> dict | None:
         """The run that made `sha` green: its latest run that ran, if it succeeded."""
         runs = [r for r in self.runs if r["head_sha"] == sha]
@@ -344,7 +374,7 @@ class History:
         return out
 
 
-SIGNALS = ("timeouts", "unstable", "reruns", "duplicates", "blocked")
+SIGNALS = ("timeouts", "lost", "unstable", "reruns", "duplicates", "blocked")
 
 
 def detect(runs: list[dict], prs: list[dict], jobs: Mapping[int, list[dict]],

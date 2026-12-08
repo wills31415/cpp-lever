@@ -53,7 +53,8 @@ All run with Python 3.12 and PyYAML (`ci/engine/requirements.txt`), for example
 - `identity.py env|check --slug SLUG`: the writer's bot as the author and committer of the commits
   the circuit builds; `check` verifies the reach of the installation (see below).
 - `anomalies.py --run ID | --sweep | --report [--since ISO]`: the anomalies of the CI itself
-  (timeouts, unstable verdicts, manual re-runs, duplicate runs, green pull requests blocked), each
+  (timeouts, lost runners, unstable verdicts, manual re-runs, duplicate runs, green pull requests
+  blocked), each
   recorded as an issue (see `ci/engine/README.md`, "CI anomalies"). `--report` is the local tool:
   every anomaly of the window and the issue that records it; it writes nothing.
 - `incidents.py issue --issue N --action ACTION | gate [--pr N]`: the anomaly issues (below).
@@ -108,12 +109,14 @@ the next build is unchanged and pushes nothing.
 The circuit writes as an app installed on this repository only (its client id in the repository
 variable `CIRCUIT_APP_CLIENT_ID`, its private key in the secret `CIRCUIT_APP_PRIVATE_KEY`): the
 pushes of the release and watch branches, the opening of their pull requests, the updates of
-branches, tags and releases, re-runs and dispatches. Why: a push or a pull request made with the
-workflow token (`GITHUB_TOKEN`) starts no workflow, or `pull_request` runs held for an approval,
-and a run dispatched on the same commit never satisfies the pull request's required check
-(`design/ci-incidents.md`, release PR #12). The app's writes start the workflows like anyone's.
+branches, tags and releases, re-runs and dispatches (the background runs included). Why: a push or
+a pull request made with the workflow token (`GITHUB_TOKEN`) starts no workflow, or `pull_request`
+runs held for an approval, and a run dispatched on the same commit never satisfies the pull
+request's required check (`design/ci-incidents.md`, release PR #12); a run the workflow token
+dispatched does start, but its end starts no `workflow_run` (a background run that failed on
+2026-12-08 was neither reported nor analysed). The app's writes start the workflows like anyone's.
 
-- Each workflow that writes (`release.yml`, `reconcile.yml`, `watch.yml`) obtains an installation
+- Each workflow that writes (`release.yml`, `reconcile.yml`, `watch.yml`, `background.yml`) obtains an installation
   token (`actions/create-github-app-token`, pinned by commit) with only the permissions its job
   needs, and passes it to the scripts as `CIRCUIT_WRITER_TOKEN`. `common.py` uses it for the
   writes that must start workflows (`gh_write`, `git_push`: the token is read from the environment
