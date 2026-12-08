@@ -3166,3 +3166,52 @@ exp(x)` is the case to measure).
 
 Tested: `tests/elementary/mdarray.cpp` (the three writings equal, binary functions with scalars on either
 side, composition, a named formula, axes as values, a softmax) with Apple Clang 21 and GCC 14.
+
+## S36 — How constructions compose; `quantity` over any number type, outside (2026-12-08, decided by the user)
+
+**The rule.** Each construction of the library requires a structure of its argument, named by a
+concept of `algebra`, and models a structure in return; two constructions compose when the structures
+match, and a composition that does not is refused with its reason. The guarantee (exact, certified,
+approximate, undecidable equality) is the number type's, and propagates upwards. Three families:
+
+| Family | Requires of T | Gives | Examples |
+|---|---|---|---|
+| Constructions of rings | a ring (commutative for a field) | a ring: again a number | `complex<K>` = K[i], `polynomial<K>` = K[X], `certified<F>`, `modular` |
+| Constructions of modules | a ring of scalars | a module (a vector space over a field): not a number | `vector<K, n>`, matrices, `mdarray<T, …>` |
+| Quantities | a ring or a module | the same object, graded by its dimension | `quantity<T, U>` |
+
+```cpp
+vector<complex<rational>, 3>        // a module over the ring complex<rational>
+complex<vector<double, 3>>          // refused: a vector is no ring, (a + bi)(c + di) needs a·c
+polynomial<complex<real>>           // a ring over a ring
+complex<certified<double>>          // a pair of balls: every result contains the true value
+quantity<vector<double, 3>, …>      // a velocity: the unit applies to the whole vector
+vector<quantity<double, …>, 3>      // refused: a quantity is no ring (m · m leaves the type)
+```
+
+- ℂⁿ and (ℝⁿ) ⊗ ℂ are isomorphic modules, but only "a vector of complex numbers" follows the
+  definitions: the product of complex numbers needs a ring.
+- **A quantity is outside, in one form only.** L_D ⊗ Kᴵ ≅ (L_D ⊗ K)ᴵ: allowing both writings would
+  give one object two types. `mdarray<quantity<…>>` and `vector<quantity<…>>` are refused, with their
+  reason; the arithmetic inside stays on plain numbers. Components of different units (the phase space
+  (x, p)) form a product, not a vector: another type, later.
+- **Alternatives set aside**: "a wrapper accepts any number type" (first wording: too coarse, it
+  allows `complex<vector>`); both placements of quantities (two types for one object).
+
+**Consequences.**
+
+- `complex<K>` (the short map, validated by the user): over `rational` (ℚ(i), exact), `double`,
+  `real` (equality three-valued; dividing by a z whose |z|² is not decided throws
+  `lever::undecidable`), `certified<double>` (a pair of balls, as in the Arb library), `integer`
+  (the Gaussian integers), `modular` (𝔽ₚ² when p ≡ 3 mod 4).
+- `quantity` over any ring or module, the number type first (`quantity<T, U>`, as `complex<T>`,
+  `vector<T, n>`, `mdarray<T, extents>` and `std::chrono::duration<Rep, Period>`): `3 * si::metre` is
+  over `int`, `3.0 * si::metre` over `double`, and `quantity` does not need `rational`, which settles
+  N5's budget (S27, point 4 revised: the default number type was the only reason for `rational`).
+- The rest of `quantity` (units in the type, conversion factors, implicit conversions, dimensional
+  analysis and systems of quantities, kinds) is issue #75; the expression engine shared by arrays and
+  random variables is issue #74. Both after the presentation of 2026-12-08.
+
+**Short map** (validated by the user, in this order, one step of the circuit each with its
+documentation and example): `modular` (ℤ/nℤ, 𝔽ₚ), `polynomial` (K[X]), `complex` (above), matrices in
+`linear` (K^{m×n}, exact Gaussian elimination: rank, determinant, inverse, solve, kernel).
