@@ -196,86 +196,66 @@ struct maximum_op {
     }
 };
 
-} // namespace detail::md
+// The reductions of a whole array, behind the objects lever::sum, prod, min and max
+// (<lever/mdarray/reducers.hpp>, design/decisions.md S26).
 
 // Σ of the elements, in the order of the tree above; T() for no element. The type is that of a
 // sum of two elements.
 template <class A>
-    requires(detail::md::reducible<A> && !detail::md::truth_reduction<A> &&
-             requires(detail::md::reduction_value_t<A> const& x) { x + x; })
-constexpr auto sum(A&& a) {
-    auto const source = detail::md::make_operand(detail::md::forward<A>(a));
-    detail::md::row_major<decltype(source)> const x(source);
-    using value_alias = detail::md::reduction_value_t<A>;
-    using T = std::remove_cvref_t<decltype(detail::md::declval<value_alias const&>() + detail::md::declval<value_alias const&>())>;
+    requires(reducible<A> && !truth_reduction<A> &&
+             requires(reduction_value_t<A> const& x) { x + x; })
+constexpr auto sum_of(A&& a) {
+    auto const source = make_operand(forward<A>(a));
+    row_major<decltype(source)> const x(source);
+    using value_alias = reduction_value_t<A>;
+    using T = std::remove_cvref_t<decltype(declval<value_alias const&>() + declval<value_alias const&>())>;
     if (x.size() == 0) return T();
-    return detail::md::pairwise<T>(x, 0, x.size(), detail::md::add_op{});
+    return pairwise<T>(x, 0, x.size(), add_op{});
 }
 
 // Π of the elements, in the order of the tree above; T(1) for no element.
 template <class A>
-    requires(detail::md::reducible<A> && !detail::md::truth_reduction<A> &&
-             requires(detail::md::reduction_value_t<A> const& x) { x * x; })
-constexpr auto prod(A&& a) {
-    auto const source = detail::md::make_operand(detail::md::forward<A>(a));
-    detail::md::row_major<decltype(source)> const x(source);
-    using value_alias = detail::md::reduction_value_t<A>;
-    using T = std::remove_cvref_t<decltype(detail::md::declval<value_alias const&>() * detail::md::declval<value_alias const&>())>;
+    requires(reducible<A> && !truth_reduction<A> &&
+             requires(reduction_value_t<A> const& x) { x * x; })
+constexpr auto prod_of(A&& a) {
+    auto const source = make_operand(forward<A>(a));
+    row_major<decltype(source)> const x(source);
+    using value_alias = reduction_value_t<A>;
+    using T = std::remove_cvref_t<decltype(declval<value_alias const&>() * declval<value_alias const&>())>;
     if (x.size() == 0) return T(1);
-    return detail::md::pairwise<T>(x, 0, x.size(), detail::md::multiply_op{});
+    return pairwise<T>(x, 0, x.size(), multiply_op{});
 }
 
 // The least element (narrow contract: not empty); a NaN if there is one.
 template <class A>
-    requires detail::md::reducible<A> &&
-             requires(detail::md::reduction_value_t<A> const& x) { x < x; }
-constexpr auto min(A&& a) {
-    auto const source = detail::md::make_operand(detail::md::forward<A>(a));
-    detail::md::row_major<decltype(source)> const x(source);
-    using T = detail::md::reduction_value_t<A>;
+    requires reducible<A> &&
+             requires(reduction_value_t<A> const& x) { x < x; }
+constexpr auto min_of(A&& a) {
+    auto const source = make_operand(forward<A>(a));
+    row_major<decltype(source)> const x(source);
+    using T = reduction_value_t<A>;
     std::size_t const n = x.size();
     LEVER_PRE(n > 0);
     T m = x(0);
-    for (std::size_t k = 1; k < n; ++k) m = detail::md::minimum_op{}(m, static_cast<T>(x(k)));
+    for (std::size_t k = 1; k < n; ++k) m = minimum_op{}(m, static_cast<T>(x(k)));
     return m;
 }
 
 // The greatest element (narrow contract: not empty); a NaN if there is one.
 template <class A>
-    requires detail::md::reducible<A> &&
-             requires(detail::md::reduction_value_t<A> const& x) { x < x; }
-constexpr auto max(A&& a) {
-    auto const source = detail::md::make_operand(detail::md::forward<A>(a));
-    detail::md::row_major<decltype(source)> const x(source);
-    using T = detail::md::reduction_value_t<A>;
+    requires reducible<A> &&
+             requires(reduction_value_t<A> const& x) { x < x; }
+constexpr auto max_of(A&& a) {
+    auto const source = make_operand(forward<A>(a));
+    row_major<decltype(source)> const x(source);
+    using T = reduction_value_t<A>;
     std::size_t const n = x.size();
     LEVER_PRE(n > 0);
     T m = x(0);
-    for (std::size_t k = 1; k < n; ++k) m = detail::md::maximum_op{}(m, static_cast<T>(x(k)));
+    for (std::size_t k = 1; k < n; ++k) m = maximum_op{}(m, static_cast<T>(x(k)));
     return m;
 }
 
-// A named expression is refused (S19): reduce the expression where it is written.
-template <class A, class a_named_expression_is_refused_reduce_the_expression_where_it_is_written = void>
-    requires detail::md::refused_reduction<A>
-void sum(A&&) = delete;
-template <class A, class a_named_expression_is_refused_reduce_the_expression_where_it_is_written = void>
-    requires detail::md::refused_reduction<A>
-void prod(A&&) = delete;
-template <class A, class a_named_expression_is_refused_reduce_the_expression_where_it_is_written = void>
-    requires detail::md::refused_reduction<A>
-void min(A&&) = delete;
-template <class A, class a_named_expression_is_refused_reduce_the_expression_where_it_is_written = void>
-    requires detail::md::refused_reduction<A>
-void max(A&&) = delete;
-
-// A sum or a product of truth values is refused (S22): lever::count(m) counts them, lever::all(m)
-// and lever::any(m) say whether every one or some one holds.
-template <class A, class a_sum_of_truth_values_is_refused_count_them_with_lever_count = void>
-    requires detail::md::truth_reduction<A>
-void sum(A&&) = delete;
-template <class A, class a_product_of_truth_values_is_refused_use_lever_all = void>
-    requires detail::md::truth_reduction<A>
-void prod(A&&) = delete;
+} // namespace detail::md
 
 } // namespace lever

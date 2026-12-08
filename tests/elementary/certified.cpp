@@ -21,6 +21,8 @@
 namespace {
 
 using lever::certified;
+using lever::max;
+using lever::min;
 using lever::test::enclosure;
 using lever::test::same_bounds;
 using C = certified<double>;

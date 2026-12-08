@@ -53,6 +53,19 @@ The finalizer of SplitMix64 (Steele, Lea and Flood, 2014) applied to a Weyl sequ
 of a stream depends on (seed, i) only, never on the order of the draws or on how the work is split
 (charter R1, R2). Not a cryptographic hash.
 
+## Reducers — `<lever/core/reducers.hpp>`
+
+The objects `lever::sum`, `prod`, `min`, `max`, `all`, `any`, `count`, `argmin` and `argmax`, one per
+name for the whole library: their parentheses take values (`lever::sum(x)`, `lever::max(a, b)`), their
+brackets take axes (`lever::sum[j](a[i, j])`). The meanings come from the domains, each through a hook
+found by argument-dependent lookup: arrays and axes from `mdarray`, the least and greatest of two
+certified numbers from `certified`. A refusal is a deleted overload whose template argument names the
+rule, so the message says why and `requires { lever::sum(…); }` is false.
+
+They are objects, not functions (a name of `lever` cannot be both): write them qualified,
+`lever::max(x, 0)`, or with a using-declaration, as for `std::ranges::max`. A local variable named
+`sum` or `count` inside namespace `lever` would hide them (GCC's `-Wshadow`, MSVC's C4459).
+
 ## Version — `<lever/core/version.hpp>`
 
 `lever::version` (`major`, `minor`, `patch`), readable at compile time and at run time, and the
@@ -69,4 +82,4 @@ the tests pay, not the users.
 ## Design
 
 [`design/decisions.md`](../../design/decisions.md): S1 (the map of the domains), S3 (conformance
-suites), S4 (what a domain's header includes).
+suites), S4 (what a domain's header includes), S26 and S28 (the reducers).

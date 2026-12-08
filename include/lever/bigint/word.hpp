@@ -42,10 +42,10 @@ struct word_division {
 
 // a + b + carry, with carry in {0, 1}; the carry out replaces carry.
 constexpr word add_carry(word a, word b, word& carry) noexcept {
-    word const sum = a + b;
-    word const first = sum < a ? 1 : 0;
-    word const result = sum + carry;
-    carry = first + (result < sum ? 1 : 0);
+    word const partial = a + b;
+    word const first = partial < a ? 1 : 0;
+    word const result = partial + carry;
+    carry = first + (result < partial ? 1 : 0);
     return result;
 }
 

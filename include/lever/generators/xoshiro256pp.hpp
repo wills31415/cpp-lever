@@ -81,19 +81,19 @@ private:
     // its coefficients, lowest first (the authors' tables, checked by tools/references/generators.py
     // against the 2^k-th power of the transition matrix over GF(2)).
     constexpr void jump_by(std::uint64_t const (&polynomial)[4]) noexcept {
-        std::uint64_t sum[4] = {0, 0, 0, 0};
+        std::uint64_t jumped[4] = {0, 0, 0, 0};
         for (std::uint64_t const coefficients : polynomial) {
             for (int b = 0; b < 64; ++b) {
                 if (((coefficients >> b) & 1u) != 0) {
                     for (std::size_t i = 0; i < 4; ++i) {
-                        sum[i] ^= s_[i];
+                        jumped[i] ^= s_[i];
                     }
                 }
                 (*this)();
             }
         }
         for (std::size_t i = 0; i < 4; ++i) {
-            s_[i] = sum[i];
+            s_[i] = jumped[i];
         }
     }
 

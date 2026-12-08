@@ -48,20 +48,21 @@ constexpr bool rules(M& mat, V& vec) {
     using namespace lever::axes;
     // Valid statements.
     static_assert(requires { mat[i, k] = mat[i, j] * mat[j, k]; });
-    static_assert(requires { vec[i] = lever::sum(j)(mat[i, j]); });
-    static_assert(requires { vec[i] = vec[i] / lever::sum(j)(vec[j]); });
+    static_assert(requires { vec[i] = lever::sum[j](mat[i, j]); });
+    static_assert(requires { vec[i] = vec[i] / lever::sum[j](vec[j]); });
     static_assert(requires { mat[i, j] = vec[i] * vec[j]; });
     static_assert(requires { mat[i, j] += vec[i]; });
     // Guard (1): an axis absent on the left appears only once on the right.
     static_assert(!requires { vec[i] = mat[i, j]; });
     static_assert(!requires { mat[i, j] += vec[k]; });
-    // Guard (2): j twice in a function argument and once elsewhere.
+    // No guard (2) any more (design/decisions.md S26): j twice in a function argument and once
+    // elsewhere is summed where all its occurrences meet, outside the function.
     auto const f = lever::vectorize([](double x) { return x; });
-    static_assert(!requires { vec[i] = f(mat[i, j] * vec[j]) * vec[j]; });
+    static_assert(requires { vec[i] = f(mat[i, j] * vec[j]) * vec[j]; });
     static_assert(requires { vec[i] = f(mat[i, j]) * vec[j]; });
     // Guard (3): an axis bound by a reduction reused on the left or outside it.
-    static_assert(!requires { mat[i, j] = lever::sum(j)(mat[i, j]); });
-    static_assert(!requires { vec[i] = lever::sum(j)(mat[i, j]) * vec[j]; });
+    static_assert(!requires { mat[i, j] = lever::sum[j](mat[i, j]); });
+    static_assert(!requires { vec[i] = lever::sum[j](mat[i, j]) * vec[j]; });
     // Lengths: an axis that labels no dimension of an array.
     static_assert(!requires { vec[i] = vec[i] * (j + j); });
     // A whole array does not mix with the index notation.

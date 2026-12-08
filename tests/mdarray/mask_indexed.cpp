@@ -23,15 +23,15 @@ constexpr bool constant() {
     auto [i, j] = lever::axis<2>();
     lever::mdarray<int, lever::extents<std::size_t, 2, 3>> const a{{3, -1, 4}, {1, -5, 9}};
     lever::mdarray<std::ptrdiff_t, lever::extents<std::size_t, 2>> best;
-    best[i] = lever::argmax(j)(a[i, j]);
+    best[i] = lever::argmax[j](a[i, j]);
     lever::mdarray<std::ptrdiff_t, lever::extents<std::size_t, 2>> negatives;
-    negatives[i] = lever::count(j)(a[i, j] < 0);
+    negatives[i] = lever::count[j](a[i, j] < 0);
     lever::mdarray<int, lever::extents<std::size_t, 2, 3>> upper;
     upper[i, j] = lever::where(i <= j, a[i, j], 0);
-    std::ptrdiff_t const lowest = lever::argmin(j)(a[1, j]);
-    bool const some = lever::any(i, j)(a[i, j] == 9);
+    std::ptrdiff_t const lowest = lever::argmin[j](a[1, j]);
+    bool const some = lever::any[i, j](a[i, j] == 9);
     return best[0] == 2 && best[1] == 2 && negatives[0] == 1 && negatives[1] == 1 && upper[1, 0] == 0 &&
-           upper[1, 1] == -5 && lowest == 1 && some && lever::count(i, j)(a[i, j] > 0) == 4;
+           upper[1, 1] == -5 && lowest == 1 && some && lever::count[i, j](a[i, j] > 0) == 4;
 }
 static_assert(constant());
 
@@ -69,11 +69,11 @@ void at_each_position() {
     // Reductions along an axis, per row.
     lever::mdarray<std::ptrdiff_t, lever::dims<1>> counted(rows), first_max(rows), first_min(rows);
     lever::mdarray<bool, lever::dims<1>> every(rows), some(rows);
-    counted[i] = lever::count(j)(a[i, j] > b[i, j]);
-    every[i] = lever::all(j)(a[i, j] <= 1);
-    some[i] = lever::any(j)(a[i, j] == b[i, j]);
-    first_max[i] = lever::argmax(j)(a[i, j]);
-    first_min[i] = lever::argmin(j)(a[i, j] - b[i, j]);
+    counted[i] = lever::count[j](a[i, j] > b[i, j]);
+    every[i] = lever::all[j](a[i, j] <= 1);
+    some[i] = lever::any[j](a[i, j] == b[i, j]);
+    first_max[i] = lever::argmax[j](a[i, j]);
+    first_min[i] = lever::argmin[j](a[i, j] - b[i, j]);
     for (std::size_t x = 0; x < rows; ++x) {
         std::ptrdiff_t c = 0;
         bool e = true, o = false;
@@ -89,12 +89,12 @@ void at_each_position() {
         LEVER_TEST_CHECK(first_max[x] == static_cast<std::ptrdiff_t>(hi) && first_min[x] == static_cast<std::ptrdiff_t>(lo));
     }
     // Entirely bound: a value at once.
-    auto const total = lever::count(i, j)(a[i, j] < b[i, j]);
+    auto const total = lever::count[i, j](a[i, j] < b[i, j]);
     static_assert(std::is_same_v<decltype(total), std::ptrdiff_t const>);
     std::ptrdiff_t expected = 0;
     for (std::size_t x = 0; x < rows; ++x)
         for (std::size_t y = 0; y < columns; ++y) expected += less[x, y] ? 1 : 0;
-    LEVER_TEST_CHECK(total == expected && lever::all(i, j)(a[i, j] == a[i, j]) && !lever::any(i, j)(a[i, j] != a[i, j]));
+    LEVER_TEST_CHECK(total == expected && lever::all[i, j](a[i, j] == a[i, j]) && !lever::any[i, j](a[i, j] != a[i, j]));
 }
 
 // Iverson brackets, axes compared, broadcasting.
@@ -122,6 +122,15 @@ void brackets_and_axes() {
     identity[i, j] = lever::where(i == j, 1.0, 0.0);
     band[i, j] = (i - j <= 1 && j - i <= 1) * a[i, j];
     outer_max[i, j] = lever::max(x[i], y[j]);
+    // max(i, j), min(i, j): the larger and smaller of two positions (S26), axes as values.
+    matrix larger(n, n), smaller(n, n);
+    larger[i, j] = 1.0 * lever::max(i, j);
+    smaller[i, j] = 1.0 * lever::min(i, j);
+    for (std::size_t r = 0; r < n; ++r)
+        for (std::size_t c = 0; c < n; ++c) {
+            LEVER_TEST_CHECK(larger[r, c] == static_cast<double>(r < c ? c : r));
+            LEVER_TEST_CHECK(smaller[r, c] == static_cast<double>(r < c ? r : c));
+        }
     matrix delta(n, n);
     delta[i, j] = 1.0 * lever::kronecker(i, j);
     LEVER_TEST_CHECK(identity == delta);
@@ -133,7 +142,7 @@ void brackets_and_axes() {
         }
     // A mask inside a sum along another axis: the number of entries above each row's diagonal entry.
     position_row above(n);
-    above[i] = lever::count(j)(a[i, j] > a[i, i]);
+    above[i] = lever::count[j](a[i, j] > a[i, i]);
     for (std::size_t r = 0; r < n; ++r) {
         std::ptrdiff_t c = 0;
         for (std::size_t t = 0; t < n; ++t) c += a[r, t] > a[r, r] ? 1 : 0;
@@ -156,14 +165,14 @@ void exceptional_values() {
     double const nan = std::numeric_limits<double>::quiet_NaN();
     matrix a{{2, -1, 3, -1}, {nan, 0, nan, 5}, {1, 1, 1, 1}};
     position_row lowest(3), highest(3);
-    lowest[i] = lever::argmin(j)(a[i, j]);
-    highest[i] = lever::argmax(j)(a[i, j]);
+    lowest[i] = lever::argmin[j](a[i, j]);
+    highest[i] = lever::argmax[j](a[i, j]);
     LEVER_TEST_CHECK(lowest[0] == 1 && highest[0] == 2 && lowest[1] == 0 && highest[1] == 0);
     LEVER_TEST_CHECK(lowest[2] == 0 && highest[2] == 0);
     truths finite(3);
-    finite[i] = lever::all(j)(a[i, j] == a[i, j]);
+    finite[i] = lever::all[j](a[i, j] == a[i, j]);
     LEVER_TEST_CHECK(finite[0] && !finite[1] && finite[2]);
-    LEVER_TEST_CHECK(lever::count(i, j)(a[i, j] != a[i, j]) == 2 && lever::count(i, j)(a[i, j] < 10.0) == 10);
+    LEVER_TEST_CHECK(lever::count[i, j](a[i, j] != a[i, j]) == 2 && lever::count[i, j](a[i, j] < 10.0) == 10);
     // Integers: −1 < 0u at each position.
     lever::mdarray<int, lever::dims<1>> signed_values(3);
     signed_values[0] = -1;
@@ -175,9 +184,9 @@ void exceptional_values() {
     matrix const empty(3, 0);
     truths every(3), some(3);
     position_row counted(3);
-    every[i] = lever::all(j)(empty[i, j] > 0);
-    some[i] = lever::any(j)(empty[i, j] > 0);
-    counted[i] = lever::count(j)(empty[i, j] > 0);
+    every[i] = lever::all[j](empty[i, j] > 0);
+    some[i] = lever::any[j](empty[i, j] > 0);
+    counted[i] = lever::count[j](empty[i, j] > 0);
     LEVER_TEST_CHECK(every[0] && every[2] && !some[1] && counted[0] == 0);
 }
 

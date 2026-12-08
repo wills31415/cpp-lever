@@ -28,20 +28,22 @@ the converse explicitly (rounded outward).
 
 | Operation | Guarantee | Cost |
 |---|---|---|
-| `+ − × ÷`, `sqrt`, `abs`, `min`, `max` | the tightest enclosure of the exact image of the operands' enclosures | O(1) floating-point operations |
+| `+ − × ÷`, `sqrt`, `abs`, `lever::min`, `lever::max` | the tightest enclosure of the exact image of the operands' enclosures | O(1) floating-point operations |
 | `< <= > >= == !=` | `lever::tribool`: decided when the enclosures decide it; against an exact value, the bounds are compared exactly | O(1); O(size) against a rational |
 | `static_cast<F>(x)` | the correct rounding when every point of the enclosure rounds alike, otherwise `lever::undecidable` | O(1) |
 | `lower()`, `upper()`, `midpoint()`, `width()` | the bounds; a value inside them; an upper bound of upper − lower | O(1) |
 
 - **Domains** (charter §4.4): an enclosure entirely outside the domain throws `std::domain_error`
   (1/[0, 0], √[−2, −1]); an enclosure straddling its edge throws `lever::undecidable` (1/[−1, 1],
-  √[−1, 4]). The caller writes the hypothesis when it is known: `sqrt(max(x, 0))`.
+  √[−1, 4]). The caller writes the hypothesis when it is known: `sqrt(lever::max(x, 0))`.
 - **Exceptional values**: none. Bounds are never NaN; after an overflow one bound may be infinite.
 - **Dependency is not tracked**: x − x contains 0 without being the point 0. Hence `certified<F>` is
   no field, and its equality is three-valued: copies and assignment are regular, `==` is not a `bool`
   (charter §4.2).
 - **Compiler options** (charter §4.1): a protected region, and every operation refuses to run when
   subnormals are flushed to zero.
+
+`lever::min` and `lever::max` are the objects of [`core`](../core/README.md), qualified (not found by argument-dependent lookup).
 
 The elementary functions on certified numbers are in `<lever/elementary/certified.hpp>`
 ([`elementary`](../elementary/README.md)).

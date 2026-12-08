@@ -64,11 +64,11 @@ constexpr std::int64_t log2_upper(ball const& b, std::int64_t floor_value) {
 
 // A lower bound of log2(n!): Σ ⌊log2 i⌋.
 constexpr std::int64_t log2_factorial_down(std::int64_t n) noexcept {
-    std::int64_t sum = 0;
+    std::int64_t total = 0;
     for (std::int64_t i = 2; i <= n; ++i) {
-        sum += static_cast<std::int64_t>(std::bit_width(static_cast<std::uint64_t>(i))) - 1;
+        total += static_cast<std::int64_t>(std::bit_width(static_cast<std::uint64_t>(i))) - 1;
     }
-    return sum;
+    return total;
 }
 
 // 2^k, or 0 when the series' argument is exactly 0 (every omitted term is then 0).

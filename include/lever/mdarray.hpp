@@ -12,4 +12,5 @@
 #include <lever/mdarray/mdarray.hpp>
 #include <lever/mdarray/position.hpp>
 #include <lever/mdarray/reduce.hpp>
+#include <lever/mdarray/reducers.hpp>
 #include <lever/mdarray/view.hpp>

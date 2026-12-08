@@ -2945,3 +2945,45 @@ whose equality is undecidable; the French translation follows.
 `elementary`, `special` and `probability` (members and draws, `exact_draw` removed); big integers
 without `<vector>` and `lever::outside_domain`; `3 * si::metre` as `quantity<D, rational>`, with the
 budgets measured.
+
+## S28 — The reducers as customization points of the core; guard 2 removed (2026-12-08)
+
+The first step of S26's implementation. S26 decided that `lever::sum`, `prod`, `min`, `max`, `all`,
+`any`, `count`, `argmin` and `argmax` become objects, with axes between brackets. Implementing it met a
+constraint S26 had not seen: `lever::certified` (S14) declares `lever::min` and `lever::max` as
+functions, and C++ refuses a namespace-scope object and a function of the same name, hidden friends
+included (tested on Clang 21 and GCC 14: "redefinition as a different kind of symbol"). Hence:
+
+- **One object per name, in the core** (`<lever/core/reducers.hpp>`, N0), for the whole library. Its
+  meanings come from the domains through hooks found by argument-dependent lookup in
+  `lever::detail::reducers`: `lever_reduce(Kind, arguments…)` for the parentheses,
+  `lever_reduce_along(Kind, axes…)` for the brackets. `mdarray` gives the whole arrays, the elementwise
+  min and max, the masks and the axes (`<lever/mdarray/reducers.hpp>`, included by
+  `<lever/mdarray.hpp>`); `certified` gives the least and greatest of two certified numbers. The core
+  includes no domain: the double rule holds.
+- **Refusals keep their messages and their traits.** A hook that refuses returns
+  `refusal<Why>`, Why a type named after the rule; the object's overload is then deleted with Why among
+  its template arguments (GCC and Clang print it with the deleted candidate), and a `requires`
+  expression is false. The rules of S19 and S22 are unchanged; two are new, for the brackets: an axis
+  twice (`sum[i, i]`) and several axes for argmin or argmax (`argmin[i, j]`: nest them).
+- **What the user sees changes in two places.** The reducers along axes are written `lever::sum[j](…)`
+  instead of `lever::sum(j)(…)`, and `lever::max(i, j)` is the larger of two positions (S26). And the
+  min and max of certified numbers are no longer found by argument-dependent lookup: `lever::max(x, 0)`
+  or a using-declaration, as S26 accepted for every reducer. The documentation of `core` and
+  `certified` says so.
+- **Shadowing.** An object of namespace `lever` is hidden by a local variable of the same name inside
+  `lever` (GCC `-Wshadow`, MSVC C4459, both on in the tests): the library's locals named `sum` or
+  `count` are renamed (`bigint`'s two-word addition, `linear`'s `dot`, the cumulative sums of the
+  binomial and Poisson laws, a ball of `real`, three counts of axes in `mdarray`, the series of the
+  accurate phase of `elementary`, a bound of `log2(n!)`, the jump of xoshiro256++; MSVC's C4459 found
+  those of the template bodies, which GCC and Clang do not check). A user who writes
+  `using namespace lever;` and a local `count` sees the same warning, as with any namespace-scope name.
+  Set aside: the objects in a namespace of their own (`lever::reducers::sum`), against S26's spelling.
+- **Guard 2 removed** (S26): a summed axis with two occurrences in an argument of a function and others
+  outside is summed where all its occurrences meet. `vectorize(f)(x[j] * y[j]) * z[j]` is
+  Σⱼ f(xⱼyⱼ) zⱼ, and `vectorize(f)(x[j] * y[j])` alone is f(Σⱼ xⱼyⱼ); the tests check both values against
+  a loop.
+
+Measured: the tests of `mdarray`, `certified`, `elementary` on certified numbers, `bigint`, `linear`,
+`real`, the discrete laws and the core pass with Apple Clang 21 (86 tests); every header of the library
+compiles together under GCC 14 with `-Wshadow -Werror`.

@@ -74,7 +74,7 @@ int main() {
     vector section(columns);
     section[j] = (a - b)[2, j];
     lever::mdarray<std::ptrdiff_t, lever::dims<1>> positive(rows);
-    positive[i] = lever::count(j)((a + b > 0)[i, j]);
+    positive[i] = lever::count[j]((a + b > 0)[i, j]);
     double const squared_distance = (a - b)[i, j] * (a - b)[i, j];
     double distance_expected = 0;
     for (std::size_t x = 0; x < rows; ++x) {
