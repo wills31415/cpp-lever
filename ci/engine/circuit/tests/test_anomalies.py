@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from anomalies import (FORMER_STEP, LOST_MARKS, TIMEOUT_MARK, Lazy, Settings, blocked_open, cited, detect,  # noqa: E402
+from anomalies import (FORMER_STEP, LOST_MARKS, TIMEOUT_MARK, Lazy, Settings, blocked_open, detect,  # noqa: E402
                        instant, occurrences, subject)
 from incidents import GATE_STEP  # noqa: E402
 from pr_checks import RULES_STEP  # noqa: E402
@@ -348,10 +348,6 @@ class Scope(unittest.TestCase):
     def test_run_in_progress_is_not_counted(self):
         runs = [run(1, "a", 0), {**run(2, "a", 1), "status": "in_progress", "conclusion": None}]
         self.assertEqual(find(runs, jobs={1: ok(10)}), [])
-
-    def test_cited_run_ids(self):
-        text = "## 2026-01-10: two runs\n\n- runs 47592777922 and 47592778007 (PR #4), 60 min, 2026-01-10."
-        self.assertEqual(cited(text), {47592777922, 47592778007})
 
 
 if __name__ == "__main__":

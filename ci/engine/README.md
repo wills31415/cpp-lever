@@ -99,8 +99,8 @@ those issues: `circuit/README.md`, "Anomaly issues"). No pull request's verdict 
   from a timeout); every signal but `blocked`.
 - The reconciliation, every 15 minutes: an open pull request left blocked (`blocked_open`).
 - `--sweep`, daily: every signal over the last `sweep_days`, for an event that was missed or a
-  detector that failed. Idempotent: an occurrence whose marker an issue or a comment holds, or
-  whose run the archive cites, is never reported again.
+  detector that failed. Idempotent: an occurrence whose marker an issue or a comment holds (closed
+  issues included) is never reported again.
 - `--report [--since ISO]`, a local tool: every anomaly over `window_days`, each with the issue that
   records it (or `NOT RECORDED`); writes nothing.
 

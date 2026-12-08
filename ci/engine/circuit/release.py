@@ -7,7 +7,7 @@ Stateless and idempotent: everything is derived from the tip of the base branch.
    among their kinds). None releasable -> close the release pull request if open. Otherwise build
    one commit on the base (version file, changelog section prepended, fragments deleted),
    force-push it to the release branch if it changed, and create or update the pull request. It is
-   never auto-merged. The same commit appends to the archive of CI incidents one entry per counted
+   never auto-merged. The same commit appends to the index of CI incidents one line per counted
    anomaly issue closed and not yet archived (incidents.py).
 The push, the pull request's creation and the tag are made as the circuit's writer (common.py):
 its push and its pull request start the pull request's workflows by themselves, nothing is
