@@ -3294,3 +3294,20 @@ it. The step:
 Tested: `tests/mdarray/lifetime_returned.cpp`, a compile-fail test with Clang only (the build fails on
 the returned borrow, the owned temporary passes); the whole suite with Apple Clang 21, the mdarray
 tests with GCC 14.
+
+## S40 — The lifetime net N3: AddressSanitizer, not a registry (2026-12-08, decided by the user)
+
+S26 (G) planned a registry of live storages for the checked mode, consulted by expressions and views
+before reading (a naive model: 250 ns per statement, 150 ns per array). It would be global state
+shared between threads, which charter §4.8 excludes. **Decided: no registry.** The hole N1 leaves — an
+expression named, then returned by value, borrowing a local array — is caught by AddressSanitizer
+(heap-use-after-free), which the Verification variant already runs on every test, with every
+toolchain that has it (MSVC included), with no cost outside it and no exception to the charter.
+
+- Tested: `tests/mdarray/lifetime_sanitized.cpp`, registered only in builds under AddressSanitizer
+  (`CMAKE_CXX_FLAGS` names it): the program must terminate with a heap-use-after-free report
+  (verified locally with Apple Clang 21, `-fsanitize=address,undefined`).
+- The nets of S26 are then: the compilers (N1, S39), constant evaluation (a dangling read is no
+  constant expression), AddressSanitizer in the Verification variant (N3, here).
+- Set aside: (a) the registry in the checked mode only, with a lock: an exception to §4.8 for a check
+  that AddressSanitizer does more completely (any storage, not only the library's).
