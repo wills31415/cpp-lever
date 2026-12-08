@@ -52,7 +52,7 @@ to M6 randomness, P0 metrology), checked on the include graph (charter §5.1).
 | [`bigint`](bigint/README.md) | N2, substrate | natural numbers on 64-bit words |
 | [`fpa`](fpa/README.md) | N2, substrate | floating-point arithmetic: error-free transformations, rounding, sums |
 | [`generators`](generators/README.md) | N2, substrate | bit generators: Philox4x64, SplitMix64, xoshiro256++, PCG64 |
-| `mdarray` | N2, substrate | multidimensional arrays, the index notation, reductions |
+| [`mdarray`](mdarray/README.md) | N2, substrate | multidimensional arrays, the index notation, reductions |
 | [`integer`](integer/README.md) | N3, M2 | ℤ, closed and exact |
 | [`rational`](rational/README.md) | N3, M2 | ℚ, closed and exact; compile-time ratios |
 | [`certified`](certified/README.md) | N3, M2 | real numbers known by an enclosure |

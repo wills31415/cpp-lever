@@ -3105,6 +3105,14 @@ The step of S26 that settles G (b), except common subexpressions:
   (`auto t = c[i, k]; t = …`) stays refused. The nodes of the index notation are copyable too.
 - **Not yet**: common subexpressions computed once (6.2), and the engine shared with the random
   variables (6.1); the lifetime nets N1 (`lifetimebound`) and N3 (the registry of the checked mode).
+- **Common subexpressions, measured and postponed.** A first form — two operands of one type that read
+  the same values (`e * e`), detected where the expression is built, the operand computed once per
+  element — was written and measured (Apple Clang 21, `-O2`, 10⁶ doubles, `((x·1.5 + y)/(y + 2))²`):
+  3.4 to 3.9 ns per element against 1.0 for the hand-written loop, written once or twice. The test per
+  element keeps the loop from being vectorized, and compilers already merge cheap pure operations; the
+  gain exists only for costly functions (`lever::exp` written twice: ×2, S26). It waits for the library
+  functions over arrays (S26, point 4: `lever::exp(x)` of an array, not implemented yet), with a trait
+  marking the costly operations and the choice made once per loop, not per element.
 - Tested: `tests/mdarray/named.cpp` (a live formula, operands, copies, owned temporaries, indexing,
   closed axes and their broadcast, evaluation at each use) and the traits of the rules, flipped where
   S19 refused; the 21 tests of `mdarray` pass with Apple Clang 21 and the five rule and named tests

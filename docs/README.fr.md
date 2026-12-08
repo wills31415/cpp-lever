@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:5f2f6cca82dd -->
+<!-- translation-of: docs/README.md sha256:8c229ac5de8a -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls pour
 les mathématiques et la physique. Cette documentation suit les domaines de la bibliothèque : un
@@ -57,7 +57,7 @@ et ensembles à M6 aléa, P0 métrologie), vérifiés sur le graphe des inclusio
 | [`bigint`](bigint/README.fr.md) | N2, substrat | entiers naturels sur des mots de 64 bits |
 | [`fpa`](fpa/README.fr.md) | N2, substrat | arithmétique flottante : transformations exactes, arrondis, sommes |
 | [`generators`](generators/README.fr.md) | N2, substrat | générateurs de bits : Philox4x64, SplitMix64, xoshiro256++, PCG64 |
-| `mdarray` | N2, substrat | tableaux multidimensionnels, notation indicielle, réductions |
+| [`mdarray`](mdarray/README.fr.md) | N2, substrat | tableaux multidimensionnels, notation indicielle, réductions |
 | [`integer`](integer/README.fr.md) | N3, M2 | ℤ, clos et exact |
 | [`rational`](rational/README.fr.md) | N3, M2 | ℚ, clos et exact ; rationnels de compilation |
 | [`certified`](certified/README.fr.md) | N3, M2 | réels connus par un encadrement |
