@@ -15,12 +15,12 @@ enforced by a script or a workflow rather than written down; the repository-spec
 | Merge conflicts are reported | `reconcile.py` comments once per base tip |
 | Version and changelog derived from the fragments | `release.py` keeps the release pull request up to date |
 | Tag and release once the release pull request is merged (by hand) | `release.py` |
-| Every anomaly of the CI itself becomes an issue when it happens | `anomalies.py` (workflow `Converge` at the end of each CI run, workflow `CI anomalies` daily), `reconcile.py` for a pull request left blocked |
+| Every anomaly of the CI itself becomes an issue when it happens | `anomalies.py` (workflow `Converge` at the end of each CI run, workflow `Daily`), `reconcile.py` for a pull request left blocked |
 | Closing an anomaly issue means it is explained | `incidents.py` reopens one closed with an empty Cause or Action |
 | A release waits until every anomaly issue is closed | `incidents.py gate`, in the `Summary` job of the release pull request |
 | The closed anomaly issues are archived at each release | `release.py`, in the release pull request |
 | Code under review never receives the writer's key | `ci/engine/secret_scope.py`, in the plan job |
-| The writer has its permissions and reaches this repository only | `identity.py check` (workflow `Circuit identity`, weekly and on demand) |
+| The writer has its permissions and reaches this repository only | `identity.py check` (workflow `Daily`, and on demand) |
 
 ## Workflows
 
@@ -29,8 +29,7 @@ enforced by a script or a workflow rather than written down; the repository-spec
 | `CI` | pull request, dispatch | the verdict (`ci/engine/README.md`) |
 | `Circuit` | events of a pull request | dispatches `Converge`; cancels the background runs when a pull request starts |
 | `Converge` | push to the base, dispatch (by `Circuit`), anomaly issues, every 15 minutes; end of a CI run | a pass: `release.py`, `reconcile.py`, `background.py start`, in this order; the end of a CI run is analysed (`anomalies.py --run`, `background.py report`); an anomaly issue is checked (`incidents.py issue`), and closing the last one starts a pass |
-| `CI anomalies` | daily | the sweep (`anomalies.py --sweep`) |
-| `Watch`, `Matrix report`, `Circuit identity` | daily or weekly | `ci/engine/README.md`; `identity.py check` |
+| `Daily` | once a day; on demand, one task | one job each: `watch` (`ci/engine/watch.py`, `images.py`, `announcements.py`), `sweep` (`anomalies.py --sweep`), `matrix-report` (`ci/engine/matrix_report.py`), `identity` (`identity.py check`) |
 
 Every pass reads the whole state and writes only what differs: a pass replaced by a newer one
 while it waited loses nothing, and a pass with nothing to do writes nothing.
@@ -135,7 +134,7 @@ dispatched does start, but its end starts no `workflow_run` (a background run th
 emits no push, deletes no branch and closes no issue (#60, #85). The app's writes start the
 workflows like anyone's.
 
-- Each workflow that writes (`converge.yml`, `watch.yml`) obtains an installation
+- Each workflow that writes (`converge.yml`, `daily.yml`) obtains an installation
   token (`actions/create-github-app-token`, pinned by commit) with only the permissions its job
   needs, and passes it to the scripts as `CIRCUIT_WRITER_TOKEN`. `common.py` uses it for the
   writes that must start workflows (`gh_write`, `git_push`: the token is read from the environment
@@ -157,7 +156,7 @@ workflows like anyone's.
 - A pull request opened with the app (a leaked key) is never merged automatically: auto-merge is
   for authors with write access, never for a bot; the circuit's own pull requests (release,
   watch) are merged by hand anyway.
-- The workflow `Circuit identity` (weekly and on demand) asks for the union of these permissions
+- The job `identity` of `Daily` (every day, and on demand) asks for the union of these permissions
   (the token is refused if the app lacks one), checks that the installation reaches this
   repository only, and prints the app's slug and bot identity. It writes nothing.
 
