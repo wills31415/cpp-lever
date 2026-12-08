@@ -123,6 +123,11 @@ dispatched does start, but its end starts no `workflow_run` (a background run th
   by a credential helper, never written to the command line or the configuration); reads,
   comments, labels, closing and auto-merge keep the workflow token. In Actions, a write without
   the writer's token is an error, never a silent fallback.
+- `ci/engine/tests/test_writer_guard.py` reads the scripts and the workflows: a `gh` command that
+  starts something (`pr create`, `pr merge`, `workflow run`, `run rerun`, `release create`, a REST
+  write to a dispatch, re-run, branch update, merge, release or ref) must go through `gh_write`, a
+  push through `git_push`, and no workflow writes with `gh` or `git push` itself. An exception is
+  declared there with its reason; one no longer used fails the test.
 - The commits the circuit builds are authored and committed by the app's bot,
   `<slug>[bot]` <`<id>+<slug>[bot]@users.noreply.github.com`> (`identity.py env`).
 - **Secret scope**: a workflow triggered by `pull_request`, `pull_request_target` or `merge_group`

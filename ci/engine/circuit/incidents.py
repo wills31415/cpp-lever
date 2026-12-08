@@ -325,9 +325,9 @@ def records(repo: str, label: str) -> list[Record]:
     owner, name = repo.split("/")
     out, after = [], None
     while True:
-        args = ["api", "graphql", "-f", f"query={QUERY}", "-f", f"owner={owner}", "-f", f"name={name}",
+        args = ["-f", f"query={QUERY}", "-f", f"owner={owner}", "-f", f"name={name}",
                 "-f", f"label={label}"] + (["-f", f"after={after}"] if after else [])
-        page = gh_json(*args)["data"]["repository"]["issues"]
+        page = gh_json("api", "graphql", *args)["data"]["repository"]["issues"]
         for n in page["nodes"]:
             out.append(Record(n["number"], n["title"], n["state"].lower(), login(n["author"]), n["body"] or "",
                               n["url"], n["createdAt"] or "", n["closedAt"] or "", closer(n),
