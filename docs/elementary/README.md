@@ -1,0 +1,37 @@
+# `elementary` — correctly rounded elementary functions
+
+Level N3, stratum M4. Header `<lever/elementary.hpp>`, CMake target `lever::elementary`.
+Example: [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
+
+The elementary functions for `float` and `double`, with the names of `<cmath>`, in namespace `lever`:
+
+| Family | Functions |
+|---|---|
+| exponentials and logarithms | `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p` |
+| powers | `pow` |
+| trigonometric functions | `sin`, `cos`, `tan`, `atan`, `atan2` |
+
+- **Guarantee**: each result is the exact value **rounded to nearest, ties to even** (Ziv's method: a
+  fast phase in double-double, an accurate phase in multiprecision fixed point). It is unique, hence
+  the same bits on every compiler, platform and option set, and in constant evaluation (charter R3).
+- **Exceptional values**: IEEE 754 and Annex F of the C standard (exp(−∞) = +0, log(0) = −∞, log of a
+  negative number is NaN, overflow gives ±∞…).
+- **Contracts**: wide, `noexcept`, `constexpr`.
+- **Cost** (Apple Clang, `-O2`, x86-64 without FMA): exp 22 ns, log 17 ns, sin 32 ns, atan 30 ns,
+  pow 69 ns per call, against 4 to 16 ns for a libm that is not correctly rounded.
+- **Qualify the calls** (`lever::exp`): with `using namespace lever`, `exp(2.0)` is ambiguous with
+  `::exp` of `<math.h>`, which is not correctly rounded — a compile error rather than a silent switch.
+
+## Beyond floating point, in headers of their own
+
+- `<lever/elementary/certified.hpp>`: the same functions on certified numbers (enclosures rounded
+  outward; it pulls `lever::rational`).
+- `<lever/elementary/real.hpp>`: the same functions on real numbers, and the named constants as reals.
+- `<lever/elementary/constants.hpp>`: the named constants of `<numbers>` under the same names, in
+  `lever::numbers` (`pi_v<double>`, `e_v<float>`…: e, log2e, log10e, pi, inv_pi, inv_sqrtpi, ln2, ln10,
+  sqrt2, sqrt3, inv_sqrt3, phi), correctly rounded in `float` and `double`, the tightest enclosure in
+  certified numbers, the exact value as reals.
+
+## Design
+
+[`design/decisions.md`](../../design/decisions.md): S13 (`elementary`), S14 (certified), S17 (real).

@@ -2,16 +2,12 @@
 # with its docs/<domain>/README.md, README.fr.md and an example; the check then requires it.
 bigint
 certified
-elementary
-fpa
-generators
 integer
 linear
 mdarray
 measure_theory
 probability
 quantity
-random
 rational
 real
 special

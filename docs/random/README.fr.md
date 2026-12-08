@@ -1,0 +1,35 @@
+# `random` — des tirages de loi exacte
+
+> Traduction française de [`docs/random/README.md`](README.md), qui est la source et fait référence.
+
+<!-- translation-of: docs/random/README.md sha256:38bcc4fe1ead -->
+
+Niveau N3, strate M6. En-tête `<lever/random.hpp>` (il inclut les générateurs), cible CMake
+`lever::random`. Espace de noms `lever::random`. Exemple : [`examples/random/dice.cpp`](../../examples/random/dice.cpp).
+
+**Loi exacte** : quand les mots du générateur sont indépendants et uniformes, chaque probabilité est
+la probabilité exacte — un dé donne chaque face avec une probabilité exactement 1/6, pas 1/6 à un
+biais près. Un tirage est une fonction des seuls mots du générateur : il donne donc les mêmes
+résultats sur toutes les plateformes, tous les compilateurs et toutes les options, et à la
+compilation (charte R3) ; sa **consommation de mots** fait partie de sa spécification.
+
+| Fonction | Tire | Consommation de mots |
+|---|---|---|
+| `random_bits(g)` | 64 bits uniformes | un mot d'un générateur de 64 bits (⌈64/w⌉ pour 2^w valeurs ; rejet pour les autres étendues) |
+| `uniform_below(n, g)` | un entier uniforme sur [0, n), n > 0 (contrat étroit) | méthode de Lemire : un mot, un de plus à chaque mot rejeté, avec probabilité (2⁶⁴ mod n)/2⁶⁴ < n/2⁶⁴ |
+| `uniform_int(a, b, g)` | un entier uniforme sur [a, b], a ≤ b, de tout type entier d'au plus 64 bits sauf `bool` | celle de `uniform_below`, ou de `random_bits` quand [a, b] contient 2⁶⁴ valeurs |
+| `uniform_real<T>(g)` | U ∈ [0, 1) arrondi **vers le bas** dans T : chaque x de T dans [0, 1) avec probabilité x⁺ − x, sous-normaux compris ; jamais 1 | les mots jusqu'au premier non nul (au plus 17 pour `double`, 3 pour `float` ; au-delà, le résultat est +0), puis un de plus avec probabilité 2⁻¹² (`double`) ou 2⁻⁴¹ (`float`) |
+| `uniform_dyadic<T>(g)` | uniforme sur les multiples de 2^−p dans [0, 1), p la précision de T | un mot |
+| `bernoulli_trial(num, den, g)` | `true` avec probabilité num/den, 0 ≤ num ≤ den, den > 0 | celle de `uniform_below(den, g)` |
+| `bernoulli_trial(p, g)` | `true` avec probabilité p, un nombre binary64 de [0, 1] | un mot, un de plus avec probabilité 2⁻⁶⁴ chaque fois que le mot de U égale celui de p |
+| `shuffle(sequence, g)` | une permutation uniforme sur place (Fisher–Yates, forme de Durstenfeld) : un tableau natif ou une séquence d'itérateurs à accès direct (les mandataires comme ceux de `std::vector<bool>` sont refusés) | un `uniform_below(i, g)` pour i de n à 2 |
+
+Sur les types de nombres, dans des en-têtes à part (ils tirent ces types) :
+
+- `<lever/random/integer.hpp>` : `uniform_below(n, g)` et `uniform_int(a, b, g)` pour `lever::integer`
+  sans borne (m = ⌈k/64⌉ mots par essai, moins de 2m en moyenne) ;
+- `<lever/random/rational.hpp>` : `bernoulli_trial(p, g)` pour une probabilité `lever::rational`.
+
+## Conception
+
+[`design/decisions.md`](../../design/decisions.md) : S16 (`generators` et `random`).
