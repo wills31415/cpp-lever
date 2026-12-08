@@ -1,1 +1,0 @@
-Named expressions: `auto e = a + b;` is a live formula, usable anywhere an array is read and evaluated at each use; in the index notation a name closes its axes (`auto dot = x[j] * y[j];` is the sum, usable as a scalar) (design/decisions.md S26, S33).

@@ -1,1 +1,0 @@
-Big integers no longer use `std::vector`, and the library throws `lever::outside_domain` (derived from `std::exception`) instead of `std::domain_error`: `<lever/rational.hpp>` compiles about three times faster (design/decisions.md S27, S32).

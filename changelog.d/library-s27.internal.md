@@ -1,1 +1,0 @@
-The guarantee of an operation is the reference unless a tag asks for less (`lever::approximate`), numbers whose equality is undecidable are named in the charter, and `3 * si::metre` will be exact (design/decisions.md S27).

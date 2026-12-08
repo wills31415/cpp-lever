@@ -1,1 +1,0 @@
-Arithmetic on integers of different signedness: two arrays whose common type would be unsigned are refused at compile time; a scalar adopts the arrays' integer type when it fits (`counts + 1`, `ints * 5u`), and violates a contract otherwise (design/decisions.md S26, S34).

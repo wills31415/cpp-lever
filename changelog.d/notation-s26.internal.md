@@ -1,1 +1,0 @@
-The notation of arrays is settled (design/decisions.md S26) and the charter §4.2 rewritten: implicit sums where the occurrences meet, reductions with their axes between brackets, `make_mdarray` and `cast`, exact conversions, and one expression model in which `auto` names an expression and a name closes its axes.
