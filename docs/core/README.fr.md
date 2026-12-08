@@ -1,0 +1,78 @@
+# `core` — ce sur quoi tous les domaines s'appuient
+
+> Traduction française de [`docs/core/README.md`](README.md), qui est la source et fait référence.
+
+<!-- translation-of: docs/core/README.md sha256:77dc934f66f5 -->
+
+Niveau N0 (hors strates). En-tête `<lever/core.hpp>`, cible CMake `lever::core`.
+Exemple : [`examples/core/contracts.cpp`](../../examples/core/contracts.cpp).
+
+## Contrats étroits — `<lever/core/contract.hpp>`
+
+`LEVER_PRE(condition)` énonce la précondition d'une fonction à contrat étroit (charte §4.4,
+niveau 4). Elle est vérifiée selon `LEVER_CONTRACT_SEMANTIC`, l'une des quatre sémantiques des
+contrats de C++26 :
+
+| Sémantique | Une violation |
+|---|---|
+| `LEVER_CONTRACT_IGNORE` | n'est pas vérifiée (la condition n'est pas évaluée) |
+| `LEVER_CONTRACT_OBSERVE` | est signalée sur `stderr`, et l'exécution continue |
+| `LEVER_CONTRACT_ENFORCE` | est signalée sur `stderr`, puis le programme s'arrête |
+| `LEVER_CONTRACT_QUICK_ENFORCE` | arrête le programme aussitôt |
+
+Par défaut : enforce, et ignore sous `NDEBUG`. La sémantique doit être la même dans toutes les unités
+de traduction d'un programme. Une fonction à contrat étroit n'est jamais `noexcept` (règle de Lakos).
+`LEVER_PRE` sera remplacé par `pre` et `contract_assert` quand tous les compilateurs de la CI les
+offriront.
+
+```cpp
+double mean(double const* values, int n) {
+    LEVER_PRE(n > 0);
+    …
+}
+```
+
+## Options du compilateur — `<lever/core/floating.hpp>`, `<lever/core/subnormals.hpp>`
+
+Les options qui cassent les résultats exacts ou certifiés (charte §4.1) ne le font jamais en
+silence :
+
+- les options que le compilateur annonce (`-ffast-math` et ses parties sous GCC, `/fp:fast` sous
+  MSVC) sont refusées à la compilation ;
+- celles qu'il n'annonce pas (`-fassociative-math`, `-ffp-contract=fast`… de Clang) sont couvertes
+  par une protection locale dans les en-têtes flottants, et testées par la CI ;
+- les sous-normaux mis à zéro à l'exécution (FTZ/DAZ, posés par `crtfastmath.o` ou à la main) ne se
+  voient pas à la compilation : `lever::subnormals_preserved()` les vérifie, une fois, avant toute
+  fonction exacte ou certifiée, qui refuse alors de s'exécuter.
+
+| Fonction | Résultat | Coût |
+|---|---|---|
+| `bool lever::subnormals_preserved() noexcept` | vrai quand les résultats ne sont pas mis à zéro et que les opérandes sous-normaux ne sont pas lus comme zéro | quelques opérations flottantes |
+
+## Mélange par compteur — `<lever/core/mix.hpp>`
+
+| Fonction | Résultat | Coût |
+|---|---|---|
+| `constexpr std::uint64_t lever::mix(std::uint64_t seed, std::uint64_t index) noexcept` | une valeur de 64 bits déterminée par (seed, index), bien répartie sur ses 2⁶⁴ valeurs | quelques opérations entières |
+
+Le finaliseur de SplitMix64 (Steele, Lea et Flood, 2014) appliqué à une suite de Weyl. La i-ème
+valeur d'un flux ne dépend que de (seed, i), jamais de l'ordre des tirages ni du découpage du
+travail (charte R1, R2). Ce n'est pas un hachage cryptographique.
+
+## Version — `<lever/core/version.hpp>`
+
+`lever::version` (`major`, `minor`, `patch`), lisible à la compilation comme à l'exécution, et les
+macros `LEVER_VERSION_MAJOR`, `LEVER_VERSION_MINOR`, `LEVER_VERSION_PATCH`, `LEVER_VERSION_STRING`.
+Générées depuis le fichier `VERSION` par CMake.
+
+## Suites de conformité — `<lever/core/conformance.hpp>`
+
+Le cadre des suites de conformité (un rapport, les options d'une exécution, la boucle sur les cas
+qui s'arrête au premier contre-exemple). Les suites elles-mêmes appartiennent aux domaines de leurs
+notions (`algebra`, `sets`, `measure_theory`). Non inclus par `<lever/core.hpp>` : il coûte
+`<string>`, que paient les tests, pas les utilisateurs.
+
+## Conception
+
+[`design/decisions.md`](../../design/decisions.md) : S1 (la carte des domaines), S3 (suites de
+conformité), S4 (ce qu'inclut l'en-tête d'un domaine).

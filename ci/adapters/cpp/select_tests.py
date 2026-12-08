@@ -6,11 +6,11 @@
 <changed-files> lists the paths changed by the PR, one per line, or `ALL`. <output> receives the
 test sources to build, one per line (paths relative to the repository root), or `ALL`.
 
-A test is selected when its include closure (itself, every `#include <lever/…>` resolved under
+A test (or an example, examples/<domain>/<task>.cpp, built and run as a test) is selected when its include closure (itself, every `#include <lever/…>` resolved under
 include/, every `#include "…"` relative to the including file, transitively) contains a changed
 file. Every directive counts, even under #if: an over-approximation, so no test is ever missed.
 Paths that cannot change any test (documentation, changelog fragments) select nothing; any other
-path that is not a C++ source under include/ or tests/ (build files, CI, Project file…) selects
+path that is not a C++ source under include/, tests/ or examples/ (build files, CI, Project file…) selects
 everything.
 """
 
@@ -25,11 +25,12 @@ from typing import NamedTuple
 ROOT = Path(__file__).resolve().parents[3]
 INCLUDE = re.compile(r'^\s*#\s*include\s*(?:<(lever/[^>]+)>|"([^"]+)")', re.MULTILINE)
 # No test source depends on these (the package consumer is the Package job's, which always runs).
-NEUTRAL = re.compile(r"^(design/|changelog\.d/|tests/package/|LICENSE$|[^/]+\.md$|\.gitignore$)")
+NEUTRAL = re.compile(r"^(design/|docs/|changelog\.d/|tests/package/|LICENSE$|[^/]+\.md$|\.gitignore$)")
 # C++ sources go through the graph; any other file, even under include/ or tests/ (CMakeLists.txt…),
 # may change how every test is built: it selects everything.
-GRAPH = re.compile(r"^(include|tests)/.+\.(hpp|cpp)$")
+GRAPH = re.compile(r"^(include|tests|examples)/.+\.(hpp|cpp)$")
 TESTS = "tests"
+EXAMPLES = "examples"
 
 
 class Directive(NamedTuple):
@@ -80,8 +81,10 @@ def closure(path: Path) -> set[str]:
 
 
 def test_sources() -> list[Path]:
-    return sorted(p for p in (ROOT / TESTS).rglob("*.cpp")
-                  if not p.relative_to(ROOT / TESTS).as_posix().startswith(("package/", "support/")))
+    tests = (p for p in (ROOT / TESTS).rglob("*.cpp")
+             if not p.relative_to(ROOT / TESTS).as_posix().startswith(("package/", "support/")))
+    examples = (ROOT / EXAMPLES).rglob("*.cpp") if (ROOT / EXAMPLES).is_dir() else ()
+    return sorted([*tests, *examples])
 
 
 def select(changed: list[str]) -> list[str] | str:

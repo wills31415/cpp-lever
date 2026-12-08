@@ -66,6 +66,9 @@ jobs:
       - name: Translations
         # A translation lagging behind its source is reported, never blocking (charter §0).
         run: python3 ci/engine/translations.py check
+      - name: Documentation and examples
+        # Every domain has its documentation, its French translation and an example (charter §4.9).
+        run: python3 ci/project/documentation.py
       - name: Circuit rules
         # One kind label, a changelog fragment, one PR at a time, branch up to date (charter §7.2).
         run: $PY ci/engine/circuit/pr_checks.py
@@ -81,7 +84,8 @@ jobs:
           echo "tests=$([[ -s $RUNNER_TEMP/selection.txt ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           { echo "changed<<END_OF_CHANGED"; cat "$RUNNER_TEMP/changed.txt"; echo "END_OF_CHANGED"; } >> "$GITHUB_OUTPUT"
           # Test sources the PR adds or changes: repeated in every job (charter §7.3, flakiness).
-          repeat=$(sed -n -E 's#^tests/(.+\.cpp)$#\1#p' "$RUNNER_TEMP/changed.txt" | grep -v -E '^(support|package)/' || true)
+          # (a test is labelled src=<path under tests/>, an example src=examples/<path>)
+          repeat=$(sed -n -E 's#^tests/(.+\.cpp)$#\1#p; s#^(examples/.+\.cpp)$#\1#p' "$RUNNER_TEMP/changed.txt" | grep -v -E '^(support|package)/' || true)
           { echo "repeat<<END_OF_REPEAT"; printf '%s\n' "$repeat"; echo "END_OF_REPEAT"; } >> "$GITHUB_OUTPUT"
           echo "Repeated: ${repeat:-none}"
       - name: Inherited cache

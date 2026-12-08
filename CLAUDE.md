@@ -37,6 +37,15 @@ decision follows it. `design/charter.fr.md` is its French translation.
   by hand from the issue template; Cause and Action are written in the issue before it is closed; a
   release waits while one is open, and archives the closed ones in `design/ci-incidents.md`.
 
+## Documentation and examples (charter §4.9)
+
+- `docs/<domain>/README.md` (English) and `README.fr.md` (its translation, stamped with
+  `ci/engine/translations.py stamp`), linked from `docs/README.md`; at least one example,
+  `examples/<domain>/<task>.cpp`, built and run as a test (it returns nonzero when a result differs).
+  `ci/project/documentation.py` checks it; undocumented domains wait in
+  `ci/project/documentation_pending.txt`.
+- A pull request that changes what a domain offers updates its documentation and examples.
+
 ## Circuit (charter §7.2)
 
 - One PR open towards `main` at a time; branch per step; PR labelled `breaking`, `feature`, `fix` or

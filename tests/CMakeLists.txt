@@ -344,6 +344,27 @@ foreach(source IN LISTS sources)
     endif()
 endforeach()
 
+# Examples (docs/): examples/<domain>/<task>.cpp, each built and run as the test
+# example.<domain>.<task>, selected by the include graph like a test (ci/adapters/cpp/select_tests.py).
+# An example checks what it shows and returns nonzero when a result differs.
+file(GLOB_RECURSE lever_examples RELATIVE ${PROJECT_SOURCE_DIR} CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/examples/*.cpp)
+foreach(path IN LISTS lever_examples)
+    if(NOT ("ALL" IN_LIST lever_selected OR path IN_LIST lever_selected))
+        continue()
+    endif()
+    string(REGEX REPLACE "\\.cpp$" "" name ${path})
+    string(REPLACE "/" "." name ${name})
+    string(REGEX REPLACE "^examples\\." "example." name ${name})
+    add_executable(${name} ${PROJECT_SOURCE_DIR}/${path})
+    lever_test_options(${name})
+    if(NOT "${LEVER_CONTRACT_SEMANTIC}" STREQUAL "")
+        string(TOUPPER ${LEVER_CONTRACT_SEMANTIC} semantic)
+        target_compile_definitions(${name} PRIVATE LEVER_CONTRACT_SEMANTIC=LEVER_CONTRACT_${semantic})
+    endif()
+    add_test(NAME ${name} COMMAND ${name})
+    set_tests_properties(${name} PROPERTIES LABELS "src=${path};example")
+endforeach()
+
 # Reals are safe between threads (design/decisions.md S17): this test runs threads.
 find_package(Threads REQUIRED)
 foreach(target real.threads real.threads.undetectable_options)
