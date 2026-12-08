@@ -2,7 +2,7 @@
 
 > Traduction française de [`design/charter.md`](charter.md), qui est la source et fait référence.
 
-<!-- translation-of: design/charter.md sha256:e20c59a2050d -->
+<!-- translation-of: design/charter.md sha256:d7b0badc4baa -->
 
 Statut : charte confrontée à une recherche documentaire,
 décisions 1 à 30 tranchées avec l'utilisateur. À figer après le squelette vertical, qui doit
@@ -144,11 +144,17 @@ comporte comme les mathématiques, à la vitesse du code écrit à la main. Acce
 gain réel ; **confinée**, **testée** à proportion de son risque, **mesurée** dans ce qui atteint
 l'utilisateur (temps de compilation par niveau, messages d'erreur).
 
-- **Types réguliers** : tout objet rendu est régulier (copie, affectation, égalité cohérentes) ou
-  nommé « vue ».
-- **Expressions paresseuses** : elles possèdent leurs opérandes (mémoire partagée, copie à
-  l'écriture) et sont évaluées une fois, au premier usage ; `x = a + b + c` reste une seule boucle.
-  À mesurer ; repli : nommer une expression est refusé à la compilation.
+- **Types réguliers** : tout objet rendu est régulier (copie, affectation, égalité cohérentes),
+  nommé « vue », ou une expression.
+- **Expressions paresseuses** : un calcul sur des familles (tableaux, variables aléatoires) donne
+  une expression, évaluée par ce qui la reçoit, en une boucle, sans temporaire, chaque
+  sous-expression commune une seule fois ; `x = a + b + c` reste une seule boucle. Une expression
+  emprunte les opérandes nommés et possède les temporaires. `auto e = a + b;` nomme une expression,
+  évaluée à chaque usage ; `lever::mdarray x = a + b;` est une valeur. Un nom ferme ses axes : une
+  expression nommée n'emporte aucun axe libre hors de son instruction. Sa durée de vie est vérifiée
+  par le compilateur là où il le peut, et dans la construction vérifiée. Mesuré
+  (design/decisions.md S19, S26) : posséder les opérandes par copie à l'écriture ralentit chaque
+  écriture d'élément de 1,6 à 20 fois.
 
 ### 4.3 Temps
 
@@ -168,7 +174,7 @@ Trois cas séparés :
 
 Hiérarchie de détection :
 
-1. **Impossible par construction** : notation sans indice, notation d'Einstein, indices issus du
+1. **Impossible par construction** : notation sans indice, notation indicielle, indices issus du
    tableau.
 2. **Détecté à la compilation** : dimensions statiques, unités, littéraux vérifiés (`consteval`).
 3. **Vérifié une fois à l'entrée**, puis porté par le type (« parse, don't validate ») ; facultatif
