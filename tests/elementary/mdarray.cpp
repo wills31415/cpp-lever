@@ -24,6 +24,7 @@ void equivalences() {
     vector a = lever::exp(x);                 // whole arrays
     vector b(n), c(n);
     b[i] = lever::exp(x[i]);                  // the index notation
+    static_assert(lever::detail::md::calls_a_function_v<decltype(lever::exp(x[i]) + x[i])>);
     c[i] = lever::exp(x)[i];                  // a whole-array expression indexed
     for (std::size_t k = 0; k < n; ++k) {
         LEVER_TEST_CHECK(a[k] == lever::exp(x[k]) && b[k] == a[k] && c[k] == a[k]);
@@ -52,6 +53,9 @@ void equivalences() {
 // On numbers, the functions are unchanged; on a family they are lazy expressions.
 static_assert(std::is_same_v<decltype(lever::exp(1.0)), double>);
 static_assert(lever::detail::md::expression<decltype(lever::exp(std::declval<vector const&>()))>);
+// A loop that calls a function gets no forced vectorization (Clang 23 reports one it cannot do).
+static_assert(lever::detail::md::calls_a_function_v<decltype(lever::exp(std::declval<vector const&>()) * 2.0)>);
+static_assert(!lever::detail::md::calls_a_function_v<decltype(std::declval<vector const&>() * 2.0)>);
 
 } // namespace
 
