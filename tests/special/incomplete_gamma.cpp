@@ -19,25 +19,25 @@ using lever::test::stride_holds;
 using lever::test::strided;
 
 template <class T>
-using binary = T (*)(T, T);
+using binary = T (*)(T, T, lever::approximate_t);
 
 constexpr double inf = std::numeric_limits<double>::infinity();
 constexpr double nan = std::numeric_limits<double>::quiet_NaN();
 constexpr float inff = std::numeric_limits<float>::infinity();
 
 // Exceptional values, in constant evaluation.
-static_assert(lever::gamma_p(2.5, 0.0) == 0 && lever::gamma_q(2.5, 0.0) == 1 && lever::gamma_p(2.5, inf) == 1 && lever::gamma_q(2.5, inf) == 0);
-static_assert(same(lever::gamma_p(-1.0, 2.0), nan) && same(lever::gamma_q(0.0, 2.0), nan) && same(lever::gamma_p(1.0, -1.0), nan));
-static_assert(same(lever::gamma_p(nan, 1.0), nan) && same(lever::gamma_q(1.0, nan), nan) && same(lever::gamma_p(inf, inf), nan));
-static_assert(lever::gamma_p(inf, 5.0) == 0 && lever::gamma_q(inf, 5.0) == 1 && lever::gamma_q(2.5f, inff) == 0);
-static_assert(lever::gamma_p_inv(2.5, 0.0) == 0 && lever::gamma_p_inv(2.5, 1.0) == inf && lever::gamma_q_inv(2.5, 1.0) == 0 && lever::gamma_q_inv(2.5, 0.0) == inf);
-static_assert(same(lever::gamma_p_inv(2.5, 1.5), nan) && same(lever::gamma_q_inv(-1.0, 0.5), nan) && same(lever::gamma_p_inv(nan, 0.5), nan));
-static_assert(same(lever::gamma_p_inv(inf, 0.5), nan) && same(lever::gamma_q_inv(2.5, nan), nan) && lever::gamma_p_inv(2.5f, 1.0f) == inff);
+static_assert(lever::gamma_p(2.5, 0.0, lever::approximate) == 0 && lever::gamma_q(2.5, 0.0, lever::approximate) == 1 && lever::gamma_p(2.5, inf, lever::approximate) == 1 && lever::gamma_q(2.5, inf, lever::approximate) == 0);
+static_assert(same(lever::gamma_p(-1.0, 2.0, lever::approximate), nan) && same(lever::gamma_q(0.0, 2.0, lever::approximate), nan) && same(lever::gamma_p(1.0, -1.0, lever::approximate), nan));
+static_assert(same(lever::gamma_p(nan, 1.0, lever::approximate), nan) && same(lever::gamma_q(1.0, nan, lever::approximate), nan) && same(lever::gamma_p(inf, inf, lever::approximate), nan));
+static_assert(lever::gamma_p(inf, 5.0, lever::approximate) == 0 && lever::gamma_q(inf, 5.0, lever::approximate) == 1 && lever::gamma_q(2.5f, inff, lever::approximate) == 0);
+static_assert(lever::gamma_p_inv(2.5, 0.0, lever::approximate) == 0 && lever::gamma_p_inv(2.5, 1.0, lever::approximate) == inf && lever::gamma_q_inv(2.5, 1.0, lever::approximate) == 0 && lever::gamma_q_inv(2.5, 0.0, lever::approximate) == inf);
+static_assert(same(lever::gamma_p_inv(2.5, 1.5, lever::approximate), nan) && same(lever::gamma_q_inv(-1.0, 0.5, lever::approximate), nan) && same(lever::gamma_p_inv(nan, 0.5, lever::approximate), nan));
+static_assert(same(lever::gamma_p_inv(inf, 0.5, lever::approximate), nan) && same(lever::gamma_q_inv(2.5, nan, lever::approximate), nan) && lever::gamma_p_inv(2.5f, 1.0f, lever::approximate) == inff);
 
 // Wide contracts, noexcept; the formats only, both arguments of one type.
-static_assert(noexcept(lever::gamma_p(1.0, 1.0)) && noexcept(lever::gamma_q(1.0f, 1.0f)) && noexcept(lever::gamma_p_inv(1.0, 0.5)) && noexcept(lever::gamma_q_inv(1.0f, 0.5f)));
+static_assert(noexcept(lever::gamma_p(1.0, 1.0, lever::approximate)) && noexcept(lever::gamma_q(1.0f, 1.0f, lever::approximate)) && noexcept(lever::gamma_p_inv(1.0, 0.5, lever::approximate)) && noexcept(lever::gamma_q_inv(1.0f, 0.5f, lever::approximate)));
 template <class... A>
-concept gamma_p_accepts = requires(A... a) { lever::gamma_p(a...); };
+concept gamma_p_accepts = requires(A... a) { lever::gamma_p(a..., lever::approximate); };
 static_assert(gamma_p_accepts<double, double> && gamma_p_accepts<float, float> && !gamma_p_accepts<int, int> &&
               !gamma_p_accepts<long double, long double> && !gamma_p_accepts<float, double>);
 
@@ -85,21 +85,21 @@ int main() {
         // P(1, x) = 1 − e^(−x), within an ulp (both within 0.51 ulp of it); Q(1/2, x) = erfc(√x), within
         // two (erfc magnifies the rounding of √x by 2x ≤ 2); P + Q = 1.
         double const e1 = -lever::expm1(-x);
-        LEVER_TEST_CHECK(near(lever::gamma_p(1.0, x), e1, gap(e1)));
+        LEVER_TEST_CHECK(near(lever::gamma_p(1.0, x, lever::approximate), e1, gap(e1)));
         if (x <= 1) {
-            double const e2 = lever::erfc(lever::fpa::sqrt(x));
-            LEVER_TEST_CHECK(near(lever::gamma_q(0.5, x), e2, 2 * gap(e2)));
+            double const e2 = lever::erfc(lever::fpa::sqrt(x), lever::approximate);
+            LEVER_TEST_CHECK(near(lever::gamma_q(0.5, x, lever::approximate), e2, 2 * gap(e2)));
         }
-        LEVER_TEST_CHECK(near(lever::gamma_p(3.0, x) + lever::gamma_q(3.0, x), 1.0, 0x1p-52));
+        LEVER_TEST_CHECK(near(lever::gamma_p(3.0, x, lever::approximate) + lever::gamma_q(3.0, x, lever::approximate), 1.0, 0x1p-52));
     }
     // Round trips: P(a, gamma_p_inv(a, p)) is as near p as the slope of P allows.
     for (double a : {1e-5, 0.3, 1.0, 4.5, 77.0, 1e5, 1e12}) {
         for (double p : {1e-300, 1e-8, 0.01, 0.37, 0.5, 0.9, 1 - 1e-12}) {
-            double const x = lever::gamma_p_inv(a, p);
+            double const x = lever::gamma_p_inv(a, p, lever::approximate);
             if (x > 0x1p-1000 && x < 0x1p1000) {
-                double const back = lever::gamma_p(a, x);
-                double const up = lever::gamma_p(a, lever::fpa::successor(x));
-                double const down = lever::gamma_p(a, lever::fpa::predecessor(x));
+                double const back = lever::gamma_p(a, x, lever::approximate);
+                double const up = lever::gamma_p(a, lever::fpa::successor(x), lever::approximate);
+                double const down = lever::gamma_p(a, lever::fpa::predecessor(x), lever::approximate);
                 LEVER_TEST_CHECK(near(back, p, magnitude(up - p) + magnitude(down - p) + 2 * gap(p)));
             }
         }
@@ -110,7 +110,7 @@ int main() {
         double const root = lever::fpa::sqrt(a);
         for (int i = -200; i <= 200; ++i) {
             double const x = i < -100 ? a * lever::exp2(-0.25 * (-100 - i)) : i > 100 ? a * lever::exp2(0.05 * (i - 100)) : a + 0.25 * i * root;
-            double const p = lever::gamma_p(a, x), q = lever::gamma_q(a, x);
+            double const p = lever::gamma_p(a, x, lever::approximate), q = lever::gamma_q(a, x, lever::approximate);
             LEVER_TEST_CHECK(p >= 0 && p <= 1 && q >= 0 && q <= 1 && near(p + q, 1.0, 0x1p-52) && p >= previous);
             previous = p;
         }

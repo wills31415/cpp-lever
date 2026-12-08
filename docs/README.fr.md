@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:8462d7249d7a -->
+<!-- translation-of: docs/README.md sha256:f08a898f4411 -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls pour
 les mathématiques et la physique. Cette documentation suit les domaines de la bibliothèque : un
@@ -25,10 +25,12 @@ Les en-têtes suivent l'espace de noms : `#include <lever/rational.hpp>` pour un
 ## Conventions communes
 
 - **Garanties** (charte §2.1) : aucun résultat ne prétend plus que sa garantie, et la garantie est
-  portée par un type. Les types exacts (`integer`, `rational`) sont exacts ; les fonctions en virgule
-  flottante sont correctement arrondies, ou publient leur borne dans leur en-tête et leur
-  documentation ; une comparaison qu'on ne peut trancher le dit (`lever::tribool`,
-  `lever::undecidable`).
+  portée par un type. Sans étiquette, une opération donne la référence : exacte sur les types exacts
+  (`integer`, `rational`), correctement arrondie sur les types flottants. Une garantie plus faible se
+  demande avec l'étiquette `lever::approximate` (`<lever/core/approximate.hpp>`) : `lever::erf(x,
+  lever::approximate)` respecte sa borne publiée, et `lever::erf(x)` est refusé à la compilation tant
+  qu'aucun erf correctement arrondi n'existe. Une comparaison qu'on ne peut trancher le dit
+  (`lever::tribool`, `lever::undecidable`).
 - **Contrats** (charte §4.4) : une fonction à contrat étroit vérifie sa précondition avec
   `LEVER_PRE`, selon `LEVER_CONTRACT_SEMANTIC` (ignore, observe, enforce, quick-enforce ; enforce
   par défaut, ignore sous `NDEBUG`), identique dans toutes les unités de traduction. Un résultat

@@ -21,6 +21,7 @@
 // is the least point of the support. Costs: O(1).
 #pragma once
 
+#include <lever/core/approximate.hpp>
 #include <lever/core/contract.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/measure_theory/extended.hpp>
@@ -32,6 +33,7 @@
 #include <lever/sets/interval.hpp>
 
 #include <cstdint>
+#include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
 
@@ -45,7 +47,6 @@ class bernoulli<P, I> {
 public:
     using real_type = P;
     using value_type = I;
-    static constexpr bool exact_draw = true;
 
     struct parameters {
         double p = 0.5;
@@ -68,7 +69,7 @@ public:
     }
     // −p log p − (1 − p) log(1 − p): both terms in double-double (log(1 − p) by log1p of −p), summed,
     // rounded once.
-    constexpr double entropy() const noexcept {
+    constexpr double entropy(approximate_t) const noexcept {
         namespace sd = probability::detail::sd;
         namespace xd = probability::detail::xd;
         if (p_ == 0 || p_ == 1) {
@@ -107,6 +108,22 @@ public:
 
     friend constexpr bool operator==(bernoulli const&, bernoulli const&) = default;
 
+
+    // Without lever::approximate the reference is asked for (design/decisions.md S27): refused, by a
+    // deleted overload whose parameter names the rule.
+    template <class... T, class entropy_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void entropy(T...) const = delete;
+    // Asked with lever::approximate, a function that has its reference answers with it: the
+    // guarantee only grows (S27).
+    constexpr double mean(approximate_t) const { return mean(); }
+    constexpr double variance(approximate_t) const { return variance(); }
+    constexpr double pmf(I k, approximate_t) const { return pmf(k); }
+    constexpr double log_pmf(I k, approximate_t) const { return log_pmf(k); }
+    constexpr double cdf(I k, approximate_t) const { return cdf(k); }
+    constexpr double ccdf(I k, approximate_t) const { return ccdf(k); }
+    constexpr I quantile(double u, approximate_t) const { return quantile(u); }
+
 private:
     friend struct probability::detail::law_access;
 
@@ -124,7 +141,6 @@ public:
     using real_type = P;
     using value_type = I;
     using mass_type = P;
-    static constexpr bool exact_draw = true;
 
     struct parameters {
         P p = P(1) / P(2);
@@ -172,6 +188,17 @@ public:
     }
 
     friend constexpr bool operator==(bernoulli const&, bernoulli const&) = default;
+
+    // Asked with lever::approximate, an exact function answers exactly: the guarantee only grows (S27).
+    constexpr P pmf(I k, approximate_t) const { return pmf(k); }
+    constexpr P cdf(I k, approximate_t) const { return cdf(k); }
+    constexpr P ccdf(I k, approximate_t) const { return ccdf(k); }
+    constexpr I quantile(P const& u, approximate_t) const { return quantile(u); }
+
+    // Asked with lever::approximate, a function that has its reference answers with it: the
+    // guarantee only grows (S27).
+    constexpr P mean(approximate_t) const { return mean(); }
+    constexpr P variance(approximate_t) const { return variance(); }
 
 private:
     friend struct probability::detail::law_access;

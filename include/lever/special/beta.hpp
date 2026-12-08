@@ -52,11 +52,13 @@
 // part of the guarantee. Only float and double, all arguments of one type.
 #pragma once
 
+#include <lever/core/approximate.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/special/detail/extended.hpp>
 #include <lever/special/detail/loader.hpp>
 #include <lever/special/detail/primitives.hpp>
 #include <lever/special/incomplete_gamma.hpp>
+#include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
 
@@ -482,68 +484,89 @@ constexpr double ibetac_inv(double a, double b, double q) noexcept {
 namespace lever {
 
 // B(a, b) (the bound and the exceptional values: the top of this file).
-constexpr double beta(double a, double b) noexcept {
+constexpr double beta(double a, double b, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::beta(a, b);
 }
-constexpr float beta(float a, float b) noexcept {
+constexpr float beta(float a, float b, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::to_float(special::detail::beta(static_cast<double>(a), static_cast<double>(b)));
 }
 
 // log B(a, b).
-constexpr double lbeta(double a, double b) noexcept {
+constexpr double lbeta(double a, double b, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::lbeta(a, b);
 }
-constexpr float lbeta(float a, float b) noexcept {
+constexpr float lbeta(float a, float b, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::to_float(special::detail::lbeta(static_cast<double>(a), static_cast<double>(b)));
 }
 
 // Iₓ(a, b).
-constexpr double ibeta(double a, double b, double x) noexcept {
+constexpr double ibeta(double a, double b, double x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::ibeta(a, b, x);
 }
-constexpr float ibeta(float a, float b, float x) noexcept {
+constexpr float ibeta(float a, float b, float x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::to_float(
         special::detail::ibeta(static_cast<double>(a), static_cast<double>(b), static_cast<double>(x)));
 }
 
 // 1 − Iₓ(a, b).
-constexpr double ibetac(double a, double b, double x) noexcept {
+constexpr double ibetac(double a, double b, double x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::ibetac(a, b, x);
 }
-constexpr float ibetac(float a, float b, float x) noexcept {
+constexpr float ibetac(float a, float b, float x, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::to_float(
         special::detail::ibetac(static_cast<double>(a), static_cast<double>(b), static_cast<double>(x)));
 }
 
 // The x with Iₓ(a, b) = p.
-constexpr double ibeta_inv(double a, double b, double p) noexcept {
+constexpr double ibeta_inv(double a, double b, double p, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::ibeta_inv(a, b, p);
 }
-constexpr float ibeta_inv(float a, float b, float p) noexcept {
+constexpr float ibeta_inv(float a, float b, float p, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::to_float(
         special::detail::ibeta_inv(static_cast<double>(a), static_cast<double>(b), static_cast<double>(p)));
 }
 
 // The x with 1 − Iₓ(a, b) = q.
-constexpr double ibetac_inv(double a, double b, double q) noexcept {
+constexpr double ibetac_inv(double a, double b, double q, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::ibetac_inv(a, b, q);
 }
-constexpr float ibetac_inv(float a, float b, float q) noexcept {
+constexpr float ibetac_inv(float a, float b, float q, approximate_t) noexcept {
     fpa::detail::require_subnormals();
     return special::detail::to_float(
         special::detail::ibetac_inv(static_cast<double>(a), static_cast<double>(b), static_cast<double>(q)));
 }
+
+// Without lever::approximate the reference is asked for, and none exists yet: refused, by a deleted
+// overload whose parameter names the rule (design/decisions.md S27).
+template <class... T, class beta_has_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
+    requires(sizeof...(T) > 0 && (std::is_arithmetic_v<T> && ...))
+void beta(T...) = delete;
+template <class... T, class lbeta_has_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
+    requires(sizeof...(T) > 0 && (std::is_arithmetic_v<T> && ...))
+void lbeta(T...) = delete;
+template <class... T, class ibeta_has_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
+    requires(sizeof...(T) > 0 && (std::is_arithmetic_v<T> && ...))
+void ibeta(T...) = delete;
+template <class... T, class ibetac_has_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
+    requires(sizeof...(T) > 0 && (std::is_arithmetic_v<T> && ...))
+void ibetac(T...) = delete;
+template <class... T, class ibeta_inv_has_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
+    requires(sizeof...(T) > 0 && (std::is_arithmetic_v<T> && ...))
+void ibeta_inv(T...) = delete;
+template <class... T, class ibetac_inv_has_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
+    requires(sizeof...(T) > 0 && (std::is_arithmetic_v<T> && ...))
+void ibetac_inv(T...) = delete;
 
 } // namespace lever
 

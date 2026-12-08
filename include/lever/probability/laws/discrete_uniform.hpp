@@ -2,7 +2,7 @@
 //
 //   namespace laws = lever::probability::laws;
 //   laws::discrete_uniform const die({.lower = 1, .upper = 6});             // over double
-//   die.pmf(3); die.cdf(4); die.quantile(0.5); die.mean();
+//   die.pmf(3, lever::approximate); die.cdf(4, lever::approximate); die.quantile(0.5); die.mean();
 //   laws::discrete_uniform<lever::rational> const exact({.lower = 1, .upper = 6});
 //   exact.cdf(4) == rational(2, 3); exact(sets::interval<std::int64_t>(2, 3)) == rational(1, 3);
 //
@@ -23,6 +23,7 @@
 // over double O(1) big-integer operations.
 #pragma once
 
+#include <lever/core/approximate.hpp>
 #include <lever/bigint/word.hpp>
 #include <lever/core/contract.hpp>
 #include <lever/fpa/environment.hpp>
@@ -61,7 +62,6 @@ class discrete_uniform<P, I> {
 public:
     using real_type = P;
     using value_type = I;
-    static constexpr bool exact_draw = true;
 
     struct parameters {
         I lower = 0;
@@ -88,26 +88,26 @@ public:
     }
     // The lower median: a + ⌊(b − a)/2⌋.
     constexpr I median() const noexcept { return offset_by(span() / 2); }
-    constexpr double entropy() const noexcept {
+    constexpr double entropy(approximate_t) const noexcept {
         auto const [n, n_lo] = count();
         return probability::detail::log_dd(n, n_lo);
     }
 
-    constexpr double pmf(I k) const noexcept {
+    constexpr double pmf(I k, approximate_t) const noexcept {
         if (k < low_ || k > high_) {
             return 0;
         }
         auto const [n, n_lo] = count();
         return probability::detail::divide(1.0, 0.0, n, n_lo);
     }
-    constexpr double log_pmf(I k) const noexcept {
+    constexpr double log_pmf(I k, approximate_t) const noexcept {
         if (k < low_ || k > high_) {
             return -probability::detail::infinity;
         }
-        return 0.0 - entropy(); // +0 for a law of one point (not −0)
+        return 0.0 - entropy(approximate); // +0 for a law of one point (not −0)
     }
     // P(X ≤ k) = (k − a + 1)/n.
-    constexpr double cdf(I k) const noexcept {
+    constexpr double cdf(I k, approximate_t) const noexcept {
         if (k < low_) {
             return 0;
         }
@@ -119,7 +119,7 @@ public:
         return probability::detail::divide(m, m_lo, n, n_lo);
     }
     // P(X > k) = (b − k)/n.
-    constexpr double ccdf(I k) const noexcept {
+    constexpr double ccdf(I k, approximate_t) const noexcept {
         if (k < low_) {
             return 1;
         }
@@ -167,6 +167,31 @@ public:
 
     friend constexpr bool operator==(discrete_uniform const&, discrete_uniform const&) = default;
 
+
+    // Without lever::approximate the reference is asked for (design/decisions.md S27): refused, by a
+    // deleted overload whose parameter names the rule.
+    template <class... T, class pmf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void pmf(T...) const = delete;
+    template <class... T, class cdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void cdf(T...) const = delete;
+    template <class... T, class ccdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void ccdf(T...) const = delete;
+    template <class... T, class log_pmf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void log_pmf(T...) const = delete;
+    template <class... T, class entropy_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void entropy(T...) const = delete;
+    // Asked with lever::approximate, a function that has its reference answers with it: the
+    // guarantee only grows (S27).
+    constexpr double mean(approximate_t) const { return mean(); }
+    constexpr double variance(approximate_t) const { return variance(); }
+    constexpr I median(approximate_t) const { return median(); }
+    constexpr I quantile(double p, approximate_t) const { return quantile(p); }
+
 private:
     friend struct probability::detail::law_access;
 
@@ -198,7 +223,6 @@ public:
     using real_type = P;
     using value_type = I;
     using mass_type = P;
-    static constexpr bool exact_draw = true;
 
     struct parameters {
         I lower = 0;
@@ -248,6 +272,18 @@ public:
     }
 
     friend constexpr bool operator==(discrete_uniform const&, discrete_uniform const&) = default;
+
+    // Asked with lever::approximate, an exact function answers exactly: the guarantee only grows (S27).
+    constexpr I median(approximate_t) const { return median(); }
+    constexpr P pmf(I k, approximate_t) const { return pmf(k); }
+    constexpr P cdf(I k, approximate_t) const { return cdf(k); }
+    constexpr P ccdf(I k, approximate_t) const { return ccdf(k); }
+    constexpr I quantile(P const& p, approximate_t) const { return quantile(p); }
+
+    // Asked with lever::approximate, a function that has its reference answers with it: the
+    // guarantee only grows (S27).
+    constexpr P mean(approximate_t) const { return mean(); }
+    constexpr P variance(approximate_t) const { return variance(); }
 
 private:
     friend struct probability::detail::law_access;

@@ -41,11 +41,11 @@ constexpr bool accepted(C const& c, T y) {
 template <class C, class F>
 constexpr auto apply(C const& c, F f) {
     if constexpr (requires { c.b; }) {
-        return f(from_bits(c.a), from_bits(c.b), from_bits(c.x));
+        return f(from_bits(c.a), from_bits(c.b), from_bits(c.x), lever::approximate);
     } else if constexpr (requires { c.a; }) {
-        return f(from_bits(c.a), from_bits(c.x));
+        return f(from_bits(c.a), from_bits(c.x), lever::approximate);
     } else {
-        return f(from_bits(c.x));
+        return f(from_bits(c.x), lever::approximate);
     }
 }
 

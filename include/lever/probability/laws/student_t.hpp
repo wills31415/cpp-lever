@@ -4,7 +4,7 @@
 //
 //   namespace laws = lever::probability::laws;
 //   laws::student_t const s({.degrees_of_freedom = 5});
-//   s.cdf(2.0); s.quantile(0.975); s.pdf(0.0);
+//   s.cdf(2.0, lever::approximate); s.quantile(0.975, lever::approximate); s.pdf(0.0, lever::approximate);
 //
 // Over double only. Guarantees (charter §2.1; forward bounds measured against mpmath on the reference
 // vectors, for ν from 2^−20 to 2^30, the quantiles up to 2^13; the entropy, where it vanishes, within
@@ -36,6 +36,7 @@
 // function; quantiles those of its inverse.
 #pragma once
 
+#include <lever/core/approximate.hpp>
 #include <lever/core/contract.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/probability/detail/arithmetic.hpp>
@@ -45,6 +46,7 @@
 #include <lever/probability/law.hpp>
 #include <lever/sets/interval.hpp>
 #include <lever/special/beta.hpp>
+#include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
 
@@ -58,7 +60,6 @@ class student_t<P> {
 public:
     using real_type = P;
     using value_type = P;
-    static constexpr bool exact_draw = false;
 
     struct parameters {
         double degrees_of_freedom = 1;
@@ -102,7 +103,7 @@ public:
 
     // (h + ½)(ψ(h + ½) − ψ(h)) + ½ log ν + ½ log π + lgamma(h) − lgamma(h + ½), h = ν/2, with
     // ψ(h + ½) − ψ(h) = log1p(1/(2h)) − 1/(2(h + ½)) + 1/(2h) + δ'(h + ½) − δ'(h).
-    constexpr double entropy() const noexcept {
+    constexpr double entropy(approximate_t) const noexcept {
         namespace sd = probability::detail::sd;
         namespace xd = probability::detail::xd;
         double const h = half_nu();
@@ -123,7 +124,7 @@ public:
         return e.hi + e.lo;
     }
 
-    constexpr double pdf(double t) const noexcept {
+    constexpr double pdf(double t, approximate_t) const noexcept {
         namespace xd = probability::detail::xd;
         if (probability::detail::is_nan(t)) {
             return t;
@@ -134,7 +135,7 @@ public:
         }
         return xd::rounded(xd::exp_scaled(e_hi, e_lo));
     }
-    constexpr double log_pdf(double t) const noexcept {
+    constexpr double log_pdf(double t, approximate_t) const noexcept {
         if (probability::detail::is_nan(t)) {
             return t;
         }
@@ -142,10 +143,10 @@ public:
         return e_hi + e_lo;
     }
 
-    constexpr double cdf(double t) const noexcept { return distribution(t, false); }
-    constexpr double ccdf(double t) const noexcept { return distribution(t, true); }
+    constexpr double cdf(double t, approximate_t) const noexcept { return distribution(t, false); }
+    constexpr double ccdf(double t, approximate_t) const noexcept { return distribution(t, true); }
 
-    constexpr double quantile(double p) const {
+    constexpr double quantile(double p, approximate_t) const {
         namespace xd = probability::detail::xd;
         LEVER_PRE(p >= 0 && p <= 1);
         if (p == 0) {
@@ -177,15 +178,48 @@ public:
     }
 
     // The t with P(T > t) = q, without forming 1 − q: −quantile(q) (the law is symmetric).
-    constexpr double cquantile(double q) const {
+    constexpr double cquantile(double q, approximate_t) const {
         LEVER_PRE(q >= 0 && q <= 1);
         if (q >= 0.5) {
-            return quantile(1.0 - q); // 1 − q exact
+            return quantile(1.0 - q, approximate); // 1 − q exact
         }
-        return -quantile(q);
+        return -quantile(q, approximate);
     }
 
     friend constexpr bool operator==(student_t const& u, student_t const& v) noexcept { return u.nu_ == v.nu_; }
+
+
+    // Without lever::approximate the reference is asked for (design/decisions.md S27): refused, by a
+    // deleted overload whose parameter names the rule.
+    template <class... T, class pdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void pdf(T...) const = delete;
+    template <class... T, class cdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void cdf(T...) const = delete;
+    template <class... T, class ccdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void ccdf(T...) const = delete;
+    template <class... T, class quantile_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void quantile(T...) const = delete;
+    template <class... T, class cquantile_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void cquantile(T...) const = delete;
+    template <class... T, class log_pdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void log_pdf(T...) const = delete;
+    template <class... T, class entropy_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void entropy(T...) const = delete;
+    // Asked with lever::approximate, a function that has its reference answers with it: the
+    // guarantee only grows (S27).
+    constexpr double mean(approximate_t) const { return mean(); }
+    constexpr double median(approximate_t) const { return median(); }
+    constexpr double mode(approximate_t) const { return mode(); }
+    constexpr double variance(approximate_t) const { return variance(); }
+    constexpr double skewness(approximate_t) const { return skewness(); }
+    constexpr double excess_kurtosis(approximate_t) const { return excess_kurtosis(); }
 
 private:
     friend struct probability::detail::law_access;
@@ -194,7 +228,7 @@ private:
 
     // Z/√(W/h), W of Γ(h, 1): V/ν = 2W/(2h).
     template <class G>
-    constexpr double sample(G& g) const {
+    constexpr double sample(G& g, approximate_t) const {
         double const z = probability::detail::standard_normal(g);
         double const w = variate_.draw(g);
         return z / special::detail::sqrt_of(w / half_nu());

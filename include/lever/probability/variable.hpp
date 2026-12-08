@@ -20,7 +20,8 @@
 //   copies would number distinct variables alike).
 // - An outcome ω reads two words of the generator, its key; the variable of identity i takes its value
 //   from its own stream at ω, the substream i of philox4x64 keyed by the outcome's key, by the
-//   algorithm of its law (L::exact_draw says whether it is exact). Its value is a function of (ω, i)
+//   algorithm of its law: X(ω) exactly, X(ω, lever::approximate) by its approximate algorithm when it
+//   has no exact one (X(ω) of such a law does not compile: design/decisions.md S27). Its value is a function of (ω, i)
 //   alone: the same at every occurrence of X in an expression, whatever the order of evaluation or
 //   the other variables (charter R2: variables indexed by their identity, counter-based streams); an
 //   outcome of g.substream(i) depends on (seed, i) only.
@@ -39,6 +40,7 @@
 // occurs twice is drawn twice, from the same stream: the same value).
 #pragma once
 
+#include <lever/core/approximate.hpp>
 #include <lever/core/contract.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/fpa/representation.hpp>
@@ -114,7 +116,7 @@ concept random_variable = is_random_variable<std::remove_cvref_t<T>>::value;
 template <class L>
 class variable {
     static_assert(probability_law<L>, "a variable has a law: lever::probability::probability_law");
-    static_assert(detail::law_access::drawable<L, generators::philox4x64>,
+    static_assert(detail::law_access::approximately_drawable<L, generators::philox4x64>,
                   "this law has no draw (a law over an exact field with real values: not yet, design/decisions.md S23)");
 
 public:
@@ -130,18 +132,38 @@ public:
     constexpr std::uint64_t identity() const noexcept { return identity_; }
     constexpr space const* of() const noexcept { return space_; }
 
-    // X(ω).
-    constexpr value_type operator()(outcome const& w) const {
+    // X(ω): drawn exactly; X(ω, lever::approximate): by the law's approximate algorithm, or exactly.
+    constexpr value_type operator()(outcome const& w) const
+        requires detail::law_access::drawable<L, generators::philox4x64>
+    {
         LEVER_PRE(w.of() == space_);
         auto stream = w.stream(identity_);
         return detail::law_access::draw(law_, stream);
     }
+    constexpr value_type operator()(outcome const& w, approximate_t) const {
+        LEVER_PRE(w.of() == space_);
+        auto stream = w.stream(identity_);
+        return detail::law_access::draw(law_, stream, approximate);
+    }
+    // A law without an exact draw is drawn only when asked with lever::approximate (S27).
+    template <class W, class this_law_has_no_exact_draw_ask_for_lever_approximate = void>
+        requires(std::is_same_v<std::remove_cvref_t<W>, outcome> &&
+                 !detail::law_access::drawable<L, generators::philox4x64>)
+    value_type operator()(W const&) const = delete;
 
     // X at a new outcome of g: X(outcome(Ω, g)), two words of g.
     template <random::source G>
+        requires detail::law_access::drawable<L, generators::philox4x64>
     constexpr value_type operator()(G&& g) const {
         return (*this)(outcome(*space_, g));
     }
+    template <random::source G>
+    constexpr value_type operator()(G&& g, approximate_t) const {
+        return (*this)(outcome(*space_, g), approximate);
+    }
+    template <random::source G, class this_law_has_no_exact_draw_ask_for_lever_approximate = void>
+        requires(!detail::law_access::drawable<L, generators::philox4x64>)
+    value_type operator()(G&&) const = delete;
 
     // The same map Ω → E: the same space and the same identity (then the same law).
     friend constexpr bool operator==(variable const& a, variable const& b) noexcept {
@@ -239,6 +261,7 @@ struct constant {
     T value;
 
     constexpr T operator()(outcome const&) const noexcept { return value; }
+    constexpr T operator()(outcome const&, approximate_t) const noexcept { return value; }
 };
 
 template <class Op, class A, class B = void>
@@ -251,13 +274,24 @@ public:
 
     constexpr expression(A a, B b, space const* omega) : a_(static_cast<A&&>(a)), b_(static_cast<B&&>(b)), space_(omega) {}
 
-    constexpr value_type operator()(outcome const& w) const {
+    constexpr value_type operator()(outcome const& w) const
+        requires requires(A const& a, B const& b) { a(w); b(w); }
+    {
         LEVER_PRE(w.of() == space_);
         return Op::apply(a_(w), b_(w));
     }
+    constexpr value_type operator()(outcome const& w, approximate_t) const {
+        LEVER_PRE(w.of() == space_);
+        return Op::apply(a_(w, approximate), b_(w, approximate));
+    }
     template <random::source G>
+        requires requires(expression const& e, outcome const& w) { e(w); }
     constexpr value_type operator()(G&& g) const {
         return (*this)(outcome(*space_, g));
+    }
+    template <random::source G>
+    constexpr value_type operator()(G&& g, approximate_t) const {
+        return (*this)(outcome(*space_, g), approximate);
     }
     constexpr space const* of() const noexcept { return space_; }
 
@@ -274,13 +308,24 @@ public:
 
     constexpr expression(A a, space const* omega) : a_(static_cast<A&&>(a)), space_(omega) {}
 
-    constexpr value_type operator()(outcome const& w) const {
+    constexpr value_type operator()(outcome const& w) const
+        requires requires(A const& a) { a(w); }
+    {
         LEVER_PRE(w.of() == space_);
         return Op::apply(a_(w));
     }
+    constexpr value_type operator()(outcome const& w, approximate_t) const {
+        LEVER_PRE(w.of() == space_);
+        return Op::apply(a_(w, approximate));
+    }
     template <random::source G>
+        requires requires(expression const& e, outcome const& w) { e(w); }
     constexpr value_type operator()(G&& g) const {
         return (*this)(outcome(*space_, g));
+    }
+    template <random::source G>
+    constexpr value_type operator()(G&& g, approximate_t) const {
+        return (*this)(outcome(*space_, g), approximate);
     }
     constexpr space const* of() const noexcept { return space_; }
 

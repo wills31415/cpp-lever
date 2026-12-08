@@ -30,12 +30,12 @@ std::vector<double> categories_of(L const& law, std::int64_t first, std::int64_t
     std::vector<double> p;
     auto const as_double = [](auto const& x) { return static_cast<double>(x); };
     if (first > law.support().lower()) {
-        p.push_back(as_double(law.cdf(first - 1)));
+        p.push_back(as_double(law.cdf(first - 1, lever::approximate)));
     }
     for (std::int64_t k = first; k < last; ++k) {
-        p.push_back(as_double(law.pmf(k)));
+        p.push_back(as_double(law.pmf(k, lever::approximate)));
     }
-    p.push_back(as_double(law.ccdf(last - 1)));
+    p.push_back(as_double(law.ccdf(last - 1, lever::approximate)));
     return p;
 }
 
@@ -47,7 +47,7 @@ auto discrete_experiment(L law, std::int64_t first, std::int64_t last) {
         prob::variable const X(omega, law);
         counts c(static_cast<std::size_t>(last - first) + 1 + (lower_tail ? 1 : 0), 0);
         for (std::uint64_t i = 0; i < n; ++i) {
-            std::int64_t const k = X(g);
+            std::int64_t const k = X(g, lever::approximate);
             std::size_t const bin = k < first ? 0 : k >= last ? c.size() - 1 : static_cast<std::size_t>(k - first) + (lower_tail ? 1 : 0);
             ++c[bin];
         }
@@ -61,12 +61,12 @@ template <class L>
 std::vector<double> bins_of(L const& law, std::size_t m, std::vector<double>& bounds) {
     bounds.clear();
     for (std::size_t i = 1; i < m; ++i) {
-        bounds.push_back(law.quantile(static_cast<double>(i) / static_cast<double>(m)));
+        bounds.push_back(law.quantile(static_cast<double>(i) / static_cast<double>(m), lever::approximate));
     }
     std::vector<double> p;
     double previous = 0;
     for (double const b : bounds) {
-        double const f = law.cdf(b);
+        double const f = law.cdf(b, lever::approximate);
         p.push_back(f - previous);
         previous = f;
     }
@@ -81,7 +81,7 @@ auto continuous_experiment(std::vector<double> bounds, X make) {
         auto const variable = make(omega);
         counts c(bounds.size() + 1, 0);
         for (std::uint64_t i = 0; i < n; ++i) {
-            double const x = variable(g);
+            double const x = variable(g, lever::approximate);
             std::size_t bin = 0;
             while (bin < bounds.size() && x > bounds[bin]) { // the bins ]b_{i−1}, b_i]
                 ++bin;

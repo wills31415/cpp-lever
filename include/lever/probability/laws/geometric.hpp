@@ -4,7 +4,7 @@
 //
 //   namespace laws = lever::probability::laws;
 //   laws::geometric const g({.p = 0.2});
-//   g.pmf(3); g.cdf(3); g.quantile(0.5); g.mean();
+//   g.pmf(3, lever::approximate); g.cdf(3, lever::approximate); g.quantile(0.5, lever::approximate); g.mean();
 //   laws::geometric<lever::rational> const exact({.p = rational(1, 6)});
 //
 // Over double (charter §2.1; design/decisions.md S23):
@@ -27,6 +27,7 @@
 // largest point). Costs: O(1); over P, O(log k) operations of P.
 #pragma once
 
+#include <lever/core/approximate.hpp>
 #include <lever/core/contract.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/measure_theory/extended.hpp>
@@ -40,6 +41,7 @@
 #include <lever/sets/interval.hpp>
 
 #include <cstdint>
+#include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
 
@@ -53,7 +55,6 @@ class geometric<P, I> {
 public:
     using real_type = P;
     using value_type = I;
-    static constexpr bool exact_draw = false;
 
     struct parameters {
         double p = 0.5;
@@ -88,9 +89,9 @@ public:
         return (exact_value::of(6) + exact_value::of(p_) * exact_value::of(p_) / exact_q()).rounded();
     }
     constexpr I mode() const noexcept { return 0; }
-    constexpr I median() const { return quantile(0.5); }
+    constexpr I median() const { return quantile(0.5, approximate); }
     // −[(1 − p) log(1 − p) + p log p]/p = −((1 − p)/p) log(1 − p) − log p, in double-double.
-    constexpr double entropy() const noexcept {
+    constexpr double entropy(approximate_t) const noexcept {
         namespace sd = probability::detail::sd;
         namespace xd = probability::detail::xd;
         if (p_ == 1) {
@@ -105,7 +106,7 @@ public:
         return s + (s_error + (m_lo - l_lo));
     }
 
-    constexpr double pmf(I k) const noexcept {
+    constexpr double pmf(I k, approximate_t) const noexcept {
         namespace xd = probability::detail::xd;
         if (k < 0) {
             return 0;
@@ -123,7 +124,7 @@ public:
         return xd::rounded(xd::exp_scaled(m_hi, m_lo) * xd::normalized(p_, 0.0));
     }
 
-    constexpr double log_pmf(I k) const noexcept {
+    constexpr double log_pmf(I k, approximate_t) const noexcept {
         namespace sd = probability::detail::sd;
         if (k < 0) {
             return -probability::detail::infinity;
@@ -138,7 +139,7 @@ public:
     }
 
     // 1 − (1 − p)^(k + 1) = −expm1((k + 1) log(1 − p)).
-    constexpr double cdf(I k) const noexcept {
+    constexpr double cdf(I k, approximate_t) const noexcept {
         if (k < 0) {
             return 0;
         }
@@ -156,7 +157,7 @@ public:
     }
 
     // (1 − p)^(k + 1).
-    constexpr double ccdf(I k) const noexcept {
+    constexpr double ccdf(I k, approximate_t) const noexcept {
         namespace xd = probability::detail::xd;
         if (k < 0) {
             return 1;
@@ -175,7 +176,7 @@ public:
     }
 
     // The least k with P(X ≤ k) ≥ u: ⌈log(1 − u)/log(1 − p)⌉ − 1.
-    constexpr I quantile(double u) const {
+    constexpr I quantile(double u, approximate_t) const {
         namespace xd = probability::detail::xd;
         LEVER_PRE(u >= 0 && u <= 1);
         if (u == 0 || p_ == 1) {
@@ -199,6 +200,35 @@ public:
 
     friend constexpr bool operator==(geometric const& a, geometric const& b) noexcept { return a.p_ == b.p_; }
 
+
+    // Without lever::approximate the reference is asked for (design/decisions.md S27): refused, by a
+    // deleted overload whose parameter names the rule.
+    template <class... T, class pmf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void pmf(T...) const = delete;
+    template <class... T, class cdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void cdf(T...) const = delete;
+    template <class... T, class ccdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void ccdf(T...) const = delete;
+    template <class... T, class log_pmf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void log_pmf(T...) const = delete;
+    template <class... T, class entropy_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void entropy(T...) const = delete;
+    template <class... T, class quantile_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void quantile(T...) const = delete;
+    // Asked with lever::approximate, a function that has its reference answers with it: the
+    // guarantee only grows (S27).
+    constexpr double mean(approximate_t) const { return mean(); }
+    constexpr double variance(approximate_t) const { return variance(); }
+    constexpr double excess_kurtosis(approximate_t) const { return excess_kurtosis(); }
+    constexpr I mode(approximate_t) const { return mode(); }
+    constexpr I median(approximate_t) const { return median(); }
+
 private:
     friend struct probability::detail::law_access;
 
@@ -216,7 +246,7 @@ private:
 
     // ⌊log U / log(1 − p)⌋, U uniform on (0, 1) (uniform_real, 0 rejected).
     template <class G>
-    constexpr I sample(G& g) const {
+    constexpr I sample(G& g, approximate_t) const {
         if (p_ == 1) {
             return 0;
         }
@@ -241,7 +271,6 @@ public:
     using real_type = P;
     using value_type = I;
     using mass_type = P;
-    static constexpr bool exact_draw = true;
 
     struct parameters {
         P p = P(1) / P(2);
@@ -292,6 +321,18 @@ public:
     }
 
     friend constexpr bool operator==(geometric const&, geometric const&) = default;
+
+    // Asked with lever::approximate, an exact function answers exactly: the guarantee only grows (S27).
+    constexpr P pmf(I k, approximate_t) const { return pmf(k); }
+    constexpr P cdf(I k, approximate_t) const { return cdf(k); }
+    constexpr P ccdf(I k, approximate_t) const { return ccdf(k); }
+    constexpr I quantile(P const& u, approximate_t) const { return quantile(u); }
+
+    // Asked with lever::approximate, a function that has its reference answers with it: the
+    // guarantee only grows (S27).
+    constexpr P mean(approximate_t) const { return mean(); }
+    constexpr P variance(approximate_t) const { return variance(); }
+    constexpr I mode(approximate_t) const { return mode(); }
 
 private:
     friend struct probability::detail::law_access;

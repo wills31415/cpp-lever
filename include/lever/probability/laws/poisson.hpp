@@ -2,7 +2,7 @@
 //
 //   namespace laws = lever::probability::laws;
 //   laws::poisson const n({.mean = 3.5});
-//   n.pmf(2); n.cdf(5); n.quantile(0.99);
+//   n.pmf(2, lever::approximate); n.cdf(5, lever::approximate); n.quantile(0.99, lever::approximate);
 //
 // Over double only: its masses are not rational (e^(−μ)), so there is no law over an exact field yet
 // (it would take its values in lever::real: design/decisions.md S23, what remains). Guarantees
@@ -26,6 +26,7 @@
 // the incomplete gamma function; quantile O(log k) of them.
 #pragma once
 
+#include <lever/core/approximate.hpp>
 #include <lever/core/contract.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/probability/detail/arithmetic.hpp>
@@ -38,6 +39,7 @@
 #include <lever/special/incomplete_gamma.hpp>
 
 #include <cstdint>
+#include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
 
@@ -51,7 +53,6 @@ class poisson<P, I> {
 public:
     using real_type = P;
     using value_type = I;
-    static constexpr bool exact_draw = false;
 
     struct parameters {
         double mean = 1;
@@ -81,7 +82,7 @@ public:
     }
     constexpr double excess_kurtosis() const noexcept { return 1 / mu_; }
 
-    constexpr double pmf(I k) const noexcept {
+    constexpr double pmf(I k, approximate_t) const noexcept {
         namespace xd = probability::detail::xd;
         if (k < 0) {
             return 0;
@@ -99,7 +100,7 @@ public:
     }
 
     // −δ(k) − bd0(k, μ) − log(2πk)/2.
-    constexpr double log_pmf(I k) const noexcept {
+    constexpr double log_pmf(I k, approximate_t) const noexcept {
         namespace sd = probability::detail::sd;
         if (k < 0) {
             return -probability::detail::infinity;
@@ -116,12 +117,12 @@ public:
     }
 
     // P(N ≤ k) = Q(k + 1, μ).
-    constexpr double cdf(I k) const noexcept { return k < 0 ? 0.0 : special::detail::gamma_q(static_cast<double>(k) + 1, mu_); }
+    constexpr double cdf(I k, approximate_t) const noexcept { return k < 0 ? 0.0 : special::detail::gamma_q(static_cast<double>(k) + 1, mu_); }
     // P(N > k) = P(k + 1, μ).
-    constexpr double ccdf(I k) const noexcept { return k < 0 ? 1.0 : special::detail::gamma_p(static_cast<double>(k) + 1, mu_); }
+    constexpr double ccdf(I k, approximate_t) const noexcept { return k < 0 ? 1.0 : special::detail::gamma_p(static_cast<double>(k) + 1, mu_); }
 
     // The least k with P(N ≤ k) ≥ u: from the Cornish–Fisher estimate.
-    constexpr I quantile(double u) const {
+    constexpr I quantile(double u, approximate_t) const {
         namespace fp = fpa::detail;
         LEVER_PRE(u >= 0 && u <= 1);
         constexpr I top = sets::detail::largest<I>();
@@ -144,6 +145,31 @@ public:
 
     friend constexpr bool operator==(poisson const& a, poisson const& b) noexcept { return a.mu_ == b.mu_; }
 
+
+    // Without lever::approximate the reference is asked for (design/decisions.md S27): refused, by a
+    // deleted overload whose parameter names the rule.
+    template <class... T, class pmf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void pmf(T...) const = delete;
+    template <class... T, class log_pmf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void log_pmf(T...) const = delete;
+    template <class... T, class cdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void cdf(T...) const = delete;
+    template <class... T, class ccdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void ccdf(T...) const = delete;
+    template <class... T, class quantile_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void quantile(T...) const = delete;
+    // Asked with lever::approximate, a function that has its reference answers with it: the
+    // guarantee only grows (S27).
+    constexpr double mean(approximate_t) const { return mean(); }
+    constexpr double variance(approximate_t) const { return variance(); }
+    constexpr I mode(approximate_t) const { return mode(); }
+    constexpr double excess_kurtosis(approximate_t) const { return excess_kurtosis(); }
+
 private:
     friend struct probability::detail::law_access;
 
@@ -158,7 +184,7 @@ private:
     }
 
     template <class G>
-    constexpr I sample(G& g) const {
+    constexpr I sample(G& g, approximate_t) const {
         namespace fp = fpa::detail;
         constexpr I top = sets::detail::largest<I>();
         if (mu_ < 10) { // inversion: P(N ≤ k) ≥ U
@@ -195,7 +221,7 @@ private:
                 continue;
             }
             double const lhs = special::detail::log_of(v) + log_inv_alpha_ - special::detail::log_of(a_ / fp::unfused_mul(us, us) + b_);
-            double const rhs = -mu_ + fp::unfused_mul(k, log_mu_) - lever::lgamma(k + 1);
+            double const rhs = -mu_ + fp::unfused_mul(k, log_mu_) - lever::lgamma(k + 1, lever::approximate);
             if (lhs <= rhs) {
                 return static_cast<I>(k);
             }

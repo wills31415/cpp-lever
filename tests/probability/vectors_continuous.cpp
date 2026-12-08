@@ -25,38 +25,38 @@ constexpr laws::normal<> normal_of(law_case const& c) {
     return laws::normal({.mean = as_double(c.a), .stddev = as_double(c.b)});
 }
 
-constexpr auto uniform_pdf = [](law_case const& c) { return uniform_of(c).pdf(as_double(c.x)); };
-constexpr auto uniform_cdf = [](law_case const& c) { return uniform_of(c).cdf(as_double(c.x)); };
-constexpr auto uniform_ccdf = [](law_case const& c) { return uniform_of(c).ccdf(as_double(c.x)); };
-constexpr auto uniform_quantile = [](law_case const& c) { return uniform_of(c).quantile(as_double(c.x)); };
-constexpr auto uniform_cquantile = [](law_case const& c) { return uniform_of(c).cquantile(as_double(c.x)); };
-constexpr auto uniform_entropy = [](law_case const& c) { return uniform_of(c).entropy(); };
+constexpr auto uniform_pdf = [](law_case const& c) { return uniform_of(c).pdf(as_double(c.x), lever::approximate); };
+constexpr auto uniform_cdf = [](law_case const& c) { return uniform_of(c).cdf(as_double(c.x), lever::approximate); };
+constexpr auto uniform_ccdf = [](law_case const& c) { return uniform_of(c).ccdf(as_double(c.x), lever::approximate); };
+constexpr auto uniform_quantile = [](law_case const& c) { return uniform_of(c).quantile(as_double(c.x), lever::approximate); };
+constexpr auto uniform_cquantile = [](law_case const& c) { return uniform_of(c).cquantile(as_double(c.x), lever::approximate); };
+constexpr auto uniform_entropy = [](law_case const& c) { return uniform_of(c).entropy(lever::approximate); };
 constexpr auto uniform_moment = [](law_case const& c) {
     auto const law = uniform_of(c);
     return as_double(c.x) == 0 ? law.mean() : law.variance();
 };
 
-constexpr auto exponential_pdf = [](law_case const& c) { return exponential_of(c).pdf(as_double(c.x)); };
-constexpr auto exponential_log_pdf = [](law_case const& c) { return exponential_of(c).log_pdf(as_double(c.x)); };
-constexpr auto exponential_cdf = [](law_case const& c) { return exponential_of(c).cdf(as_double(c.x)); };
-constexpr auto exponential_ccdf = [](law_case const& c) { return exponential_of(c).ccdf(as_double(c.x)); };
-constexpr auto exponential_quantile = [](law_case const& c) { return exponential_of(c).quantile(as_double(c.x)); };
-constexpr auto exponential_cquantile = [](law_case const& c) { return exponential_of(c).cquantile(as_double(c.x)); };
+constexpr auto exponential_pdf = [](law_case const& c) { return exponential_of(c).pdf(as_double(c.x), lever::approximate); };
+constexpr auto exponential_log_pdf = [](law_case const& c) { return exponential_of(c).log_pdf(as_double(c.x), lever::approximate); };
+constexpr auto exponential_cdf = [](law_case const& c) { return exponential_of(c).cdf(as_double(c.x), lever::approximate); };
+constexpr auto exponential_ccdf = [](law_case const& c) { return exponential_of(c).ccdf(as_double(c.x), lever::approximate); };
+constexpr auto exponential_quantile = [](law_case const& c) { return exponential_of(c).quantile(as_double(c.x), lever::approximate); };
+constexpr auto exponential_cquantile = [](law_case const& c) { return exponential_of(c).cquantile(as_double(c.x), lever::approximate); };
 constexpr auto exponential_moment = [](law_case const& c) {
     auto const law = exponential_of(c);
     double const which = as_double(c.x);
-    return which == 0 ? law.mean() : which == 1 ? law.variance() : which == 2 ? law.median() : law.entropy();
+    return which == 0 ? law.mean() : which == 1 ? law.variance() : which == 2 ? law.median(lever::approximate) : law.entropy(lever::approximate);
 };
 
-constexpr auto normal_pdf = [](law_case const& c) { return normal_of(c).pdf(as_double(c.x)); };
-constexpr auto normal_log_pdf = [](law_case const& c) { return normal_of(c).log_pdf(as_double(c.x)); };
-constexpr auto normal_cdf = [](law_case const& c) { return normal_of(c).cdf(as_double(c.x)); };
-constexpr auto normal_ccdf = [](law_case const& c) { return normal_of(c).ccdf(as_double(c.x)); };
-constexpr auto normal_quantile = [](law_case const& c) { return normal_of(c).quantile(as_double(c.x)); };
-constexpr auto normal_cquantile = [](law_case const& c) { return normal_of(c).cquantile(as_double(c.x)); };
+constexpr auto normal_pdf = [](law_case const& c) { return normal_of(c).pdf(as_double(c.x), lever::approximate); };
+constexpr auto normal_log_pdf = [](law_case const& c) { return normal_of(c).log_pdf(as_double(c.x), lever::approximate); };
+constexpr auto normal_cdf = [](law_case const& c) { return normal_of(c).cdf(as_double(c.x), lever::approximate); };
+constexpr auto normal_ccdf = [](law_case const& c) { return normal_of(c).ccdf(as_double(c.x), lever::approximate); };
+constexpr auto normal_quantile = [](law_case const& c) { return normal_of(c).quantile(as_double(c.x), lever::approximate); };
+constexpr auto normal_cquantile = [](law_case const& c) { return normal_of(c).cquantile(as_double(c.x), lever::approximate); };
 constexpr auto normal_moment = [](law_case const& c) {
     auto const law = normal_of(c);
-    return as_double(c.x) == 1 ? law.variance() : law.entropy();
+    return as_double(c.x) == 1 ? law.variance() : law.entropy(lever::approximate);
 };
 
 static_assert(stride_holds<reference::uniform_cdf, uniform_cdf>(strided(reference::uniform_cdf)));

@@ -21,9 +21,12 @@ Headers follow the namespace: `#include <lever/rational.hpp>` for a domain, `#in
 ## Common conventions
 
 - **Guarantees** (charter §2.1): no result claims more than its guarantee, and the guarantee is
-  carried by a type. Exact types (`integer`, `rational`) are exact; floating-point functions are
-  correctly rounded, or publish their bound in their header and documentation; a comparison that
-  cannot be decided says so (`lever::tribool`, `lever::undecidable`).
+  carried by a type. Without a tag, an operation gives the reference: exact over exact types
+  (`integer`, `rational`), correctly rounded over floating-point types. A weaker guarantee is asked
+  for with the tag `lever::approximate` (`<lever/core/approximate.hpp>`): `lever::erf(x,
+  lever::approximate)` is within its published bound, and `lever::erf(x)` is refused at compile time
+  while no correctly rounded erf exists. A comparison that cannot be decided says so
+  (`lever::tribool`, `lever::undecidable`).
 - **Contracts** (charter §4.4): a function with a narrow contract checks its precondition with
   `LEVER_PRE`, according to `LEVER_CONTRACT_SEMANTIC` (ignore, observe, enforce, quick-enforce; by
   default enforce, and ignore under `NDEBUG`), identical in every translation unit. A result absent

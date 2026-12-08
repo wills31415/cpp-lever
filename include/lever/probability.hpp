@@ -14,13 +14,14 @@
 //
 //   namespace prob = lever::probability;
 //   prob::laws::normal const N({.mean = 1, .stddev = 2});
-//   N.cdf(3.0); N.quantile(0.975); N.pdf(0.5); N.variance();
+//   N.cdf(3.0, lever::approximate); N.quantile(0.975, lever::approximate); N.variance();
 //   prob::space omega;
 //   prob::variable const X(omega, N);
 //   double const x = X(g);                 // the correct rounding of an exact normal draw
 //
 // Each law's header publishes the guarantee of each of its functions (correctly rounded, or a bound
-// in ulps measured against mpmath) and whether its draws are exact (L::exact_draw).
+// in ulps measured against mpmath) and whether its draws are exact; an approximate function or draw
+// is asked for with lever::approximate (design/decisions.md S27).
 #pragma once
 
 #include <lever/probability/law.hpp>

@@ -29,9 +29,12 @@ static_assert(prob::exact_law<laws::bernoulli<rational>>);
 static_assert(prob::exact_law<laws::discrete_uniform<rational>>);
 static_assert(!prob::exact_law<laws::binomial<>>);
 static_assert(!meas::measure<laws::geometric<>>);
-static_assert(laws::bernoulli<>::exact_draw && laws::discrete_uniform<>::exact_draw && !laws::binomial<>::exact_draw &&
-              !laws::geometric<>::exact_draw);
-static_assert(laws::binomial<rational>::exact_draw && laws::geometric<rational>::exact_draw);
+// Whether a law is drawn exactly is whether X(g) compiles (S27).
+template <class L>
+concept drawn_exactly = lever::probability::detail::law_access::drawable<L, lever::generators::philox4x64>;
+static_assert(drawn_exactly<laws::bernoulli<>> && drawn_exactly<laws::discrete_uniform<>> && !drawn_exactly<laws::binomial<>> &&
+              !drawn_exactly<laws::geometric<>>);
+static_assert(drawn_exactly<laws::binomial<rational>> && drawn_exactly<laws::geometric<rational>>);
 // A law is not drawn: only its variables are.
 template <class L>
 concept drawable_by_users = requires(L const& law, lever::generators::philox4x64& g) { law.sample(g); };
@@ -157,12 +160,12 @@ int main() {
     // The widest law: 2^64 values.
     laws::discrete_uniform<> const wide({.lower = INT64_MIN, .upper = INT64_MAX});
     LEVER_TEST_CHECK(wide.quantile(0.5) == -1);
-    LEVER_TEST_CHECK(wide.pmf(0) == 0x1p-64);
+    LEVER_TEST_CHECK(wide.pmf(0, lever::approximate) == 0x1p-64);
     LEVER_TEST_CHECK(wide.mean() == -0.5);
 
     // Constant evaluation.
     static_assert(laws::binomial<>({.trials = 10, .p = 0.25}).mean() == 2.5);
     static_assert(laws::discrete_uniform<>({.lower = 0, .upper = 3}).quantile(0.5) == 1);
-    static_assert(laws::geometric<>({.p = 0.5}).quantile(0.75) == 1);
+    static_assert(laws::geometric<>({.p = 0.5}).quantile(0.75, lever::approximate) == 1);
     return LEVER_TEST_RESULT();
 }
