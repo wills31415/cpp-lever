@@ -12,7 +12,6 @@
 #include <concepts>
 #include <cstdint>
 #include <limits>
-#include <stdexcept>
 #include <type_traits>
 
 namespace {
@@ -130,9 +129,9 @@ int main() {
     LEVER_TEST_CHECK(lever::test::clean(C(rational(-1, pow(integer(2), 1080)))));
 
     // ±∞ and NaN are no real numbers.
-    LEVER_TEST_CHECK(throws<std::domain_error>([&] { return C(inf); }));
-    LEVER_TEST_CHECK(throws<std::domain_error>([&] { return Cf(-inf); }));
-    LEVER_TEST_CHECK(throws<std::domain_error>([] { return C(std::numeric_limits<double>::quiet_NaN()); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([&] { return C(inf); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([&] { return Cf(-inf); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return C(std::numeric_limits<double>::quiet_NaN()); }));
 
     // The correct rounding undecided: lever::undecidable, never a guess.
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return static_cast<double>(C(1) / C(3)); }));

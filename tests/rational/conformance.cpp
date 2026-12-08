@@ -21,7 +21,7 @@ static_assert(!lever::field<integer>); // ℤ is no field; ℚ, its field of fra
 // An integer of up to `words` words drawn from `state`, with runs of zero and all-ones words.
 integer drawn_integer(std::uint64_t& state, std::uint64_t words) {
     auto const next = [&state] { return state = lever::mix(state, 1); };
-    std::vector<integer::natural::word> digits(next() % (words + 1));
+    lever::bigint::word_array digits(next() % (words + 1));
     for (auto& w : digits) {
         switch (next() % 4) {
         case 0: w = 0; break;

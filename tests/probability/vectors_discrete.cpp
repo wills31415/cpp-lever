@@ -8,6 +8,7 @@
 #include "check.hpp"
 
 #include <cstdint>
+#include <iterator>
 
 namespace {
 

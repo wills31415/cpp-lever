@@ -15,12 +15,13 @@
 //
 // Errors (charter §4.4, case 3: a result absent from ℚ is signaled, checked on entry): a zero
 // denominator, a division by zero, the inverse of zero, a negative power of zero, an infinity or a
-// NaN throw std::domain_error. Every contract is wide. Costs, for operands of m and n words: +, −,
+// NaN throw lever::outside_domain. Every contract is wide. Costs, for operands of m and n words: +, −,
 // × and ÷ O((m + n)²) (gcds included); comparison O(m · n); pow(x, k) O((k · m)²).
 #pragma once
 
 #include <lever/algebra/structures.hpp>
 #include <lever/bigint/natural.hpp>
+#include <lever/core/outside_domain.hpp>
 #include <lever/integer/integer.hpp>
 #include <lever/rational/ratio.hpp>
 
@@ -30,7 +31,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 
@@ -68,20 +68,20 @@ public:
     // A compile-time ratio, exactly: num/den, already normalized.
     constexpr rational(ratio r) : numerator_(r.num), denominator_(r.den) {} // implicit
 
-    // p/q, normalized. q = 0: std::domain_error (charter §4.4, case 3).
+    // p/q, normalized. q = 0: lever::outside_domain (charter §4.4, case 3).
     constexpr rational(integer p, integer q) : numerator_(std::move(p)), denominator_(std::move(q)) {
         if (denominator_.is_zero()) {
-            throw std::domain_error("lever::rational: the denominator is zero");
+            throw lever::outside_domain("lever::rational: the denominator is zero");
         }
         normalize();
     }
 
     // The exact value of a finite floating-point x (a dyadic rational); ±∞ and NaN:
-    // std::domain_error. −0 gives 0.
+    // lever::outside_domain. −0 gives 0.
     template <detail::wide_binary_floating F>
     constexpr explicit rational(F x) {
         if (x != x || x - x != F(0)) {
-            throw std::domain_error("lever::rational: infinities and NaN are not rational numbers");
+            throw lever::outside_domain("lever::rational: infinities and NaN are not rational numbers");
         }
         // |x| = y / 2^k with y an integer: doubling is exact (no rounding, and no overflow below
         // 2^(digits − 1), from which on every value of F is an integer).
@@ -157,7 +157,7 @@ public:
                     divide_exactly(lhs.denominator_, g2) * divide_exactly(rhs.denominator_, g1));
     }
 
-    // Division by zero: std::domain_error (charter §4.4, case 3).
+    // Division by zero: lever::outside_domain (charter §4.4, case 3).
     friend constexpr rational operator/(rational const& lhs, rational const& rhs) { return lhs * inverse(rhs); }
 
     constexpr rational& operator+=(rational const& rhs) { return *this = *this + rhs; }
@@ -317,15 +317,15 @@ constexpr rational abs(rational x) {
     return x;
 }
 
-// 1/x. x = 0: std::domain_error (charter §4.4, case 3).
+// 1/x. x = 0: lever::outside_domain (charter §4.4, case 3).
 constexpr rational inverse(rational const& x) {
     if (x.is_zero()) {
-        throw std::domain_error("lever::rational: zero has no inverse");
+        throw lever::outside_domain("lever::rational: zero has no inverse");
     }
     return sign(x) < 0 ? rational::make(-x.denominator_, -x.numerator_) : rational::make(x.denominator_, x.numerator_);
 }
 
-// x^k for every integer k (x^0 = 1, 0^0 included); x = 0 and k < 0: std::domain_error (1/0).
+// x^k for every integer k (x^0 = 1, 0^0 included); x = 0 and k < 0: lever::outside_domain (1/0).
 // Already normalized: gcd(p^k, q^k) = 1.
 template <detail::machine_integer K>
     requires(sizeof(K) <= sizeof(std::uint64_t))
@@ -349,7 +349,7 @@ constexpr integer ceil(rational const& x) { return -floor(-x); }
 constexpr integer trunc(rational const& x) { return sign(x) < 0 ? ceil(x) : floor(x); }
 
 // ℤ is not closed under division: the quotient of two integers is a rational (design/decisions.md
-// S6, S7), also with a machine integer on either side. b = 0: std::domain_error.
+// S6, S7), also with a machine integer on either side. b = 0: lever::outside_domain.
 constexpr rational operator/(integer const& a, integer const& b) { return rational(a, b); }
 
 } // namespace lever

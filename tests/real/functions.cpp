@@ -15,7 +15,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <stdexcept>
 
 namespace {
 
@@ -122,11 +121,11 @@ void exact_values() {
 void domains() {
     real const two = 2;
     real const root = sqrt(two);
-    LEVER_TEST_CHECK(throws<std::domain_error>([] { return static_cast<double>(lever::log(real(0))); }));
-    LEVER_TEST_CHECK(throws<std::domain_error>([] { return static_cast<double>(lever::log(real(-1))); }));
-    LEVER_TEST_CHECK(throws<std::domain_error>([] { return static_cast<double>(lever::atan2(real(0), real(0))); }));
-    LEVER_TEST_CHECK(throws<std::domain_error>([] { return static_cast<double>(lever::pow(real(-1), 1/2_q)); }));
-    LEVER_TEST_CHECK(throws<std::domain_error>([] { return static_cast<double>(lever::pow(real(0), real(-1))); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return static_cast<double>(lever::log(real(0))); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return static_cast<double>(lever::log(real(-1))); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return static_cast<double>(lever::atan2(real(0), real(0))); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return static_cast<double>(lever::pow(real(-1), 1/2_q)); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return static_cast<double>(lever::pow(real(0), real(-1))); }));
     // At the edge of the domain without proof: lever::undecidable.
     LEVER_TEST_CHECK(throws<lever::undecidable>([&] { return static_cast<double>(lever::log(root * root - 2)); }));
     LEVER_TEST_CHECK(

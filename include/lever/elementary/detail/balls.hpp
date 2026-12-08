@@ -20,11 +20,11 @@
 #pragma once
 
 #include <lever/bigint/natural.hpp>
+#include <lever/core/outside_domain.hpp>
 #include <lever/real/detail/ball.hpp>
 #include <lever/real/real.hpp>
 
 #include <cstdint>
-#include <stdexcept>
 
 namespace lever::elementary::detail::balls {
 
@@ -246,14 +246,14 @@ inline ball exp(ball const& x, std::int64_t p) {
     return scaled(total, k);
 }
 
-// log x: x certainly ≤ 0 throws std::domain_error; a ball that contains 0 is unbounded.
+// log x: x certainly ≤ 0 throws lever::outside_domain; a ball that contains 0 is unbounded.
 inline ball log(ball const& x, std::int64_t p) {
     if (x.radius.infinite) {
         return ball::unbounded();
     }
     auto const [low, high] = ends_of(x);
     if (high.negative || high.is_zero()) {
-        throw std::domain_error("lever::real: the logarithm of a number <= 0");
+        throw lever::outside_domain("lever::real: the logarithm of a number <= 0");
     }
     if (low.negative || low.is_zero()) {
         return ball::unbounded();
@@ -372,14 +372,14 @@ inline ball atan(ball const& x, std::int64_t p) {
     return scaled(atan_series(y, w), j);
 }
 
-// atan2(y, x): the angle of (x, y), in (−π, π]; atan2(0, 0) throws std::domain_error; a ball that
+// atan2(y, x): the angle of (x, y), in (−π, π]; atan2(0, 0) throws lever::outside_domain; a ball that
 // meets the cut (y may be 0 while x < 0) or the origin is unbounded.
 inline ball atan2(ball const& y, ball const& x, std::int64_t p) {
     int const sx = sign_of(x);
     int const sy = sign_of(y);
     std::int64_t const w = p + 16;
     if (sx == 0 && sy == 0) {
-        throw std::domain_error("lever::real: atan2(0, 0) is not defined");
+        throw lever::outside_domain("lever::real: atan2(0, 0) is not defined");
     }
     if (sx == 1) {
         return atan(div(y, x, w), p);
@@ -402,11 +402,11 @@ inline ball atan2(ball const& y, ball const& x, std::int64_t p) {
 }
 
 // x^y = exp(y log x) for a real exponent: x ≥ 0, and x > 0 unless y > 0 (charter §5.5). x certainly
-// negative, or x = 0 with y ≤ 0, throws std::domain_error; undecided signs give an unbounded ball.
+// negative, or x = 0 with y ≤ 0, throws lever::outside_domain; undecided signs give an unbounded ball.
 inline ball pow(ball const& x, ball const& y, std::int64_t p) {
     int const sx = sign_of(x);
     if (sx == -1) {
-        throw std::domain_error("lever::real: pow(x, y) with a real exponent needs x >= 0");
+        throw lever::outside_domain("lever::real: pow(x, y) with a real exponent needs x >= 0");
     }
     if (sx == 0) {
         int const sy = sign_of(y);
@@ -416,7 +416,7 @@ inline ball pow(ball const& x, ball const& y, std::int64_t p) {
         if (sy == 2) {
             return ball::unbounded();
         }
-        throw std::domain_error("lever::real: pow(0, y) needs y > 0");
+        throw lever::outside_domain("lever::real: pow(0, y) needs y > 0");
     }
     if (sx == 2 || y.radius.infinite) {
         return ball::unbounded();

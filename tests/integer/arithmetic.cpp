@@ -10,7 +10,6 @@
 #include <bit>
 #include <cstdint>
 #include <cstdio>
-#include <stdexcept>
 #include <string_view>
 
 namespace {
@@ -40,13 +39,13 @@ bool ordered(integer const& a, integer const& b, int order) {
     return (c < 0) == (order < 0) && (c == 0) == (order == 0) && (c > 0) == (order > 0) && (a == b) == (order == 0);
 }
 
-// integer(x) is `back`, or throws std::domain_error when `back` is empty (x infinite).
+// integer(x) is `back`, or throws lever::outside_domain when `back` is empty (x infinite).
 template <class F>
 bool reads_back(F x, std::string_view back) {
     try {
         integer const n(x);
         return !back.empty() && n == parse(back);
-    } catch (std::domain_error const&) {
+    } catch (lever::outside_domain const&) {
         return back.empty();
     }
 }

@@ -9,6 +9,7 @@
 #pragma once
 
 #include <lever/bigint/word.hpp>
+#include <lever/bigint/word_array.hpp>
 #include <lever/core/contract.hpp>
 
 #include <bit>
@@ -16,7 +17,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <utility>
-#include <vector>
 
 namespace lever::bigint {
 
@@ -35,16 +35,17 @@ public:
 
     // The natural number whose digits in base 2^64 are `words`, least significant first; leading
     // zero words are allowed and removed.
-    static constexpr natural from_words(std::vector<word> words) {
+    static constexpr natural from_words(word_array words) {
         natural result;
-        result.words_ = std::move(words);
+        result.words_ = static_cast<word_array&&>(words);
         result.trim();
         return result;
     }
 
     // The digits in base 2^64, least significant first, without leading zero (empty for zero).
-    // A vector rather than a span: <span> and <algorithm> added half to the cost of the domain (S5).
-    constexpr std::vector<word> const& words() const noexcept { return words_; }
+    // An array of the library rather than a span or a vector: <span> and <algorithm> added half to
+    // the cost of the domain (S5), <vector> half of rational's (S27).
+    constexpr word_array const& words() const noexcept { return words_; }
 
     constexpr bool is_zero() const noexcept { return words_.empty(); }
 
@@ -111,6 +112,13 @@ public:
         return *this;
     }
 
+    // GCC turns the loops of the shifts into memmove and, at -O2, loses that the array holds at least
+    // one word (it is not zero): a false -Wstringop-overflow, silenced here only (as reduce.hpp does for
+    // -Warray-bounds).
+#if defined(__GNUC__) && !defined(__clang__)
+#    pragma GCC diagnostic push
+#    pragma GCC diagnostic ignored "-Wstringop-overflow"
+#endif
     constexpr natural& operator<<=(std::size_t n) {
         if (is_zero() || n == 0) {
             return *this;
@@ -156,6 +164,9 @@ public:
         trim();
         return *this;
     }
+#if defined(__GNUC__) && !defined(__clang__)
+#    pragma GCC diagnostic pop
+#endif
 
     friend constexpr natural operator+(natural a, natural const& b) {
         a += b;
@@ -223,7 +234,7 @@ private:
         }
     }
 
-    std::vector<word> words_;
+    word_array words_;
 };
 
 // Euclidean division: a = quotient · b + remainder, remainder < b.
@@ -245,7 +256,7 @@ struct word_division {
 namespace detail {
 
 // Divides the digits (least significant first) by d ≠ 0 in place; returns the remainder.
-constexpr word divide_in_place(std::vector<word>& digits, word d) {
+constexpr word divide_in_place(word_array& digits, word d) {
     word remainder = 0;
     for (std::size_t i = digits.size(); i-- > 0;) {
         auto const step = divide({digits[i], remainder}, d); // remainder < d
@@ -256,7 +267,7 @@ constexpr word divide_in_place(std::vector<word>& digits, word d) {
 }
 
 // digits · m + a in place (least significant first).
-constexpr void multiply_add_in_place(std::vector<word>& digits, word m, word a) {
+constexpr void multiply_add_in_place(word_array& digits, word m, word a) {
     word carry = a;
     for (auto& digit : digits) {
         auto const p = multiply(digit, m);
@@ -274,7 +285,7 @@ constexpr void multiply_add_in_place(std::vector<word>& digits, word m, word a) 
 // Narrow contract: b ≠ 0.
 constexpr word_division divide(natural const& a, natural::word b) {
     LEVER_PRE(b != 0);
-    std::vector<natural::word> digits = a.words();
+    word_array digits = a.words();
     natural::word const remainder = detail::divide_in_place(digits, b);
     return {natural::from_words(std::move(digits)), remainder};
 }
@@ -297,7 +308,7 @@ constexpr division divide(natural const& a, natural const& b) {
 
     // D1. Normalization: the leading digit of the divisor gets its most significant bit set.
     auto const s = static_cast<unsigned>(std::countl_zero(bw[n - 1]));
-    std::vector<word> v(n), u(m + n + 1);
+    word_array v(n), u(m + n + 1);
     for (std::size_t i = n; i-- > 0;) {
         v[i] = (bw[i] << s) | (s != 0 && i > 0 ? bw[i - 1] >> (64 - s) : 0);
     }
@@ -306,7 +317,7 @@ constexpr division divide(natural const& a, natural const& b) {
         u[i] = (aw[i] << s) | (s != 0 && i > 0 ? aw[i - 1] >> (64 - s) : 0);
     }
 
-    std::vector<word> q(m + 1);
+    word_array q(m + 1);
     word const top = v[n - 1], next = v[n - 2];
     for (std::size_t j = m + 1; j-- > 0;) {
         // D3. Estimate q̂ = ⌊(u[j+n] · 2^64 + u[j+n−1]) / v[n−1]⌋, capped at 2^64 − 1; the
@@ -357,7 +368,7 @@ constexpr division divide(natural const& a, natural const& b) {
     }
 
     // D8. Unnormalize the remainder.
-    std::vector<word> r(n);
+    word_array r(n);
     for (std::size_t i = 0; i < n; ++i) {
         r[i] = (u[i] >> s) | (s != 0 ? u[i + 1] << (64 - s) : 0);
     }

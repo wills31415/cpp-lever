@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/logic/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/logic/README.md sha256:7e1ab5a6a340 -->
+<!-- translation-of: docs/logic/README.md sha256:4ba1524933e4 -->
 
 Niveau N1, strate M0. En-tête `<lever/logic.hpp>`, cible CMake `lever::logic`.
 Exemple : [`examples/logic/three_valued.cpp`](../../examples/logic/three_valued.cpp).
@@ -37,7 +37,7 @@ nombre dont on sait seulement qu'il est dans [−1, 4]), l'arrondi correct d'un 
 grossièrement. Elle signale une limite du calcul, ni une erreur de l'appelant ni une valeur absente
 d'un type.
 
-Elle dérive directement de `std::exception`, pas de `std::domain_error` : un résultat hors du domaine
+Elle dérive directement de `std::exception`, pas de `lever::outside_domain` : un résultat hors du domaine
 d'une opération et un résultat non tranché sont distincts, et un `catch` ne doit pas prendre l'un
 pour l'autre.
 

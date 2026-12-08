@@ -19,7 +19,7 @@
 // and cos also locate the quarter periods), as <lever/elementary.hpp>.
 //
 // Domains (charter §4.4 case 3 and §2.1): an enclosure entirely outside the domain throws
-// std::domain_error (log of [−2, 0], atan2 of the point (0, 0)); one that straddles its edge throws
+// lever::outside_domain (log of [−2, 0], atan2 of the point (0, 0)); one that straddles its edge throws
 // lever::undecidable (log of [−1, 2], tan of an enclosure that contains a pole, atan2 of a box that
 // contains the origin or meets the cut y = 0, x < 0). pow(x, y) has a real exponent: x ≥ 0, and
 // x > 0 unless y > 0 (charter §5.5); integer and rational exponents of certified numbers, which
@@ -30,6 +30,7 @@
 #pragma once
 
 #include <lever/certified/certified.hpp>
+#include <lever/core/outside_domain.hpp>
 #include <lever/elementary/exponential.hpp>
 #include <lever/elementary/trigonometric.hpp>
 #include <lever/fpa/environment.hpp>
@@ -39,7 +40,6 @@
 
 #include <cstdint>
 #include <limits>
-#include <stdexcept>
 
 LEVER_FPA_PROTECTED_BEGIN
 
@@ -96,12 +96,12 @@ constexpr bool is_integral(F t) noexcept {
     return t == static_cast<F>(static_cast<std::int64_t>(t)); // |t| < 2^52
 }
 
-// The domain (edge, +∞) of a logarithm: entirely outside, std::domain_error; across its edge,
+// The domain (edge, +∞) of a logarithm: entirely outside, lever::outside_domain; across its edge,
 // lever::undecidable.
 template <class F>
 constexpr void require_above(certified<F> const& x, F edge, char const* outside) {
     if (x.upper() <= edge) {
-        throw std::domain_error(outside);
+        throw lever::outside_domain(outside);
     }
     if (x.lower() <= edge) {
         throw undecidable();
@@ -297,7 +297,7 @@ constexpr certified<F> pow(certified<F> const& x, certified<F> const& y) {
     using namespace elementary::detail;
     constexpr F unbounded = std::numeric_limits<F>::infinity();
     if (x.upper() < F(0) || (fpa::detail::is_zero(x.upper()) && y.upper() <= F(0))) {
-        throw std::domain_error("lever::pow: a real power of a negative number, or of 0 with an exponent ≤ 0");
+        throw lever::outside_domain("lever::pow: a real power of a negative number, or of 0 with an exponent ≤ 0");
     }
     if (x.lower() < F(0) || (fpa::detail::is_zero(x.lower()) && y.lower() <= F(0))) {
         throw undecidable();
@@ -336,7 +336,7 @@ constexpr certified<F> pow(certified<F> const& x, certified<F> const& y) {
 
 // atan2(y, x): the angle of the point (x, y) in (−π, π]. Over a box that neither contains the origin
 // nor meets the cut (y = 0, x < 0), the angle is continuous and its extremes are at the corners;
-// otherwise lever::undecidable, and std::domain_error for the point (0, 0) itself.
+// otherwise lever::undecidable, and lever::outside_domain for the point (0, 0) itself.
 template <fpa::binary_format F>
 constexpr certified<F> atan2(certified<F> const& y, certified<F> const& x) {
     using namespace elementary::detail;
@@ -346,7 +346,7 @@ constexpr certified<F> atan2(certified<F> const& y, certified<F> const& x) {
     if (x_may_be_zero && y_may_be_zero) {
         if (fpa::detail::is_zero(x.lower()) && fpa::detail::is_zero(x.upper()) && fpa::detail::is_zero(y.lower()) &&
             fpa::detail::is_zero(y.upper())) {
-            throw std::domain_error("lever::atan2: the angle of the origin is not defined");
+            throw lever::outside_domain("lever::atan2: the angle of the origin is not defined");
         }
         throw undecidable();
     }

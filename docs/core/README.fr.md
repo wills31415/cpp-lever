@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/core/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/core/README.md sha256:b8c62c6ff0c1 -->
+<!-- translation-of: docs/core/README.md sha256:93ef19926205 -->
 
 Niveau N0 (hors strates). En-tête `<lever/core.hpp>`, cible CMake `lever::core`.
 Exemple : [`examples/core/contracts.cpp`](../../examples/core/contracts.cpp).
@@ -58,6 +58,22 @@ silence :
 Le finaliseur de SplitMix64 (Steele, Lea et Flood, 2014) appliqué à une suite de Weyl. La i-ème
 valeur d'un flux ne dépend que de (seed, i), jamais de l'ordre des tirages ni du découpage du
 travail (charte R1, R2). Ce n'est pas un hachage cryptographique.
+
+## Garanties demandées — `<lever/core/approximate.hpp>`
+
+`lever::approximate`, l'étiquette qui demande une garantie plus faible que la référence (charte §2.1,
+design/decisions.md S27). Sans elle, une opération donne sa référence — exacte sur les types exacts,
+correctement arrondie sur les types flottants — et est refusée à la compilation tant qu'il n'y en a
+pas ; avec elle, la borne que publie son en-tête. `lever::erf(x, lever::approximate)`,
+`N.cdf(x, lever::approximate)`, `X(g, lever::approximate)`. Toute fonction accepte l'étiquette : celle
+qui a sa référence répond avec elle, si bien que le code générique ne demande qu'une fois.
+
+## Erreurs — `<lever/core/outside_domain.hpp>`
+
+`lever::outside_domain`, l'exception levée quand le résultat d'une opération est absent de son type
+(charte §4.4, cas 3) : ±∞ ou NaN converti en entier, l'inverse de zéro, la racine carrée d'un nombre
+certainement négatif. Elle dérive de `std::exception`, comme `lever::undecidable` (un résultat non
+tranché) et `lever::shape_mismatch` (des tableaux de formes différentes) ; `what()` est son message.
 
 ## Réducteurs — `<lever/core/reducers.hpp>`
 

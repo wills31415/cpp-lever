@@ -1,6 +1,6 @@
 // Floating-point values and lever::rational: an explicit, exact conversion in each direction, no
 // mixing in arithmetic (refused at compile time), and the results absent from ℚ signaled by
-// std::domain_error (charter §4.4, case 3; design/decisions.md S7). The correctly rounded values
+// lever::outside_domain (charter §4.4, case 3; design/decisions.md S7). The correctly rounded values
 // are in arithmetic.cpp.
 #include <lever/rational.hpp>
 
@@ -9,7 +9,6 @@
 #include <bit>
 #include <cstdint>
 #include <limits>
-#include <stdexcept>
 
 namespace {
 
@@ -56,7 +55,7 @@ bool refused(F value) {
     try {
         static_cast<void>(rational(value));
         return false;
-    } catch (std::domain_error const&) {
+    } catch (lever::outside_domain const&) {
         return true;
     }
 }
@@ -66,7 +65,7 @@ bool signals(Operation const& operation) {
     try {
         static_cast<void>(operation());
         return false;
-    } catch (std::domain_error const&) {
+    } catch (lever::outside_domain const&) {
         return true;
     }
 }

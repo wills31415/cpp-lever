@@ -33,7 +33,7 @@ the converse explicitly (rounded outward).
 | `static_cast<F>(x)` | the correct rounding when every point of the enclosure rounds alike, otherwise `lever::undecidable` | O(1) |
 | `lower()`, `upper()`, `midpoint()`, `width()` | the bounds; a value inside them; an upper bound of upper − lower | O(1) |
 
-- **Domains** (charter §4.4): an enclosure entirely outside the domain throws `std::domain_error`
+- **Domains** (charter §4.4): an enclosure entirely outside the domain throws `lever::outside_domain`
   (1/[0, 0], √[−2, −1]); an enclosure straddling its edge throws `lever::undecidable` (1/[−1, 1],
   √[−1, 4]). The caller writes the hypothesis when it is known: `sqrt(lever::max(x, 0))`.
 - **Exceptional values**: none. Bounds are never NaN; after an overflow one bound may be infinite.

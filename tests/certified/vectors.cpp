@@ -18,7 +18,6 @@
 #include <initializer_list>
 #include <iterator>
 #include <limits>
-#include <stdexcept>
 
 namespace {
 
@@ -38,7 +37,7 @@ constexpr bool nan_bits(U bits) {
     return (bits & magnitude) > std::bit_cast<U>(std::numeric_limits<lever::test::float_of<U>>::infinity());
 }
 
-// The operations of a case; a (NaN, NaN) result must throw (std::domain_error or lever::undecidable).
+// The operations of a case; a (NaN, NaN) result must throw (lever::outside_domain or lever::undecidable).
 template <class Case>
 constexpr bool holds(Case const& c) {
     auto const x = lever::test::enclosure(from_bits(c.a), from_bits(c.b));
@@ -52,7 +51,7 @@ constexpr bool holds(Case const& c) {
         bool thrown = false;
         try {
             static_cast<void>(x / y);
-        } catch (std::domain_error const&) {
+        } catch (lever::outside_domain const&) {
             thrown = true;
         } catch (lever::undecidable const&) {
             thrown = true;
@@ -66,7 +65,7 @@ constexpr bool holds(Case const& c) {
         bool thrown = false;
         try {
             static_cast<void>(sqrt(x));
-        } catch (std::domain_error const&) {
+        } catch (lever::outside_domain const&) {
             thrown = true;
         } catch (lever::undecidable const&) {
             thrown = true;

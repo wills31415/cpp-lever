@@ -10,7 +10,6 @@
 #include <bit>
 #include <cstdint>
 #include <cstdio>
-#include <stdexcept>
 #include <string_view>
 
 namespace {
@@ -53,12 +52,12 @@ bool ordered(rational const& a, rational const& b, int order) {
            (a < b) == (order < 0) && (a >= b) == (order >= 0);
 }
 
-// a / b throws std::domain_error exactly when b = 0.
+// a / b throws lever::outside_domain exactly when b = 0.
 bool divides_to(rational const& a, rational const& b, std::string_view quotient) {
     try {
         rational const q = a / b;
         return !quotient.empty() && q == parse(quotient);
-    } catch (std::domain_error const&) {
+    } catch (lever::outside_domain const&) {
         return quotient.empty();
     }
 }

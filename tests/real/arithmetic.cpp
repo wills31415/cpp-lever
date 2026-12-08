@@ -2,7 +2,7 @@
 // rounding of the exact value of the whole expression, against tools/references/real.py (Python's
 // Fraction and an integer square root, rank 1), ties and overflow included; then the comparisons of
 // exact values (decided), exact graphs (their equalities decided), the mixing with exact numbers,
-// signed zeros, the domains (std::domain_error) and the regular copies.
+// signed zeros, the domains (lever::outside_domain) and the regular copies.
 #include <lever/rational.hpp>
 #include <lever/real.hpp>
 
@@ -13,7 +13,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <limits>
-#include <stdexcept>
 #include <utility>
 
 namespace {
@@ -81,7 +80,7 @@ void exactness() {
     // Integer powers of any sign of x: by squaring; a negative power of 0 has no value.
     LEVER_TEST_CHECK(static_cast<double>(pow(sqrt(two), 4)) == 4.0 && static_cast<double>(pow(-sqrt(two), 3)) < 0);
     LEVER_TEST_CHECK(static_cast<double>(pow(real(1/10_q), 300)) == 1e-300);
-    LEVER_TEST_CHECK(throws<std::domain_error>([] { return static_cast<double>(pow(real(0), -1)); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return static_cast<double>(pow(real(0), -1)); }));
     // Beyond the scale of the balls (exponents of 2^60 bits and more): undecidable, never a wrong value.
     LEVER_TEST_CHECK(throws<lever::undecidable>(
         [] { return static_cast<double>(pow(real(2), std::numeric_limits<std::int64_t>::min())); }));
@@ -109,18 +108,18 @@ void mixing() {
     y /= 2;
     LEVER_TEST_CHECK(static_cast<double>(y) == 1.0 && static_cast<double>(-y) == -1.0 && (+y == y).is_undecided());
     // A floating-point value is not a real number when it is not finite.
-    LEVER_TEST_CHECK(throws<std::domain_error>([] { return real(std::numeric_limits<double>::infinity()); }));
-    LEVER_TEST_CHECK(throws<std::domain_error>([] { return real(std::numeric_limits<float>::quiet_NaN()); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return real(std::numeric_limits<double>::infinity()); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return real(std::numeric_limits<float>::quiet_NaN()); }));
     LEVER_TEST_CHECK(static_cast<double>(real(-0.0)) == 0.0 && bits_of(static_cast<double>(real(-0.0))) == 0);
 }
 
 void domains() {
     real const two = 2;
     real const zero = two - 2; // exactly 0
-    // Certainly outside the domain: std::domain_error when read (and in a comparison).
-    LEVER_TEST_CHECK(throws<std::domain_error>([&] { return static_cast<double>(1 / zero); }));
-    LEVER_TEST_CHECK(throws<std::domain_error>([&] { return static_cast<double>(sqrt(-two)); }));
-    LEVER_TEST_CHECK(throws<std::domain_error>([&] { return (sqrt(-two) < 1); }));
+    // Certainly outside the domain: lever::outside_domain when read (and in a comparison).
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([&] { return static_cast<double>(1 / zero); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([&] { return static_cast<double>(sqrt(-two)); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([&] { return (sqrt(-two) < 1); }));
     // The square root of an exact 0 is 0; of a ball [0, h], [0, √h].
     LEVER_TEST_CHECK((sqrt(zero) == 0).is_true());
 }

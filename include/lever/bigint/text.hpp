@@ -16,7 +16,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace lever::bigint {
 
@@ -26,7 +25,7 @@ constexpr std::string to_decimal(natural const& n) {
     }
     using word = natural::word;
     word const chunk = 10'000'000'000'000'000'000u; // 10^19, the largest power of ten in a word
-    std::vector<word> digits = n.words();
+    word_array digits = n.words();
     std::string reversed;
     while (!digits.empty()) {
         word r = detail::divide_in_place(digits, chunk);
@@ -65,7 +64,7 @@ constexpr std::optional<natural> from_decimal(std::string_view text) {
         return std::nullopt;
     }
     using word = natural::word;
-    std::vector<word> digits;
+    word_array digits;
     // Groups of up to 19 digits: n ← n · 10^k + group.
     for (std::size_t start = 0; start < text.size();) {
         std::size_t const length = text.size() - start < 19 ? text.size() - start : 19;
@@ -89,7 +88,7 @@ constexpr std::optional<natural> from_hex(std::string_view text) {
         return std::nullopt;
     }
     using word = natural::word;
-    std::vector<word> digits((text.size() + 15) / 16, 0);
+    word_array digits((text.size() + 15) / 16, 0);
     for (std::size_t i = 0; i < text.size(); ++i) {
         char const c = text[text.size() - 1 - i]; // weight 16^i
         word value = 0;

@@ -12,7 +12,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <vector>
 
 namespace lever::random {
 
@@ -29,7 +28,7 @@ constexpr integer uniform_below(integer const& n, G&& g) {
     std::size_t const m = (k + 63) / 64;
     std::size_t const top = k - 64 * (m - 1); // bits kept from the first word, in [1, 64]
     std::uint64_t const mask = top == 64 ? ~std::uint64_t{0} : (std::uint64_t{1} << top) - 1;
-    std::vector<std::uint64_t> words(m);
+    bigint::word_array words(m);
     for (;;) {
         for (std::size_t i = m; i-- > 0;) { // least significant first: the first word drawn is the last
             words[i] = random_bits(g);

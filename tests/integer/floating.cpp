@@ -8,7 +8,6 @@
 #include <bit>
 #include <cstdint>
 #include <limits>
-#include <stdexcept>
 
 namespace {
 
@@ -55,7 +54,7 @@ bool refused(auto x) {
     try {
         static_cast<void>(integer(x));
         return false;
-    } catch (std::domain_error const&) {
+    } catch (lever::outside_domain const&) {
         return true;
     }
 }

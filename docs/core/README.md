@@ -53,6 +53,22 @@ The finalizer of SplitMix64 (Steele, Lea and Flood, 2014) applied to a Weyl sequ
 of a stream depends on (seed, i) only, never on the order of the draws or on how the work is split
 (charter R1, R2). Not a cryptographic hash.
 
+## Guarantees asked for — `<lever/core/approximate.hpp>`
+
+`lever::approximate`, the tag that asks for a guarantee weaker than the reference (charter §2.1,
+design/decisions.md S27). Without it, an operation gives its reference — exact over exact types,
+correctly rounded over floating-point types — and is refused at compile time while none exists;
+with it, the bound its header publishes. `lever::erf(x, lever::approximate)`,
+`N.cdf(x, lever::approximate)`, `X(g, lever::approximate)`. Every function accepts the tag: one that
+has its reference answers with it, so generic code asks once.
+
+## Errors — `<lever/core/outside_domain.hpp>`
+
+`lever::outside_domain`, the exception thrown when the result of an operation is absent from its type
+(charter §4.4, case 3): ±∞ or NaN converted to an integer, the inverse of zero, the square root of a
+number certainly negative. It derives from `std::exception`, as `lever::undecidable` (a result not
+decided) and `lever::shape_mismatch` (arrays of different shapes); `what()` is its message.
+
 ## Reducers — `<lever/core/reducers.hpp>`
 
 The objects `lever::sum`, `prod`, `min`, `max`, `all`, `any`, `count`, `argmin` and `argmax`, one per

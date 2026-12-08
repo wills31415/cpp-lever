@@ -3,7 +3,7 @@
 // against Python's Fraction): on deterministic samples of every binade, subnormals and zeros
 // included, each result must be the tightest enclosure of the exact image (each bound rounded once,
 // outward), hence a point when the exact result is a floating-point number. Then the domains
-// (std::domain_error outside, lever::undecidable across the edge), the infinite bounds after an
+// (lever::outside_domain outside, lever::undecidable across the edge), the infinite bounds after an
 // overflow, and dependency, which is not tracked.
 #include <lever/certified.hpp>
 #include <lever/rational.hpp>
@@ -14,7 +14,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <limits>
-#include <stdexcept>
 
 namespace {
 
@@ -102,7 +101,7 @@ int check_samples(int count, std::uint64_t stream) {
                 fail("x / y", x, y);
             }
         } else if (c.is_zero() && d.is_zero()) {
-            if (!throws<std::domain_error>([&] { return x / y; })) fail("x / 0", x, y);
+            if (!throws<lever::outside_domain>([&] { return x / y; })) fail("x / 0", x, y);
         } else if (!throws<lever::undecidable>([&] { return x / y; })) {
             fail("x / y across 0", x, y);
         }
@@ -110,7 +109,7 @@ int check_samples(int count, std::uint64_t stream) {
             auto const r = sqrt(x);
             if (!square_root_below(r.lower(), a) || !square_root_above(r.upper(), b)) fail("sqrt(x)", x, y);
         } else if (sign(b) < 0) {
-            if (!throws<std::domain_error>([&] { return sqrt(x); })) fail("sqrt(x < 0)", x, y);
+            if (!throws<lever::outside_domain>([&] { return sqrt(x); })) fail("sqrt(x < 0)", x, y);
         } else if (!throws<lever::undecidable>([&] { return sqrt(x); })) {
             fail("sqrt(x across 0)", x, y);
         }
@@ -207,11 +206,11 @@ int main() {
     LEVER_TEST_CHECK((beyond > 1).is_true() && (beyond == C(largest)).is_undecided() && (beyond > C(largest)).is_undecided());
     LEVER_TEST_CHECK(static_cast<float>(beyond) == std::numeric_limits<float>::infinity()); // decided: overflow in float
 
-    // Domains: entirely outside, std::domain_error; across the edge, lever::undecidable.
-    LEVER_TEST_CHECK(throws<std::domain_error>([] { return C(1) / C(0); }));
+    // Domains: entirely outside, lever::outside_domain; across the edge, lever::undecidable.
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return C(1) / C(0); }));
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return C(1) / enclosure(-1.0, 1.0); }));
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return C(1) / enclosure(0.0, 1.0); }));
-    LEVER_TEST_CHECK(throws<std::domain_error>([] { return sqrt(enclosure(-2.0, -1.0)); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return sqrt(enclosure(-2.0, -1.0)); }));
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return sqrt(enclosure(-1.0, 4.0)); }));
     LEVER_TEST_CHECK(same_bounds(sqrt(max(enclosure(-0x1p-60, 4.0), 0)), 0.0, 2.0)); // the hypothesis, written
 

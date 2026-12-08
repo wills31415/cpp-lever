@@ -6,9 +6,9 @@
 // (the square root of a number known to lie in [−1, 4]), the correct rounding of a number known too
 // loosely to decide it.
 //
-// It derives from std::exception directly, not from std::domain_error: a result absent from the
-// domain of an operation (charter §4.4, case 3: std::domain_error) and a result not decided are
-// distinct outcomes, and `catch (std::domain_error const&)` must not take one for the other. It also
+// It derives from std::exception directly, not from lever::outside_domain: a result absent from the
+// domain of an operation (charter §4.4, case 3: lever::outside_domain) and a result not decided are
+// distinct outcomes, and `catch (lever::outside_domain const&)` must not take one for the other. It also
 // keeps <stdexcept> (413 M instructions of compile time, design/decisions.md S6) out of this domain.
 #pragma once
 

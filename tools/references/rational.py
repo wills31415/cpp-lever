@@ -270,7 +270,7 @@ def generate() -> str:
 
 namespace lever::test::rational_vectors {
 
-// a, b, a + b, a − b, a · b, and a / b ("" for b = 0: std::domain_error).
+// a, b, a + b, a − b, a · b, and a / b ("" for b = 0: lever::outside_domain).
 struct field_case { std::string_view a, b, sum, difference, product, quotient; };
 struct ordering { std::string_view a, b; int order; };                       // sign of a − b
 struct rounding { std::string_view x, floor, ceil, trunc; };
