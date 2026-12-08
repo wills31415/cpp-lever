@@ -112,6 +112,13 @@ public:
         return *this;
     }
 
+    // GCC turns the loops of the shifts into memmove and, at -O2, loses that the array holds at least
+    // one word (it is not zero): a false -Wstringop-overflow, silenced here only (as reduce.hpp does for
+    // -Warray-bounds).
+#if defined(__GNUC__) && !defined(__clang__)
+#    pragma GCC diagnostic push
+#    pragma GCC diagnostic ignored "-Wstringop-overflow"
+#endif
     constexpr natural& operator<<=(std::size_t n) {
         if (is_zero() || n == 0) {
             return *this;
@@ -157,6 +164,9 @@ public:
         trim();
         return *this;
     }
+#if defined(__GNUC__) && !defined(__clang__)
+#    pragma GCC diagnostic pop
+#endif
 
     friend constexpr natural operator+(natural a, natural const& b) {
         a += b;
