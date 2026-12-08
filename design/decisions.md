@@ -2697,3 +2697,169 @@ re-runs one cheap job, never the matrix.
 **Kept.** `anomalies.py --report` as a local tool over `window_days` (each anomaly with the issue that
 records it), and the signals' unit tests. Removed: the plan job's step "CI anomalies logged" and its
 `checks: read` permission (`issues: read` stays, for the gate in `Summary`).
+
+## S26 — The notation of arrays, settled: axes, sums, reductions, element types, expressions (2026-12-08, decided by the user)
+
+Decided with the user point by point (2026-12-07 and 2026-12-08), then validated as a whole. It
+settles the open question of S19 (charter §4.2, lazy expressions) and revises S19, S21 and S22 where
+they differ; the code follows in later steps. A `mdarray` is an indexed family, a function I → T on a
+product of finite sets: every operation acts pointwise, in the algebra of T^I (`A * B` is the
+pointwise product; the matrix product is written with axes).
+
+**1. The index notation.**
+
+- The left-hand side: its axes are loop axes, never summed, and the line shows the elements it
+  writes: `y[i]` (all), `A[i, i]` (the diagonal), `m[1, j]` (row 1; an integer is a narrow
+  contract), `c[i, j] = a[i]` (broadcast). Every occurrence names all the dimensions of its array;
+  an expression is not a target.
+- Implicit sums: an axis absent on the left appears at least twice on the right (guard 1; any
+  number of times from two: `double c = x[j] * x[j] * x[j];` is Σ x³) and is summed over the smallest
+  subexpression that holds all its written occurrences, whatever the operations, `+` and `−` and
+  functions included: `y[i] = A[i, j] * x[j] + b[i]` is (Ax)ᵢ + bᵢ, `lever::exp(x[j] * y[j])` is
+  exp(Σ xⱼyⱼ), `lever::exp(x[j] * y[j]) * z[j]` is Σ exp(xⱼyⱼ) zⱼ. Guard 2 of S21 (a pair in an
+  argument of a function and occurrences elsewhere) is removed: the place of the sum is defined.
+  Guard 3 stays (an axis bound by a reduction appears neither on the left nor outside it; declared
+  limit unchanged: the reuse of the axis of an entirely bound reduction is not detected). Set aside:
+  strict Einstein (two occurrences in one product, free axes equal across terms: it refuses the
+  pointwise product and the diagonal an array needs), sums only explicit (heavy for the common
+  formulas), an exception for `+` and `−` (it protected against typos only, and broke the
+  equivalences below). The tensors of physics will restrict the convention with variances
+  (Einstein's own) in their domain.
+- Equivalences, in two steps. (i) For a loop axis, indexing commutes with every pointwise
+  operation, functions included: `a = lever::exp(x * y)` ≡ `a[i] = lever::exp(x[i] * y[i])` ≡
+  `a[i] = lever::exp(x * y)[i]`; a whole-array statement is the indexed statement with every axis on
+  the left. (ii) The implicit sum is an operation of its own, placed where the written occurrences
+  meet; moving `[j]` through operators keeps that place (`x[j] + y[j]` ≡ `(x + y)[j]`), moving it out
+  of a function that holds every occurrence changes it (`exp(x[j] * y[j])` is not
+  `lever::sum(exp(x * y))`): two formulas, two spellings. A scalar broadcast inside a whole-array
+  expression carries the axis (`(x * y + c)[j]` sums n·c), an unindexed one does not
+  (`x[j] * y[j] + c`).
+- Axes as values: an axis is its position, a `std::ptrdiff_t` from 0, and an occurrence like any
+  other (`double m = p[k] * k;` is an expectation); its length comes from an array where it labels a
+  dimension, otherwise refused (`double s = j * j;`); library functions take axes, user functions go
+  through `lever::vectorize(f)`.
+- Computed indices (`x[i + 1]`, `x[n - 1 - i]`, `x[2 * i]`) stay refused, **deferred**: a rule of
+  implicit domains (the intersection of the occurrences) was coherent and safe but hid which
+  elements a line touches. The lead: a visible domain (an axis with its interval, or named views
+  `slice`, `roll`, `shift`, whose names are still open); indices of several axes (convolution) later.
+- The target on the right: value semantics, the right-hand side computed from the old values
+  (through a temporary when it reads other elements than the one written, as S19 and S21 detect);
+  sequential semantics (Gauss–Seidel) set aside (charter §2.3). A compound assignment is its expanded
+  form: `y[i] += A[i, j] * x[j]` is yᵢ + Σⱼ Aᵢⱼxⱼ.
+
+**2. Operators and functions.** Every arithmetic, bitwise and comparison operator of C++ acts
+pointwise; comparisons give masks, a truth value in a numeric operation is an Iverson bracket, a sum
+or product of truth values is refused (S22, unchanged). Library functions take whole arrays,
+indexed operands and axes; user functions go through `lever::vectorize(f)`. **Deferred**: `==` on
+whole arrays (equality of arrays against a mask), `&&`, `||` (overloaded, they lose short-circuit
+evaluation), and the comparisons of `real` and `certified`, which may be undecided, in masks.
+
+**3. Reductions: axes between brackets.** `lever::sum[j](a[i, j])`, `sum[i, j]`, `prod`, `min`,
+`max`, `count`, `all`, `any`, `argmin[j]`, `argmax[j]`: between brackets, always axes (an array's, a
+reduction's); between parentheses, values. `lever::max(i, j)` is the larger of two positions
+(axes as values apply without exception), `lever::sum(x)` reduces a whole array, `lever::max(x, y)`
+is pointwise. The reducers are objects (`operator()` and `operator[]`): they are not found by
+argument-dependent lookup, so they are written `lever::sum` (or with a using-declaration) — the
+reason of the old design's refusal of `sum[j](…)` (I6, 2026-11-25), weighed and accepted: the
+library's style qualifies these names, `std::ranges` makes the same choice, and the old form gave
+`max(i, j)` two meanings. No reduction "along axis n" of a whole array: the index notation names the
+axis. Empty sets, fixed order and narrow contracts as S19, S21, S22.
+
+**4. Between the two worlds.** Numbers mix with both; a whole array or a whole-array expression
+enters the index notation by indexing (`(a + b)[i, j]`, `lever::exp(x)[i]`, `(a * 2)[1, j]`); `v *
+x[i]` stays refused (which axes of v?). The other way: `lever::make_mdarray[i, j](a[i] + b[j])`, the
+family (aᵢ + bⱼ)ᵢⱼ as a new array, computed at once; lengths from the arrays where the axes occur,
+the order of the brackets is the order of the dimensions, the brackets hold exactly the free axes;
+`lever::make_mdarray[j, i](A[i, j])` is the transpose. The name says the type of the result (`family`
+set aside: a mathematical word that hides that a data structure is built; `to_mdarray`, `tabulate`
+set aside).
+
+**5. Element types.**
+
+- F1. An operation is the operation of the elements (`quantity<length> / quantity<time>` gives
+  speeds, `rational + int` stays exact). The one refusal: signed and unsigned integers whose common
+  type is unsigned (−1 + 0u), extended from `where`, `min`, `max` (S22) to every operator; a scalar
+  of the other signedness is checked once per statement (`counts + 1` passes, `counts + k` with
+  k < 0 throws), two arrays are refused at compile time.
+- F2. A value is written into an element only if the conversion is exact for every value: `A[i, i]
+  = 1` into doubles passes (it was refused by the braces rule of S19); `int64 → double`, `double →
+  float`, `double → int`, a truth value into a number are refused; positions and counts are bounded
+  by a length and checked once per statement (≤ 2⁵³ for `double`). Each type of the library declares
+  its exact conversions; for an unknown type the braces rule remains.
+- `lever::cast<T>(…)`, pointwise, in both worlds: `static_cast` of each element, the visible
+  conversion that may lose (the user's name; Eigen's `cast<T>()` has the same meaning). `rational →
+  double` goes through `lever::approximate`.
+
+**6. Expressions.**
+
+- One model for the whole library: a computation on families — arrays now, random variables
+  (S23) later, both functions evaluated pointwise — always gives a `lever::expression<…>`, built by a
+  common engine in the core; numbers (`double`, `rational`, `integer`, `real`) give values (`real` is
+  lazy inside, but its immutable graph is already a value). The receiver evaluates it: an array
+  built or assigned, a reduction, a conversion to a number; a receiver refuses what it cannot hold
+  (`lever::mdarray x = X + Y;`). `real` and expressions differ on purpose: a real keeps its graph to
+  give more digits later, so its shape is built at run time behind one type; an expression is
+  compiled once into the best loop, so its shape lives in its type and costs nothing.
+- Evaluation is always optimized: one loop, no temporary, and common subexpressions computed once
+  (the same type and the same operands, arrays compared by address and numbers bitwise once per
+  statement; pure functions only — operators and library functions; `vectorize(f)` is not merged
+  unless declared pure, later; recognition is syntactic). Measured on `c = exp(x) * exp(x) + y` with
+  `lever::exp`, 10⁵ elements: written twice 42.9 ns per element against 20.9 computed once (Apple
+  Clang 21), 36.8 against 18.9 (GCC 14): compilers do not merge it themselves.
+- Naming: `auto e = a + b;` is an expression, live (evaluated at each use with the values of that
+  moment; one named object used twice in a statement is computed once); `lever::mdarray x = a + b;`
+  is the snapshot, its element type and extents deduced (class template argument deduction,
+  checked), free on small arrays (measured: computing at once costs ×1.00 up to 16 doubles).
+- **A name closes its axes**: `auto e = …;` is a statement whose left-hand side has no axes, under
+  every rule above. `auto e = x[j] * y[j];` is Σⱼ xⱼyⱼ, computed at its use (once per statement where
+  it is used, like a `double`); `auto e = a[j];`, `auto e = (a + b)[j];`, `auto e = A[i, j] * x[j];`
+  break guard 1, so every use is refused at compile time (the declaration alone cannot be refused:
+  guaranteed copy elision; unused, it warns). A parameter is a name: `f(x[j] * y[j])` passes a sum. A
+  named expression never carries an axis out of its statement. This replaces the earlier refusal of
+  every named expression (S19).
+- Copy: an expression copies what it holds — borrowed arrays stay borrowed, owned temporaries are
+  copied (`auto e = a + make(n); auto f = e;` allocates); generic code takes `E&&`. Set aside:
+  move-only (refuses a copy that costs nothing), shared temporaries (a count paid by every statement
+  with a temporary).
+- Lifetime: an expression borrows named arrays and owns temporaries (moved in, as S19); it must not
+  outlive the arrays it borrows. Nets: `[[clang::lifetimebound]]` / `[[msvc::lifetimebound]]` on the
+  operands (measured on a model: Clang warns on `return a + a;` of a local and on a temporary in a
+  named expression, stays silent on a parameter, misses a variable, an aggregate, a lambda; GCC 14
+  sees nothing); in the checked mode (`enforce`), a registry of live storages that expressions and
+  views consult before reading (a naive model costs 250 ns per statement and 150 ns per array, tests
+  only; to optimize); constant evaluation and AddressSanitizer (seen on a returned expression of a
+  local: heap-use-after-free). The remaining hole: an expression returned with a deduced type,
+  borrowing a local, used at once; the nets detect it.
+- A function taking a view refuses an expression (it has no memory to view: a hidden owning view
+  would no longer be a view, writes would vanish, the cost would hide): the message proposes
+  `lever::mdarray(a + b)`. The documentation guides signatures: read values from anything without a
+  copy, `template <class E> … (E&& e)`; a memory (`data()`, BLAS, writing), `lever::mdarray_view`; a
+  snapshot, `lever::mdarray`. `lever::mdarray_view` is only a window on a memory.
+- A named expression read while another thread modifies its arrays is a data race, as for a view
+  (documented, not detected). Iteration as a range and the move of S23's expressions onto the common
+  engine come later.
+
+**Set aside, measured** (models in the discussion, Apple Clang 21 `-O2` unless stated): expressions
+owning their operands through copy on write (S19: every element write ×1.6 to ×20); expressions
+sharing storage through a count, without copy on write (+28 ns per statement with three operands:
+×8.1 at n = 3, ×5.4 at 9, ×2.0 at 100, ×1.00 at 10 000; small static arrays live on the stack and
+cannot be shared); behaviour by element type and size (small trivially copyable static operands held
+by value — free up to 16 doubles, ×2 from 64 — the others refused when named: rejected by the user,
+a behaviour that depends on a context the line does not show); a separate lazy view
+(`lever::lazy`, or expressions named "view"): one notion more for a single behaviour; the refusal of
+every named expression (S19): it forbids generic functions and leaves the returned expression of a
+local silent anyway.
+
+**Deferred** (above): computed indices and visible domains, sums over an interval without an array;
+`==`, `&&`, `||` and undecided comparisons in masks; a lazy named family with a free axis (an axis
+bound between brackets, as `make_mdarray`); purity of `vectorize(f)`; iteration as a range; S23 on
+the common engine; the registry optimized.
+
+**Charter**: §4.2 rewritten (regular types, views or expressions; lazy expressions as above); §4.4
+level 1 names the index notation instead of "Einstein notation"; the French translation follows.
+
+**Implementation, after this record** (each a step of the circuit): reducers with brackets and
+guard 2 removed; `make_mdarray`, `cast`, the exact-conversion rule and the signedness refusal on
+operators; named expressions with closed axes; the common `lever::expression` engine in the core,
+with common subexpressions, against the budget of N0; the nets (lifetimebound, the registry); a test
+per form (compile-fail or run under `enforce`).

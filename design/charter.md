@@ -141,11 +141,16 @@ at the speed of hand-written code. Accepted in exchange for a real gain; **confi
 in proportion to its risk, **measured** in what reaches the user (compile time per level, error
 messages).
 
-- **Regular types**: every returned object is regular (consistent copy, assignment, equality) or
-  named “view”.
-- **Lazy expressions**: they own their operands (shared memory, copy on write) and are evaluated
-  once, on first use; `x = a + b + c` remains a single loop. To be measured; fallback: naming an
-  expression is rejected at compile time.
+- **Regular types**: every returned object is regular (consistent copy, assignment, equality),
+  named “view”, or an expression.
+- **Lazy expressions**: a computation on families (arrays, random variables) gives an expression,
+  evaluated by what receives it, in one loop, without temporaries, each common subexpression once;
+  `x = a + b + c` remains a single loop. An expression borrows the named operands and owns the
+  temporaries. `auto e = a + b;` names an expression, evaluated at each use;
+  `lever::mdarray x = a + b;` is a value. A name closes its axes: a named expression carries no
+  free axis out of its statement. Its lifetime is checked by the compiler where it can, and in the
+  checked build. Measured (design/decisions.md S19, S26): owning the operands through copy on write
+  slows every element write 1.6 to 20 times.
 
 ### 4.3 Time
 
@@ -165,7 +170,7 @@ Three separate cases:
 
 Detection hierarchy:
 
-1. **Impossible by construction**: index-free notation, Einstein notation, indices drawn from the
+1. **Impossible by construction**: index-free notation, the index notation, indices drawn from the
    array.
 2. **Detected at compile time**: static dimensions, units, checked literals (`consteval`).
 3. **Checked once on entry**, then carried by the type (“parse, don't validate”); optional
