@@ -268,6 +268,12 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 else()
     set_property(GLOBAL APPEND PROPERTY LEVER_DECLARED_TESTS mdarray/lifetime_returned.cpp)
 endif()
+# The hole N1 leaves, caught by AddressSanitizer (S40): registered only in builds under it.
+if(CMAKE_CXX_FLAGS MATCHES "sanitize=address")
+    lever_add_test(mdarray/lifetime_sanitized.cpp TERMINATES EXPECT "heap-use-after-free")
+else()
+    set_property(GLOBAL APPEND PROPERTY LEVER_DECLARED_TESTS mdarray/lifetime_sanitized.cpp)
+endif()
 # An axis absent on the left that appears once on the right is never summed silently (guard 1 of
 # the index notation, design/decisions.md S21).
 lever_add_compile_fail_test(mdarray.axis_summed_once_refused mdarray/axis_summed_once_refused.cpp
