@@ -43,9 +43,9 @@ to M6 randomness, P0 metrology), checked on the include graph (charter §5.1).
 | Domain | Level, stratum | Content |
 |---|---|---|
 | [`core`](core/README.md) | N0 | contracts, compiler options, counter-based mixing, version |
-| `logic` | N1, M0 | three-valued truth values, `undecidable` |
-| `sets` | N1, M0 | intervals with honest membership |
-| `algebra` | N1, M1 | structures by explicit opt-in, conformance suites |
+| [`logic`](logic/README.md) | N1, M0 | three-valued truth values, `undecidable` |
+| [`sets`](sets/README.md) | N1, M0 | intervals with honest membership |
+| [`algebra`](algebra/README.md) | N1, M1 | structures by explicit opt-in, conformance suites |
 | `bigint` | N2, substrate | natural numbers on 64-bit words |
 | `fpa` | N2, substrate | floating-point arithmetic: error-free transformations, rounding, sums |
 | `generators` | N2, substrate | bit generators: Philox4x64, SplitMix64, xoshiro256++, PCG64 |

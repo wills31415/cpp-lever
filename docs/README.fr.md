@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:4a2aca81f6b9 -->
+<!-- translation-of: docs/README.md sha256:6d0482ebfead -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls pour
 les mathématiques et la physique. Cette documentation suit les domaines de la bibliothèque : un
@@ -49,9 +49,9 @@ et ensembles à M6 aléa, P0 métrologie), vérifiés sur le graphe des inclusio
 | Domaine | Niveau, strate | Contenu |
 |---|---|---|
 | [`core`](core/README.fr.md) | N0 | contrats, options du compilateur, mélange par compteur, version |
-| `logic` | N1, M0 | valeurs de vérité à trois valeurs, `undecidable` |
-| `sets` | N1, M0 | intervalles à appartenance honnête |
-| `algebra` | N1, M1 | structures par adhésion explicite, suites de conformité |
+| [`logic`](logic/README.fr.md) | N1, M0 | valeurs de vérité à trois valeurs, `undecidable` |
+| [`sets`](sets/README.fr.md) | N1, M0 | intervalles à appartenance honnête |
+| [`algebra`](algebra/README.fr.md) | N1, M1 | structures par adhésion explicite, suites de conformité |
 | `bigint` | N2, substrat | entiers naturels sur des mots de 64 bits |
 | `fpa` | N2, substrat | arithmétique flottante : transformations exactes, arrondis, sommes |
 | `generators` | N2, substrat | générateurs de bits : Philox4x64, SplitMix64, xoshiro256++, PCG64 |
