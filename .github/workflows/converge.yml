@@ -1,12 +1,14 @@
 # Converge: brings the repository back to the state the circuit wants, in one pass with a fixed
 # order (ci/engine/circuit/README.md):
 #   1. release: publish a merged release; rebuild the release pull request from the base;
-#   2. reconcile: the open pull requests (update, re-run, report, auto-merge as the circuit's app);
+#   2. reconcile: the open pull requests (update, re-run, report, merge when green as the app);
 #   3. background: start the whole CI on the base when the repository is idle.
-# A pass runs after each push to main (merges are the app's: they emit their push), when Circuit
+# A pass runs at the end of each CI run (a pull request becomes mergeable only then: the pass
+# merges it), after each push to main (merges are the app's: they emit their push), when Circuit
 # dispatches it (a pull request opened, pushed or relabelled), when the last anomaly issue is
-# closed, every 15 minutes, and on demand. Two more jobs answer events of their own: the end of a
-# CI run is analysed (anomalies, a failed background run among them), an anomaly issue is checked. Writes that must
+# closed, and on demand; the schedule is a last resort, which GitHub mostly drops. Two more jobs
+# answer events of their own: the end of a CI run is analysed (anomalies, a failed background run
+# among them), an anomaly issue is checked. Writes that must
 # start workflows are the app's; every other one uses the workflow token. Every trigger runs the
 # default branch's code: no job here runs code under review.
 name: Converge
@@ -94,8 +96,7 @@ jobs:
     needs: issue
     # After an issue event, only once the last anomaly issue is closed (the release gate may pass).
     if: >-
-      always() && github.event_name != 'workflow_run' &&
-      (github.event_name != 'issues' || needs.issue.outputs.converge == 'true')
+      always() && (github.event_name != 'issues' || needs.issue.outputs.converge == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -116,7 +117,7 @@ jobs:
           private-key: ${{ secrets.CIRCUIT_APP_PRIVATE_KEY }}
           permission-actions: write         # re-run a run, dispatch a background run
           permission-contents: write        # update a branch, push the release branch, tag, release
-          permission-pull-requests: write   # open the release pull request, enable auto-merge
+          permission-pull-requests: write   # open the release pull request, merge a pull request
           permission-workflows: write       # a pushed branch carries the workflow changes of main
       - uses: actions/checkout@v7
         with:

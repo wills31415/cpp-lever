@@ -42,7 +42,8 @@ All run with Python 3.12 and PyYAML (`ci/engine/requirements.txt`), for example
 - `changes.py --output FILE`: the paths a run must consider, or `ALL`. A pull request is compared
   with its base from their merge base; a dispatched run finds the open pull request of its branch.
 - `pr_checks.py [--pr N]`: the pull request rules above; exits 1 listing every violation.
-- `automerge.py`: the rule of auto-merge, applied by `reconcile.py`: none for a draft, a pull
+- `automerge.py`: the rule of the automatic merge, applied by `reconcile.py` and by the detector's
+  `blocked` signal: none for a draft, a pull
   request carrying a label merged by hand (the release label, the watch label of
   `ci/engine/watch.py`), or one opened by a bot or by an author without write access (admin,
   maintain or write, read from `repos/{repo}/collaborators/{login}/permission`). The decision is a
@@ -50,12 +51,14 @@ All run with Python 3.12 and PyYAML (`ci/engine/requirements.txt`), for example
 - `reconcile.py [--dry-run]`: for each open pull request, reports conflicts, updates a branch that
   is behind (as the writer: the update starts the pull request's tests), re-runs a run that failed
   only at the rules once a label fixes them (at most 3 attempts in all), re-runs the release pull
-  request's `Summary` once no anomaly issue holds its gate, records a pull request left blocked
-  (anomaly issues, below), reports a head without a
-  run of its pull request (or with one held for approval) in the log and in one comment per head,
-  enables auto-merge as the writer under the rule of `automerge.py` (the merge is then the app's:
-  it emits its push, deletes its branch and closes the issues it names). The second step of each
-  pass of `Converge`, after the release step (which rebuilds a stale release pull request).
+  request's `Summary` once no anomaly issue holds its gate, reports a head without a run of its
+  pull request (or with one held for approval) in the log and in one comment per head, and merges a
+  pull request whose head is green and up to date, as the writer, under the rule of `automerge.py`
+  and pinned to the tested head (the merge is the app's: it emits its push, deletes its branch and
+  closes the issues it names; the rules of the base refuse it if it is not green and up to date).
+  No auto-merge of GitHub: a pull request becomes mergeable only at the end of a run of its CI,
+  which starts a pass (#94). The second step of each pass of `Converge`, after the release step
+  (which rebuilds a stale release pull request).
 - `release.py [--dry-run]`: stateless. Publishes the version named by the version file if its
   changelog section exists and its tag does not; then builds the release branch from the base
   (version bumped by the highest kind among the fragments, changelog section prepended, fragments
@@ -125,7 +128,7 @@ The circuit writes as an app installed on this repository only (its client id in
 variable `CIRCUIT_APP_CLIENT_ID`, its private key in the secret `CIRCUIT_APP_PRIVATE_KEY`): the
 pushes of the release and watch branches, the opening of their pull requests, the updates of
 branches, tags and releases, re-runs and dispatches (the background runs included), and the
-auto-merge it enables (the merge is then the app's). Why: a push or
+merges of pull requests. Why: a push or
 a pull request made with the workflow token (`GITHUB_TOKEN`) starts no workflow, or `pull_request`
 runs held for an approval, and a run dispatched on the same commit never satisfies the pull
 request's required check (`design/ci-incidents.md`, release PR #12); a run the workflow token
@@ -139,7 +142,7 @@ workflows like anyone's.
   needs, and passes it to the scripts as `CIRCUIT_WRITER_TOKEN`. `common.py` uses it for the
   writes that must start workflows (`gh_write`, `git_push`: the token is read from the environment
   by a credential helper, never written to the command line or the configuration); reads,
-  comments, labels, closing and auto-merge keep the workflow token. In Actions, a write without
+  comments, labels and closing keep the workflow token. In Actions, a write without
   the writer's token is an error, never a silent fallback.
 - `ci/engine/tests/test_writer_guard.py` reads the scripts and the workflows: a `gh` command that
   starts something (`pr create`, `pr merge`, `workflow run`, `run rerun`, `release create`, a REST
@@ -153,15 +156,16 @@ workflows like anyone's.
   plan job; the guarded secrets are listed under `secret_scope` in `ci/circuit.yml`). The
   `Circuit` workflow, triggered by pull requests, writes with the workflow token only: a dispatch
   of `Converge` and the cancellation of background runs.
-- A pull request opened with the app (a leaked key) is never merged automatically: auto-merge is
-  for authors with write access, never for a bot; the circuit's own pull requests (release,
+- A pull request opened with the app (a leaked key) is never merged automatically: the automatic
+  merge is for authors with write access, never for a bot; the circuit's own pull requests (release,
   watch) are merged by hand anyway.
 - The job `identity` of `Daily` (every day, and on demand) asks for the union of these permissions
   (the token is refused if the app lacks one), checks that the installation reaches this
   repository only, and prints the app's slug and bot identity. It writes nothing.
 
 Every chain of workflows that a write of the app starts ends: a branch update or a release push
-starts the pull request's CI, whose end is only analysed; a merge pushes to the base, whose pass
-finds the branches up to date and the release branch unchanged, and writes nothing more. A re-run
-is bounded by its attempts. The app never pushes to the base itself: merges are made by the
-auto-merge it enables, or by hand.
+starts the pull request's CI, whose end starts one pass (it merges the pull request if green, or
+writes nothing); a merge pushes to the base, whose pass finds the branches up to date (one pull
+request open at a time) and the release branch unchanged, and writes nothing more. A re-run is
+bounded by its attempts. The app never pushes to the base itself: it merges pull requests through
+the rules of the base, and the release pull request is merged by hand.

@@ -129,7 +129,7 @@ def repository() -> str:
 
 
 def open_prs(repo: str, base: str) -> list[dict]:
-    fields = ("number,title,author,headRefName,headRefOid,isDraft,labels,mergeable,autoMergeRequest,"
+    fields = ("number,title,author,headRefName,headRefOid,isDraft,labels,mergeable,"
               "isCrossRepository,createdAt")
     return gh_json("pr", "list", "--repo", repo, "--base", base, "--state", "open", "--limit", "100", "--json", fields)
 

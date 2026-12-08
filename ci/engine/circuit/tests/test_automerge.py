@@ -6,16 +6,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from automerge import author_may_merge, decide, is_bot, needs_permission  # noqa: E402
+from automerge import author_may_merge, decide, from_rest, is_bot, needs_permission  # noqa: E402
 
 BY_HAND = {"release", "watch"}
 PERSON = {"login": "someone", "is_bot": False}
 APP = {"login": "app/some-circuit", "is_bot": True}
 
 
-def pr(author=PERSON, labels=("feature",), draft=False, auto=None, state="OPEN"):
-    return {"author": author, "labels": [{"name": n} for n in labels], "isDraft": draft,
-            "autoMergeRequest": auto, "state": state}
+def pr(author=PERSON, labels=("feature",), draft=False, state="OPEN"):
+    return {"author": author, "labels": [{"name": n} for n in labels], "isDraft": draft, "state": state}
 
 
 class Author(unittest.TestCase):
@@ -50,8 +49,7 @@ class Decide(unittest.TestCase):
 
     def test_reasons_before_the_author(self):
         for p, word in ((pr(draft=True), "draft"), (pr(state="CLOSED"), "closed"),
-                        (pr(labels=("release",)), "merged by hand"),
-                        (pr(auto={"mergeMethod": "MERGE"}), "already enabled")):
+                        (pr(labels=("release",)), "merged by hand")):
             allowed, reason = decide(p, BY_HAND, {"role_name": "admin"})
             self.assertFalse(allowed)
             self.assertIn(word, reason)
@@ -65,6 +63,13 @@ class Decide(unittest.TestCase):
         p = pr()
         del p["state"]
         self.assertTrue(decide(p, BY_HAND, {"role_name": "maintain"})[0])
+
+    def test_from_the_rest_api(self):
+        rest = {"draft": False, "labels": [{"name": "fix"}], "user": {"login": "someone", "type": "User"}}
+        self.assertTrue(decide(from_rest(rest), BY_HAND, {"role_name": "write"})[0])
+        bot = {**rest, "user": {"login": "circuit[bot]", "type": "Bot"}}
+        self.assertFalse(decide(from_rest(bot), BY_HAND, {"role_name": "write"})[0])
+        self.assertFalse(decide(from_rest({**rest, "draft": True}), BY_HAND, {"role_name": "write"})[0])
 
     def test_a_leaked_writer_key(self):
         # A pull request opened with the circuit's app: never merged automatically.

@@ -78,10 +78,10 @@ are committed (design/decisions.md S13).
 ## Circuit
 
 One PR at a time towards `main`, labelled `breaking`, `feature`, `fix` or `internal`, with a
-changelog fragment `changelog.d/<slug>.<kind>.md`; the plan job checks these rules. Auto-merge
-(merge commit) once `Summary` is green, enabled by the circuit's app; one workflow, `Converge`,
-brings the repository back to the wanted state after each merge, each event of a PR, each closed
-anomaly issue and every 15 minutes: it rebuilds the release PR (assembled from the fragments,
+changelog fragment `changelog.d/<slug>.<kind>.md`; the plan job checks these rules. Merged
+(merge commit) by the circuit's app as soon as `Summary` is green; one workflow, `Converge`, brings
+the repository back to the wanted state at the end of each CI run, after each merge, each event of
+a PR and each closed anomaly issue (and on a schedule GitHub does not guarantee): it rebuilds the release PR (assembled from the fragments,
 merged by the user), keeps the open PR up to date and tested, and starts the background runs.
 Details: `ci/engine/circuit/README.md`.
 

@@ -78,10 +78,10 @@ images:
 # the CI of the release pull request fails in `Summary` while a counted one is open. Each release
 # appends the issues closed since to `archive`. Runs created before `since` are never read (that
 # history is in the archive, written by hand); `--report` reads `window_days`. A pull request
-# green, up to date and with auto-merge enabled is blocked when it is not merged within
-# `blocked_minutes` (on the history of 2026-12-06, auto-merge took 2 to 7 s; the one blocked PR,
-# #41, waited 10.5 min). The required checks and the up-to-date rule are read from the rules of
-# `base`.
+# green, up to date and eligible for the automatic merge is blocked when it is not merged within
+# `blocked_minutes` (the pass of Converge at the end of its run merges it within seconds; #41
+# waited 10.5 min, #93 35 min). The required checks and the up-to-date rule are read from the
+# rules of `base`.
 anomalies:
   label: ci-anomaly
   archive: design/ci-incidents.md

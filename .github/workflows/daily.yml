@@ -95,7 +95,7 @@ jobs:
       actions: read         # the runs and jobs of the CI
       checks: read          # the annotations of a job (time limit, lost runner)
       contents: read        # the history of the base, its rules
-      issues: write         # open an issue or comment on one; the auto-merge events of pull requests
+      issues: write         # open an issue or comment on one
       pull-requests: read   # the pull requests of the window
     concurrency:
       group: daily-sweep

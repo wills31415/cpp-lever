@@ -13,27 +13,25 @@ For each open pull request targeting the base:
 4. the release pull request's run failed only at the release gate (in `Summary`, incidents.py) and
    no counted anomaly issue is open any more -> re-run its failed jobs (`Summary` alone), within
    the same bound; closing the last anomaly issue starts a pass of `Converge`;
-5. green, up to date, auto-merge enabled, yet not merged within `blocked_minutes` -> record the
-   anomaly (anomalies.py, signal `blocked`; an issue, or a comment on the open one of that pull
-   request);
-6. no auto-merge -> enable it as the circuit's writer, under the rule of `automerge.py` (no draft,
-   no pull request merged by hand, an author with write access, never a bot): the merge is then
-   the app's, so it emits its push, deletes its branch and closes the issues it names, like
-   anyone's (a merge enabled by the workflow token did none of these).
+5. the head's run of the pull request event is green and the branch up to date -> merge it now,
+   as the circuit's writer, under the rule of `automerge.py` (no draft, no pull request merged by
+   hand, an author with write access, never a bot), pinned to the head that was tested. A pull
+   request becomes mergeable only at the end of a run of its CI, and each end starts a pass of
+   `Converge`: the merge follows the green verdict by seconds, without GitHub's auto-merge (which
+   once never fired, #94) nor a schedule (which GitHub mostly drops). The rules of the base still
+   refuse a merge that is not green or not up to date: this step cannot force one. The merge is the
+   app's: it emits its push, deletes its branch and closes the issues it names.
 
 Usage: reconcile.py [--dry-run] [--config ci/circuit.yml]
 """
 
 import argparse
 import time
-from dataclasses import replace
-from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
 import incidents
 from common import Log, author_permission, gh, gh_api, gh_write, git, labels, load_config, open_prs, repository
-from anomalies import (Lazy, blocked_open, derived_failure, fetch_jobs, instant, load_settings, occurrences,
-                       protection)
+from anomalies import derived_failure, protection
 from incidents import GATE_STEP
 from automerge import decide, needs_permission
 from pr_checks import RULES_STEP, check
@@ -75,7 +73,6 @@ class Reconciler:
     def __init__(self, cfg, repo: str, log: Log, dry: bool, config: str = "ci/circuit.yml"):
         self.cfg, self.repo, self.log, self.dry = cfg, repo, log, dry
         self.inc = incidents.load(config)
-        self.anomalies = load_settings(config)[0]
 
     def act(self, what: str, fn) -> bool:
         """Perform (or, in a dry run, describe) one action; failures are logged, not raised."""
@@ -142,24 +139,20 @@ class Reconciler:
         self.act(f"#{n}: no anomaly issue open, re-run the failed jobs of {run['html_url']}",
                  lambda: gh_write("run", "rerun", str(run["id"]), "--failed", "--repo", self.repo))
 
-    def report_blocked(self, pr: dict, head: str) -> None:
-        """Record an open pull request green, up to date and with auto-merge enabled, yet not merged
-        within `blocked_minutes` (anomalies.py, signal `blocked`)."""
+    def merge_if_green(self, pr: dict, head: str) -> None:
+        """Merge #n now if the latest run of `head` from the pull request event succeeded and the rule
+        of `automerge.py` allows it (the branch is up to date: a branch behind was updated above)."""
+        n = pr["number"]
         runs = self.pr_runs(head) or []
-        latest = runs[0] if runs else None
-        if not latest or latest["status"] != "completed" or latest["conclusion"] != "success":
+        if not runs or runs[0]["status"] != "completed" or runs[0]["conclusion"] != "success":
             return
-        now, enabled = datetime.now(timezone.utc), instant(pr["autoMergeRequest"]["enabledAt"])
-        limit = timedelta(minutes=self.anomalies.blocked_minutes)
-        if now - instant(latest["updated_at"]) <= limit or now - enabled <= limit:
-            return   # the cheap test first
-        required, strict = protection(self.repo, self.cfg.base)
-        s = replace(self.anomalies, required=required, strict=strict)
-        found = blocked_open(pr, runs, Lazy(lambda run_id: fetch_jobs(self.repo, run_id)), enabled, now, s)
-        try:
-            incidents.file(self.repo, self.inc, occurrences(found, {r["id"]: r for r in runs}), self.log, self.dry)
-        except RuntimeError as e:
-            self.log(f"#{pr['number']}: FAILED to record a blocked pull request: {e}")
+        permission = author_permission(self.repo, pr["author"]) if needs_permission(pr, self.cfg.by_hand) else None
+        allowed, reason = decide(pr, self.cfg.by_hand, permission)
+        if not allowed:
+            self.log(f"#{n}: green; {reason}")
+            return
+        self.act(f"#{n}: green and up to date, merged as the circuit's writer ({reason})",
+                 lambda: gh_write("pr", "merge", str(n), "--repo", self.repo, "--merge", "--match-head-commit", head))
 
     def rerun_if_rules_fixed(self, n: int, head: str) -> None:
         """Re-run the latest run of `head` if it failed only on the pull request rules, now met."""
@@ -245,20 +238,11 @@ class Reconciler:
             self.rerun_if_rules_fixed(n, head)
             if is_release:
                 self.rerun_if_gate_lifted(n, head)
-            elif pr.get("autoMergeRequest"):
-                self.report_blocked(pr, head)
+            self.merge_if_green(pr, head)
         elif state == "none" and not self.dry and (state := self.run_appears(head)) == "run":
             self.log(f"#{n}: {head[:12]} got its `{self.cfg.ci_workflow}` run while we waited")
         else:
             self.report_no_run(n, head, state)
-
-        if needs_permission(pr, self.cfg.by_hand):
-            allowed, reason = decide(pr, self.cfg.by_hand, author_permission(self.repo, pr["author"]))
-            if not allowed:
-                self.log(f"#{n}: {reason}")
-                return
-            self.act(f"#{n}: enable auto-merge as the circuit's writer ({reason})",
-                     lambda: gh_write("pr", "merge", str(n), "--repo", self.repo, "--auto", "--merge"))
 
     def run(self) -> None:
         cfg = self.cfg

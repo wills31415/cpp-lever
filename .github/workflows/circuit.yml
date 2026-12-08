@@ -1,7 +1,7 @@
-# Circuit: the events of a pull request towards main start a pass of Converge, which enables
-# auto-merge as the circuit's app (merge commit once `Summary` is green, for an author with write
-# access, never a bot: ci/engine/circuit/automerge.py), re-runs a run whose rules a label now
-# satisfies, and keeps the branch up to date. A pull request that starts also cancels the
+# Circuit: the events of a pull request towards main start a pass of Converge, which keeps the
+# branch up to date, re-runs a run whose rules a label now satisfies, and reports what blocks it;
+# the pass at the end of its CI run merges it once `Summary` is green (merge commit, for an author
+# with write access, never a bot: ci/engine/circuit/automerge.py). A pull request that starts also cancels the
 # background runs in progress (charter §7.4).
 # It runs the pull request's code: it never receives the circuit app's key
 # (ci/engine/secret_scope.py, in the plan job of the CI) and writes nothing but a dispatch and a

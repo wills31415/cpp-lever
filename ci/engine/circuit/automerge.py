@@ -1,10 +1,12 @@
-"""The rule of auto-merge (merge commit): a pull request gets it unless it is a draft, merged by hand
-(the release one, those of the platform watch), or opened by an author without write access.
+"""The rule of the automatic merge (merge commit): a pull request is merged as soon as its head is
+green and up to date, unless it is a draft, merged by hand (the release one, those of the platform
+watch), or opened by an author without write access.
 
-Only a person with write access (admin, maintain or write) gets auto-merge, never a bot: the
-circuit's own pull requests are merged by hand anyway, so a pull request opened with a leaked
+Only a person with write access (admin, maintain or write) gets the automatic merge, never a bot:
+the circuit's own pull requests are merged by hand anyway, so a pull request opened with a leaked
 writer key is never merged automatically. The reconciliation (reconcile.py, in each pass of
-`Converge`) applies it, as the circuit's writer.
+`Converge`) applies it and merges as the circuit's writer; the detector (anomalies.py, `blocked`)
+applies it to find a pull request left unmerged.
 """
 
 from common import has_write, is_bot, labels
@@ -19,19 +21,24 @@ def author_may_merge(author: dict, permission: dict | None) -> tuple[bool, str]:
     if has_write(permission):
         return True, f"`{login}` has write access"
     return False, (f"`{login}` has no write access ({(permission or {}).get('role_name') or 'unknown'}), "
-                   "auto-merge not enabled")
+                   "not merged automatically")
 
 
 def decide(pr: dict, by_hand: set[str], permission: dict | None) -> tuple[bool, str]:
-    """Whether to enable auto-merge on `pr` (fields isDraft, labels, autoMergeRequest, author and,
-    optionally, state), and why. A pure function of the pull request and its author's permission."""
+    """Whether `pr` (fields isDraft, labels, author and, optionally, state) merges automatically once
+    green, and why. A pure function of the pull request and its author's permission."""
     if pr.get("state", "OPEN") != "OPEN" or pr["isDraft"]:
-        return False, f"{'draft' if pr['isDraft'] else pr['state'].lower()}, auto-merge not enabled"
+        return False, f"{'draft' if pr['isDraft'] else pr['state'].lower()}, not merged automatically"
     if held := sorted(labels(pr) & by_hand):
         return False, f"labelled `{held[0]}`, merged by hand"
-    if pr["autoMergeRequest"]:
-        return False, "auto-merge already enabled"
     return author_may_merge(pr["author"], permission)
+
+
+def from_rest(pr: dict) -> dict:
+    """The fields `decide` reads, from a pull request of the REST API."""
+    user = pr.get("user") or {}
+    return {"isDraft": bool(pr.get("draft")), "labels": pr.get("labels") or [], "state": "OPEN",
+            "author": {"login": user.get("login") or "", "is_bot": user.get("type") == "Bot"}}
 
 
 def needs_permission(pr: dict, by_hand: set[str]) -> bool:

@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from anomalies import (FORMER_STEP, LOST_MARKS, TIMEOUT_MARK, Lazy, Settings, blocked_open, detect,  # noqa: E402
+from anomalies import (FORMER_STEP, LOST_MARKS, TIMEOUT_MARK, Lazy, Settings, detect,  # noqa: E402
                        instant, occurrences, subject)
 from incidents import GATE_STEP  # noqa: E402
 from pr_checks import RULES_STEP  # noqa: E402
@@ -61,10 +61,10 @@ def pr(number, minute, merged=None, closed=None, branch="topic"):
             "closed_at": at(closed if closed is not None else merged) if (merged or closed) is not None else None}
 
 
-def find(runs, prs=(), jobs=None, notes=None, auto=None, behind=None, s=S, now=NOW):
+def find(runs, prs=(), jobs=None, notes=None, eligible=None, behind=None, s=S, now=NOW):
     def given(m):
         return {} if m is None else m   # an empty Lazy is falsy: never `m or {}`
-    return detect(list(runs), list(prs), given(jobs), given(notes), given(auto), given(behind), now, s)
+    return detect(list(runs), list(prs), given(jobs), given(notes), given(eligible), given(behind), now, s)
 
 
 def kinds(found):
@@ -234,38 +234,38 @@ class Duplicates(unittest.TestCase):
 class Blocked(unittest.TestCase):
     def test_merged_long_after_green(self):
         runs = [run(1, "a", 0, end=10)]
-        found = find(runs, [pr(7, -1, merged=25)], jobs={1: ok(10)}, auto={7: [(instant(at(-1)), True)]},
+        found = find(runs, [pr(7, -1, merged=25)], jobs={1: ok(10)}, eligible={7: True},
                      behind={("a", instant(at(10))): 0})
         self.assertEqual(kinds(found), [(1, "blocked")])
         self.assertIn("#7", found[0].where)
 
     def test_open_and_green_until_now(self):
         runs = [run(1, "a", 0, end=10)]
-        found = find(runs, [pr(7, -1)], jobs={1: ok(10)}, auto={7: [(instant(at(-1)), True)]},
+        found = find(runs, [pr(7, -1)], jobs={1: ok(10)}, eligible={7: True},
                      behind={("a", instant(at(10))): 0}, now=T0 + timedelta(minutes=20))
         self.assertEqual(kinds(found), [(1, "blocked")])
 
     def test_merged_at_once(self):
         runs = [run(1, "a", 0, end=10)]
-        auto = Lazy(lambda n: self.fail("events read for a pull request merged at once"))
-        self.assertEqual(find(runs, [pr(7, -1, merged=10.1)], jobs={1: ok(10)}, auto=auto), [])
+        eligible = Lazy(lambda n: self.fail("eligibility read for a pull request merged at once"))
+        self.assertEqual(find(runs, [pr(7, -1, merged=10.1)], jobs={1: ok(10)}, eligible=eligible), [])
 
-    def test_without_auto_merge(self):
-        # Merged by hand (a release): green for hours is no anomaly.
+    def test_not_eligible(self):
+        # Merged by hand (a release, a draft, an outsider): green for hours is no anomaly.
         runs = [run(1, "a", 0, end=10)]
-        self.assertEqual(find(runs, [pr(7, -1, merged=200)], jobs={1: ok(10)}, auto={7: []}), [])
+        self.assertEqual(find(runs, [pr(7, -1, merged=200)], jobs={1: ok(10)}, eligible={7: False}), [])
 
     def test_behind_the_base(self):
         # The rules require the branch up to date: the reconciliation updates it, by design.
         runs = [run(1, "a", 0, end=10), run(2, "b", 30, end=40)]
         found = find(runs, [pr(7, -1, merged=41)], jobs={1: ok(10), 2: ok(20)},
-                     auto={7: [(instant(at(-1)), True)]}, behind={("a", instant(at(10))): 2})
+                     eligible={7: True}, behind={("a", instant(at(10))): 2})
         self.assertEqual(found, [])
 
     def test_green_head_with_a_failed_run_is_not_green(self):
         runs = [run(1, "a", 0, end=10, event="workflow_dispatch"), run(2, "a", 1, "failure", end=3)]
         found = find(runs, [pr(7, 0.5)], jobs={1: ok(10), 2: rules_failure(20)},
-                     auto={7: [(instant(at(0.5)), True)]}, behind={})
+                     eligible={7: True}, behind={})
         self.assertEqual(found, [])
 
 
@@ -318,20 +318,6 @@ class Occurrences(unittest.TestCase):
         ok3 = ok(10) + [job(14, "Build · B")]
         found = find(runs, jobs={1: ok3, 2: failing})
         self.assertEqual([(o.run, o.subject) for o in occurrences(found, {})], [(2, "Build · A"), (2, "Build · B")])
-
-
-class BlockedOpen(unittest.TestCase):
-    PR = {"number": 7, "headRefName": "topic", "createdAt": at(-1)}
-
-    def test_green_and_waiting(self):
-        found = blocked_open(self.PR, [run(1, "a", 0, end=10)], {1: ok(10)}, instant(at(-1)),
-                             T0 + timedelta(minutes=20), S)
-        self.assertEqual(kinds(found), [(1, "blocked")])
-
-    def test_auto_merge_enabled_lately(self):
-        found = blocked_open(self.PR, [run(1, "a", 0, end=10)], {1: ok(10)}, instant(at(18)),
-                             T0 + timedelta(minutes=20), S)
-        self.assertEqual(found, [])
 
 
 class Scope(unittest.TestCase):
