@@ -1,20 +1,9 @@
 # Domains not documented yet (ci/project/documentation.py): one per line. A domain leaves the list
 # with its docs/<domain>/README.md, README.fr.md and an example; the check then requires it.
-algebra
 bigint
-certified
-elementary
-fpa
-generators
 integer
-linear
-logic
 mdarray
-measure_theory
 probability
 quantity
-random
 rational
-real
-sets
 special

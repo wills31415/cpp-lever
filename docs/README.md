@@ -43,23 +43,23 @@ to M6 randomness, P0 metrology), checked on the include graph (charter §5.1).
 | Domain | Level, stratum | Content |
 |---|---|---|
 | [`core`](core/README.md) | N0 | contracts, compiler options, counter-based mixing, version |
-| `logic` | N1, M0 | three-valued truth values, `undecidable` |
-| `sets` | N1, M0 | intervals with honest membership |
-| `algebra` | N1, M1 | structures by explicit opt-in, conformance suites |
+| [`logic`](logic/README.md) | N1, M0 | three-valued truth values, `undecidable` |
+| [`sets`](sets/README.md) | N1, M0 | intervals with honest membership |
+| [`algebra`](algebra/README.md) | N1, M1 | structures by explicit opt-in, conformance suites |
 | `bigint` | N2, substrate | natural numbers on 64-bit words |
-| `fpa` | N2, substrate | floating-point arithmetic: error-free transformations, rounding, sums |
-| `generators` | N2, substrate | bit generators: Philox4x64, SplitMix64, xoshiro256++, PCG64 |
+| [`fpa`](fpa/README.md) | N2, substrate | floating-point arithmetic: error-free transformations, rounding, sums |
+| [`generators`](generators/README.md) | N2, substrate | bit generators: Philox4x64, SplitMix64, xoshiro256++, PCG64 |
 | `mdarray` | N2, substrate | multidimensional arrays, the index notation, reductions |
 | `integer` | N3, M2 | ℤ, closed and exact |
 | `rational` | N3, M2 | ℚ, closed and exact; compile-time ratios |
-| `certified` | N3, M2 | real numbers known by an enclosure |
-| `real` | N3, M2 | computable real numbers |
-| `elementary` | N3, M4 | correctly rounded elementary functions |
+| [`certified`](certified/README.md) | N3, M2 | real numbers known by an enclosure |
+| [`real`](real/README.md) | N3, M2 | computable real numbers |
+| [`elementary`](elementary/README.md) | N3, M4 | correctly rounded elementary functions |
 | `special` | N3, M4 | special functions with published bounds |
-| `random` | N3, M6 | draws with an exact law |
+| [`random`](random/README.md) | N3, M6 | draws with an exact law |
 | `probability` | N3, M6 | laws as objects, random variables |
-| `linear` | N4, M3 | Kⁿ over any field |
-| `measure_theory` | N4, M4 | measures on the line with exact masses |
+| [`linear`](linear/README.md) | N4, M3 | Kⁿ over any field |
+| [`measure_theory`](measure_theory/README.md) | N4, M4 | measures on the line with exact masses |
 | `quantity` | N5, P0 | physical quantities, dimensions, SI units |
 
 A domain without a link is not documented yet: its headers describe it meanwhile

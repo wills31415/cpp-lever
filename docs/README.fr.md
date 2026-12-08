@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:4a2aca81f6b9 -->
+<!-- translation-of: docs/README.md sha256:8462d7249d7a -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls pour
 les mathématiques et la physique. Cette documentation suit les domaines de la bibliothèque : un
@@ -49,23 +49,23 @@ et ensembles à M6 aléa, P0 métrologie), vérifiés sur le graphe des inclusio
 | Domaine | Niveau, strate | Contenu |
 |---|---|---|
 | [`core`](core/README.fr.md) | N0 | contrats, options du compilateur, mélange par compteur, version |
-| `logic` | N1, M0 | valeurs de vérité à trois valeurs, `undecidable` |
-| `sets` | N1, M0 | intervalles à appartenance honnête |
-| `algebra` | N1, M1 | structures par adhésion explicite, suites de conformité |
+| [`logic`](logic/README.fr.md) | N1, M0 | valeurs de vérité à trois valeurs, `undecidable` |
+| [`sets`](sets/README.fr.md) | N1, M0 | intervalles à appartenance honnête |
+| [`algebra`](algebra/README.fr.md) | N1, M1 | structures par adhésion explicite, suites de conformité |
 | `bigint` | N2, substrat | entiers naturels sur des mots de 64 bits |
-| `fpa` | N2, substrat | arithmétique flottante : transformations exactes, arrondis, sommes |
-| `generators` | N2, substrat | générateurs de bits : Philox4x64, SplitMix64, xoshiro256++, PCG64 |
+| [`fpa`](fpa/README.fr.md) | N2, substrat | arithmétique flottante : transformations exactes, arrondis, sommes |
+| [`generators`](generators/README.fr.md) | N2, substrat | générateurs de bits : Philox4x64, SplitMix64, xoshiro256++, PCG64 |
 | `mdarray` | N2, substrat | tableaux multidimensionnels, notation indicielle, réductions |
 | `integer` | N3, M2 | ℤ, clos et exact |
 | `rational` | N3, M2 | ℚ, clos et exact ; rationnels de compilation |
-| `certified` | N3, M2 | réels connus par un encadrement |
-| `real` | N3, M2 | réels calculables |
-| `elementary` | N3, M4 | fonctions élémentaires correctement arrondies |
+| [`certified`](certified/README.fr.md) | N3, M2 | réels connus par un encadrement |
+| [`real`](real/README.fr.md) | N3, M2 | réels calculables |
+| [`elementary`](elementary/README.fr.md) | N3, M4 | fonctions élémentaires correctement arrondies |
 | `special` | N3, M4 | fonctions spéciales à bornes publiées |
-| `random` | N3, M6 | tirages de loi exacte |
+| [`random`](random/README.fr.md) | N3, M6 | tirages de loi exacte |
 | `probability` | N3, M6 | lois comme objets, variables aléatoires |
-| `linear` | N4, M3 | Kⁿ sur un corps quelconque |
-| `measure_theory` | N4, M4 | mesures sur la droite à masses exactes |
+| [`linear`](linear/README.fr.md) | N4, M3 | Kⁿ sur un corps quelconque |
+| [`measure_theory`](measure_theory/README.fr.md) | N4, M4 | mesures sur la droite à masses exactes |
 | `quantity` | N5, P0 | grandeurs physiques, dimensions, unités SI |
 
 Un domaine sans lien n'est pas encore documenté : ses en-têtes le décrivent en attendant
