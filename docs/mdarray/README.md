@@ -99,6 +99,12 @@ The elementary functions apply to arrays and to the index notation with
 `<lever/elementary/mdarray.hpp>` (`lever::exp(x)`, `lever::exp(x[i])`, see [`elementary`](../elementary/README.md));
 a function of the user goes through `lever::vectorize(f)`: `soft[i] = f(x[i]) / lever::sum[j](f(x[j]))`.
 
+**Common subexpressions.** A function of the library repeated in a statement on the same values is
+computed once per element: `c = lever::exp(x) / (1.0 + lever::exp(x))` costs one `exp`, as does
+`e * e` for a named `e = lever::exp(x)`. Decided once per statement, the values unchanged (the same
+bits). A function of the user is called at each occurrence, as written, unless its type declares
+itself pure (`using lever_pure = void;`). Whole arrays for now; the index notation follows (S37).
+
 ## Design
 
 [`design/decisions.md`](../../design/decisions.md): S19 (arrays, expressions), S21 (positions, axes,

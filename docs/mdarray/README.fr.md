@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/mdarray/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/mdarray/README.md sha256:2bd8547ea668 -->
+<!-- translation-of: docs/mdarray/README.md sha256:220f60f87fbe -->
 
 Niveau N2 (substrat). En-tête `<lever/mdarray.hpp>`, cible CMake `lever::mdarray`.
 Exemple : [`examples/mdarray/index_notation.cpp`](../../examples/mdarray/index_notation.cpp).
@@ -107,6 +107,13 @@ disent ce qu'on veut. `lever::where(c, x, y)` choisit.
 Les fonctions élémentaires s'appliquent aux tableaux et à la notation indicielle avec
 `<lever/elementary/mdarray.hpp>` (`lever::exp(x)`, `lever::exp(x[i])`, voir [`elementary`](../elementary/README.fr.md)) ;
 une fonction de l'utilisateur passe par `lever::vectorize(f)` : `soft[i] = f(x[i]) / lever::sum[j](f(x[j]))`.
+
+**Sous-expressions communes.** Une fonction de la bibliothèque répétée dans une instruction sur les
+mêmes valeurs est calculée une fois par élément : `c = lever::exp(x) / (1.0 + lever::exp(x))` coûte un
+seul `exp`, comme `e * e` pour un `e = lever::exp(x)` nommé. C'est décidé une fois par instruction, et
+les valeurs ne changent pas (les mêmes bits). Une fonction de l'utilisateur est appelée à chaque
+occurrence, comme écrit, sauf si son type se déclare pur (`using lever_pure = void;`). Tableaux entiers
+pour l'instant ; la notation indicielle suit (S37).
 
 ## Conception
 

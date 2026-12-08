@@ -25,19 +25,39 @@ concept family = md::array_like<T> || md::expression<T> || md::indexed<T> || md:
 
 } // namespace detail::elementary_arrays
 
+// Each function is a pure functor (lever_pure): an occurrence repeated in a statement, reading the
+// same values, is computed once per element (design/decisions.md S37).
 #define LEVER_ELEMENTARY_POINTWISE_UNARY(name)                                                                  \
+    namespace detail::elementary_arrays {                                                                       \
+    struct name##_function {                                                                                    \
+        using lever_pure = void;                                                                                \
+        template <class X>                                                                                      \
+        constexpr auto operator()(X const& x) const {                                                           \
+            return lever::name(x);                                                                              \
+        }                                                                                                       \
+    };                                                                                                          \
+    }                                                                                                           \
     template <class A>                                                                                          \
         requires detail::elementary_arrays::family<A>                                                           \
     constexpr auto name(A&& a) {                                                                                \
-        return lever::vectorize([](auto const& x) { return lever::name(x); })(detail::md::forward<A>(a));        \
+        return lever::vectorize(detail::elementary_arrays::name##_function{})(detail::md::forward<A>(a));       \
     }
 
 #define LEVER_ELEMENTARY_POINTWISE_BINARY(name)                                                                 \
+    namespace detail::elementary_arrays {                                                                       \
+    struct name##_function {                                                                                    \
+        using lever_pure = void;                                                                                \
+        template <class X, class Y>                                                                             \
+        constexpr auto operator()(X const& x, Y const& y) const {                                               \
+            return lever::name(x, y);                                                                           \
+        }                                                                                                       \
+    };                                                                                                          \
+    }                                                                                                           \
     template <class A, class B>                                                                                 \
         requires(detail::elementary_arrays::family<A> || detail::elementary_arrays::family<B>)                  \
     constexpr auto name(A&& a, B&& b) {                                                                         \
-        return lever::vectorize([](auto const& x, auto const& y) { return lever::name(x, y); })(                 \
-            detail::md::forward<A>(a), detail::md::forward<B>(b));                                              \
+        return lever::vectorize(detail::elementary_arrays::name##_function{})(detail::md::forward<A>(a),        \
+                                                                              detail::md::forward<B>(b));       \
     }
 
 LEVER_ELEMENTARY_POINTWISE_UNARY(exp)

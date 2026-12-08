@@ -3215,3 +3215,32 @@ vector<quantity<double, …>, 3>      // refused: a quantity is no ring (m · m 
 **Short map** (validated by the user, in this order, one step of the circuit each with its
 documentation and example): `modular` (ℤ/nℤ, 𝔽ₚ), `polynomial` (K[X]), `complex` (above), matrices in
 `linear` (K^{m×n}, exact Gaussian elimination: rank, determinant, inverse, solve, kernel).
+
+## S37 — Common subexpressions, for the functions of the library (2026-12-08)
+
+S33 measured a first form and postponed it: a test per element kept cheap loops from being vectorized
+(×3.5). Now that the costly functions apply to arrays (S35), the form that pays:
+
+- **Which subtrees.** Those that call a **pure** function: a functor of the library that says so
+  (`using lever_pure = void;`: `elementary` and `special` on arrays). A function of the user is called
+  at each occurrence, as written (it may count, draw or print), unless its type declares itself pure.
+  Trees without a call keep their loop unchanged, vectorized: `x * 2 * (x * 2)` is merged by the
+  compilers already.
+- **When they are shared.** Chosen at compile time: a subtree type that occurs at least twice in the
+  tree, at any depth (`exp(x) / (1 + exp(x))`), named expressions included (`e * e`). Confirmed once
+  per statement, never per element: the occurrences read the same values — the same storage through
+  the same mapping, the same scalars (a zero is never compared: −0 and +0 differ for some functions),
+  the same named expression; two temporaries are not compared (O(n)). Otherwise computed as written.
+- **How.** One slot per shared subtree, filled by its first occurrence for each element, read by the
+  others. The values are the same bits as computed separately (tested).
+
+Measured (−O2, 10⁶ doubles, `exp(x) * exp(x) + y`, ns per element): GCC 14 18.9 against 37.5 unshared
+and 18.8 for `exp(x) + y`; Apple Clang 21 26 to 32 against 43 and 22; `exp(x) / (1 + exp(x))` and a
+named `f * f` alike; cheap trees unchanged.
+
+**Not yet**: the index notation (`c[i] = exp(x[i]) * exp(x[i])`: its evaluation has its own
+context), reductions of whole arrays (`lever::sum(exp(x) * exp(x))`), twins among temporaries.
+
+Tested: `tests/mdarray/common_subexpressions.cpp` (calls counted: twins at any depth, named
+expressions, different operands, unmarked functions, scalars and zeros; the same bits for the
+elementary functions) with Apple Clang 21 and GCC 14; the whole suite with Apple Clang 21.
