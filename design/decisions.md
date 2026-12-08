@@ -3144,3 +3144,24 @@ assignments of arrays.
 forwarding parameters of the operators it would also warn when a temporary array is moved into an
 expression, which owns it; it needs overloads by value category, a step of its own. N3 (the registry
 of the checked mode) and the common subexpressions (6.2) remain.
+
+## S35 — The elementary functions on arrays and in the index notation (2026-12-08)
+
+S26's point 4 for the functions of `elementary`: `lever::exp`, `exp2`, `expm1`, `log`, `log2`, `log10`,
+`log1p`, `sin`, `cos`, `tan`, `atan`, `pow` and `atan2` accept an array, a view, an expression or an
+operand of the index notation (axes included), and give the pointwise image — an expression, lazy,
+evaluated in the one loop of its statement: `a = lever::exp(x)` ≡ `a[i] = lever::exp(x[i])` ≡
+`a[i] = lever::exp(x)[i]`, bit for bit (tested). One mechanism: `lever::vectorize` of a lambda that calls
+the function on the elements, both worlds at once; the function on numbers is unchanged.
+
+Placement: `<lever/elementary/mdarray.hpp>`, a header of its own included on purpose, as
+`<lever/elementary/certified.hpp>`: `mdarray` (N2, the substrate) cannot include `elementary` (N3), and
+`<lever/elementary.hpp>` does not make every user of the functions on numbers pay the arrays. The double
+rule holds (N3 includes N2).
+
+Not yet: the special functions (they take `lever::approximate`: the same mechanism with the tag passed
+through), the common subexpressions (S33: now that a costly function applies to arrays, `exp(x) *
+exp(x)` is the case to measure).
+
+Tested: `tests/elementary/mdarray.cpp` (the three writings equal, binary functions with scalars on either
+side, composition, a named formula, axes as values, a softmax) with Apple Clang 21 and GCC 14.

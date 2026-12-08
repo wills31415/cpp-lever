@@ -22,6 +22,19 @@ The elementary functions for `float` and `double`, with the names of `<cmath>`, 
 - **Qualify the calls** (`lever::exp`): with `using namespace lever`, `exp(2.0)` is ambiguous with
   `::exp` of `<math.h>`, which is not correctly rounded — a compile error rather than a silent switch.
 
+## On arrays — `<lever/elementary/mdarray.hpp>`
+
+Each function applied pointwise to an array, a view, an expression or the index notation — the image of
+a family by the function, evaluated in the one loop of the statement (design/decisions.md S35):
+
+```cpp
+a = lever::exp(x);    ≡    a[i] = lever::exp(x[i]);    ≡    a[i] = lever::exp(x)[i];
+soft[i] = lever::exp(x[i]) / lever::sum[j](lever::exp(x[j]));
+h[i, j] = lever::exp(-0.5 * (i + j));    // axes as values
+```
+
+A header of its own, included on purpose: it pulls [`mdarray`](../mdarray/README.md).
+
 ## Beyond floating point, in headers of their own
 
 - `<lever/elementary/certified.hpp>`: the same functions on certified numbers (enclosures rounded

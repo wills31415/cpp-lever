@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/elementary/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/elementary/README.md sha256:9594a311ebbd -->
+<!-- translation-of: docs/elementary/README.md sha256:917a0cba0774 -->
 
 Niveau N3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
 Exemple : [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
@@ -28,6 +28,20 @@ noms `lever` :
 - **Qualifier les appels** (`lever::exp`) : avec `using namespace lever`, `exp(2.0)` est ambigu avec
   `::exp` de `<math.h>`, qui n'est pas correctement arrondi — une erreur de compilation plutôt qu'un
   changement silencieux.
+
+## Sur des tableaux — `<lever/elementary/mdarray.hpp>`
+
+Chaque fonction appliquée point par point à un tableau, une vue, une expression ou la notation
+indicielle — l'image d'une famille par la fonction, évaluée dans l'unique boucle de l'instruction
+(design/decisions.md S35) :
+
+```cpp
+a = lever::exp(x);    ≡    a[i] = lever::exp(x[i]);    ≡    a[i] = lever::exp(x)[i];
+soft[i] = lever::exp(x[i]) / lever::sum[j](lever::exp(x[j]));
+h[i, j] = lever::exp(-0.5 * (i + j));    // les axes comme valeurs
+```
+
+Un en-tête à part, inclus volontairement : il tire [`mdarray`](../mdarray/README.fr.md).
 
 ## Au-delà des flottants, dans des en-têtes à part
 

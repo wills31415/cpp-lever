@@ -93,9 +93,11 @@ an element (narrow contract); a NaN wins. Comparisons of whole arrays give **mas
 numeric operation a truth value is an Iverson bracket (`(x > 0) * x`); a sum of truth values is
 refused — `count`, `all` and `any` say what is meant. `lever::where(c, x, y)` selects.
 
-## Functions of the user
+## Functions
 
-`lever::vectorize(f)` applies f at every position: `soft[i] = f(x[i]) / lever::sum[j](f(x[j]))`.
+The elementary functions apply to arrays and to the index notation with
+`<lever/elementary/mdarray.hpp>` (`lever::exp(x)`, `lever::exp(x[i])`, see [`elementary`](../elementary/README.md));
+a function of the user goes through `lever::vectorize(f)`: `soft[i] = f(x[i]) / lever::sum[j](f(x[j]))`.
 
 ## Design
 
