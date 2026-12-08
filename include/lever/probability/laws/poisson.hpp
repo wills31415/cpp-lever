@@ -164,12 +164,12 @@ private:
         if (mu_ < 10) { // inversion: P(N ≤ k) ≥ U
             double const u = random::uniform_real<double>(g);
             double term = exp_minus_mu_;
-            double sum = term;
+            double cumulative = term;
             I k = 0;
-            while (u > sum && term > 0 && k < top) {
+            while (u > cumulative && term > 0 && k < top) {
                 ++k;
                 term = fp::unfused_mul(term, mu_) / static_cast<double>(k);
-                sum = sum + term;
+                cumulative = cumulative + term;
             }
             return k;
         }

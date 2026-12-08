@@ -91,6 +91,13 @@ static_assert(!lesser<real_mask&, bool> && !negatable<real_mask&> && !elementwis
 template <class A, class B>
 concept located_along_two = requires(A const& a, B const& b) { lever::argmin(a, b); };
 static_assert(!located_along_two<lever::mdaxis<lever::axes::tags::i>, lever::mdaxis<lever::axes::tags::j>>);
+// Between brackets, argmin and argmax take one axis (S26); sum takes several.
+template <class R, class... A>
+concept reduces_along = requires(R const& r, A const&... a) { r[a...]; };
+using axis_i = lever::mdaxis<lever::axes::tags::i>;
+using axis_j = lever::mdaxis<lever::axes::tags::j>;
+static_assert(reduces_along<decltype(lever::argmin), axis_i> && !reduces_along<decltype(lever::argmin), axis_i, axis_j>);
+static_assert(reduces_along<decltype(lever::sum), axis_i, axis_j> && !reduces_along<decltype(lever::sum), axis_i, axis_i>);
 
 // The index notation: each concept takes the arrays as template parameters.
 template <class R, class I, class N, class T>
@@ -109,25 +116,27 @@ constexpr bool indexed_rules(R& x, I& n, N& u, T& m) {
     static_assert(requires { x[i] = (x[i] > 0.0) * x[i]; });
     // A sum of truth values is refused, implicit or explicit; all, any, count take truth values.
     static_assert(!std::is_convertible_v<decltype(x[i] < x[i]), bool>, "if (x[i] < y[i]): a sum of booleans");
-    static_assert(!requires { lever::sum(i)(x[i] < 0.0); } && !requires { lever::prod(i)(m[i]); });
-    static_assert(!requires { lever::count(i)(x[i]); } && !requires { lever::all(i)(n[i]); });
-    static_assert(requires { lever::count(i)(x[i] < 0.0); } && requires { lever::any(i)(m[i]); });
-    static_assert(requires { x[i] = 1.0 * lever::count(j)(x[j] < x[i]); });
+    static_assert(!requires { lever::sum[i](x[i] < 0.0); } && !requires { lever::prod[i](m[i]); });
+    static_assert(!requires { lever::count[i](x[i]); } && !requires { lever::all[i](n[i]); });
+    static_assert(requires { lever::count[i](x[i] < 0.0); } && requires { lever::any[i](m[i]); });
+    static_assert(requires { x[i] = 1.0 * lever::count[j](x[j] < x[i]); });
     // argmin and argmax along one axis, of ordered values, into signed positions.
-    static_assert(requires { lever::argmax(j)(x[j] * x[i]); } && !requires { n[i] = lever::argmax(j)(x[j]); },
+    static_assert(requires { lever::argmax[j](x[j] * x[i]); } && !requires { n[i] = lever::argmax[j](x[j]); },
                   "a std::ptrdiff_t into an int: narrowing");
-    // where, min, max: arrays and axes; max(i, j) of two axes remains the reduction along them.
+    // where, min, max: arrays and axes; max(i, j) of two axes is the larger position (S26), the
+    // reduction along them is max[i, j](…).
     static_assert(requires { x[i] = lever::where(x[i] > 0.0, x[i], 0.0); });
     static_assert(requires { x[i] = lever::where(i > 2, 1.0, x[i]); });
     static_assert(!requires { x[i] = lever::where(true, x[i], 0.0); });
     static_assert(requires { x[i] = lever::max(x[i], 0.0); } && requires { n[i] = lever::min(n[i], n[i] * 2); });
     static_assert(!requires { n[i] = lever::min(n[i], 0u); }, "int and unsigned: no lossless common value");
-    static_assert(requires { double{lever::max(i, j)(x[i] * x[j])}; });
+    static_assert(requires { double{lever::max[i, j](x[i] * x[j])}; });
+    static_assert(requires { x[i] = 1.0 * lever::max(i, j) * x[j]; });
     // The two worlds do not mix; named expressions are refused.
     static_assert(!requires { m[i] = x < x[i]; } && !requires { x[i] = lever::where(x < x, x[i], 0.0); });
     static_assert(!requires { x[i] = lever::max(x, x[i]); });
     static_assert(!requires(decltype(x[i] < 0.0)& named) { m[i] = named && m[i]; });
-    static_assert(!requires(decltype(x[i] < 0.0)& named) { lever::count(i)(named); });
+    static_assert(!requires(decltype(x[i] < 0.0)& named) { lever::count[i](named); });
     static_assert(!requires(decltype(x[i] < 0.0)& named) { x[i] = lever::where(named, x[i], 0.0); });
     return true;
 }

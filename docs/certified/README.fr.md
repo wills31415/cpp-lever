@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/certified/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/certified/README.md sha256:38ac842a70fe -->
+<!-- translation-of: docs/certified/README.md sha256:63b2e82e2608 -->
 
 Niveau N3, strate M2. En-tête `<lever/certified.hpp>`, cible CMake `lever::certified` (elle utilise
 `integer` et `rational`). Exemple : [`examples/certified/enclosures.cpp`](../../examples/certified/enclosures.cpp).
@@ -33,14 +33,14 @@ l'extérieur).
 
 | Opération | Garantie | Coût |
 |---|---|---|
-| `+ − × ÷`, `sqrt`, `abs`, `min`, `max` | l'encadrement le plus serré de l'image exacte des encadrements des opérandes | O(1) opérations flottantes |
+| `+ − × ÷`, `sqrt`, `abs`, `lever::min`, `lever::max` | l'encadrement le plus serré de l'image exacte des encadrements des opérandes | O(1) opérations flottantes |
 | `< <= > >= == !=` | `lever::tribool` : tranché quand les encadrements le tranchent ; face à une valeur exacte, les bornes sont comparées exactement | O(1) ; O(taille) face à un rationnel |
 | `static_cast<F>(x)` | l'arrondi correct quand tous les points de l'encadrement s'arrondissent pareil, sinon `lever::undecidable` | O(1) |
 | `lower()`, `upper()`, `midpoint()`, `width()` | les bornes ; une valeur entre elles ; un majorant de upper − lower | O(1) |
 
 - **Domaines** (charte §4.4) : un encadrement entièrement hors du domaine lève `std::domain_error`
   (1/[0, 0], √[−2, −1]) ; un encadrement à cheval sur son bord lève `lever::undecidable` (1/[−1, 1],
-  √[−1, 4]). L'appelant écrit l'hypothèse quand il la connaît : `sqrt(max(x, 0))`.
+  √[−1, 4]). L'appelant écrit l'hypothèse quand il la connaît : `sqrt(lever::max(x, 0))`.
 - **Valeurs exceptionnelles** : aucune. Les bornes ne sont jamais NaN ; après un dépassement, une
   borne peut être infinie.
 - **La dépendance n'est pas suivie** : x − x contient 0 sans être le point 0. Donc `certified<F>` n'est
@@ -48,6 +48,8 @@ l'extérieur).
   pas un `bool` (charte §4.2).
 - **Options du compilateur** (charte §4.1) : une région protégée, et chaque opération refuse de
   s'exécuter quand les sous-normaux sont mis à zéro.
+
+`lever::min` et `lever::max` sont les objets de [`core`](../core/README.fr.md), qualifiés (pas trouvés par la recherche dépendante des arguments).
 
 Les fonctions élémentaires sur les nombres certifiés sont dans `<lever/elementary/certified.hpp>`
 ([`elementary`](../elementary/README.fr.md)).

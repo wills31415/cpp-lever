@@ -189,7 +189,7 @@ void functions_and_reductions() {
     auto const f = lever::vectorize([](double t) { return t * t + 1.0; });
     auto const huber = lever::vectorize([](double a, double b) { return a < b ? b - a : 2 * (a - b); });
     vector soft(n);
-    soft[i] = f(x[i]) / lever::sum(j)(f(x[j]));
+    soft[i] = f(x[i]) / lever::sum[j](f(x[j]));
     double total = 0;
     for (std::size_t a = 0; a < n; ++a) total += x[a] * x[a] + 1.0;
     double loss_expected = 0;
@@ -199,16 +199,27 @@ void functions_and_reductions() {
     }
     double const loss = huber(x[i], y[i]); // Σ_i: i is summed through the function
     LEVER_TEST_CHECK(loss == loss_expected);
+    // The sum is placed where all the written occurrences of j meet (S26): here the product, outside
+    // f, although two of them are inside f's argument: Σ_j f(x_j y_j) x_j, not f(Σ_j x_j y_j) · …
+    double const outside = f(x[j] * y[j]) * x[j];
+    double outside_expected = 0;
+    for (std::size_t a = 0; a < n; ++a) outside_expected += (x[a] * y[a] * (x[a] * y[a]) + 1.0) * x[a];
+    LEVER_TEST_CHECK(outside == outside_expected);
+    // Two occurrences inside f only: the sum is inside f's argument, f(Σ_j x_j y_j).
+    double inner = 0;
+    for (std::size_t a = 0; a < n; ++a) inner += x[a] * y[a];
+    double const inside = f(x[j] * y[j]);
+    LEVER_TEST_CHECK(inside == inner * inner + 1.0);
     matrix distance(n, n);
     distance[i, j] = huber(x[i] - x[j], y[i] - y[j]);
     LEVER_TEST_CHECK(distance[2, 5] == ((x[2] - x[5]) < (y[2] - y[5]) ? (y[2] - y[5]) - (x[2] - x[5]) : 2 * ((x[2] - x[5]) - (y[2] - y[5]))));
 
     matrix const a = make_matrix(5, n, 3);
     vector rows(5), largest(5), smallest(5), product(5);
-    rows[i] = lever::sum(j)(a[i, j]);
-    largest[i] = lever::max(j)(a[i, j]);
-    smallest[i] = lever::min(j)(a[i, j] * 2);
-    product[i] = lever::prod(j)(a[i, j] + 3);
+    rows[i] = lever::sum[j](a[i, j]);
+    largest[i] = lever::max[j](a[i, j]);
+    smallest[i] = lever::min[j](a[i, j] * 2);
+    product[i] = lever::prod[j](a[i, j] + 3);
     for (std::size_t r = 0; r < 5; ++r) {
         double s = 0, m = a[r, 0], l = 2 * a[r, 0], pr = 1;
         for (std::size_t c = 0; c < n; ++c) {
@@ -220,14 +231,14 @@ void functions_and_reductions() {
         LEVER_TEST_CHECK(rows[r] == s && largest[r] == m && smallest[r] == l && product[r] == pr);
     }
     // Entirely bound: a value at once.
-    auto const dot = lever::sum(i)(x[i] * y[i]);
+    auto const dot = lever::sum[i](x[i] * y[i]);
     static_assert(std::is_same_v<decltype(dot), double const>);
     double dot_expected = 0, frobenius_expected = 0;
     for (std::size_t c = 0; c < n; ++c) dot_expected += x[c] * y[c];
     for (std::size_t r = 0; r < 5; ++r)
         for (std::size_t c = 0; c < n; ++c) frobenius_expected += a[r, c] * a[r, c];
     double const frobenius = a[i, j] * a[i, j];
-    LEVER_TEST_CHECK(dot == dot_expected && frobenius == frobenius_expected && lever::sum(i, j)(a[i, j] * a[i, j]) == frobenius);
+    LEVER_TEST_CHECK(dot == dot_expected && frobenius == frobenius_expected && lever::sum[i, j](a[i, j] * a[i, j]) == frobenius);
 }
 
 // The fixed order (charter §2.3): an implicit sum is the pairwise tree of lever::sum, bit for bit,
@@ -244,7 +255,7 @@ void order() {
     product[i] = x[i] * y[i];
     double const dot = x[i] * y[i];
     LEVER_TEST_CHECK(dot == lever::sum(product));
-    LEVER_TEST_CHECK(lever::sum(i)(x[i] * y[i]) == lever::sum(product));
+    LEVER_TEST_CHECK(lever::sum[i](x[i] * y[i]) == lever::sum(product));
 }
 
 // Aliasing (charter §2.1): read at the element written, in place; elsewhere, a temporary first.
@@ -312,7 +323,7 @@ constexpr bool constant() {
     m3 b = a;
     b[i, j] = b[j, i];
     return c[0, 0] == 30 && c[2, 2] == 150 && trace == 15 && identity[1, 1] == 1 && identity[0, 2] == 0 && b[0, 2] == 7 &&
-           lever::sum(i)(a[i, 0]) == 12;
+           lever::sum[i](a[i, 0]) == 12;
 }
 static_assert(constant());
 

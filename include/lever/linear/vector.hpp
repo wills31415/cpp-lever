@@ -97,9 +97,9 @@ private:
 // nonzero vectors are orthogonal to themselves, and over ℂ there is no conjugation.
 template <field K, std::size_t n>
 constexpr K dot(vector<K, n> const& u, vector<K, n> const& v) {
-    K sum(0);
-    for (std::size_t i = 0; i < n; ++i) sum = sum + u[i] * v[i];
-    return sum;
+    K total(0);
+    for (std::size_t i = 0; i < n; ++i) total = total + u[i] * v[i];
+    return total;
 }
 
 } // namespace lever

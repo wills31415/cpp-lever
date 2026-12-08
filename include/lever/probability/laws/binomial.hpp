@@ -281,11 +281,11 @@ private:
         if (b_ == 0) { // inversion: P(X ≤ k) ≥ U
             double const u = random::uniform_real<double>(g);
             double term = start_;
-            double sum = term;
-            while (u > sum && k < n_ && term > 0) {
+            double cumulative = term;
+            while (u > cumulative && k < n_ && term > 0) {
                 term = fp::unfused_mul(fp::unfused_mul(term, ratio_), static_cast<double>(n_ - k)) / static_cast<double>(k + 1);
                 ++k;
-                sum = sum + term;
+                cumulative = cumulative + term;
             }
         } else { // BTRS
             for (;;) {
@@ -399,11 +399,11 @@ public:
         if (k >= n_) {
             return P(1);
         }
-        P sum(0);
+        P cumulative(0);
         for (I j = 0; j <= k; ++j) {
-            sum = sum + pmf(j);
+            cumulative = cumulative + pmf(j);
         }
-        return sum;
+        return cumulative;
     }
     constexpr P ccdf(I k) const { return P(1) - cdf(k); }
     constexpr I quantile(P const& u) const {
@@ -411,11 +411,11 @@ public:
         if (u == P(0)) {
             return support().lower();
         }
-        P sum(0);
+        P cumulative(0);
         P mass = detail::power(P(P(1) - p_), static_cast<std::uint64_t>(n_)); // P(X = 0)
         for (I k = 0;; ++k) {
-            sum = sum + mass;
-            if (!(sum < u) || k == n_) {
+            cumulative = cumulative + mass;
+            if (!(cumulative < u) || k == n_) {
                 return k;
             }
             mass = next_mass(mass, k);
@@ -445,7 +445,7 @@ private:
     // Inversion: the least k with U < F(k), F accumulated mass by mass.
     template <class G>
     constexpr I sample(G& g) const {
-        P sum(0);
+        P cumulative(0);
         P mass = detail::power(P(P(1) - p_), static_cast<std::uint64_t>(n_));
         I k = 0;
         return probability::detail::invert(I(0), [&] {
@@ -455,9 +455,9 @@ private:
             if (k > 0) {
                 mass = next_mass(mass, static_cast<I>(k - 1));
             }
-            sum = sum + mass;
+            cumulative = cumulative + mass;
             ++k;
-            return sum;
+            return cumulative;
         }, g);
     }
 

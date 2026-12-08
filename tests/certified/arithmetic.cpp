@@ -19,6 +19,8 @@
 namespace {
 
 using lever::certified;
+using lever::max;
+using lever::min;
 using lever::rational;
 using lever::tribool;
 using lever::test::enclosure;

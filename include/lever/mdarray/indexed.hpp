@@ -4,20 +4,21 @@
 //     using namespace lever::axes;
 //     c[i, k] = a[i, j] * b[j, k];          // j absent on the left: summed (a matrix product)
 //     y[i] = A[i, j] * x[j] + b[i];         double n2 = x[i] * x[i];      double t = A[i, i];
-//     A[i, i] = 1.0;  y[i, j] *= w[i];      r[i] = lever::sum(j)(a[i, j]);
+//     A[i, i] = 1.0;  y[i, j] *= w[i];      r[i] = lever::sum[j](a[i, j]);
 //     h[i, j] = 1.0 / (i + j + 1);          s[i, j] = e[k, k] * lever::kronecker(i, j);
-//     m[i] = x[i] < y[i];                   n = lever::count(i)(x[i] == y[i]);   (a + b)[i, j]
+//     m[i] = x[i] < y[i];                   n = lever::count[i](x[i] == y[i]);   (a + b)[i, j]
 //
 // The left-hand side decides: an axis present on the left is never summed, it is a loop axis,
 // elementwise through every operation; an axis absent on the left is summed over the smallest
-// subexpression that holds all its occurrences. A scalar has a left-hand side without axes
+// subexpression that holds all its occurrences, whatever the operations (S26: guard (2) of S21, a
+// pair in an argument of a function with occurrences elsewhere, is removed: the place of the sum is
+// defined; `vectorize(f)(x[j] * y[j]) * z[j]` sums outside f). A scalar has a left-hand side without axes
 // (`double s = …`). An axis of the left absent on the right is broadcast (`y[i] = 0.0`); an axis
 // repeated on the left denotes the diagonal (`A[i, i] = 1.0`). Guards, refused at compile time,
 // each with a message naming its rule: (1) an axis absent on the left appears at least twice on
-// the right (otherwise reduce it explicitly, `lever::sum(j)(…)`): a forgotten axis is never summed
-// silently; (2) a summed axis does not have both two occurrences in one argument of a function and
-// others elsewhere (ambiguous scope); (3) an axis bound by a reduction appears neither on the left
-// nor outside the reduction; every axis labels a dimension of some array (its length), and static
+// the right (otherwise reduce it explicitly, `lever::sum[j](…)`): a forgotten axis is never summed
+// silently; (3) an axis bound by a reduction appears neither on the left nor outside the reduction;
+// every axis labels a dimension of some array (its length), and static
 // extents labelled by one axis agree. Dynamic extents labelled by one axis that differ throw
 // lever::shape_mismatch, checked once per statement (the result does not exist, charter §4.4).
 // Comparisons give truth values at each position (S22, <lever/mdarray/mask.hpp>); a sum of truth
@@ -38,6 +39,7 @@
 #pragma once
 
 #include <lever/core/contract.hpp>
+#include <lever/core/reducers.hpp>
 #include <lever/mdarray/axes.hpp>
 #include <lever/mdarray/detail/base.hpp>
 #include <lever/mdarray/detail/indexed_fwd.hpp>
@@ -247,9 +249,6 @@ inline constexpr int verdict = statement<Lhs, LhsStatic, Rhs>::verdict;
     template <class R,                                                                                            \
               class an_axis_absent_on_the_left_appears_once_on_the_right_write_it_on_the_left_or_reduce_it = void> \
         requires(applies && (condition) == 2)                                                                     \
-    declaration = delete;                                                                                         \
-    template <class R, class a_summed_axis_appears_twice_in_a_function_argument_and_elsewhere_rename_one = void>   \
-        requires(applies && (condition) == 3)                                                                     \
     declaration = delete;                                                                                         \
     template <class R, class an_axis_labels_no_dimension_of_an_array_its_length_is_unknown = void>               \
         requires(applies && (condition) == 4)                                                                     \
@@ -611,7 +610,7 @@ public:
 
 // --- Operations ----------------------------------------------------------------------------------
 
-// A function of the user (vectorize): its arguments are scopes for guard (2).
+// A function of the user (vectorize).
 template <class F>
 struct function_op {
     F f;
@@ -666,17 +665,18 @@ private:
 
 // --- Reductions along axes -----------------------------------------------------------------------
 
-struct sum_kind {};
-struct prod_kind {};
-struct min_kind {};
-struct max_kind {};
-// Of truth values (design/decisions.md S22): every one holds, some one holds, how many hold.
-struct all_kind {};
-struct any_kind {};
-struct count_kind {};
-// The position of the least, of the greatest value along one axis.
-struct argmin_kind {};
-struct argmax_kind {};
+// The kinds of the reducers of <lever/core/reducers.hpp>: Σ, Π, min, max; of truth values (S22),
+// every one holds, some one holds, how many hold; the position of the least, of the greatest value
+// along one axis.
+using reducers::sum_kind;
+using reducers::prod_kind;
+using reducers::min_kind;
+using reducers::max_kind;
+using reducers::all_kind;
+using reducers::any_kind;
+using reducers::count_kind;
+using reducers::argmin_kind;
+using reducers::argmax_kind;
 
 template <class Kind>
 inline constexpr bool is_truth_kind =
@@ -756,21 +756,21 @@ struct static_total<Statics, tlist<Id...>> {
 
 template <class Kind, class Ctx, class Along, class P, class L, class F>
 LEVER_MDARRAY_INLINE constexpr auto reduce_along(P const& positions, L const& lengths, F const& f) {
-    constexpr std::size_t count = Along::size;
+    constexpr std::size_t axis_count = Along::size;
     constexpr auto const& where = places<typename Ctx::axes, Along>::value;
     constexpr std::size_t known_total = static_total<typename Ctx::statics, Along>::value;
     std::size_t total = known_total;
     if constexpr (known_total == 0) {
         total = 1;
-        for (std::size_t k = 0; k < count; ++k) total *= static_cast<std::size_t>(lengths.n[where[k]]);
+        for (std::size_t k = 0; k < axis_count; ++k) total *= static_cast<std::size_t>(lengths.n[where[k]]);
     }
     auto const term = [&f, &lengths, start = positions](std::size_t t) -> decltype(auto) {
         P q = start;
-        if constexpr (count == 1) {
+        if constexpr (axis_count == 1) {
             static_cast<void>(lengths);
             q.v[where[0]] = static_cast<std::ptrdiff_t>(t);
         } else {
-            for (std::size_t k = count; k-- > 0;) {
+            for (std::size_t k = axis_count; k-- > 0;) {
                 auto const n = static_cast<std::size_t>(lengths.n[where[k]]);
                 q.v[where[k]] = static_cast<std::ptrdiff_t>(t % n);
                 t /= n;
@@ -927,22 +927,6 @@ LEVER_MDARRAY_INLINE constexpr decltype(auto) evaluate(Node const& node, P const
 
 // --- The rules of a statement --------------------------------------------------------------------
 
-// Guard (2): no summed axis has two occurrences in one argument of a function and others outside.
-template <class Node, class Root, class Summed>
-struct scope_ok;
-template <class Node, class Root, class Summed, class Children>
-struct scope_ok_impl;
-template <class Node, class Root, class... S, class... C>
-struct scope_ok_impl<Node, Root, tlist<S...>, tlist<C...>> {
-    template <class Arg>
-    static constexpr bool argument_ok =
-        ((!(tcount<S, typename Arg::occurrences> >= 2 && tcount<S, Root> > tcount<S, typename Arg::occurrences>)) && ...);
-    static constexpr bool value =
-        (!Node::is_function || (argument_ok<C> && ...)) && (scope_ok<C, Root, tlist<S...>>::value && ...);
-};
-template <class Node, class Root, class Summed>
-struct scope_ok : scope_ok_impl<Node, Root, Summed, typename Node::children> {};
-
 // A summed axis whose terms are truth values (its focus is of type bool): a sum of booleans, refused
 // (S22): lever::count, all or any say what is meant.
 template <class Node, class Root, class Summed>
@@ -993,7 +977,6 @@ struct statement {
 
     static constexpr bool bound_ok = disjoint<bound, tconcat_t<Lhs, root>>;
     static constexpr bool twice_ok = each_twice<root>(summed{});
-    static constexpr bool function_ok = scope_ok<Rhs, root, summed>::value;
     static constexpr bool provided_ok = included<axes, provided>;
     static constexpr bool static_ok = static_lengths_ok<tconcat_t<LhsStatic, typename Rhs::static_lengths>>::value;
     static constexpr bool truth_ok = !sums_truth_values<Rhs, root, summed>::value;
@@ -1001,7 +984,6 @@ struct statement {
     // 0: valid; otherwise the first rule broken, in the order of the most precise message.
     static constexpr int verdict = !bound_ok      ? 1
                                    : !twice_ok    ? 2
-                                   : !function_ok ? 3
                                    : !provided_ok ? 4
                                    : !static_ok   ? 5
                                    : !truth_ok    ? 6
@@ -1115,8 +1097,8 @@ constexpr void indexed_leaf<Source, Extents, Layout, Slots...>::assign(Rhs const
     using lhs = tunique_t<occurrences>;
     using ctx = typename statement<lhs, static_lengths, Rhs>::ctx;
     using axes_list = typename ctx::axes;
-    constexpr std::size_t count = ctx::size;
-    axis_lengths<count> lengths;
+    constexpr std::size_t statement_axes = ctx::size;
+    axis_lengths<statement_axes> lengths;
     bind<axes_list>(lengths);
     rhs.template bind<axes_list>(lengths);
 
@@ -1128,7 +1110,7 @@ constexpr void indexed_leaf<Source, Extents, Layout, Slots...>::assign(Rhs const
     constexpr auto const& outer_where = places<axes_list, outer>::value;
     constexpr std::size_t outer_count = outer::size;
 
-    std::ptrdiff_t steps_of_target[count == 0 ? 1 : count]{};
+    std::ptrdiff_t steps_of_target[statement_axes == 0 ? 1 : statement_axes]{};
     steps<axes_list>(steps_of_target);
     std::ptrdiff_t const inner_length = lengths.n[inner_place];
     std::ptrdiff_t const inner_step = steps_of_target[inner_place];
@@ -1150,16 +1132,16 @@ constexpr void indexed_leaf<Source, Extents, Layout, Slots...>::assign(Rhs const
         // Computed into a temporary first, then written (the operands read the target elsewhere).
         heap_storage<value_type> computed(total);
         std::size_t next = 0;
-        axis_positions<count> row{};
+        axis_positions<statement_axes> row{};
         do {
-            axis_positions<count> here = row;
+            axis_positions<statement_axes> here = row;
             for (std::ptrdiff_t t = 0; t < inner_length; ++t) {
                 here.v[inner_place] = t;
                 computed.data()[next++] = static_cast<value_type>(evaluate<ctx>(rhs, here, lengths));
             }
         } while (next_row<outer>(row, lengths, outer_where));
         next = 0;
-        row = axis_positions<count>{};
+        row = axis_positions<statement_axes>{};
         do {
             element_type* const out = first() + displacement<axes_list>(row);
             for (std::ptrdiff_t t = 0; t < inner_length; ++t) out[t * inner_step] = computed.data()[next++];
@@ -1173,19 +1155,19 @@ template <class Source, class Extents, class Layout, class... Slots>
 template <class Ctx, class Lhs, class Outer, class Inner, class Rhs, class L>
 constexpr void indexed_leaf<Source, Extents, Layout, Slots...>::write_rows(Rhs const& rhs, L const& lengths, std::size_t) const {
     using axes_list = typename Ctx::axes;
-    constexpr std::size_t count = Ctx::size;
+    constexpr std::size_t statement_axes = Ctx::size;
     constexpr std::size_t inner_place = tindex_v<Inner, axes_list>;
     constexpr auto const& outer_where = places<axes_list, Outer>::value;
-    std::ptrdiff_t steps_of_target[count == 0 ? 1 : count]{};
+    std::ptrdiff_t steps_of_target[statement_axes == 0 ? 1 : statement_axes]{};
     steps<axes_list>(steps_of_target);
     // A static length is a constant of the loop (a row of 3 components: unrolled).
     constexpr std::size_t inner_static = static_length_of<Inner, typename Ctx::statics>::value;
     std::ptrdiff_t inner_length = lengths.n[inner_place];
     if constexpr (inner_static != dynamic_extent) inner_length = static_cast<std::ptrdiff_t>(inner_static);
     std::ptrdiff_t const inner_step = steps_of_target[inner_place];
-    axis_positions<count> row{};
+    axis_positions<statement_axes> row{};
     do {
-        axis_positions<count> here = row;
+        axis_positions<statement_axes> here = row;
         element_type* const out = first() + displacement<axes_list>(here);
         if constexpr (Ctx::summed::size == 0 && tminus_t<axes_list, Lhs>::size == 0) {
             // Elementwise: the iterations are independent in memory (checked by the caller), which
@@ -1214,11 +1196,11 @@ constexpr void indexed_leaf<Source, Extents, Layout, Slots...>::write_rows(Rhs c
     } while (next_row<Outer>(row, lengths, outer_where));
 }
 
-// --- Reducers: lever::sum(j)(…) ------------------------------------------------------------------
+// --- Reducers along axes: lever::sum[j](…) (the objects: <lever/mdarray/reducers.hpp>) ---------------
 
 template <class Kind, class Bound>
 struct axis_reducer {
-    // The reduction along the bound axes. Entirely bound (no other axis in e: `sum(i)(x[i] * y[i])`),
+    // The reduction along the bound axes. Entirely bound (no other axis in e: `sum[i](x[i] * y[i])`),
     // it is computed at once and gives a value; otherwise it is an expression of its statement.
     template <class E>
         requires(indexed_operand<E> && takes_terms<Kind, indexed_value_t<E>>())
@@ -1309,64 +1291,7 @@ auto operator-(A&&) = delete;
 
 } // namespace detail::mdops
 
-// --- Reductions along axes, δ ----------------------------------------------------------------------
-
-// lever::sum(j)(e), sum(i, j)(e): Σ over the positions of the bound axes (row-major, in the order
-// given), by the pairwise tree; 0 when empty. prod: Π, 1 when empty. min, max: narrow contract,
-// at least one position; a NaN wins.
-template <class... A>
-    requires(sizeof...(A) > 0 && detail::md::distinct_axes<A...>)
-constexpr auto sum(A const&...) noexcept {
-    return detail::md::axis_reducer<detail::md::sum_kind, detail::md::tlist<typename A::id_type...>>{};
-}
-template <class... A>
-    requires(sizeof...(A) > 0 && detail::md::distinct_axes<A...>)
-constexpr auto prod(A const&...) noexcept {
-    return detail::md::axis_reducer<detail::md::prod_kind, detail::md::tlist<typename A::id_type...>>{};
-}
-template <class... A>
-    requires(sizeof...(A) > 0 && detail::md::distinct_axes<A...>)
-constexpr auto min(A const&...) noexcept {
-    return detail::md::axis_reducer<detail::md::min_kind, detail::md::tlist<typename A::id_type...>>{};
-}
-template <class... A>
-    requires(sizeof...(A) > 0 && detail::md::distinct_axes<A...>)
-constexpr auto max(A const&...) noexcept {
-    return detail::md::axis_reducer<detail::md::max_kind, detail::md::tlist<typename A::id_type...>>{};
-}
-
-// Of truth values (design/decisions.md S22): lever::all(i)(x[i] > 0), every one holds (true when
-// empty); any, some one holds (false when empty); count, how many hold, a std::ptrdiff_t (0 when
-// empty). The terms are truth values: compare them first.
-template <class... A>
-    requires(sizeof...(A) > 0 && detail::md::distinct_axes<A...>)
-constexpr auto all(A const&...) noexcept {
-    return detail::md::axis_reducer<detail::md::all_kind, detail::md::tlist<typename A::id_type...>>{};
-}
-template <class... A>
-    requires(sizeof...(A) > 0 && detail::md::distinct_axes<A...>)
-constexpr auto any(A const&...) noexcept {
-    return detail::md::axis_reducer<detail::md::any_kind, detail::md::tlist<typename A::id_type...>>{};
-}
-template <class... A>
-    requires(sizeof...(A) > 0 && detail::md::distinct_axes<A...>)
-constexpr auto count(A const&...) noexcept {
-    return detail::md::axis_reducer<detail::md::count_kind, detail::md::tlist<typename A::id_type...>>{};
-}
-
-// lever::argmax(j)(a[i, j]): the position along one axis of the greatest value, a std::ptrdiff_t;
-// the first one when several are equal, the first NaN if there is one (S22). Narrow contract: at
-// least one position.
-template <class A>
-    requires detail::md::axis_like<A>
-constexpr auto argmin(A const&) noexcept {
-    return detail::md::axis_reducer<detail::md::argmin_kind, detail::md::tlist<typename A::id_type>>{};
-}
-template <class A>
-    requires detail::md::axis_like<A>
-constexpr auto argmax(A const&) noexcept {
-    return detail::md::axis_reducer<detail::md::argmax_kind, detail::md::tlist<typename A::id_type>>{};
-}
+// --- δ ----------------------------------------------------------------------------------------------
 
 // δᵢⱼ: 1 where i and j are at the same position, 0 elsewhere; of type int, or T. An occurrence of
 // each axis (guard 1 counts it).

@@ -10,7 +10,7 @@
 //     m[i] = x[i] < y[i];                       y[i] = lever::where(x[i] > 0, x[i], 0.0);
 //     L[i, j] = lever::where(i >= j, a[i, j], 0.0);                    // the lower triangle
 //     double s = (x[i] > 0) * x[i];             // an Iverson bracket: Σ of the positive terms
-//     r[i] = lever::argmax(j)(a[i, j]);         auto n = lever::count(i)(x[i] == y[i]);
+//     r[i] = lever::argmax[j](a[i, j]);         auto n = lever::count[i](x[i] == y[i]);
 //
 // Whole arrays: `a < b`, `<=`, `>`, `>=` give a mask, as {f < g} in measure theory is the set of the
 // points where f < g; `==` and `!=` keep the meaning of a regular type, the equality of two arrays
@@ -148,84 +148,78 @@ constexpr auto where(Truth&& c, A&& a, B&& b) {
                                          detail::md::forward<B>(b));
 }
 
-// min(a, b), max(a, b) elementwise: arrays, views, expressions and scalars (max(x, 0.0)), or the
-// index notation (max(x[i], 0.0)); a NaN wins. min(i, j) with two axes is the reduction along them
-// (S21): compare the positions with where(i < j, i, j).
+namespace detail::md {
+
+// min(a, b), max(a, b) elementwise, behind the objects lever::min and lever::max
+// (<lever/mdarray/reducers.hpp>): arrays, views, expressions and scalars (max(x, 0.0)), or the index
+// notation (max(x[i], 0.0)), axes included (max(i, j), the larger of two positions); a NaN wins.
 template <class A, class B>
-    requires detail::md::elementwise_operands<detail::md::lesser_op, A, B>
-constexpr auto min(A&& a, B&& b) {
-    return detail::md::make_elementwise(detail::md::lesser_op{}, detail::md::forward<A>(a), detail::md::forward<B>(b));
+    requires elementwise_operands<lesser_op, A, B>
+constexpr auto lesser_of(A&& a, B&& b) {
+    return make_elementwise(lesser_op{}, md::forward<A>(a), md::forward<B>(b));
 }
 template <class A, class B>
-    requires detail::md::elementwise_operands<detail::md::greater_of_op, A, B>
-constexpr auto max(A&& a, B&& b) {
-    return detail::md::make_elementwise(detail::md::greater_of_op{}, detail::md::forward<A>(a), detail::md::forward<B>(b));
+    requires elementwise_operands<greater_of_op, A, B>
+constexpr auto greater_of(A&& a, B&& b) {
+    return make_elementwise(greater_of_op{}, md::forward<A>(a), md::forward<B>(b));
 }
 template <class A, class B>
-    requires(detail::md::indexed_call<A, B> && !(detail::md::axis_like<A> && detail::md::axis_like<B>) &&
-             detail::md::indexed_applies<detail::md::lesser_op, A, B>)
-constexpr auto min(A&& a, B&& b) {
-    return detail::md::make_indexed_node(detail::md::lesser_op{}, detail::md::forward<A>(a), detail::md::forward<B>(b));
+    requires(indexed_call<A, B> && indexed_applies<lesser_op, A, B>)
+constexpr auto lesser_of(A&& a, B&& b) {
+    return make_indexed_node(lesser_op{}, md::forward<A>(a), md::forward<B>(b));
 }
 template <class A, class B>
-    requires(detail::md::indexed_call<A, B> && !(detail::md::axis_like<A> && detail::md::axis_like<B>) &&
-             detail::md::indexed_applies<detail::md::greater_of_op, A, B>)
-constexpr auto max(A&& a, B&& b) {
-    return detail::md::make_indexed_node(detail::md::greater_of_op{}, detail::md::forward<A>(a), detail::md::forward<B>(b));
+    requires(indexed_call<A, B> && indexed_applies<greater_of_op, A, B>)
+constexpr auto greater_of(A&& a, B&& b) {
+    return make_indexed_node(greater_of_op{}, md::forward<A>(a), md::forward<B>(b));
 }
 
+} // namespace detail::md
+
 // Refused, each with its reason: a named expression (S19), the two worlds mixed (S21), one truth
-// value where a mask is expected.
+// value where a mask is expected (min and max: <lever/mdarray/reducers.hpp>).
 template <class Truth, class A, class B, class a_named_expression_is_refused_write_the_expression_where_it_is_used = void>
     requires(detail::md::refused_operands<Truth, A, B> || detail::md::refused_indexed_operands<Truth, A, B>)
 void where(Truth&&, A&&, B&&) = delete;
 template <class Truth, class A, class B, class a_whole_array_does_not_mix_with_the_index_notation_index_it_a_i_j = void>
     requires detail::md::mixed_worlds<Truth, A, B>
 void where(Truth&&, A&&, B&&) = delete;
-template <class A, class B, class a_named_expression_is_refused_write_the_expression_where_it_is_used = void>
-    requires(detail::md::refused_operands<A, B> || detail::md::refused_indexed_operands<A, B>)
-void min(A&&, B&&) = delete;
-template <class A, class B, class a_whole_array_does_not_mix_with_the_index_notation_index_it_a_i_j = void>
-    requires detail::md::mixed_worlds<A, B>
-void min(A&&, B&&) = delete;
-template <class A, class B, class a_named_expression_is_refused_write_the_expression_where_it_is_used = void>
-    requires(detail::md::refused_operands<A, B> || detail::md::refused_indexed_operands<A, B>)
-void max(A&&, B&&) = delete;
-template <class A, class B, class a_whole_array_does_not_mix_with_the_index_notation_index_it_a_i_j = void>
-    requires detail::md::mixed_worlds<A, B>
-void max(A&&, B&&) = delete;
 template <class Truth, class A, class B, class the_condition_of_where_is_a_mask_not_one_truth_value = void>
     requires detail::md::one_truth_value_for_a_mask<Truth, A, B>
 void where(Truth&&, A&&, B&&) = delete;
 
 // --- Reductions of masks and positions of extrema, of whole arrays ---------------------------------
 
+namespace detail::md {
+
+// Behind the objects lever::all, any, count, argmin and argmax (<lever/mdarray/reducers.hpp>).
+
 // all(m): every element holds (true when empty); any(m): some element holds (false when empty);
 // count(m): how many hold, of the signed type of the index (0 when empty). The elements are truth
 // values (bool): compare first, lever::count(a > 0).
 template <class A>
-    requires detail::md::truth_reduction<A>
-constexpr bool all(A&& a) {
-    auto const source = detail::md::make_operand(detail::md::forward<A>(a));
-    detail::md::row_major<decltype(source)> const x(source);
+    requires truth_reduction<A>
+constexpr bool all_of(A&& a) {
+    auto const source = make_operand(forward<A>(a));
+    row_major<decltype(source)> const x(source);
     bool every = true;
     for (std::size_t t = 0; t < x.size() && every; ++t) every = x(t);
     return every;
 }
 template <class A>
-    requires detail::md::truth_reduction<A>
-constexpr bool any(A&& a) {
-    auto const source = detail::md::make_operand(detail::md::forward<A>(a));
-    detail::md::row_major<decltype(source)> const x(source);
+    requires truth_reduction<A>
+constexpr bool any_of(A&& a) {
+    auto const source = make_operand(forward<A>(a));
+    row_major<decltype(source)> const x(source);
     bool some = false;
     for (std::size_t t = 0; t < x.size() && !some; ++t) some = x(t);
     return some;
 }
 template <class A>
-    requires detail::md::truth_reduction<A>
-constexpr auto count(A&& a) {
-    auto const source = detail::md::make_operand(detail::md::forward<A>(a));
-    detail::md::row_major<decltype(source)> const x(source);
+    requires truth_reduction<A>
+constexpr auto count_of(A&& a) {
+    auto const source = make_operand(forward<A>(a));
+    row_major<decltype(source)> const x(source);
     using count_type = std::make_signed_t<typename std::remove_cvref_t<decltype(source)>::extents_type::index_type>;
     count_type holding = 0;
     for (std::size_t t = 0; t < x.size(); ++t) {
@@ -238,37 +232,18 @@ constexpr auto count(A&& a) {
 // first in row-major order when several are equal, the first NaN if there is one (narrow contract:
 // not empty); a[lever::argmax(a)] is lever::max(a).
 template <class A>
-    requires detail::md::ordered_reduction<A>
-constexpr auto argmin(A&& a) {
-    auto const source = detail::md::make_operand(detail::md::forward<A>(a));
-    return detail::md::row_major_position(source.extents(), detail::md::arg_extremum<true>(source));
+    requires ordered_reduction<A>
+constexpr auto argmin_of(A&& a) {
+    auto const source = make_operand(forward<A>(a));
+    return row_major_position(source.extents(), arg_extremum<true>(source));
 }
 template <class A>
-    requires detail::md::ordered_reduction<A>
-constexpr auto argmax(A&& a) {
-    auto const source = detail::md::make_operand(detail::md::forward<A>(a));
-    return detail::md::row_major_position(source.extents(), detail::md::arg_extremum<false>(source));
+    requires ordered_reduction<A>
+constexpr auto argmax_of(A&& a) {
+    auto const source = make_operand(forward<A>(a));
+    return row_major_position(source.extents(), arg_extremum<false>(source));
 }
 
-// A named expression is refused (S19); all, any and count of values that are not truth values too.
-#define LEVER_MDARRAY_REFUSED_REDUCTION(name)                                                                       \
-    template <class A, class a_named_expression_is_refused_reduce_the_expression_where_it_is_written = void>        \
-        requires detail::md::refused_reduction<A>                                                                   \
-    void name(A&&) = delete;
-LEVER_MDARRAY_REFUSED_REDUCTION(all)
-LEVER_MDARRAY_REFUSED_REDUCTION(any)
-LEVER_MDARRAY_REFUSED_REDUCTION(count)
-LEVER_MDARRAY_REFUSED_REDUCTION(argmin)
-LEVER_MDARRAY_REFUSED_REDUCTION(argmax)
-#undef LEVER_MDARRAY_REFUSED_REDUCTION
-
-#define LEVER_MDARRAY_TRUTH_REDUCTION(name)                                                                         \
-    template <class A, class all_any_and_count_take_truth_values_compare_the_elements_first = void>                 \
-        requires(detail::md::reducible<A> && !detail::md::truth_reduction<A>)                                      \
-    void name(A&&) = delete;
-LEVER_MDARRAY_TRUTH_REDUCTION(all)
-LEVER_MDARRAY_TRUTH_REDUCTION(any)
-LEVER_MDARRAY_TRUTH_REDUCTION(count)
-#undef LEVER_MDARRAY_TRUTH_REDUCTION
+} // namespace detail::md
 
 } // namespace lever

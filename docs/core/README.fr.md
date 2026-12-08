@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/core/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/core/README.md sha256:77dc934f66f5 -->
+<!-- translation-of: docs/core/README.md sha256:b8c62c6ff0c1 -->
 
 Niveau N0 (hors strates). En-tête `<lever/core.hpp>`, cible CMake `lever::core`.
 Exemple : [`examples/core/contracts.cpp`](../../examples/core/contracts.cpp).
@@ -59,6 +59,21 @@ Le finaliseur de SplitMix64 (Steele, Lea et Flood, 2014) appliqué à une suite 
 valeur d'un flux ne dépend que de (seed, i), jamais de l'ordre des tirages ni du découpage du
 travail (charte R1, R2). Ce n'est pas un hachage cryptographique.
 
+## Réducteurs — `<lever/core/reducers.hpp>`
+
+Les objets `lever::sum`, `prod`, `min`, `max`, `all`, `any`, `count`, `argmin` et `argmax`, un par nom
+pour toute la bibliothèque : leurs parenthèses prennent des valeurs (`lever::sum(x)`,
+`lever::max(a, b)`), leurs crochets des axes (`lever::sum[j](a[i, j])`). Les sens viennent des
+domaines, chacun par un point d'accroche trouvé par la recherche dépendante des arguments : tableaux
+et axes de `mdarray`, le plus petit et le plus grand de deux nombres certifiés de `certified`. Un refus
+est une surcharge supprimée dont l'argument de modèle nomme la règle : le message dit pourquoi, et
+`requires { lever::sum(…); }` est faux.
+
+Ce sont des objets, pas des fonctions (un nom de `lever` ne peut pas être les deux) : les écrire
+qualifiés, `lever::max(x, 0)`, ou avec une déclaration using, comme `std::ranges::max`. Une variable
+locale nommée `sum` ou `count` dans l'espace de noms `lever` les masquerait (`-Wshadow` de GCC, C4459
+de MSVC).
+
 ## Version — `<lever/core/version.hpp>`
 
 `lever::version` (`major`, `minor`, `patch`), lisible à la compilation comme à l'exécution, et les
@@ -75,4 +90,4 @@ notions (`algebra`, `sets`, `measure_theory`). Non inclus par `<lever/core.hpp>`
 ## Conception
 
 [`design/decisions.md`](../../design/decisions.md) : S1 (la carte des domaines), S3 (suites de
-conformité), S4 (ce qu'inclut l'en-tête d'un domaine).
+conformité), S4 (ce qu'inclut l'en-tête d'un domaine), S26 et S28 (les réducteurs).

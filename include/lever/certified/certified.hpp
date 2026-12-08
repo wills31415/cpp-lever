@@ -58,6 +58,7 @@
 #pragma once
 
 #include <lever/core/contract.hpp>
+#include <lever/core/reducers.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/fpa/representation.hpp>
 #include <lever/fpa/rounding.hpp>
@@ -549,39 +550,37 @@ constexpr certified<F> abs(certified<F> const& x) noexcept {
     return detail::certified_access::from_bounds(F(0), opposite < x.upper() ? x.upper() : opposite);
 }
 
-// The least and the greatest of two numbers: exact on the bounds. With an exact value, its tightest
-// enclosure: max(x, 0) is how the caller states that x ≥ 0 (sqrt(max(x, 0))).
-template <fpa::binary_format F>
-constexpr certified<F> min(certified<F> const& x, certified<F> const& y) noexcept {
-    fpa::detail::require_subnormals();
-    return detail::certified_access::from_bounds(detail::smaller(x.lower(), y.lower()),
-                                                 detail::smaller(x.upper(), y.upper()));
-}
-
-template <fpa::binary_format F>
-constexpr certified<F> max(certified<F> const& x, certified<F> const& y) noexcept {
-    fpa::detail::require_subnormals();
-    return detail::certified_access::from_bounds(detail::larger(x.lower(), y.lower()),
-                                                 detail::larger(x.upper(), y.upper()));
-}
-
-template <fpa::binary_format F, detail::exact_real E>
-constexpr certified<F> min(certified<F> const& x, E const& e) {
-    return min(x, certified<F>(e));
-}
-template <fpa::binary_format F, detail::exact_real E>
-constexpr certified<F> min(E const& e, certified<F> const& x) {
-    return min(certified<F>(e), x);
-}
-template <fpa::binary_format F, detail::exact_real E>
-constexpr certified<F> max(certified<F> const& x, E const& e) {
-    return max(x, certified<F>(e));
-}
-template <fpa::binary_format F, detail::exact_real E>
-constexpr certified<F> max(E const& e, certified<F> const& x) {
-    return max(certified<F>(e), x);
-}
-
 } // namespace lever
+
+// The least and the greatest of two numbers, exact on the bounds: lever::min and lever::max
+// (<lever/core/reducers.hpp>, design/decisions.md S28). With an exact value, its tightest enclosure:
+// lever::max(x, 0) is how the caller states that x ≥ 0 (sqrt(lever::max(x, 0))).
+namespace lever::detail::reducers {
+
+template <fpa::binary_format F>
+constexpr certified<F> lever_reduce(min_kind, certified<F> const& x, certified<F> const& y) noexcept {
+    fpa::detail::require_subnormals();
+    return lever::detail::certified_access::from_bounds(lever::detail::smaller(x.lower(), y.lower()),
+                                                        lever::detail::smaller(x.upper(), y.upper()));
+}
+template <fpa::binary_format F>
+constexpr certified<F> lever_reduce(max_kind, certified<F> const& x, certified<F> const& y) noexcept {
+    fpa::detail::require_subnormals();
+    return lever::detail::certified_access::from_bounds(lever::detail::larger(x.lower(), y.lower()),
+                                                        lever::detail::larger(x.upper(), y.upper()));
+}
+template <class Kind, fpa::binary_format F, lever::detail::exact_real E>
+    requires(std::is_same_v<Kind, min_kind> || std::is_same_v<Kind, max_kind>)
+constexpr certified<F> lever_reduce(Kind kind, certified<F> const& x, E const& e) {
+    return lever_reduce(kind, x, certified<F>(e));
+}
+template <class Kind, fpa::binary_format F, lever::detail::exact_real E>
+    requires(std::is_same_v<Kind, min_kind> || std::is_same_v<Kind, max_kind>)
+constexpr certified<F> lever_reduce(Kind kind, E const& e, certified<F> const& x) {
+    return lever_reduce(kind, certified<F>(e), x);
+}
+
+} // namespace lever::detail::reducers
+
 
 LEVER_FPA_PROTECTED_END

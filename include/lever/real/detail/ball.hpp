@@ -100,13 +100,13 @@ constexpr bound add_up(bound const& a, bound const& b) noexcept {
         word const high = d == 0 ? 0 : wide.m >> (64 - d);
         word const low = wide.m << d;
         word carry = 0;
-        word const sum = bigint::detail::add_carry(low, narrow_one.m, carry);
-        return bound_up({sum, high + carry}, narrow_one.e);
+        word const total = bigint::detail::add_carry(low, narrow_one.m, carry);
+        return bound_up({total, high + carry}, narrow_one.e);
     }
     // the narrow one < 2^(64 + its e) ≤ 2^(wide.e): one unit of the wide one.
     word carry = 0;
-    word const sum = bigint::detail::add_carry(wide.m, 1, carry);
-    return bound_up({sum, carry}, wide.e);
+    word const total = bigint::detail::add_carry(wide.m, 1, carry);
+    return bound_up({total, carry}, wide.e);
 }
 
 constexpr bound mul_up(bound const& a, bound const& b) noexcept {
