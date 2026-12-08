@@ -32,15 +32,8 @@ HELPERS = {Path("ci/engine/circuit/common.py"), Path("ci/engine/matrix_report.py
 
 # (path, command) -> why the workflow token is right there, for now.
 EXCEPTIONS = {
-    (Path("ci/engine/circuit/automerge.py"), "pr merge"):
-        "Circuit enables auto-merge from a pull_request job, which never holds the app's key",
-    (Path("ci/engine/circuit/reconcile.py"), "pr merge"):
-        "re-enables auto-merge like Circuit does, under the same rule",
-    (Path("ci/engine/circuit/incidents.py"), "workflow run"):
-        "dispatches the reconciliation, whose end nothing listens to",
     (Path(".github/workflows/circuit.yml"), "workflow run"):
-        "a pull_request job, without the app's key, dispatches the reconciliation, whose end "
-        "nothing listens to",
+        "a pull_request job, without the app's key, dispatches Converge, whose end nothing listens to",
 }
 
 WORKFLOW_WRITE = re.compile(r"\bgh\s+(pr\s+create|pr\s+merge|workflow\s+run|run\s+rerun|release\s+create)\b"

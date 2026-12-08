@@ -14,8 +14,9 @@ anyone. Another's issue is commented once and ignored by the gate and the archiv
     incidents.py issue --issue N --action ACTION   an event of an issue (opened, labeled, closed):
         an anomaly issue opened by an outsider is commented once; one closed with an empty Cause or
         Action is reopened with a comment saying what is missing; once the last counted issue is
-        closed, the reconciliation is dispatched: it re-runs the failed jobs of the release pull
-        request's latest run (its `Summary` alone), as the circuit's writer.
+        closed, it writes `converge=true` to the step's outputs: the pass of `Converge` that follows
+        in the same run re-runs the failed jobs of the release pull request's latest run (its
+        `Summary` alone), as the circuit's writer.
     incidents.py gate [--pr N]   in the `Summary` job: the release pull request, and it only, fails
         while a counted anomaly issue is open, listing them.
 
@@ -26,6 +27,7 @@ and not yet archived, in the release pull request.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -57,7 +59,6 @@ class Settings:
     label: str
     archive: str
     bots: frozenset[str]
-    reconcile_workflow: str
     release_label: str
     base: str
 
@@ -66,7 +67,7 @@ def load(path: str) -> Settings:
     p = Path(path)
     data = yaml.safe_load((p if p.is_absolute() else root() / p).read_text())
     a = data["anomalies"]
-    return Settings(a["label"], a["archive"], frozenset(a.get("bots") or ()), a["reconcile_workflow"],
+    return Settings(a["label"], a["archive"], frozenset(a.get("bots") or ()),
                     data["release"]["label"], data["base"])
 
 
@@ -378,11 +379,13 @@ def reopen(repo: str, s: Settings, r: Record, log, dry: bool) -> None:
 
 # --- Commands ---------------------------------------------------------------------------------------
 
-def on_issue(repo: str, s: Settings, number: int, action: str, log, dry: bool) -> None:
+def on_issue(repo: str, s: Settings, number: int, action: str, log, dry: bool) -> bool:
+    """Check an event of an issue; True when the last counted anomaly issue was just closed (the
+    release pull request's gate may pass: a pass of `Converge` follows)."""
     issue = gh_json("api", f"repos/{repo}/issues/{number}")
     if s.label not in labels(issue):
         log(f"#{number}: not a `{s.label}` issue")
-        return
+        return False
     trust = Trust(repo, s.bots)
     author = issue["user"]["login"]
     if trust.known(author) is False:
@@ -393,25 +396,24 @@ def on_issue(repo: str, s: Settings, number: int, action: str, log, dry: bool) -
                 gh("issue", "comment", str(number), "--repo", repo, "--body", outsider_comment(s.label))
         else:
             log(f"#{number}: opened by `{author}`, not counted")
-        return
+        return False
     if action != "closed":
         log(f"#{number}: counted (`{author}`)")
-        return
+        return False
     if issue["state"] != "closed":
         log(f"#{number}: open again")
-        return
+        return False
     r = Record(number, issue["title"], "closed", author, issue["body"] or "")
     if missing(r.body):
         reopen(repo, s, r, log, dry)
-        return
+        return False
     left, _ = gate({s.release_label}, s.release_label, records(repo, s.label), trust.known)
     if left:
         log(f"#{number}: explained; still open: {', '.join(f'#{x.number}' for x in left)}")
-        return
-    log(f"#{number}: explained, no anomaly issue left open: {'would dispatch' if dry else 'dispatch'} "
-        f"`{s.reconcile_workflow}` (it re-runs the release pull request's gate)")
-    if not dry:
-        gh("workflow", "run", s.reconcile_workflow, "--repo", repo, "--ref", s.base)
+        return False
+    log(f"#{number}: explained, no anomaly issue left open: a pass of `Converge` follows "
+        "(it re-runs the release pull request's gate)")
+    return True
 
 
 def open_counted(repo: str, s: Settings, trust=None) -> list[Record]:
@@ -458,7 +460,11 @@ def main() -> int:
         return run_gate(repo, s, args.pr or find_pr(repo), Log("Release gate"))
     if args.issue is None:
         ap.error("issue needs --issue")
-    on_issue(repo, s, args.issue, args.action, Log(f"Anomaly issue #{args.issue} ({args.action})"), args.dry_run)
+    lifted = on_issue(repo, s, args.issue, args.action, Log(f"Anomaly issue #{args.issue} ({args.action})"),
+                      args.dry_run)
+    if out := os.environ.get("GITHUB_OUTPUT"):
+        with open(out, "a") as f:
+            f.write(f"converge={'true' if lifted else 'false'}\n")
     return 0
 
 

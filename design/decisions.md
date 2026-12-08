@@ -3311,3 +3311,50 @@ toolchain that has it (MSVC included), with no cost outside it and no exception 
   constant expression), AddressSanitizer in the Verification variant (N3, here).
 - Set aside: (a) the registry in the checked mode only, with a lock: an exception to §4.8 for a check
   that AddressSanitizer does more completely (any storage, not only the library's).
+
+## S41 — The workflows reviewed: fewer, each pass whole (2026-12-08, decided by the user)
+
+A background run failed on 2026-12-08 without any record (#85): the workflow token had dispatched
+it, and the end of such a run starts no `workflow_run`. The same trap (a write of the workflow token
+starts nothing) had caused release PR #12, #60 and, that evening, a `Closes #85` that closed
+nothing. The review of every workflow that followed, decided with the user one question at a time:
+
+1. **Converge.** Reconcile, Release, Background and the analysis at the end of a CI run become one
+   workflow. A pass runs release, reconcile and background in that order (the release pull request
+   is rebuilt before the reconciliation looks at it), after a push to the base, a dispatch, the
+   closing of the last anomaly issue, every 15 minutes. One concurrency group for the passes (each
+   reads the whole state: a pending pass replaced loses nothing); the end of a CI run and each
+   anomaly issue keep their own job and group (an event must not be lost). Four workflows woke at
+   the end of each CI run, two of them sleeping 60 s; one job does now.
+2. **Daily.** Watch, the anomaly sweep, the matrix report and the identity check run in one daily
+   workflow, one job each; the identity is checked daily rather than weekly (20 s, a lost
+   permission seen within a day, no special day).
+3. **Anomaly issues in Converge.** The check of an issue event (outsider commented, empty Cause or
+   Action reopened) is a job of Converge; closing the last one starts the pass in the same run
+   instead of dispatching the reconciliation (one dispatch by the workflow token fewer). Circuit
+   stays apart: it runs a pull request's code, which never holds the app's key.
+4. **A failed background run is an anomaly** (signal `main`). The base receives only green pull
+   requests: a full run that fails there is a test the selection missed, a lost or slow machine, a
+   changed environment (an image, a compiler) or an unstable test: a defect of the CI or a change
+   it must record, even when the fix is in the code. A more precise signal of the same run (`lost`,
+   `timeout`, `unstable`) wins; the `background` issues go. The release waits while main fails.
+5. **Auto-merge enabled by the app**, in each pass of Converge (Circuit only dispatches it). The
+   merge is then the app's: it emits its push (Converge no longer listens to the end of CI runs
+   to catch merges, nor waits 60 s), deletes its branch (the reconciliation's deletion of merged
+   branches goes) and runs its closing keywords.
+6. **A test against the trap** (`ci/engine/tests/test_writer_guard.py`): it reads the scripts
+   (`ast`) and the workflows, and refuses a triggering write (`pr create`, `pr merge`,
+   `workflow run`, `run rerun`, `release create`, REST writes to dispatches, re-runs, branch
+   updates, merges, releases, refs) outside `gh_write`, a push outside `git_push`, a `gh` call that
+   does not name its command. An exception carries its reason; one no longer used fails.
+7. **The unique jobs of the CI become one matrix job**, each job's content a script declared in
+   `ci/adapters/cpp/jobs.yml`: one file to add a job, `ci.yml` without a name of the project,
+   each job runnable locally. Each check opens its log group and reports its failure as an
+   annotation. The plan job reads its timeout history in parallel (53 s → a few).
+8. **The archive of incidents becomes an index**: one line per incident (date, title, what fixed
+   it, issue); the issue keeps the details, git history the hand-written entries before issues.
+   The detector's idempotency rests on the issues' markers, not on the archive.
+
+Order of the pull requests: the guard (6), Converge (1, 3, 5), Daily (2), the signal `main` (4),
+the lighter CI (7), the index (8). Workflows: nine before, four after (CI, Circuit, Converge,
+Daily).

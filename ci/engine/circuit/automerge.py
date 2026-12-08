@@ -1,16 +1,13 @@
-"""Enable auto-merge (merge commit) on a pull request, unless it is a draft, merged by hand (the
-release one, those of the platform watch), or opened by an author without write access.
+"""The rule of auto-merge (merge commit): a pull request gets it unless it is a draft, merged by hand
+(the release one, those of the platform watch), or opened by an author without write access.
 
 Only a person with write access (admin, maintain or write) gets auto-merge, never a bot: the
 circuit's own pull requests are merged by hand anyway, so a pull request opened with a leaked
-writer key is never merged automatically.
-
-Usage: automerge.py --pr N [--config ci/circuit.yml]
+writer key is never merged automatically. The reconciliation (reconcile.py, in each pass of
+`Converge`) applies it, as the circuit's writer.
 """
 
-import argparse
-
-from common import Log, author_permission, gh, gh_json, has_write, is_bot, labels, load_config, repository
+from common import has_write, is_bot, labels
 
 
 def author_may_merge(author: dict, permission: dict | None) -> tuple[bool, str]:
@@ -41,23 +38,3 @@ def needs_permission(pr: dict, by_hand: set[str]) -> bool:
     """Whether the decision depends on the author's permission (every other reason is known)."""
     return decide(pr, by_hand, {"role_name": "write"})[0]
 
-
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--pr", type=int, required=True)
-    ap.add_argument("--config", default="ci/circuit.yml")
-    args = ap.parse_args()
-    cfg, repo, log = load_config(args.config), repository(), Log("Auto-merge")
-    pr = gh_json("pr", "view", str(args.pr), "--repo", repo,
-                 "--json", "isDraft,labels,autoMergeRequest,state,author")
-    permission = author_permission(repo, pr["author"]) if needs_permission(pr, cfg.by_hand) else None
-    allowed, reason = decide(pr, cfg.by_hand, permission)
-    if not allowed:
-        log(f"#{args.pr}: {reason}")
-        return
-    gh("pr", "merge", str(args.pr), "--repo", repo, "--auto", "--merge")
-    log(f"#{args.pr}: {reason}; auto-merge enabled (merge commit once the required checks pass)")
-
-
-if __name__ == "__main__":
-    main()

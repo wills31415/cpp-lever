@@ -27,7 +27,6 @@ class Config:
     version_file: str
     release_branch: str
     release_label: str
-    release_workflow: str
     ci_workflow: str
     watch_branch: str
     watch_label: str
@@ -59,7 +58,7 @@ def load_config(path: str) -> Config:
     )
     rel, watch = data["release"], data["watch"]
     return Config(data["base"], kinds, data["fragments"], data["changelog"], data["version_file"],
-                  rel["branch"], rel["label"], rel["workflow"], data["ci_workflow"],
+                  rel["branch"], rel["label"], data["ci_workflow"],
                   watch["branch"], watch["label"], watch["kind"])
 
 

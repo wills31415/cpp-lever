@@ -10,7 +10,7 @@ on:
     # Summary would then block the merge. A label that fixes the circuit rules makes the
     # reconciliation re-run the failed run instead (ci/engine/circuit/reconcile.py).
     types: [opened, synchronize, reopened]
-  # Background runs on main (background.yml) and runs by hand. A dispatched run never satisfies
+  # Background runs on main (dispatched by Converge) and runs by hand. A dispatched run never satisfies
   # the required check of a pull request: only its `pull_request` run does.
   workflow_dispatch:
 
@@ -327,7 +327,7 @@ jobs:
       - name: Release gate
         # The release pull request, and it only, fails here while a CI anomaly issue counted by
         # ci/engine/circuit/incidents.py is open (the matrix keeps its verdicts); closing the last
-        # one makes the reconciliation re-run this job alone. Every other run passes at once.
+        # one makes a pass of Converge re-run this job alone. Every other run passes at once.
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}

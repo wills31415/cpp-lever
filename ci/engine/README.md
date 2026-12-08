@@ -89,7 +89,7 @@ fixture workflows in `tests/test_secret_scope.py`. Why: `circuit/README.md`, the
 code) when they happen, and records each one as an issue (`circuit/incidents.py`; the rules of
 those issues: `circuit/README.md`, "Anomaly issues"). No pull request's verdict depends on it.
 
-- `--run ID`, at the end of each CI run (workflow `CI anomalies`, on `workflow_run`): that run, its
+- `--run ID`, at the end of each CI run (workflow `Converge`, on `workflow_run`): that run, its
   siblings on the same head commit, and the newer runs of its branch (which tell a cancellation
   from a timeout); every signal but `blocked`.
 - The reconciliation, every 15 minutes: an open pull request left blocked (`blocked_open`).
@@ -120,9 +120,9 @@ Signals, each keyed by a run id:
 - **blocked**: a pull request green on a head up to date with the base (when the rules require
   it), with auto-merge enabled, not merged within `blocked_minutes`; key: the green run.
 
-Configuration in the `anomalies` section of `ci/circuit.yml` (`label`, `archive`, `bots`,
-`reconcile_workflow`, `since`, `window_days`, `sweep_days`, `blocked_minutes`); the required checks
-and the up-to-date rule come from the rules of the base. Runs created before `since` are never
+Configuration in the `anomalies` section of `ci/circuit.yml` (`label`, `archive`, `bots`, `since`,
+`window_days`, `sweep_days`, `blocked_minutes`); the required checks and the up-to-date rule come
+from the rules of the base. Runs created before `since` are never
 read; jobs, annotations, pull request events and comparisons are read only where a signal needs
 them. The detection is a pure function of the history, tested in `circuit/tests/test_anomalies.py`;
 the issues (body, markers, new issue or comment, closing check, who counts, gate, archive) in

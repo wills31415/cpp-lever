@@ -10,17 +10,30 @@ enforced by a script or a workflow rather than written down; the repository-spec
 | Exactly one kind label per pull request | `pr_checks.py` |
 | A changelog fragment `<fragments>/<slug>.<kind>.md` per change, matching the label | `pr_checks.py` (optional for kinds marked `fragment_optional`) |
 | Branch up to date with the base | `pr_checks.py` reports it, `reconcile.py` updates the branch |
-| Merge (merge commit) as soon as the required checks are green, for an author with write access (never a bot) | `automerge.py` (workflow `Circuit`), re-enabled by `reconcile.py` |
+| Merge (merge commit) as soon as the required checks are green, for an author with write access (never a bot) | `reconcile.py` enables auto-merge as the writer, under the rule of `automerge.py` |
 | Every head commit is tested by a run of its pull request, never closed and reopened | the circuit writes as an app (below); `reconcile.py` reports a head without such a run |
 | Merge conflicts are reported | `reconcile.py` comments once per base tip |
 | Version and changelog derived from the fragments | `release.py` keeps the release pull request up to date |
 | Tag and release once the release pull request is merged (by hand) | `release.py` |
-| Every anomaly of the CI itself becomes an issue when it happens | `anomalies.py` (workflow `CI anomalies`, at the end of each CI run and daily), `reconcile.py` for a pull request left blocked |
+| Every anomaly of the CI itself becomes an issue when it happens | `anomalies.py` (workflow `Converge` at the end of each CI run, workflow `CI anomalies` daily), `reconcile.py` for a pull request left blocked |
 | Closing an anomaly issue means it is explained | `incidents.py` reopens one closed with an empty Cause or Action |
 | A release waits until every anomaly issue is closed | `incidents.py gate`, in the `Summary` job of the release pull request |
 | The closed anomaly issues are archived at each release | `release.py`, in the release pull request |
 | Code under review never receives the writer's key | `ci/engine/secret_scope.py`, in the plan job |
 | The writer has its permissions and reaches this repository only | `identity.py check` (workflow `Circuit identity`, weekly and on demand) |
+
+## Workflows
+
+| Workflow | Triggers | Does |
+|---|---|---|
+| `CI` | pull request, dispatch | the verdict (`ci/engine/README.md`) |
+| `Circuit` | events of a pull request | dispatches `Converge`; cancels the background runs when a pull request starts |
+| `Converge` | push to the base, dispatch (by `Circuit`), anomaly issues, every 15 minutes; end of a CI run | a pass: `release.py`, `reconcile.py`, `background.py start`, in this order; the end of a CI run is analysed (`anomalies.py --run`, `background.py report`); an anomaly issue is checked (`incidents.py issue`), and closing the last one starts a pass |
+| `CI anomalies` | daily | the sweep (`anomalies.py --sweep`) |
+| `Watch`, `Matrix report`, `Circuit identity` | daily or weekly | `ci/engine/README.md`; `identity.py check` |
+
+Every pass reads the whole state and writes only what differs: a pass replaced by a newer one
+while it waited loses nothing, and a pass with nothing to do writes nothing.
 
 ## Scripts
 
@@ -30,19 +43,20 @@ All run with Python 3.12 and PyYAML (`ci/engine/requirements.txt`), for example
 - `changes.py --output FILE`: the paths a run must consider, or `ALL`. A pull request is compared
   with its base from their merge base; a dispatched run finds the open pull request of its branch.
 - `pr_checks.py [--pr N]`: the pull request rules above; exits 1 listing every violation.
-- `automerge.py --pr N`: enables auto-merge unless the pull request is a draft, carries a label
-  merged by hand (the release label, the watch label of `ci/engine/watch.py`), or was opened by a
-  bot or by an author without write access (admin, maintain or write, read from
-  `repos/{repo}/collaborators/{login}/permission`). The decision is a pure function, tested.
+- `automerge.py`: the rule of auto-merge, applied by `reconcile.py`: none for a draft, a pull
+  request carrying a label merged by hand (the release label, the watch label of
+  `ci/engine/watch.py`), or one opened by a bot or by an author without write access (admin,
+  maintain or write, read from `repos/{repo}/collaborators/{login}/permission`). The decision is a
+  pure function, tested.
 - `reconcile.py [--dry-run]`: for each open pull request, reports conflicts, updates a branch that
   is behind (as the writer: the update starts the pull request's tests), re-runs a run that failed
   only at the rules once a label fixes them (at most 3 attempts in all), re-runs the release pull
   request's `Summary` once no anomaly issue holds its gate, records a pull request left blocked
   (anomaly issues, below), reports a head without a
   run of its pull request (or with one held for approval) in the log and in one comment per head,
-  re-enables auto-merge under the rule of `automerge.py`; dispatches the release workflow when the
-  release pull request is stale or missing. Runs after each push to the base, every 15 minutes and
-  on demand, never two at once.
+  enables auto-merge as the writer under the rule of `automerge.py` (the merge is then the app's:
+  it emits its push, deletes its branch and closes the issues it names). The second step of each
+  pass of `Converge`, after the release step (which rebuilds a stale release pull request).
 - `release.py [--dry-run]`: stateless. Publishes the version named by the version file if its
   changelog section exists and its tag does not; then builds the release branch from the base
   (version bumped by the highest kind among the fragments, changelog section prepended, fragments
@@ -52,6 +66,8 @@ All run with Python 3.12 and PyYAML (`ci/engine/requirements.txt`), for example
   pull request and the tag are the writer's: the pull request's tests start by themselves.
 - `identity.py env|check --slug SLUG`: the writer's bot as the author and committer of the commits
   the circuit builds; `check` verifies the reach of the installation (see below).
+- `background.py start | cancel | report --run ID`: the background runs (charter §7.4), dispatched
+  as the writer so that their end is analysed like any run's.
 - `anomalies.py --run ID | --sweep | --report [--since ISO]`: the anomalies of the CI itself
   (timeouts, lost runners, unstable verdicts, manual re-runs, duplicate runs, green pull requests
   blocked), each
@@ -67,7 +83,7 @@ The living record of each defect of the CI itself is an issue labelled `anomalie
 (`ci/circuit.yml`); the archive (`anomalies.archive`) is assembled from the closed ones at each
 release, like the changelog from its fragments.
 
-- **Capture at the event.** The workflow `CI anomalies` runs the detector at the end of each CI run
+- **Capture at the event.** The workflow `Converge` runs the detector at the end of each CI run
   on that run and its siblings on the same head; the reconciliation (every 15 minutes) finds an
   open pull request left blocked; a daily sweep over `sweep_days` catches what a missed event or a
   failed detector left out. Each occurrence carries a hidden marker (run, kind, subject): the
@@ -84,39 +100,42 @@ release, like the changelog from its fragments.
   archive. Markers count only when a counted author wrote them.
 - **Closing means explained.** An issue closed with an empty Cause or Action (hidden comments do
   not count) is reopened with a comment naming what is missing (`incidents.py issue`, on the
-  `issues` events, from the default branch). The release workflow applies the same check before
-  archiving, for a closure that started no workflow.
+  `issues` events, in `Converge`, from the default branch). The release step applies the same
+  check before archiving, for a closure that started no workflow.
 - **The gate is at the release, in `Summary`.** The CI of the release pull request, and of it only,
   fails at the `Release gate` step of its last, required job while a counted issue is open,
-  listing them; the matrix keeps its green verdicts. Closing the last one dispatches the
-  reconciliation, which re-runs the failed jobs of that run (`Summary` alone) as the circuit's
-  writer, at most 3 attempts in all; it also does so on its own schedule, so a closure seen while
-  the run was in progress is not lost. A failure at the gate is not a verdict of the commit for the
+  listing them; the matrix keeps its green verdicts. Closing the last one starts a pass of
+  `Converge` in the same run, whose reconciliation re-runs the failed jobs of that run (`Summary`
+  alone) as the circuit's writer, at most 3 attempts in all; every pass does so too, so a closure
+  seen while the run was in progress is not lost. A failure at the gate is not a verdict of the commit for the
   detector, and its re-run is not an anomaly.
 - **Archive.** The release commit appends one entry per counted issue closed and not yet archived:
   title, date, link, Symptom, later occurrences, Cause, Action, status with what closed it.
 
-Every chain ends: the detector reads CI runs only (never its own runs or the reconciliation's) and
-writes with the workflow token, whose issues and comments start no workflow; a closure dispatches
-the reconciliation at most once, and its re-run of `Summary` ends a CI run whose end finds the gate
-open (nothing to re-run) or passed; re-runs are bounded by their attempts. The end of that run also
-starts the release workflow, which rebuilds the release pull request with the newly closed issue
-in the archive (one push, one new run); the archive is computed from the base and the issues, so
-the next build is unchanged and pushes nothing.
+Every chain ends: the detector reads CI runs only (never the runs of `Converge`) and writes with
+the workflow token, whose issues and comments start no workflow; a closure starts one pass, whose
+release step first rebuilds the release pull request with the newly closed issue in the archive
+(one push, one new run of its CI, so the reconciliation finds nothing to re-run), or, when the
+archive is already up to date, whose reconciliation re-runs `Summary` once; re-runs are bounded by
+their attempts. The archive is computed from the base and the issues, so the next build is
+unchanged and pushes nothing.
 
 ## The circuit's writer
 
 The circuit writes as an app installed on this repository only (its client id in the repository
 variable `CIRCUIT_APP_CLIENT_ID`, its private key in the secret `CIRCUIT_APP_PRIVATE_KEY`): the
 pushes of the release and watch branches, the opening of their pull requests, the updates of
-branches, tags and releases, re-runs and dispatches (the background runs included). Why: a push or
+branches, tags and releases, re-runs and dispatches (the background runs included), and the
+auto-merge it enables (the merge is then the app's). Why: a push or
 a pull request made with the workflow token (`GITHUB_TOKEN`) starts no workflow, or `pull_request`
 runs held for an approval, and a run dispatched on the same commit never satisfies the pull
 request's required check (`design/ci-incidents.md`, release PR #12); a run the workflow token
 dispatched does start, but its end starts no `workflow_run` (a background run that failed on
-2026-12-08 was neither reported nor analysed). The app's writes start the workflows like anyone's.
+2026-12-08 was neither reported nor analysed); a merge by an auto-merge the workflow token enabled
+emits no push, deletes no branch and closes no issue (#60, #85). The app's writes start the
+workflows like anyone's.
 
-- Each workflow that writes (`release.yml`, `reconcile.yml`, `watch.yml`, `background.yml`) obtains an installation
+- Each workflow that writes (`converge.yml`, `watch.yml`) obtains an installation
   token (`actions/create-github-app-token`, pinned by commit) with only the permissions its job
   needs, and passes it to the scripts as `CIRCUIT_WRITER_TOKEN`. `common.py` uses it for the
   writes that must start workflows (`gh_write`, `git_push`: the token is read from the environment
@@ -133,7 +152,8 @@ dispatched does start, but its end starts no `workflow_run` (a background run th
 - **Secret scope**: a workflow triggered by `pull_request`, `pull_request_target` or `merge_group`
   runs the pull request's code and never references the key (`ci/engine/secret_scope.py`, in the
   plan job; the guarded secrets are listed under `secret_scope` in `ci/circuit.yml`). The
-  `Circuit` workflow, triggered by pull requests, writes with the workflow token only.
+  `Circuit` workflow, triggered by pull requests, writes with the workflow token only: a dispatch
+  of `Converge` and the cancellation of background runs.
 - A pull request opened with the app (a leaked key) is never merged automatically: auto-merge is
   for authors with write access, never for a bot; the circuit's own pull requests (release,
   watch) are merged by hand anyway.
@@ -142,7 +162,7 @@ dispatched does start, but its end starts no `workflow_run` (a background run th
   repository only, and prints the app's slug and bot identity. It writes nothing.
 
 Every chain of workflows that a write of the app starts ends: a branch update or a release push
-starts the pull request's CI, whose end starts the reconciliation and the release again; these find
-the branch up to date and the release branch unchanged, and write nothing. A re-run is bounded by
-its attempts. The app never pushes to the base: merges are made by auto-merge (workflow token) or
-by hand.
+starts the pull request's CI, whose end is only analysed; a merge pushes to the base, whose pass
+finds the branches up to date and the release branch unchanged, and writes nothing more. A re-run
+is bounded by its attempts. The app never pushes to the base itself: merges are made by the
+auto-merge it enables, or by hand.
