@@ -4,7 +4,7 @@
 //
 //   namespace laws = lever::probability::laws;
 //   laws::fisher_f const f({.d1 = 5, .d2 = 10});
-//   f.cdf(3.3); f.quantile(0.95); f.mean();
+//   f.cdf(3.3, lever::approximate); f.quantile(0.95, lever::approximate); f.mean();
 //
 // Over double only. Through the beta law of shapes a and b: u = d₁x/(d₁x + d₂) and 1 − u = d₂/(d₁x +
 // d₂) in double-double. Guarantees (charter §2.1; forward bounds measured against mpmath on the
@@ -38,6 +38,7 @@
 // cdf, ccdf those of the incomplete beta function; quantiles those of its inverse.
 #pragma once
 
+#include <lever/core/approximate.hpp>
 #include <lever/core/contract.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/probability/detail/arithmetic.hpp>
@@ -48,6 +49,7 @@
 #include <lever/sets/infinity.hpp>
 #include <lever/sets/interval.hpp>
 #include <lever/special/beta.hpp>
+#include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
 
@@ -61,7 +63,6 @@ class fisher_f<P> {
 public:
     using real_type = P;
     using value_type = P;
-    static constexpr bool exact_draw = false;
 
     struct parameters {
         double d1 = 1;
@@ -103,7 +104,7 @@ public:
         }
         return ((exact_d1() - exact_value::of(2)) * exact_d2() / (exact_d1() * (exact_d2() + exact_value::of(2)))).rounded();
     }
-    constexpr double skewness() const noexcept {
+    constexpr double skewness(approximate_t) const noexcept {
         namespace sd = probability::detail::sd;
         namespace xd = probability::detail::xd;
         if (d2_ <= 4) {
@@ -138,7 +139,7 @@ public:
     }
     // The beta law's entropy + log(b/a) + 2 (ψ(a + b) − ψ(b)), ψ(n) − ψ(b) = log1p(a/b) − 1/(2n) +
     // 1/(2b) + δ'(n) − δ'(b).
-    constexpr double entropy() const noexcept {
+    constexpr double entropy(approximate_t) const noexcept {
         namespace sd = probability::detail::sd;
         namespace xd = probability::detail::xd;
         double const a = half_of(d1_);
@@ -157,7 +158,7 @@ public:
         return h.hi + h.lo;
     }
 
-    constexpr double pdf(double x) const noexcept {
+    constexpr double pdf(double x, approximate_t) const noexcept {
         namespace xd = probability::detail::xd;
         if (probability::detail::is_nan(x)) {
             return x;
@@ -174,7 +175,7 @@ public:
         }
         return xd::rounded(xd::exp_scaled(l_hi, l_lo));
     }
-    constexpr double log_pdf(double x) const noexcept {
+    constexpr double log_pdf(double x, approximate_t) const noexcept {
         if (probability::detail::is_nan(x)) {
             return x;
         }
@@ -185,11 +186,11 @@ public:
         return l_hi + l_lo;
     }
 
-    constexpr double cdf(double x) const noexcept { return distribution(x, false); }
-    constexpr double ccdf(double x) const noexcept { return distribution(x, true); }
+    constexpr double cdf(double x, approximate_t) const noexcept { return distribution(x, false); }
+    constexpr double ccdf(double x, approximate_t) const noexcept { return distribution(x, true); }
 
     // x = d₂u/(d₁(1 − u)), I_u(a, b) = p.
-    constexpr double quantile(double p) const {
+    constexpr double quantile(double p, approximate_t) const {
         LEVER_PRE(p >= 0 && p <= 1);
         if (p == 0) {
             return 0;
@@ -200,10 +201,10 @@ public:
         return inverse(p, false);
     }
     // The x with P(X > x) = q, without forming 1 − q.
-    constexpr double cquantile(double q) const {
+    constexpr double cquantile(double q, approximate_t) const {
         LEVER_PRE(q >= 0 && q <= 1);
         if (q >= 0.5) {
-            return quantile(1.0 - q); // 1 − q exact
+            return quantile(1.0 - q, approximate); // 1 − q exact
         }
         if (q == 0) {
             return probability::detail::infinity;
@@ -212,6 +213,40 @@ public:
     }
 
     friend constexpr bool operator==(fisher_f const& u, fisher_f const& v) noexcept { return u.d1_ == v.d1_ && u.d2_ == v.d2_; }
+
+
+    // Without lever::approximate the reference is asked for (design/decisions.md S27): refused, by a
+    // deleted overload whose parameter names the rule.
+    template <class... T, class skewness_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void skewness(T...) const = delete;
+    template <class... T, class pdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void pdf(T...) const = delete;
+    template <class... T, class cdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void cdf(T...) const = delete;
+    template <class... T, class ccdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void ccdf(T...) const = delete;
+    template <class... T, class quantile_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void quantile(T...) const = delete;
+    template <class... T, class cquantile_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void cquantile(T...) const = delete;
+    template <class... T, class log_pdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void log_pdf(T...) const = delete;
+    template <class... T, class entropy_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void entropy(T...) const = delete;
+    // Asked with lever::approximate, a function that has its reference answers with it: the
+    // guarantee only grows (S27).
+    constexpr double mean(approximate_t) const { return mean(); }
+    constexpr double variance(approximate_t) const { return variance(); }
+    constexpr double mode(approximate_t) const { return mode(); }
+    constexpr double excess_kurtosis(approximate_t) const { return excess_kurtosis(); }
 
 private:
     friend struct probability::detail::law_access;
@@ -222,7 +257,7 @@ private:
 
     // (G₁/a)/(G₂/b); in logarithms when a shape is below 1.
     template <class G>
-    constexpr double sample(G& g) const {
+    constexpr double sample(G& g, approximate_t) const {
         double const a = half_of(d1_);
         double const b = half_of(d2_);
         if (a >= 1 && b >= 1) {

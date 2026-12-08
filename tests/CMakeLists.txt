@@ -248,6 +248,12 @@ lever_add_compile_fail_test(real.floating_mix_refused real/floating_mix_refused.
 # without the tag asks for the reference and is refused (design/decisions.md S27).
 lever_add_compile_fail_test(special.untagged_refused special/untagged_refused.cpp
                             EXPECT "erf_has_no_correctly_rounded_version_yet_ask_for_lever_approximate|attempting to reference a deleted function")
+# An approximate function or draw of a law over double is asked for with lever::approximate; without
+# it the reference is asked for and refused (design/decisions.md S27).
+lever_add_compile_fail_test(probability.untagged_cdf_refused probability/untagged_cdf_refused.cpp
+                            EXPECT "cdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate|attempting to reference a deleted function")
+lever_add_compile_fail_test(probability.untagged_draw_refused probability/untagged_draw_refused.cpp
+                            EXPECT "this_law_has_no_exact_draw_ask_for_lever_approximate|attempting to reference a deleted function")
 # A named lazy expression is refused (design/decisions.md S19).
 lever_add_compile_fail_test(mdarray.named_expression_refused mdarray/named_expression_refused.cpp
                             EXPECT "a_named_expression_is_refused|attempting to reference a deleted function")

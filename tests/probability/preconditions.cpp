@@ -20,7 +20,7 @@ int main() {
 #elif LEVER_TEST_CASE == 3
     bool const result = laws::normal({.mean = 0, .stddev = 0.0 * one}).mean() > 0;
 #elif LEVER_TEST_CASE == 4
-    bool const result = laws::normal({.mean = 0, .stddev = 1}).quantile(1.5 * one) > 0;
+    bool const result = laws::normal({.mean = 0, .stddev = 1}).quantile(1.5 * one, lever::approximate) > 0;
 #elif LEVER_TEST_CASE == 5
     bool const result = laws::discrete_uniform({.lower = one, .upper = 0}).mean() > 0;
 #elif LEVER_TEST_CASE == 6

@@ -3,7 +3,7 @@
 //
 //   namespace laws = lever::probability::laws;
 //   laws::chi_squared const c({.degrees_of_freedom = 3});
-//   c.cdf(7.81); c.quantile(0.95); c.mean();
+//   c.cdf(7.81, lever::approximate); c.quantile(0.95, lever::approximate); c.mean();
 //
 // Over double only. Everything but the moments is the gamma law's (k/2 and the rate 1/2 are exact):
 // the same methods and the same guarantees (<lever/probability/laws/gamma.hpp>), measured for k from
@@ -18,12 +18,14 @@
 // quantile(p), cquantile(q) for p, q in [0, 1] (narrow, LEVER_PRE, never noexcept).
 #pragma once
 
+#include <lever/core/approximate.hpp>
 #include <lever/core/contract.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/probability/detail/arithmetic.hpp>
 #include <lever/probability/law.hpp>
 #include <lever/probability/laws/gamma.hpp>
 #include <lever/sets/interval.hpp>
+#include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
 
@@ -37,7 +39,6 @@ class chi_squared<P> {
 public:
     using real_type = P;
     using value_type = P;
-    static constexpr bool exact_draw = false;
 
     struct parameters {
         double degrees_of_freedom = 1;
@@ -53,18 +54,52 @@ public:
     constexpr double mean() const noexcept { return k_; }
     constexpr double variance() const noexcept { return fpa::detail::unfused_mul(2.0, k_); }
     constexpr double mode() const noexcept { return k_ <= 2 ? 0.0 : k_ - 2; }
-    constexpr double skewness() const noexcept { return gamma_.skewness(); }
+    constexpr double skewness(approximate_t) const noexcept { return gamma_.skewness(approximate); }
     constexpr double excess_kurtosis() const noexcept { return 12 / k_; }
-    constexpr double entropy() const noexcept { return gamma_.entropy(); }
+    constexpr double entropy(approximate_t) const noexcept { return gamma_.entropy(approximate); }
 
-    constexpr double pdf(double x) const noexcept { return gamma_.pdf(x); }
-    constexpr double log_pdf(double x) const noexcept { return gamma_.log_pdf(x); }
-    constexpr double cdf(double x) const noexcept { return gamma_.cdf(x); }
-    constexpr double ccdf(double x) const noexcept { return gamma_.ccdf(x); }
-    constexpr double quantile(double p) const { return gamma_.quantile(p); }
-    constexpr double cquantile(double q) const { return gamma_.cquantile(q); }
+    constexpr double pdf(double x, approximate_t) const noexcept { return gamma_.pdf(x, approximate); }
+    constexpr double log_pdf(double x, approximate_t) const noexcept { return gamma_.log_pdf(x, approximate); }
+    constexpr double cdf(double x, approximate_t) const noexcept { return gamma_.cdf(x, approximate); }
+    constexpr double ccdf(double x, approximate_t) const noexcept { return gamma_.ccdf(x, approximate); }
+    constexpr double quantile(double p, approximate_t) const { return gamma_.quantile(p, approximate); }
+    constexpr double cquantile(double q, approximate_t) const { return gamma_.cquantile(q, approximate); }
 
     friend constexpr bool operator==(chi_squared const& a, chi_squared const& b) noexcept { return a.k_ == b.k_; }
+
+
+    // Without lever::approximate the reference is asked for (design/decisions.md S27): refused, by a
+    // deleted overload whose parameter names the rule.
+    template <class... T, class skewness_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void skewness(T...) const = delete;
+    template <class... T, class pdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void pdf(T...) const = delete;
+    template <class... T, class log_pdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void log_pdf(T...) const = delete;
+    template <class... T, class cdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void cdf(T...) const = delete;
+    template <class... T, class ccdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void ccdf(T...) const = delete;
+    template <class... T, class quantile_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void quantile(T...) const = delete;
+    template <class... T, class cquantile_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void cquantile(T...) const = delete;
+    template <class... T, class entropy_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void entropy(T...) const = delete;
+    // Asked with lever::approximate, a function that has its reference answers with it: the
+    // guarantee only grows (S27).
+    constexpr double mean(approximate_t) const { return mean(); }
+    constexpr double variance(approximate_t) const { return variance(); }
+    constexpr double mode(approximate_t) const { return mode(); }
+    constexpr double excess_kurtosis(approximate_t) const { return excess_kurtosis(); }
 
 private:
     friend struct probability::detail::law_access;
@@ -76,8 +111,8 @@ private:
     }
 
     template <class G>
-    constexpr double sample(G& g) const {
-        return probability::detail::law_access::draw(gamma_, g);
+    constexpr double sample(G& g, approximate_t) const {
+        return probability::detail::law_access::draw(gamma_, g, approximate);
     }
 
     double k_;

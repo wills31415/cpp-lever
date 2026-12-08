@@ -3027,3 +3027,32 @@ for the reference, which none has yet: a deleted overload refuses the call and n
 compile-fail test `special.untagged_refused`. The calls of the laws (binomial, Poisson) pass the tag.
 The day a function gets a correctly rounded version (Ziv's method), its untagged overload computes it
 and the tagged code does not change. The laws over `double` (decision 2) are the next step.
+
+## S31 — `lever::approximate` for the laws over double, members and draws (2026-12-08)
+
+The second part of S27 (decision 2), implemented:
+
+- **Members.** A function of a law over `double` whose header publishes a bound (0.51 ulp, 1 ulp, the
+  bound of a special function, a quantile decided up to 2⁻⁶⁰) takes `lever::approximate` as its last
+  argument: the densities and their logarithms, the distribution functions, the quantiles, the
+  entropies, the skewness where it is not exact, the median of the exponential law. A function whose
+  reference exists — exact, or correctly rounded: the means, variances, modes, kurtoses, the moments
+  of Bernoulli's law, the cdf of Bernoulli's law, the quantiles of the discrete uniform law — is
+  called without it. Called without the tag, an approximate function is a deleted overload that names
+  the rule (`cdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate`).
+- **Every function accepts the tag** (a choice of this step, from the charter's "the guarantee only
+  grows"): a reference function asked with `lever::approximate` answers with its reference, and so
+  does every function of a law over an exact field. A generic algorithm then writes
+  `law.cdf(x, lever::approximate)` for any law; the tests' statistical helpers do. The concepts
+  `discrete_law` and `continuous_law` require the tagged `pmf` and `pdf` for that reason.
+- **Draws.** `L::exact_draw` is removed: a law with an exact draw has `sample(g)`, one with an
+  approximate draw `sample(g, approximate)` (the binomial, geometric and uniform laws over double, the
+  Poisson law and the gamma family). A variable is drawn by `X(ω)` or `X(g)` exactly — deleted, with
+  `this_law_has_no_exact_draw_ask_for_lever_approximate`, when its law has no exact draw — and by
+  `X(ω, lever::approximate)` or `X(g, lever::approximate)` with the law's approximate algorithm, or its
+  exact one when it has one. Expressions of variables follow: `(X + Y)(ω)` when both are drawn exactly,
+  `(X + Y)(ω, lever::approximate)` always. A law that draws through another (χ² through the gamma law)
+  asks for the approximate draw.
+- Tested: traits (the tagged and untagged `cdf`, `mean`, the exact laws either way, which laws are
+  drawn exactly), and the compile-fail tests `probability.untagged_cdf_refused` and
+  `probability.untagged_draw_refused`; the 66 tests of `probability` pass with Apple Clang 21.

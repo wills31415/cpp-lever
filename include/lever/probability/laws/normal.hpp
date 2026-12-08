@@ -3,7 +3,7 @@
 //
 //   namespace laws = lever::probability::laws;
 //   laws::normal const n({.mean = 0, .stddev = 1});
-//   n.cdf(-3.0); n.quantile(0.975); n.pdf(1.0);
+//   n.cdf(-3.0, lever::approximate); n.quantile(0.975, lever::approximate); n.pdf(1.0, lever::approximate);
 //
 // Over double only for now (over an exact field its distribution function is a real number:
 // design/decisions.md S23, what remains). Guarantees (charter §2.1, forward bounds measured against
@@ -25,6 +25,7 @@
 // never noexcept). A NaN argument gives a NaN. Costs: O(1).
 #pragma once
 
+#include <lever/core/approximate.hpp>
 #include <lever/core/contract.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/probability/detail/arithmetic.hpp>
@@ -35,6 +36,7 @@
 #include <lever/random/uniform.hpp>
 #include <lever/sets/infinity.hpp>
 #include <lever/sets/interval.hpp>
+#include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
 
@@ -48,7 +50,6 @@ class normal<P> {
 public:
     using real_type = P;
     using value_type = P;
-    static constexpr bool exact_draw = true;
 
     struct parameters {
         double mean = 0;
@@ -73,14 +74,14 @@ public:
     constexpr double skewness() const noexcept { return 0; }
     constexpr double excess_kurtosis() const noexcept { return 0; }
     // log σ + (1 + log 2π)/2.
-    constexpr double entropy() const noexcept {
+    constexpr double entropy(approximate_t) const noexcept {
         namespace sd = probability::detail::sd;
         auto const [hi, lo] = probability::detail::xd::log_precise(sigma_);
         auto const [s, s_error] = sd::two_sum(hi, probability::detail::normal_entropy_hi);
         return s + (s_error + (lo + probability::detail::normal_entropy_lo));
     }
 
-    constexpr double pdf(double x) const noexcept {
+    constexpr double pdf(double x, approximate_t) const noexcept {
         namespace sd = probability::detail::sd;
         namespace xd = probability::detail::xd;
         namespace fp = fpa::detail;
@@ -100,7 +101,7 @@ public:
     }
 
     // −z²/2 − log σ − log(2π)/2.
-    constexpr double log_pdf(double x) const noexcept {
+    constexpr double log_pdf(double x, approximate_t) const noexcept {
         namespace sd = probability::detail::sd;
         namespace fp = fpa::detail;
         auto const [z_hi, z_lo] = probability::detail::standardize(x, mean_, sigma_);
@@ -122,18 +123,18 @@ public:
     }
 
     // Φ(z) = erfc(−z/√2)/2.
-    constexpr double cdf(double x) const noexcept {
+    constexpr double cdf(double x, approximate_t) const noexcept {
         auto const [w_hi, w_lo] = scaled_argument(x);
         return probability::detail::half_erfc(-w_hi, -w_lo);
     }
     // 1 − Φ(z) = erfc(z/√2)/2, without cancellation.
-    constexpr double ccdf(double x) const noexcept {
+    constexpr double ccdf(double x, approximate_t) const noexcept {
         auto const [w_hi, w_lo] = scaled_argument(x);
         return probability::detail::half_erfc(w_hi, w_lo);
     }
 
     // μ + σ Φ⁻¹(p).
-    constexpr double quantile(double p) const {
+    constexpr double quantile(double p, approximate_t) const {
         LEVER_PRE(p >= 0 && p <= 1);
         if (p == 0) {
             return -probability::detail::infinity;
@@ -148,10 +149,10 @@ public:
         return probability::detail::affine(mean_, sigma_, x_hi, x_lo);
     }
     // The x with P(X > x) = q: μ − σ Φ⁻¹(q), without forming 1 − q.
-    constexpr double cquantile(double q) const {
+    constexpr double cquantile(double q, approximate_t) const {
         LEVER_PRE(q >= 0 && q <= 1);
         if (q >= 0.5) {
-            return quantile(1.0 - q); // 1 − q exact
+            return quantile(1.0 - q, approximate); // 1 − q exact
         }
         if (q == 0) {
             return probability::detail::infinity;
@@ -161,6 +162,39 @@ public:
     }
 
     friend constexpr bool operator==(normal const&, normal const&) = default;
+
+
+    // Without lever::approximate the reference is asked for (design/decisions.md S27): refused, by a
+    // deleted overload whose parameter names the rule.
+    template <class... T, class pdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void pdf(T...) const = delete;
+    template <class... T, class cdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void cdf(T...) const = delete;
+    template <class... T, class ccdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void ccdf(T...) const = delete;
+    template <class... T, class quantile_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void quantile(T...) const = delete;
+    template <class... T, class cquantile_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void cquantile(T...) const = delete;
+    template <class... T, class log_pdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void log_pdf(T...) const = delete;
+    template <class... T, class entropy_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void entropy(T...) const = delete;
+    // Asked with lever::approximate, a function that has its reference answers with it: the
+    // guarantee only grows (S27).
+    constexpr double mean(approximate_t) const { return mean(); }
+    constexpr double median(approximate_t) const { return median(); }
+    constexpr double mode(approximate_t) const { return mode(); }
+    constexpr double variance(approximate_t) const { return variance(); }
+    constexpr double skewness(approximate_t) const { return skewness(); }
+    constexpr double excess_kurtosis(approximate_t) const { return excess_kurtosis(); }
 
 private:
     friend struct probability::detail::law_access;

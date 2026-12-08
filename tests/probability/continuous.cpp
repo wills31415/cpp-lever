@@ -26,7 +26,22 @@ using exact_mass = meas::extended_nonnegative<rational>;
 static_assert(prob::continuous_law<laws::normal<>> && prob::continuous_law<laws::exponential<>> &&
               prob::continuous_law<laws::uniform<>> && prob::continuous_law<laws::uniform<rational>>);
 static_assert(prob::exact_law<laws::uniform<rational>> && !prob::exact_law<laws::uniform<>>);
-static_assert(laws::normal<>::exact_draw && laws::exponential<>::exact_draw && !laws::uniform<>::exact_draw);
+// Whether a law is drawn exactly is whether X(g) compiles (S27).
+template <class L>
+concept drawn_exactly = lever::probability::detail::law_access::drawable<L, lever::generators::philox4x64>;
+static_assert(drawn_exactly<laws::normal<>> && drawn_exactly<laws::exponential<>> && !drawn_exactly<laws::uniform<>>);
+// The approximate functions are asked for with lever::approximate; the reference ones answer either
+// way; over an exact field every function is exact (S27).
+template <class L>
+concept cdf_untagged = requires(L const& law) { law.cdf(0.5); };
+template <class L>
+concept cdf_tagged = requires(L const& law) { law.cdf(0.5, lever::approximate); };
+template <class L>
+concept mean_untagged = requires(L const& law) { law.mean(); };
+static_assert(!cdf_untagged<laws::normal<>> && cdf_tagged<laws::normal<>> && mean_untagged<laws::normal<>>);
+template <class L>
+concept exact_cdf_either_way = requires(L const& law, rational const& x) { law.cdf(x); law.cdf(x, lever::approximate); };
+static_assert(!cdf_untagged<laws::uniform<>> && exact_cdf_either_way<laws::uniform<rational>>);
 
 constexpr bool same(double a, double b) { return std::bit_cast<std::uint64_t>(a) == std::bit_cast<std::uint64_t>(b); }
 
@@ -95,32 +110,32 @@ int main() {
     laws::uniform<> const ud({.lower = 0.1, .upper = 0.7});
     LEVER_TEST_CHECK(ud.mean() == static_cast<double>((rational(0.1) + rational(0.7)) / 2));
     LEVER_TEST_CHECK(ud.variance() == static_cast<double>((rational(0.7) - rational(0.1)) * (rational(0.7) - rational(0.1)) / 12));
-    LEVER_TEST_CHECK(ud.cdf(0.1) == 0 && ud.cdf(0.7) == 1 && ud.ccdf(0.1) == 1 && ud.ccdf(0.7) == 0);
-    LEVER_TEST_CHECK(ud.quantile(0) == 0.1 && ud.quantile(1) == 0.7 && ud.cquantile(0) == 0.7);
-    LEVER_TEST_CHECK(ud.pdf(0.7) == 0 && ud.pdf(0.1) > 0);
+    LEVER_TEST_CHECK(ud.cdf(0.1, lever::approximate) == 0 && ud.cdf(0.7, lever::approximate) == 1 && ud.ccdf(0.1, lever::approximate) == 1 && ud.ccdf(0.7, lever::approximate) == 0);
+    LEVER_TEST_CHECK(ud.quantile(0, lever::approximate) == 0.1 && ud.quantile(1, lever::approximate) == 0.7 && ud.cquantile(0, lever::approximate) == 0.7);
+    LEVER_TEST_CHECK(ud.pdf(0.7, lever::approximate) == 0 && ud.pdf(0.1, lever::approximate) > 0);
     laws::uniform<> const huge({.lower = -0x1.fffffffffffffp1023, .upper = 0x1.fffffffffffffp1023});
-    LEVER_TEST_CHECK(huge.cdf(0) == 0.5 && huge.quantile(0.5) == 0 && huge.mean() == 0);
+    LEVER_TEST_CHECK(huge.cdf(0, lever::approximate) == 0.5 && huge.quantile(0.5, lever::approximate) == 0 && huge.mean() == 0);
 
     // The exponential law: exact values and symmetries.
     laws::exponential<> const e({.rate = 2});
-    LEVER_TEST_CHECK(e.mean() == 0.5 && e.variance() == 0.25 && e.cdf(0) == 0 && e.ccdf(0) == 1 && e.pdf(0) == 2);
-    LEVER_TEST_CHECK(e.quantile(0) == 0 && e.cquantile(1) == 0 && e.cdf(-1) == 0);
+    LEVER_TEST_CHECK(e.mean() == 0.5 && e.variance() == 0.25 && e.cdf(0, lever::approximate) == 0 && e.ccdf(0, lever::approximate) == 1 && e.pdf(0, lever::approximate) == 2);
+    LEVER_TEST_CHECK(e.quantile(0, lever::approximate) == 0 && e.cquantile(1, lever::approximate) == 0 && e.cdf(-1, lever::approximate) == 0);
     LEVER_TEST_CHECK(laws::exponential({.rate = 3}).mean() == static_cast<double>(rational(1) / rational(3)));
     LEVER_TEST_CHECK(laws::exponential({.rate = 0.1}).variance() == static_cast<double>(1 / (rational(0.1) * rational(0.1))));
 
     // The normal law: symmetry about μ, the quantile at 1/2, the ends.
     laws::normal<> const n({.mean = 1, .stddev = 2});
-    LEVER_TEST_CHECK(n.quantile(0.5) == 1 && n.cdf(1) == 0.5 && n.ccdf(1) == 0.5);
+    LEVER_TEST_CHECK(n.quantile(0.5, lever::approximate) == 1 && n.cdf(1, lever::approximate) == 0.5 && n.ccdf(1, lever::approximate) == 0.5);
     for (double const z : {0.25, 1.0, 3.5, 10.0, 37.5}) {
-        LEVER_TEST_CHECK(n.cdf(1 - 2 * z) == n.ccdf(1 + 2 * z));
-        LEVER_TEST_CHECK(n.pdf(1 - 2 * z) == n.pdf(1 + 2 * z));
+        LEVER_TEST_CHECK(n.cdf(1 - 2 * z, lever::approximate) == n.ccdf(1 + 2 * z, lever::approximate));
+        LEVER_TEST_CHECK(n.pdf(1 - 2 * z, lever::approximate) == n.pdf(1 + 2 * z, lever::approximate));
     }
-    LEVER_TEST_CHECK(n.cdf(-lever::probability::detail::infinity) == 0 && n.cdf(lever::probability::detail::infinity) == 1);
-    LEVER_TEST_CHECK(n.quantile(0) == -lever::probability::detail::infinity && n.quantile(1) == lever::probability::detail::infinity);
+    LEVER_TEST_CHECK(n.cdf(-lever::probability::detail::infinity, lever::approximate) == 0 && n.cdf(lever::probability::detail::infinity, lever::approximate) == 1);
+    LEVER_TEST_CHECK(n.quantile(0, lever::approximate) == -lever::probability::detail::infinity && n.quantile(1, lever::approximate) == lever::probability::detail::infinity);
     LEVER_TEST_CHECK(n.variance() == 4);
     double const nan = lever::probability::detail::quiet_nan;
-    LEVER_TEST_CHECK(lever::fpa::detail::is_nan(n.cdf(nan)) && lever::fpa::detail::is_nan(n.pdf(nan)) &&
-                     lever::fpa::detail::is_nan(e.cdf(nan)) && lever::fpa::detail::is_nan(ud.pdf(nan)));
+    LEVER_TEST_CHECK(lever::fpa::detail::is_nan(n.cdf(nan, lever::approximate)) && lever::fpa::detail::is_nan(n.pdf(nan, lever::approximate)) &&
+                     lever::fpa::detail::is_nan(e.cdf(nan, lever::approximate)) && lever::fpa::detail::is_nan(ud.pdf(nan, lever::approximate)));
 
     // The exact draws: a variable of law N reads its stream; its values are the correct rounding of the
     // exact draws, the same in constant evaluation.

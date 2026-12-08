@@ -3,7 +3,7 @@
 //
 //   namespace laws = lever::probability::laws;
 //   laws::binomial const b({.trials = 20, .p = 0.3});
-//   b.pmf(6); b.cdf(6); b.quantile(0.5); b.mean();
+//   b.pmf(6, lever::approximate); b.cdf(6, lever::approximate); b.quantile(0.5, lever::approximate); b.mean();
 //   laws::binomial<lever::rational> const exact({.trials = 10, .p = rational(1, 3)});
 //   exact.pmf(3) == rational(15360, 59049);
 //
@@ -35,6 +35,7 @@
 // O(log n) of them; over P, cdf O(k) operations of P, the moments O(1).
 #pragma once
 
+#include <lever/core/approximate.hpp>
 #include <lever/core/contract.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/measure_theory/extended.hpp>
@@ -49,6 +50,7 @@
 #include <lever/special/gamma.hpp>
 
 #include <cstdint>
+#include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
 
@@ -87,7 +89,6 @@ class binomial<P, I> {
 public:
     using real_type = P;
     using value_type = I;
-    static constexpr bool exact_draw = false;
 
     struct parameters {
         I trials = 1;
@@ -115,7 +116,7 @@ public:
         exact_value const pq = exact_p() * exact_q();
         return ((exact_value::of(1) - exact_value::of(6) * pq) / (exact_n() * pq)).rounded();
     }
-    constexpr double skewness() const noexcept {
+    constexpr double skewness(approximate_t) const noexcept {
         namespace sd = probability::detail::sd;
         namespace xd = probability::detail::xd;
         if (degenerate()) {
@@ -140,7 +141,7 @@ public:
         return k > n_ ? n_ : k;
     }
 
-    constexpr double pmf(I k) const noexcept {
+    constexpr double pmf(I k, approximate_t) const noexcept {
         namespace xd = probability::detail::xd;
         if (k < 0 || k > n_) {
             return 0;
@@ -159,7 +160,7 @@ public:
         return xd::rounded(value);
     }
 
-    constexpr double log_pmf(I k) const noexcept {
+    constexpr double log_pmf(I k, approximate_t) const noexcept {
         namespace xd = probability::detail::xd;
         if (k < 0 || k > n_) {
             return -probability::detail::infinity;
@@ -175,7 +176,7 @@ public:
     }
 
     // P(X ≤ k) = 1 − I_p(k + 1, n − k).
-    constexpr double cdf(I k) const noexcept {
+    constexpr double cdf(I k, approximate_t) const noexcept {
         if (k < 0) {
             return 0;
         }
@@ -189,7 +190,7 @@ public:
     }
 
     // P(X > k) = I_p(k + 1, n − k).
-    constexpr double ccdf(I k) const noexcept {
+    constexpr double ccdf(I k, approximate_t) const noexcept {
         if (k < 0) {
             return 1;
         }
@@ -204,7 +205,7 @@ public:
 
     // The least k with P(X ≤ k) ≥ u: an exponential search from the Cornish–Fisher estimate, then
     // bisection, F decided on the incomplete beta function in double-double.
-    constexpr I quantile(double u) const {
+    constexpr I quantile(double u, approximate_t) const {
         namespace fp = fpa::detail;
         LEVER_PRE(u >= 0 && u <= 1);
         if (u == 0 || p_ == 0 || n_ == 0) {
@@ -231,6 +232,34 @@ public:
     }
 
     friend constexpr bool operator==(binomial const& a, binomial const& b) noexcept { return a.n_ == b.n_ && a.p_ == b.p_; }
+
+
+    // Without lever::approximate the reference is asked for (design/decisions.md S27): refused, by a
+    // deleted overload whose parameter names the rule.
+    template <class... T, class skewness_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void skewness(T...) const = delete;
+    template <class... T, class pmf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void pmf(T...) const = delete;
+    template <class... T, class log_pmf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void log_pmf(T...) const = delete;
+    template <class... T, class cdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void cdf(T...) const = delete;
+    template <class... T, class ccdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void ccdf(T...) const = delete;
+    template <class... T, class quantile_of_a_law_over_double_is_approximate_ask_for_lever_approximate = void>
+        requires(!std::is_same_v<T, approximate_t> && ...)
+    void quantile(T...) const = delete;
+    // Asked with lever::approximate, a function that has its reference answers with it: the
+    // guarantee only grows (S27).
+    constexpr double mean(approximate_t) const { return mean(); }
+    constexpr double variance(approximate_t) const { return variance(); }
+    constexpr double excess_kurtosis(approximate_t) const { return excess_kurtosis(); }
+    constexpr I mode(approximate_t) const { return mode(); }
 
 private:
     friend struct probability::detail::law_access;
@@ -271,7 +300,7 @@ private:
 
     // Inversion for n p' < 10, BTRS otherwise; X = n − X' when p > 1/2.
     template <class G>
-    constexpr I sample(G& g) const {
+    constexpr I sample(G& g, approximate_t) const {
         namespace fp = fpa::detail;
         if (n_ == 0 || pp_ == 0) {
             return mirrored_ ? n_ : I(0);
@@ -363,7 +392,6 @@ public:
     using real_type = P;
     using value_type = I;
     using mass_type = P;
-    static constexpr bool exact_draw = true;
 
     struct parameters {
         I trials = 1;
@@ -427,6 +455,17 @@ public:
     }
 
     friend constexpr bool operator==(binomial const&, binomial const&) = default;
+
+    // Asked with lever::approximate, an exact function answers exactly: the guarantee only grows (S27).
+    constexpr P pmf(I k, approximate_t) const { return pmf(k); }
+    constexpr P cdf(I k, approximate_t) const { return cdf(k); }
+    constexpr P ccdf(I k, approximate_t) const { return ccdf(k); }
+    constexpr I quantile(P const& u, approximate_t) const { return quantile(u); }
+
+    // Asked with lever::approximate, a function that has its reference answers with it: the
+    // guarantee only grows (S27).
+    constexpr P mean(approximate_t) const { return mean(); }
+    constexpr P variance(approximate_t) const { return variance(); }
 
 private:
     friend struct probability::detail::law_access;

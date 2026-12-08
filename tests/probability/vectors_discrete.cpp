@@ -30,47 +30,47 @@ constexpr laws::geometric<> geometric_of(law_case const& c) { return laws::geome
 constexpr laws::poisson<> poisson_of(law_case const& c) { return laws::poisson({.mean = as_double(c.a)}); }
 constexpr laws::bernoulli<> bernoulli_of(law_case const& c) { return laws::bernoulli({.p = as_double(c.a)}); }
 
-constexpr auto du_pmf = [](law_case const& c) { return discrete_uniform_of(c).pmf(as_integer(c.x)); };
-constexpr auto du_cdf = [](law_case const& c) { return discrete_uniform_of(c).cdf(as_integer(c.x)); };
-constexpr auto du_ccdf = [](law_case const& c) { return discrete_uniform_of(c).ccdf(as_integer(c.x)); };
-constexpr auto du_log_pmf = [](law_case const& c) { return discrete_uniform_of(c).log_pmf(as_integer(c.x)); };
+constexpr auto du_pmf = [](law_case const& c) { return discrete_uniform_of(c).pmf(as_integer(c.x), lever::approximate); };
+constexpr auto du_cdf = [](law_case const& c) { return discrete_uniform_of(c).cdf(as_integer(c.x), lever::approximate); };
+constexpr auto du_ccdf = [](law_case const& c) { return discrete_uniform_of(c).ccdf(as_integer(c.x), lever::approximate); };
+constexpr auto du_log_pmf = [](law_case const& c) { return discrete_uniform_of(c).log_pmf(as_integer(c.x), lever::approximate); };
 constexpr auto du_moment = [](law_case const& c) {
     auto const law = discrete_uniform_of(c);
-    return c.x == 0 ? law.mean() : c.x == 1 ? law.variance() : law.entropy();
+    return c.x == 0 ? law.mean() : c.x == 1 ? law.variance() : law.entropy(lever::approximate);
 };
 // The quantile, an integer: its two's complement word (the vectors hold the word, not a double).
 constexpr auto du_quantile = [](law_case const& c) { return discrete_uniform_of(c).quantile(as_double(c.x)); };
 
 constexpr auto bernoulli_variance = [](law_case const& c) { return bernoulli_of(c).variance(); };
-constexpr auto bernoulli_entropy = [](law_case const& c) { return bernoulli_of(c).entropy(); };
+constexpr auto bernoulli_entropy = [](law_case const& c) { return bernoulli_of(c).entropy(lever::approximate); };
 constexpr auto bernoulli_log_pmf = [](law_case const& c) { return bernoulli_of(c).log_pmf(as_integer(c.x)); };
 
-constexpr auto binomial_pmf = [](law_case const& c) { return binomial_of(c).pmf(as_integer(c.x)); };
-constexpr auto binomial_log_pmf = [](law_case const& c) { return binomial_of(c).log_pmf(as_integer(c.x)); };
-constexpr auto binomial_cdf = [](law_case const& c) { return binomial_of(c).cdf(as_integer(c.x)); };
-constexpr auto binomial_ccdf = [](law_case const& c) { return binomial_of(c).ccdf(as_integer(c.x)); };
+constexpr auto binomial_pmf = [](law_case const& c) { return binomial_of(c).pmf(as_integer(c.x), lever::approximate); };
+constexpr auto binomial_log_pmf = [](law_case const& c) { return binomial_of(c).log_pmf(as_integer(c.x), lever::approximate); };
+constexpr auto binomial_cdf = [](law_case const& c) { return binomial_of(c).cdf(as_integer(c.x), lever::approximate); };
+constexpr auto binomial_ccdf = [](law_case const& c) { return binomial_of(c).ccdf(as_integer(c.x), lever::approximate); };
 constexpr auto binomial_moment = [](law_case const& c) {
     auto const law = binomial_of(c);
-    return c.x == 0 ? law.mean() : c.x == 1 ? law.variance() : c.x == 2 ? law.excess_kurtosis() : law.skewness();
+    return c.x == 0 ? law.mean() : c.x == 1 ? law.variance() : c.x == 2 ? law.excess_kurtosis() : law.skewness(lever::approximate);
 };
-constexpr auto binomial_quantile = [](law_case const& c) { return binomial_of(c).quantile(as_double(c.x)); };
+constexpr auto binomial_quantile = [](law_case const& c) { return binomial_of(c).quantile(as_double(c.x), lever::approximate); };
 
-constexpr auto geometric_pmf = [](law_case const& c) { return geometric_of(c).pmf(as_integer(c.x)); };
-constexpr auto geometric_log_pmf = [](law_case const& c) { return geometric_of(c).log_pmf(as_integer(c.x)); };
-constexpr auto geometric_cdf = [](law_case const& c) { return geometric_of(c).cdf(as_integer(c.x)); };
-constexpr auto geometric_ccdf = [](law_case const& c) { return geometric_of(c).ccdf(as_integer(c.x)); };
+constexpr auto geometric_pmf = [](law_case const& c) { return geometric_of(c).pmf(as_integer(c.x), lever::approximate); };
+constexpr auto geometric_log_pmf = [](law_case const& c) { return geometric_of(c).log_pmf(as_integer(c.x), lever::approximate); };
+constexpr auto geometric_cdf = [](law_case const& c) { return geometric_of(c).cdf(as_integer(c.x), lever::approximate); };
+constexpr auto geometric_ccdf = [](law_case const& c) { return geometric_of(c).ccdf(as_integer(c.x), lever::approximate); };
 constexpr auto geometric_moment = [](law_case const& c) {
     auto const law = geometric_of(c);
-    return c.x == 0 ? law.mean() : c.x == 1 ? law.variance() : c.x == 2 ? law.excess_kurtosis() : law.entropy();
+    return c.x == 0 ? law.mean() : c.x == 1 ? law.variance() : c.x == 2 ? law.excess_kurtosis() : law.entropy(lever::approximate);
 };
-constexpr auto geometric_quantile = [](law_case const& c) { return geometric_of(c).quantile(as_double(c.x)); };
+constexpr auto geometric_quantile = [](law_case const& c) { return geometric_of(c).quantile(as_double(c.x), lever::approximate); };
 
-constexpr auto poisson_pmf = [](law_case const& c) { return poisson_of(c).pmf(as_integer(c.x)); };
-constexpr auto poisson_log_pmf = [](law_case const& c) { return poisson_of(c).log_pmf(as_integer(c.x)); };
-constexpr auto poisson_cdf = [](law_case const& c) { return poisson_of(c).cdf(as_integer(c.x)); };
-constexpr auto poisson_ccdf = [](law_case const& c) { return poisson_of(c).ccdf(as_integer(c.x)); };
+constexpr auto poisson_pmf = [](law_case const& c) { return poisson_of(c).pmf(as_integer(c.x), lever::approximate); };
+constexpr auto poisson_log_pmf = [](law_case const& c) { return poisson_of(c).log_pmf(as_integer(c.x), lever::approximate); };
+constexpr auto poisson_cdf = [](law_case const& c) { return poisson_of(c).cdf(as_integer(c.x), lever::approximate); };
+constexpr auto poisson_ccdf = [](law_case const& c) { return poisson_of(c).ccdf(as_integer(c.x), lever::approximate); };
 constexpr auto poisson_moment = [](law_case const& c) { return poisson_of(c).excess_kurtosis(); };
-constexpr auto poisson_quantile = [](law_case const& c) { return poisson_of(c).quantile(as_double(c.x)); };
+constexpr auto poisson_quantile = [](law_case const& c) { return poisson_of(c).quantile(as_double(c.x), lever::approximate); };
 
 // A quantile of a law on ℤ: the vector holds the bits of the integer as a double, except the
 // discrete uniform law's (its integers exceed 2^53): the word itself.

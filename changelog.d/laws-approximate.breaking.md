@@ -1,0 +1,1 @@
+The approximate functions and draws of the laws over double take `lever::approximate` (`N.cdf(x, lever::approximate)`, `X(g, lever::approximate)`); without it a call asks for the reference and is refused at compile time. `L::exact_draw` is removed: `X(g)` compiles exactly when the law has an exact draw (design/decisions.md S27, S31).

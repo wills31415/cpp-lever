@@ -36,8 +36,8 @@ constexpr bool constant_evaluation() {
     prob::variable const Y(omega, laws::discrete_uniform({.lower = 1, .upper = 6}));
     philox4x64 g(7);
     prob::outcome const w(omega, g);
-    bool ok = (X - X)(w) == 0 && (X + Y)(w) == X(w) + Y(w) && (2 * X)(w) == X(w) + X(w);
-    ok = ok && X(w) >= 0 && X(w) <= 12 && Y(w) >= 1 && Y(w) <= 6;
+    bool ok = (X - X)(w, lever::approximate) == 0 && (X + Y)(w, lever::approximate) == X(w, lever::approximate) + Y(w) && (2 * X)(w, lever::approximate) == X(w, lever::approximate) + X(w, lever::approximate);
+    ok = ok && X(w, lever::approximate) >= 0 && X(w, lever::approximate) <= 12 && Y(w) >= 1 && Y(w) <= 6;
     return ok && omega.size() == 2;
 }
 static_assert(constant_evaluation());
@@ -98,35 +98,35 @@ int main() {
     std::vector<std::int64_t> values;
     for (std::uint64_t i = 0; i < 2000; ++i) {
         prob::outcome const w(omega, g.substream(i));
-        std::int64_t const x = X(w);
-        LEVER_TEST_CHECK((X - X)(w) == 0);
-        LEVER_TEST_CHECK((X + Y)(w) == x + Y(w));
-        LEVER_TEST_CHECK((X * Y - 3 * B)(w) == x * Y(w) - 3 * B(w));
-        LEVER_TEST_CHECK((-X)(w) == -x);
-        LEVER_TEST_CHECK(X_copy(w) == x);
-        LEVER_TEST_CHECK(X(g.substream(i)) == x); // the outcome of the substream: depends on (seed, i) only
+        std::int64_t const x = X(w, lever::approximate);
+        LEVER_TEST_CHECK((X - X)(w, lever::approximate) == 0);
+        LEVER_TEST_CHECK((X + Y)(w, lever::approximate) == x + Y(w, lever::approximate));
+        LEVER_TEST_CHECK((X * Y - 3 * B)(w, lever::approximate) == x * Y(w, lever::approximate) - 3 * B(w));
+        LEVER_TEST_CHECK((-X)(w, lever::approximate) == -x);
+        LEVER_TEST_CHECK(X_copy(w, lever::approximate) == x);
+        LEVER_TEST_CHECK(X(g.substream(i), lever::approximate) == x); // the outcome of the substream: depends on (seed, i) only
         values.push_back(x);
     }
     // Backward, and with a variable created in between: the same values.
     prob::variable const Z(omega, laws::binomial({.trials = 100, .p = 0.3}));
     for (std::uint64_t i = 2000; i-- > 0;) {
         prob::outcome const w(omega, g.substream(i));
-        (void)Z(w);
-        LEVER_TEST_CHECK(X(w) == values[i]);
+        (void)Z(w, lever::approximate);
+        LEVER_TEST_CHECK(X(w, lever::approximate) == values[i]);
     }
     // Two variables of one law are distinct maps: they differ at some outcome.
     bool differ = false;
     for (std::uint64_t i = 0; i < 100; ++i) {
         prob::outcome const w(omega, g.substream(i));
-        differ = differ || X(w) != Z(w);
+        differ = differ || X(w, lever::approximate) != Z(w, lever::approximate);
     }
     LEVER_TEST_CHECK(differ && !(X == Z));
     // An outcome reads two words; X(g) is X at a new outcome.
     philox4x64 h(5);
     philox4x64 h2 = h;
-    std::int64_t const direct = X(h);
+    std::int64_t const direct = X(h, lever::approximate);
     LEVER_TEST_CHECK(h.position() == 2);
-    LEVER_TEST_CHECK(X(prob::outcome(omega, h2)) == direct);
+    LEVER_TEST_CHECK(X(prob::outcome(omega, h2), lever::approximate) == direct);
 
     // Floating-point expressions: the operations of double, once each.
     prob::space reals;

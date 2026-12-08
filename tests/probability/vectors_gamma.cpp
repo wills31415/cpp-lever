@@ -38,21 +38,21 @@ constexpr double moment_of(L const& law, double which) {
         return law.mode();
     }
     if (which == 3) {
-        return law.skewness();
+        return law.skewness(lever::approximate);
     }
     if (which == 4) {
         return law.excess_kurtosis();
     }
-    return law.entropy();
+    return law.entropy(lever::approximate);
 }
 
 #define LEVER_TEST_FUNCTIONS(name)                                                                                     \
-    constexpr auto name##_pdf = [](law_case const& c) { return name##_of(c).pdf(as_double(c.x)); };                     \
-    constexpr auto name##_log_pdf = [](law_case const& c) { return name##_of(c).log_pdf(as_double(c.x)); };             \
-    constexpr auto name##_cdf = [](law_case const& c) { return name##_of(c).cdf(as_double(c.x)); };                     \
-    constexpr auto name##_ccdf = [](law_case const& c) { return name##_of(c).ccdf(as_double(c.x)); };                   \
-    constexpr auto name##_quantile = [](law_case const& c) { return name##_of(c).quantile(as_double(c.x)); };           \
-    constexpr auto name##_cquantile = [](law_case const& c) { return name##_of(c).cquantile(as_double(c.x)); };         \
+    constexpr auto name##_pdf = [](law_case const& c) { return name##_of(c).pdf(as_double(c.x), lever::approximate); };                     \
+    constexpr auto name##_log_pdf = [](law_case const& c) { return name##_of(c).log_pdf(as_double(c.x), lever::approximate); };             \
+    constexpr auto name##_cdf = [](law_case const& c) { return name##_of(c).cdf(as_double(c.x), lever::approximate); };                     \
+    constexpr auto name##_ccdf = [](law_case const& c) { return name##_of(c).ccdf(as_double(c.x), lever::approximate); };                   \
+    constexpr auto name##_quantile = [](law_case const& c) { return name##_of(c).quantile(as_double(c.x), lever::approximate); };           \
+    constexpr auto name##_cquantile = [](law_case const& c) { return name##_of(c).cquantile(as_double(c.x), lever::approximate); };         \
     constexpr auto name##_moment = [](law_case const& c) { return moment_of(name##_of(c), as_double(c.x)); };
 
 LEVER_TEST_FUNCTIONS(gamma)
