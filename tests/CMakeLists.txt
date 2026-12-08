@@ -260,6 +260,14 @@ lever_add_compile_fail_test(probability.untagged_draw_refused probability/untagg
 # refused (design/decisions.md S26).
 lever_add_compile_fail_test(mdarray.named_expression_refused mdarray/named_expression_refused.cpp
                             EXPECT "a_name_closes_its_axes_and_this_expression_cannot_be_closed|attempting to reference a deleted function")
+# The net N1: Clang warns when an expression returned borrows a local array (S39); GCC sees nothing.
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    lever_add_compile_fail_test(mdarray.lifetime_returned mdarray/lifetime_returned.cpp
+                                OPTIONS -Werror=return-stack-address
+                                EXPECT "address of stack memory associated with local variable 'x' returned")
+else()
+    set_property(GLOBAL APPEND PROPERTY LEVER_DECLARED_TESTS mdarray/lifetime_returned.cpp)
+endif()
 # An axis absent on the left that appears once on the right is never summed silently (guard 1 of
 # the index notation, design/decisions.md S21).
 lever_add_compile_fail_test(mdarray.axis_summed_once_refused mdarray/axis_summed_once_refused.cpp

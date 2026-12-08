@@ -3268,3 +3268,29 @@ statement may write them into floating-point elements when every value is exact 
 Tested: `tests/mdarray/positions_into_doubles.cpp` (positions, min/max, products, counts, constant
 evaluation, the refusals), `tests/mdarray/positions_enforce.cpp` (10⁸ · i into floats terminates under
 enforce) with Apple Clang 21 and GCC 14; the whole suite with Apple Clang 21.
+
+## S39 — The lifetime net N1: the compilers told what an expression borrows (2026-12-08)
+
+S26 (G) named the nets; S34 left N1 for a step of its own, since `lifetimebound` on the forwarding
+parameters of the operators would also warn when a temporary is moved into an expression, which owns
+it. The step:
+
+- `<lever/core/lifetimebound.hpp>` (N0): `LEVER_LIFETIMEBOUND`, `[[clang::lifetimebound]]` or
+  `[[msvc::lifetimebound]]` (its code analysis), empty elsewhere.
+- **Overloads by what each operand is.** Every operator of whole arrays has one form per operand
+  kind: a *held* operand — a named array or a named expression (an lvalue), borrowed by the result —
+  carries the attribute; a temporary (moved in) and a scalar (copied) do not. Four forms for a binary
+  operator, two for a unary one, chosen by mutually exclusive constraints. A named **view** is not
+  held: it is a handle copied into the expression (`auto v = global.view(); return v * 2;` is fine).
+- **Members that borrow**: `view()`, the index notation on a named array (`x[i]`) and on a named
+  expression (`e[i]`).
+- **What it catches** (Clang, tested): `return x + 1.0;`, `return -x;`, `return x < 1.0;`,
+  `return x.view();` of a local `x`, a named expression of a local returned; silent on temporaries
+  (`return vector(3) + 1.0;`). **What it misses**: a chain through the temporaries of the index
+  notation (`return x[i] * 2.0;`: the attribute on a temporary would warn wrongly whenever it is moved
+  in), parameters, aggregates, lambdas; GCC sees nothing. The functions (`lever::where`, `lever::exp` of
+  an array, `vectorize`) are not covered yet: variadic, a form per combination.
+
+Tested: `tests/mdarray/lifetime_returned.cpp`, a compile-fail test with Clang only (the build fails on
+the returned borrow, the owned temporary passes); the whole suite with Apple Clang 21, the mdarray
+tests with GCC 14.

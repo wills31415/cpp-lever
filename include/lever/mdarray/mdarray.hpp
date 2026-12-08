@@ -19,6 +19,7 @@
 #pragma once
 
 #include <lever/core/contract.hpp>
+#include <lever/core/lifetimebound.hpp>
 #include <lever/mdarray/detail/base.hpp>
 #include <lever/mdarray/extents.hpp>
 #include <lever/mdarray/layout.hpp>
@@ -320,12 +321,12 @@ public:
     // its dimension). A temporary array is moved into the expression, which owns it.
     template <class... S>
         requires(sizeof...(S) == rank() && detail::md::with_axes<S...>)
-    constexpr auto operator[](S const&... slots) & {
+    constexpr auto operator[](S const&... slots) & LEVER_LIFETIMEBOUND {
         return detail::md::make_borrowed_leaf(view(), slots...);
     }
     template <class... S>
         requires(sizeof...(S) == rank() && detail::md::with_axes<S...>)
-    constexpr auto operator[](S const&... slots) const& {
+    constexpr auto operator[](S const&... slots) const& LEVER_LIFETIMEBOUND {
         return detail::md::make_borrowed_leaf(view(), slots...);
     }
     template <class... S>
@@ -362,8 +363,8 @@ public:
 
     // --- Views: of an array that outlives them (none of a temporary) -------------------------------
 
-    constexpr view_type view() & noexcept { return view_type(data(), mapping_); }
-    constexpr const_view_type view() const& noexcept { return const_view_type(data(), mapping_); }
+    constexpr view_type view() & noexcept LEVER_LIFETIMEBOUND { return view_type(data(), mapping_); }
+    constexpr const_view_type view() const& noexcept LEVER_LIFETIMEBOUND { return const_view_type(data(), mapping_); }
     void view() && = delete;
     void view() const&& = delete;
 
