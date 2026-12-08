@@ -1,0 +1,161 @@
+# Converge: brings the repository back to the state the circuit wants, in one pass with a fixed
+# order (ci/engine/circuit/README.md):
+#   1. release: publish a merged release; rebuild the release pull request from the base;
+#   2. reconcile: the open pull requests (update, re-run, report, auto-merge as the circuit's app);
+#   3. background: start the whole CI on the base when the repository is idle.
+# A pass runs after each push to main (merges are the app's: they emit their push), when Circuit
+# dispatches it (a pull request opened, pushed or relabelled), when the last anomaly issue is
+# closed, every 15 minutes, and on demand. Two more jobs answer events of their own: the end of a
+# CI run is analysed (anomalies, background failure), an anomaly issue is checked. Writes that must
+# start workflows are the app's; every other one uses the workflow token. Every trigger runs the
+# default branch's code: no job here runs code under review.
+name: Converge
+
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  issues:
+    types: [opened, labeled, closed]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only report what would be done
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  analyse:
+    name: Analyse the run
+    if: github.event_name == 'workflow_run'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read         # the runs and jobs of the CI
+      checks: read          # the annotations of a job (time limit, lost runner)
+      contents: read        # the rules of the base
+      issues: write         # open an issue or comment on one
+      pull-requests: read   # the pull request of the run
+    # One analysis per head commit at a time; a pending one replaced by a newer one loses nothing:
+    # each reads every run of the head.
+    concurrency:
+      group: converge-analyse-${{ github.event.workflow_run.head_sha }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
+          python-version: '3.12'
+      - name: Record the anomalies of the run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/anomalies.py --run "$RUN"
+      - name: Report a failed background run
+        if: ${{ !cancelled() && github.event.workflow_run.event == 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/background.py report --run "$RUN"
+
+  issue:
+    name: Anomaly issue
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write         # comment, reopen
+    # One check per issue at a time, never shared with the passes: no event of an issue is lost.
+    concurrency:
+      group: converge-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    outputs:
+      converge: ${{ steps.check.outputs.converge }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
+          python-version: '3.12'
+      - name: Check the issue
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          ACTION: ${{ github.event.action }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/incidents.py issue --issue "$ISSUE" --action "$ACTION"
+
+  converge:
+    name: Converge
+    needs: issue
+    # After an issue event, only once the last anomaly issue is closed (the release gate may pass).
+    if: >-
+      always() && github.event_name != 'workflow_run' &&
+      (github.event_name != 'issues' || needs.issue.outputs.converge == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read         # the runs and jobs of the CI
+      contents: write       # delete the release branch when nothing is left to release
+      issues: write         # comments, labels, anomaly issues (a pull request left blocked)
+      pull-requests: write  # update or close the release pull request
+    # Each pass reads the whole state: a pending pass replaced by a newer one loses nothing.
+    concurrency:
+      group: converge
+      cancel-in-progress: false
+    steps:
+      - name: Circuit token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc   # v3.4.0
+        with:
+          client-id: ${{ vars.CIRCUIT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CIRCUIT_APP_PRIVATE_KEY }}
+          permission-actions: write         # re-run a run, dispatch a background run
+          permission-contents: write        # update a branch, push the release branch, tag, release
+          permission-pull-requests: write   # open the release pull request, enable auto-merge
+          permission-workflows: write       # a pushed branch carries the workflow changes of main
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0                    # the release is derived from the history of the base
+          persist-credentials: false        # pushes authenticate as the app (common.py)
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
+          python-version: '3.12'
+      - name: Commit identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/identity.py env --slug "$SLUG"
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CIRCUIT_WRITER_TOKEN: ${{ steps.app.outputs.token }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/release.py $DRY_RUN
+      - name: Reconcile
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CIRCUIT_WRITER_TOKEN: ${{ steps.app.outputs.token }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/reconcile.py $DRY_RUN
+      - name: Background
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CIRCUIT_WRITER_TOKEN: ${{ steps.app.outputs.token }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/background.py start $DRY_RUN

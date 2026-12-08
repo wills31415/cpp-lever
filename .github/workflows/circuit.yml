@@ -1,8 +1,11 @@
-# Auto-merge: every ready pull request towards main merges (merge commit) once `Summary` is green.
-# A pull request that starts also cancels the background runs in progress (charter §7.4).
-# It runs the pull request's code: it writes with the workflow token only and never receives the
-# circuit app's key (ci/engine/secret_scope.py, in the plan job of the CI). Auto-merge is for authors
-# with write access, never a bot (ci/engine/circuit/automerge.py).
+# Circuit: the events of a pull request towards main start a pass of Converge, which enables
+# auto-merge as the circuit's app (merge commit once `Summary` is green, for an author with write
+# access, never a bot: ci/engine/circuit/automerge.py), re-runs a run whose rules a label now
+# satisfies, and keeps the branch up to date. A pull request that starts also cancels the
+# background runs in progress (charter §7.4).
+# It runs the pull request's code: it never receives the circuit app's key
+# (ci/engine/secret_scope.py, in the plan job of the CI) and writes nothing but a dispatch and a
+# cancellation, with the workflow token (nothing listens to the end of a pass of Converge).
 name: Circuit
 
 on:
@@ -11,43 +14,23 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write          # start the reconciliation, cancel background runs
+  actions: write          # dispatch Converge, cancel background runs
+  contents: read
 
 concurrency:
   group: circuit-${{ github.event.pull_request.number }}
 
 jobs:
-  auto-merge:
-    name: Auto-merge
+  converge:
+    name: Start a pass of Converge
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@v10.4.2
-        with:
-          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
-          python-version: '3.12'
-      - name: Enable auto-merge
+      - name: Dispatch
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/automerge.py --pr "$PR"
-
-  labels:
-    name: Re-check the rules after a label change
-    if: github.event.action == 'labeled' || github.event.action == 'unlabeled'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Start the reconciliation
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run reconcile.yml --repo "$GITHUB_REPOSITORY" --ref main
+        run: gh workflow run converge.yml --repo "$GITHUB_REPOSITORY" --ref main
 
   cancel-background:
     name: Cancel background runs

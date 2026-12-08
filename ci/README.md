@@ -79,9 +79,11 @@ are committed (design/decisions.md S13).
 
 One PR at a time towards `main`, labelled `breaking`, `feature`, `fix` or `internal`, with a
 changelog fragment `changelog.d/<slug>.<kind>.md`; the plan job checks these rules. Auto-merge
-(merge commit) once `Summary` is green; the reconciliation keeps the open PR up to date and
-tested; the release PR is assembled from the fragments and merged by the user. Details:
-`ci/engine/circuit/README.md`.
+(merge commit) once `Summary` is green, enabled by the circuit's app; one workflow, `Converge`,
+brings the repository back to the wanted state after each merge, each event of a PR, each closed
+anomaly issue and every 15 minutes: it rebuilds the release PR (assembled from the fragments,
+merged by the user), keeps the open PR up to date and tested, and starts the background runs.
+Details: `ci/engine/circuit/README.md`.
 
 ## Platform watch
 
@@ -120,7 +122,7 @@ those of the last merged PR (no job runs after a merge), where the toolchain dec
 
 ## Background runs
 
-When the repository is idle (no CI run for two hours, at most once a day), `background.yml`
+When the repository is idle (no CI run for two hours, at most once a day), a pass of `Converge`
 dispatches the whole CI on `main`, every test included; a pull request that starts cancels it, and
 a failure opens an issue instead of blocking anything (charter §7.4).
 

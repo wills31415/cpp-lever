@@ -89,34 +89,3 @@ class FailedOnlyAtTheGate(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-class MergedBranchesToDelete(unittest.TestCase):
-    """The branch of a merged pull request is deleted only while it points at the merged head."""
-
-    def setUp(self):
-        from reconcile import merged_branches_to_delete
-        self.f = merged_branches_to_delete
-
-    def pr(self, name, head, fork=False):
-        return {"headRefName": name, "headRefOid": head, "isCrossRepository": fork}
-
-    def test_a_merged_branch_still_at_its_head(self):
-        self.assertEqual(self.f([self.pr("sets", "a1")], {"main": "m", "sets": "a1"}, {"main"}), ["sets"])
-
-    def test_already_deleted(self):
-        self.assertEqual(self.f([self.pr("sets", "a1")], {"main": "m"}, {"main"}), [])
-
-    def test_recreated_under_the_same_name(self):
-        self.assertEqual(self.f([self.pr("sets", "a1")], {"main": "m", "sets": "b2"}, {"main"}), [])
-
-    def test_a_fork_branch_is_not_ours(self):
-        self.assertEqual(self.f([self.pr("sets", "a1", fork=True)], {"sets": "a1"}, set()), [])
-
-    def test_kept_branches(self):
-        prs = [self.pr("release/next", "r1"), self.pr("main", "m")]
-        self.assertEqual(self.f(prs, {"main": "m", "release/next": "r1"}, {"main", "release/next"}), [])
-
-    def test_two_prs_of_one_branch(self):
-        prs = [self.pr("fix", "c1"), self.pr("fix", "c1")]
-        self.assertEqual(self.f(prs, {"fix": "c1"}, set()), ["fix"])

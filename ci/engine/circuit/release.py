@@ -61,7 +61,7 @@ def pending_level(cfg, ref: str, log=print) -> str:
 
 def release_pr(cfg, repo: str) -> dict | None:
     prs = gh_json("pr", "list", "--repo", repo, "--head", cfg.release_branch, "--base", cfg.base,
-                  "--state", "open", "--json", "number,headRefOid,labels")
+                  "--state", "open", "--json", "number,headRefOid,labels,title,body")
     return prs[0] if prs else None
 
 
@@ -165,7 +165,9 @@ def update_release_pr(cfg, repo: str, base: str, log, dry: bool, inc=None) -> No
     if not same:
         git_push("--force", "origin", f"{commit}:refs/heads/{cfg.release_branch}")
     ensure_label(repo, cfg.release_label, "Release pull request (merged by hand)")
-    if pr:
+    if pr and (pr.get("title"), (pr.get("body") or "").strip()) == (title, body.strip()):
+        log(f"#{pr['number']}: release pull request already up to date")   # each pass of Converge
+    elif pr:
         gh("pr", "edit", str(pr["number"]), "--repo", repo, "--title", title, "--body", body)
         log(f"#{pr['number']}: release pull request updated")
     else:
