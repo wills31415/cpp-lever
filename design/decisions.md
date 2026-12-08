@@ -3082,3 +3082,30 @@ The third part of S27 (decision 4), implemented, except `3 * si::metre` itself:
 
 Tested: the 91 tests of `bigint`, `integer`, `rational`, `certified`, `real`, the elementary functions on
 certified and real numbers, `random`, `logic`, `measure_theory` and `linear` pass with Apple Clang 21.
+
+## S33 — Named expressions, implemented: live formulas, and a name closes its axes (2026-12-08)
+
+The step of S26 that settles G (b), except common subexpressions:
+
+- **Whole arrays.** `auto e = a + b;` is an operand like a named array: the expressions that use it
+  borrow it (`expression_ref`, a leaf that reads it where it stands), `lever::mdarray c = e;`,
+  `c = e;`, `lever::sum(e)`, `e[i]` and every operator take it, and it is evaluated at each use with
+  the values of that moment. An expression copies what it holds (G10 (i)): borrowed arrays stay
+  borrowed, owned temporaries are copied; it is not assignable (an expression is not rebound). The
+  refusals of S19 — operands, construction, assignment, reductions, `where`, `equal`, compound
+  assignments — are removed with their messages; `std::move(e)` is no longer an escape, since nothing
+  needs one.
+- **The index notation: a name closes its axes.** A named expression of the index notation that is
+  valid as the right-hand side of a statement without axes (every axis summed, guard 1 included) is,
+  in a statement, its value: `to_indexed` computes it once (`evaluate_scalar`) and it enters as a
+  scalar; `double s = e;` converts it. `auto dot = x[j] * y[j]; r[i] = dot * x[i];` is Σⱼ xⱼyⱼ · xᵢ, and
+  `r[j] = dot;` broadcasts it over a new j. One whose axes cannot close (`auto e = x[j];`) is refused at
+  each use, by deleted overloads named `a_name_closes_its_axes_and_this_expression_cannot_be_closed`
+  (the compile-fail test `mdarray.named_expression_refused` now checks this one); a named target
+  (`auto t = c[i, k]; t = …`) stays refused. The nodes of the index notation are copyable too.
+- **Not yet**: common subexpressions computed once (6.2), and the engine shared with the random
+  variables (6.1); the lifetime nets N1 (`lifetimebound`) and N3 (the registry of the checked mode).
+- Tested: `tests/mdarray/named.cpp` (a live formula, operands, copies, owned temporaries, indexing,
+  closed axes and their broadcast, evaluation at each use) and the traits of the rules, flipped where
+  S19 refused; the 21 tests of `mdarray` pass with Apple Clang 21 and the five rule and named tests
+  with GCC 14.

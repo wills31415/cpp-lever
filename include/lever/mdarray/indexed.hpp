@@ -26,8 +26,10 @@
 //
 // Lazy, used where written: `a[i, j] * b[j, k]` is an expression of its statement, computed by the
 // assignment to `c[i, k]`, by the conversion to a scalar, or by a reduction, in one loop nest
-// without temporary arrays. It borrows the arrays it reads (a temporary array is moved into it);
-// a named expression, or a named target `auto t = c[i, k];`, is refused at compile time (S19).
+// without temporary arrays. It borrows the arrays it reads (a temporary array is moved into it).
+// A name closes its axes (S26): `auto e = x[j] * y[j];` is Σⱼ xⱼyⱼ, computed where e is used — as a
+// scalar in a statement, or `double s = e;` —, and a named expression whose axes cannot close
+// (`auto e = a[j];`, j once) is refused at its use; a named target `auto t = c[i, k];` is refused.
 //
 // Sums are taken in a fixed order (charter §2.3): the terms in row-major order of the summed axes
 // (in the order of their first appearance), combined by the pairwise tree of
@@ -177,9 +179,20 @@ concept indexed_scalar_operand = !indexed<T> && !axis_like<T> && !array_like<T> 
                                  !is_extents<std::remove_cvref_t<T>> && !is_mdposition<std::remove_cvref_t<T>> &&
                                  !is_mddisplacement<std::remove_cvref_t<T>>;
 
-// An unnamed expression of the index notation, or an axis (a name, taken as its positions).
+// Whether a named expression of the index notation closes its axes (S26: a name closes its axes):
+// as the right-hand side of a statement without axes, it breaks no rule — every axis summed, each at
+// least twice (guard 1). Defined below, with the rules of a statement.
+template <class Node>
+struct closes_its_axes;
+
+// A named expression that closes its axes: in a statement it is its value, a scalar.
 template <class T>
-concept indexed_operand = (indexed<T> && !std::is_lvalue_reference_v<T>) || axis_like<T>;
+concept closable = indexed<T> && std::is_lvalue_reference_v<T> && closes_its_axes<std::remove_cvref_t<T>>::value;
+
+// An expression of the index notation written in the statement, a named one that closes its axes, or
+// an axis (a name, taken as its positions).
+template <class T>
+concept indexed_operand = (indexed<T> && !std::is_lvalue_reference_v<T>) || closable<T> || axis_like<T>;
 
 template <class T>
 concept indexed_operand_rhs = indexed_operand<T> || indexed_scalar_operand<T>;
@@ -187,8 +200,9 @@ concept indexed_operand_rhs = indexed_operand<T> || indexed_scalar_operand<T>;
 template <class... T>
 concept indexed_operands = (indexed_operand<T> || ...) && (indexed_operand_rhs<T> && ...);
 
+// A named expression that does not close its axes (`auto e = a[j];`: j once): refused, with the rule.
 template <class T>
-concept named_indexed = indexed<T> && std::is_lvalue_reference_v<T>;
+concept named_indexed = indexed<T> && std::is_lvalue_reference_v<T> && !closes_its_axes<std::remove_cvref_t<T>>::value;
 
 template <class... T>
 concept refused_indexed_operands = (named_indexed<T> || ...) && ((indexed_operand_rhs<T> || named_indexed<T>) && ...);
@@ -196,10 +210,17 @@ concept refused_indexed_operands = (named_indexed<T> || ...) && ((indexed_operan
 template <class... T>
 concept mixed_worlds = ((indexed<T> || axis_like<T>) || ...) && ((array_like<T> || expression<T>) || ...);
 
+template <class Node>
+constexpr auto evaluate_scalar(Node const& node);
+
 template <class T>
 constexpr auto to_indexed(T&& t) {
     using U = std::remove_cvref_t<T>;
-    if constexpr (indexed<U>) {
+    if constexpr (indexed<U> && std::is_lvalue_reference_v<T>) {
+        // A named expression closes its axes (S26): its value, computed here, once per statement.
+        using value_type = std::remove_cvref_t<decltype(evaluate_scalar(t))>;
+        return indexed_scalar<value_type>(evaluate_scalar(t));
+    } else if constexpr (indexed<U>) {
         return U(md::move(t));
     } else if constexpr (axis_like<U>) {
         return indexed_axis<typename U::id_type>();
@@ -240,6 +261,11 @@ struct statement;
 template <class Lhs, class LhsStatic, class Rhs>
 inline constexpr int verdict = statement<Lhs, LhsStatic, Rhs>::verdict;
 
+template <class Node>
+struct closes_its_axes {
+    static constexpr bool value = verdict<tlist<>, tlist<>, Node> == 0;
+};
+
 // The deleted overloads of a statement that breaks a rule: the name of the template parameter is
 // the message (printed by GCC; shown by Clang in the note on the deleted declaration).
 #define LEVER_MDARRAY_REFUSED_STATEMENTS(declaration, applies, condition)                                        \
@@ -263,20 +289,16 @@ inline constexpr int verdict = statement<Lhs, LhsStatic, Rhs>::verdict;
 template <class Node>
 class indexed_base : public indexed_tag, public mdops::operand {
 public:
-    // A left-hand side without axes: `double s = x[i] * x[i];` (every axis is summed).
+    // A left-hand side without axes: `double s = x[i] * x[i];` (every axis is summed); the same for a
+    // named expression, which closes its axes (S26): `auto e = x[j] * y[j]; double s = e;`.
     template <class T>
         requires(scalar_target<T> && verdict<tlist<>, tlist<>, Node> == 0 &&
                  converts_exactly<decltype(evaluate_scalar(declval<Node const&>())), T>)
-    constexpr operator T() && {
+    constexpr operator T() const {
         return T{evaluate_scalar(static_cast<Node const&>(*this))};
     }
 
-    LEVER_MDARRAY_REFUSED_STATEMENTS(operator R() &&, scalar_target<R>, (verdict<tlist<>, tlist<>, Node>))
-
-    // A named expression is refused (S19): write the statement where the expression is used.
-    template <class a_named_expression_is_refused_write_the_statement_where_it_is_used>
-        requires scalar_target<a_named_expression_is_refused_write_the_statement_where_it_is_used>
-    operator a_named_expression_is_refused_write_the_statement_where_it_is_used() const& = delete;
+    LEVER_MDARRAY_REFUSED_STATEMENTS(operator R() const, scalar_target<R>, (verdict<tlist<>, tlist<>, Node>))
 };
 
 // --- Leaves --------------------------------------------------------------------------------------
@@ -323,7 +345,7 @@ public:
         (place_slot(mapping, rank++, axis, slots), ...);
     }
 
-    indexed_leaf(indexed_leaf const&) = delete;
+    constexpr indexed_leaf(indexed_leaf const&) = default;
     constexpr indexed_leaf(indexed_leaf&&) = default;
     indexed_leaf& operator=(indexed_leaf const&) & = delete;
     constexpr ~indexed_leaf() = default;
@@ -389,10 +411,10 @@ public:
     LEVER_MDARRAY_REFUSED_STATEMENTS(void operator=(R&&) &&, (writable && indexed_operand_rhs<R>),
                                      (verdict<tunique_t<occurrences>, static_lengths, indexed_t<R>>))
 
-    // A named target, or a named expression on the right, is refused (S19).
+    // A named target is refused (S19), and a named expression whose axes cannot close (S26).
     template <class a_named_target_is_refused_write_m_i_j_equals_the_expression>
     void operator=(a_named_target_is_refused_write_m_i_j_equals_the_expression&&) & = delete;
-    template <class R, class a_named_expression_is_refused_write_the_statement_where_it_is_used = void>
+    template <class R, class a_name_closes_its_axes_and_this_expression_cannot_be_closed = void>
         requires named_indexed<R>
     void operator=(R&&) && = delete;
 
@@ -480,7 +502,7 @@ public:
         std::size_t rank = 0;
         (place_slot(rank++, slots), ...);
     }
-    indexed_expression(indexed_expression const&) = delete;
+    constexpr indexed_expression(indexed_expression const&) = default;
     constexpr indexed_expression(indexed_expression&&) = default;
 
     template <class Ctx, class P, class L>
@@ -539,7 +561,7 @@ public:
     static constexpr bool is_function = false;
 
     constexpr explicit indexed_scalar(T v) : value_(md::move(v)) {}
-    indexed_scalar(indexed_scalar const&) = delete;
+    constexpr indexed_scalar(indexed_scalar const&) = default;
     constexpr indexed_scalar(indexed_scalar&&) = default;
 
     template <class Ctx, class P, class L>
@@ -568,7 +590,7 @@ public:
     static constexpr bool is_function = false;
 
     constexpr indexed_axis() noexcept = default;
-    indexed_axis(indexed_axis const&) = delete;
+    constexpr indexed_axis(indexed_axis const&) = default;
     constexpr indexed_axis(indexed_axis&&) noexcept = default;
 
     template <class Ctx, class P, class L>
@@ -594,7 +616,7 @@ public:
     static constexpr bool is_function = false;
 
     constexpr indexed_kronecker() noexcept = default;
-    indexed_kronecker(indexed_kronecker const&) = delete;
+    constexpr indexed_kronecker(indexed_kronecker const&) = default;
     constexpr indexed_kronecker(indexed_kronecker&&) noexcept = default;
 
     template <class Ctx, class P, class L>
@@ -636,7 +658,7 @@ public:
     static constexpr bool is_function = op_is_function<Op>;
 
     constexpr indexed_node(Op op, Children&&... c) : op_(md::move(op)), children_(md::move(c)...) {}
-    indexed_node(indexed_node const&) = delete;
+    constexpr indexed_node(indexed_node const&) = default;
     constexpr indexed_node(indexed_node&&) = default;
 
     template <class Ctx, class P, class L>
@@ -861,7 +883,7 @@ public:
     static constexpr bool is_function = false;
 
     constexpr explicit indexed_reduction(Child&& child) : child_(md::move(child)) {}
-    indexed_reduction(indexed_reduction const&) = delete;
+    constexpr indexed_reduction(indexed_reduction const&) = default;
     constexpr indexed_reduction(indexed_reduction&&) = default;
 
     template <class Ctx, class P, class L>
@@ -1007,7 +1029,7 @@ constexpr auto evaluate_scalar(Node const& node) {
 // rules of the operators: unnamed expressions, axes and scalars.
 template <class F, class... T>
 constexpr auto make_function_node(F const& f, T&&... t) {
-    static_assert(!refused_indexed_operands<T...>, "lever: a named expression is refused; write the statement where it is used");
+    static_assert(!refused_indexed_operands<T...>, "lever: a name closes its axes, and this expression cannot be closed (an axis once)");
     static_assert(!mixed_worlds<T...>, "lever: a whole array does not mix with the index notation; index it, a[i, j]");
     static_assert(indexed_applies<function_op<F>, T...>, "lever: the function does not apply to the elements");
     return make_indexed_node(function_op<F>{f}, md::forward<T>(t)...);
@@ -1216,7 +1238,7 @@ struct axis_reducer {
         }
     }
 
-    template <class E, class a_named_expression_is_refused_write_the_statement_where_it_is_used = void>
+    template <class E, class a_name_closes_its_axes_and_this_expression_cannot_be_closed = void>
         requires named_indexed<E>
     void operator()(E&&) const = delete;
 
@@ -1246,7 +1268,7 @@ namespace detail::mdops {
     constexpr auto operator symbol(A&& a, B&& b) {                                                                  \
         return md::make_indexed_node(md::functor{}, md::forward<A>(a), md::forward<B>(b));                          \
     }                                                                                                               \
-    template <class A, class B, class a_named_expression_is_refused_write_the_statement_where_it_is_used = void>    \
+    template <class A, class B, class a_name_closes_its_axes_and_this_expression_cannot_be_closed = void>    \
         requires md::refused_indexed_operands<A, B>                                                                 \
     auto operator symbol(A&&, B&&) = delete;                                                                        \
     template <class A, class B, class a_whole_array_does_not_mix_with_the_index_notation_index_it_a_i_j = void>     \
@@ -1275,7 +1297,7 @@ template <class A>
 constexpr auto operator!(A&& a) {
     return md::make_indexed_node(md::not_op{}, md::forward<A>(a));
 }
-template <class A, class a_named_expression_is_refused_write_the_statement_where_it_is_used = void>
+template <class A, class a_name_closes_its_axes_and_this_expression_cannot_be_closed = void>
     requires md::refused_indexed_operands<A>
 auto operator!(A&&) = delete;
 
@@ -1285,7 +1307,7 @@ template <class A>
 constexpr auto operator-(A&& a) {
     return md::make_indexed_node(md::negate_op{}, md::forward<A>(a));
 }
-template <class A, class a_named_expression_is_refused_write_the_statement_where_it_is_used = void>
+template <class A, class a_name_closes_its_axes_and_this_expression_cannot_be_closed = void>
     requires md::refused_indexed_operands<A>
 auto operator-(A&&) = delete;
 

@@ -43,7 +43,7 @@ constexpr bool rules(M& mat, V& vec) {
     static_assert(requires { vec[i] = (mat + mat)[i, 0]; } && requires { vec[i] = (mat + mat)[i, i]; });
     static_assert(!requires { vec[i] = (vec + vec)[i, j]; } && !requires { vec[i] = (mat + mat)[i]; });
     static_assert(!requires { vec[i] = (vec + vec) * vec[i]; }, "index it: (vec + vec)[i]");
-    static_assert(!requires(decltype(vec + vec)& named) { vec[i] = named[i]; }, "a named expression");
+    static_assert(requires(decltype(vec + vec)& named) { vec[i] = named[i]; }, "a named expression, borrowed (S26)");
     static_assert(!requires { (vec + vec)[i] = vec[i]; }, "an expression is not a target");
     return true;
 }

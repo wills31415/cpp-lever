@@ -17,12 +17,11 @@
 //
 // Lazy, used where written: `a * b + 1` is an expression, computed in one fused loop by the
 // array that receives it (`lever::mdarray c = …`, `c = …`) or by a reduction (`lever::sum(a * b)`);
-// measured at the speed of the hand-written loop, without allocation (S19). An expression holds
-// references to the arrays it reads, valid until the end of the statement, so a named expression
-// is refused at compile time: `auto e = a + b;` compiles, but every use of `e` is refused with a
-// message naming the rule; name the array instead, `lever::mdarray c = a + b;`. A temporary array
-// operand (`f() + a`) is moved into the expression, which owns it. std::move(e) remains an
-// explicit escape, valid while the arrays that e reads live.
+// measured at the speed of the hand-written loop, without allocation (S19). An expression borrows
+// the arrays it reads and owns the temporaries (`f() + a`: moved into it). Named (S26),
+// `auto e = a + b;` is an expression, evaluated at each use with the values of that moment, an
+// operand like a named array (borrowed by the expressions that use it), copied with what it holds;
+// `lever::mdarray c = a + b;` is the value. An expression must not outlive the arrays it borrows.
 #pragma once
 
 #include <lever/core/contract.hpp>
@@ -65,16 +64,18 @@ namespace detail::md {
 template <class T>
 concept array_like = is_mdarray<std::remove_cvref_t<T>> || is_view<std::remove_cvref_t<T>>;
 
-// An expression given as an rvalue (a temporary, or std::move of a named one).
+// An expression given as an rvalue (a temporary, or std::move of a named one): moved into the
+// expressions that use it.
 template <class T>
 concept unnamed_expression = expression<T> && !std::is_lvalue_reference_v<T>;
 
-// A named expression: refused as an operand (S19).
+// A named expression (`auto e = a + b;`, design/decisions.md S26): an operand like a named array,
+// borrowed by the expressions that use it, and evaluated at each use with the values of that moment.
 template <class T>
 concept named_expression = expression<T> && std::is_lvalue_reference_v<T>;
 
 template <class T>
-concept array_operand = array_like<T> || unnamed_expression<T>;
+concept array_operand = array_like<T> || expression<T>;
 
 // Anything else is a scalar, applied at every position (whether the operation exists on the
 // elements is checked separately).
@@ -268,10 +269,36 @@ struct scalar_leaf {
     constexpr bool overlaps(void const*, void const*) const noexcept { return false; }
 };
 
+// A named expression, borrowed: the leaf reads it where it stands (it must outlive its users, as a
+// named array does).
+template <class Expression>
+struct expression_ref {
+    using extents_type = typename Expression::extents_type;
+    using value_type = typename Expression::value_type;
+
+    Expression const* expression;
+
+    constexpr extents_type const& extents() const noexcept { return expression->extents(); }
+    template <class P>
+    constexpr decltype(auto) at(P const& p) const {
+        return expression->at(p);
+    }
+    constexpr decltype(auto) flat(std::size_t k) const { return expression->flat(k); }
+    template <class Layout>
+    static constexpr bool flat_for = Expression::template flat_for<Layout>;
+    template <class T, class Mapping>
+    constexpr bool reads_elsewhere(T const* out, Mapping const& m) const noexcept {
+        return expression->reads_elsewhere(out, m);
+    }
+    constexpr bool overlaps(void const* lo, void const* hi) const noexcept { return expression->overlaps(lo, hi); }
+};
+
 template <class T>
 constexpr auto make_operand(T&& t) {
     using U = std::remove_cvref_t<T>;
-    if constexpr (expression<U>) {
+    if constexpr (expression<U> && std::is_lvalue_reference_v<T>) {
+        return expression_ref<U>{&t};
+    } else if constexpr (expression<U>) {
         return U(md::move(t));
     } else if constexpr (is_mdarray<U> && !std::is_lvalue_reference_v<T>) {
         return owned_leaf<U>{md::move(t)};
@@ -352,7 +379,9 @@ public:
         }
     }
 
-    elementwise(elementwise const&) = delete;
+    // A copy copies what the expression holds: borrowed arrays stay borrowed, owned temporaries are
+    // copied (S26). No assignment: an expression is not rebound.
+    constexpr elementwise(elementwise const&) = default;
     elementwise& operator=(elementwise const&) = delete;
     elementwise& operator=(elementwise&&) = delete;
     constexpr elementwise(elementwise&&) = default;
@@ -390,16 +419,19 @@ public:
     }
 
     // The index notation on an expression (S22): (a + b)[i, j], read at the positions of the axes
-    // (narrow contract: every integer lies in its dimension). An expression of its statement, which
-    // owns the expression; a named expression is refused.
+    // (narrow contract: every integer lies in its dimension). Written there, the leaf owns the
+    // expression; named, it borrows it.
     template <class... S>
         requires(sizeof...(S) == rank() && with_axes<S...>)
     constexpr auto operator[](S const&... slots) && {
         return make_expression_leaf(md::move(*this), slots...);
     }
-    template <class... S, class a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression = void>
+    // A named expression indexed, e[i, j] (S26): borrowed, as a named array is.
+    template <class... S>
         requires(sizeof...(S) == rank() && with_axes<S...>)
-    void operator[](S const&...) const& = delete;
+    constexpr auto operator[](S const&... slots) const& {
+        return make_expression_leaf(expression_ref<elementwise>{this}, slots...);
+    }
 
     // out[m(i)] = the value at i, for every position i, in one loop (the caller has checked the
     // shapes and the aliasing).
@@ -437,15 +469,12 @@ constexpr auto make_elementwise(Op op, T&&... t) {
 template <class Op, class... T>
 concept applies = requires(Op const& op, element_t<T> const&... e) { op(e...); };
 
-// Operands of an elementwise operation: at least one array, no named expression, static
+// Operands of an elementwise operation: at least one array or expression, static
 // extents that agree, and the operation defined on the elements.
 template <class Op, class... T>
 concept elementwise_operands =
     (operand<T> && ...) && (array_operand<T> || ...) && shapes_agree<T...> && applies<Op, T...>;
 
-// The same operands with a named expression among them: refused, with the reason.
-template <class... T>
-concept refused_operands = (named_expression<T> || ...) && ((operand<T> || named_expression<T>) && ...);
 
 // An integer operand of a floating-point operation, converted explicitly: the usual arithmetic
 // conversion, the same value, without the warning of -Wconversion on every instantiation (a
@@ -719,10 +748,7 @@ namespace detail::mdops {
         requires md::elementwise_operands<md::functor, A, B>                                                           \
     constexpr auto operator symbol(A&& a, B&& b) {                                                                     \
         return md::make_elementwise(md::functor{}, md::forward<A>(a), md::forward<B>(b));                              \
-    }                                                                                                                  \
-    template <class A, class B, class a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression = void> \
-        requires md::refused_operands<A, B>                                                                            \
-    auto operator symbol(A&&, B&&) = delete;
+    }
 
 LEVER_MDARRAY_BINARY_OPERATOR(+, add_op)
 LEVER_MDARRAY_BINARY_OPERATOR(-, subtract_op)
@@ -745,9 +771,6 @@ template <class A>
 constexpr auto operator!(A&& a) {
     return md::make_elementwise(md::not_op{}, md::forward<A>(a));
 }
-template <class A, class a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression = void>
-    requires md::refused_operands<A>
-auto operator!(A&&) = delete;
 
 template <class A>
     requires md::elementwise_operands<md::negate_op, A>
@@ -759,12 +782,6 @@ template <class A>
 constexpr auto operator+(A&& a) {
     return md::make_elementwise(md::identity_op{}, md::forward<A>(a));
 }
-template <class A, class a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression = void>
-    requires md::refused_operands<A>
-auto operator-(A&&) = delete;
-template <class A, class a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression = void>
-    requires md::refused_operands<A>
-auto operator+(A&&) = delete;
 
 // a op= b is a = a op b: in place, b read at the positions written or copied first (aliasing).
 #define LEVER_MDARRAY_COMPOUND(symbol, functor)                                                                        \
@@ -776,11 +793,7 @@ auto operator+(A&&) = delete;
     constexpr lever::mdarray<T, E, L>& operator symbol##=(lever::mdarray<T, E, L>& a, B&& b) {                          \
         return a = md::make_elementwise(md::functor{}, static_cast<lever::mdarray<T, E, L> const&>(a),                 \
                                         md::forward<B>(b));                                                            \
-    }                                                                                                                  \
-    template <class T, class E, class L, class B,                                                                      \
-              class a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression = void>                   \
-        requires md::named_expression<B>                                                                               \
-    lever::mdarray<T, E, L>& operator symbol##=(lever::mdarray<T, E, L>&, B&&) = delete;
+    }
 
 LEVER_MDARRAY_COMPOUND(+, add_op)
 LEVER_MDARRAY_COMPOUND(-, subtract_op)
@@ -821,10 +834,6 @@ public:
     constexpr decltype(auto) operator()(T&&... t) const {
         return f_(detail::md::forward<T>(t)...);
     }
-
-    template <class... T>
-        requires detail::md::refused_operands<T...>
-    void operator()(T&&...) const = delete;
 
 private:
     F f_;

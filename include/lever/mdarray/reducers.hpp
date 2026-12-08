@@ -91,11 +91,6 @@ constexpr auto lever_reduce(argmax_kind, A&& a) {
     return md::argmax_of(md::forward<A>(a));
 }
 
-// A named expression is refused (S19): reduce the expression where it is written.
-template <class Kind, class A>
-    requires md::refused_reduction<A>
-refusal<struct a_named_expression_is_refused_reduce_the_expression_where_it_is_written> lever_reduce(Kind, A&&);
-
 // --- Elementwise min and max: arrays, views, expressions and scalars, or the index notation -----
 
 template <class A, class B>
@@ -111,9 +106,8 @@ constexpr auto lever_reduce(max_kind, A&& a, B&& b) {
     return md::greater_of(md::forward<A>(a), md::forward<B>(b));
 }
 template <class Kind, class A, class B>
-    requires((std::is_same_v<Kind, min_kind> || std::is_same_v<Kind, max_kind>) &&
-             (md::refused_operands<A, B> || md::refused_indexed_operands<A, B>))
-refusal<struct a_named_expression_is_refused_write_the_expression_where_it_is_used> lever_reduce(Kind, A&&, B&&);
+    requires((std::is_same_v<Kind, min_kind> || std::is_same_v<Kind, max_kind>) && md::refused_indexed_operands<A, B>)
+refusal<struct a_name_closes_its_axes_and_this_expression_cannot_be_closed> lever_reduce(Kind, A&&, B&&);
 template <class Kind, class A, class B>
     requires((std::is_same_v<Kind, min_kind> || std::is_same_v<Kind, max_kind>) && md::mixed_worlds<A, B>)
 refusal<struct a_whole_array_does_not_mix_with_the_index_notation_index_it_a_i_j> lever_reduce(Kind, A&&, B&&);
