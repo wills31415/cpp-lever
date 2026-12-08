@@ -81,9 +81,11 @@ void elementary() {
     for (std::size_t k = 0; k < n; ++k) x[k] = static_cast<double>(k) * 0.1 - 5;
     c = lever::exp(x) / (1.0 + lever::exp(x));
     for (std::size_t k = 0; k < n; ++k) LEVER_TEST_CHECK(c[k] == lever::exp(x[k]) / (1.0 + lever::exp(x[k])));
-    vector d = lever::sin(x) * lever::sin(x) + lever::cos(x) * lever::cos(x);
+    // Products only: a product followed by a sum may be fused differently in the test and in the
+    // library's loop under the FMA variant (charter §4.1).
+    vector d = lever::sin(x) * lever::cos(x) * lever::sin(x);
     for (std::size_t k = 0; k < n; ++k) {
-        LEVER_TEST_CHECK(d[k] == lever::sin(x[k]) * lever::sin(x[k]) + lever::cos(x[k]) * lever::cos(x[k]));
+        LEVER_TEST_CHECK(d[k] == lever::sin(x[k]) * lever::cos(x[k]) * lever::sin(x[k]));
     }
 }
 
