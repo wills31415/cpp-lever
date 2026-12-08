@@ -68,11 +68,13 @@ constexpr bool rules(M& mat, V& vec) {
     // A whole array does not mix with the index notation.
     static_assert(!requires { vec[i] = vec * vec[i]; });
     static_assert(!requires { vec[i] + mat; });
-    // Named expressions and targets.
+    // A name closes its axes (S26): a named expression is its value with every axis summed — usable
+    // when its axes close (i twice), refused when they do not (i once); a named target is refused.
     static_assert(!requires(decltype(vec[i] * 2)& named) { vec[i] = named; });
     static_assert(!requires(decltype(vec[i] * 2)& named) { named + vec[i]; });
     static_assert(!requires(decltype(vec[i])& target) { target = vec[i] * 2; });
-    static_assert(!requires(decltype(vec[i] * vec[i])& named) { static_cast<double>(named); });
+    static_assert(requires(decltype(vec[i] * vec[i])& named) { static_cast<double>(named); });
+    static_assert(requires(decltype(vec[i] * vec[i])& named) { vec[j] = named * vec[j]; });
     // No arithmetic on axes inside brackets, no unary plus.
     static_assert(!requires { vec[i + 1]; });
     // Rank: as many slots as dimensions.

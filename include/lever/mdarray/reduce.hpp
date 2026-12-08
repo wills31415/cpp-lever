@@ -161,12 +161,10 @@ private:
     extents_type extents_;
 };
 
-// An array, a view or an unnamed expression.
+// An array, a view or an expression, written there or named (S26).
 template <class A>
-concept reducible = array_like<A> || unnamed_expression<A>;
+concept reducible = array_like<A> || expression<A>;
 
-template <class A>
-concept refused_reduction = named_expression<A>;
 
 template <class A>
 using reduction_value_t = std::remove_cvref_t<decltype(declval<row_major<operand_t<A>> const&>()(std::size_t{}))>;

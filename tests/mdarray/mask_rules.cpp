@@ -47,7 +47,7 @@ concept located = requires(A&& a) { lever::argmin(static_cast<A&&>(a)); };
 // A sum or a product of truth values is refused: count them; all, any and count take truth values.
 static_assert(!summable<real_mask> && !multipliable<real_mask> && !summable<truth_array&>);
 static_assert(countable<real_mask> && every_testable<truth_array&> && !countable<reals&> && !every_testable<ints&>);
-static_assert(located<reals&> && located<real_mask> && !located<real_mask&>);
+static_assert(located<reals&> && located<real_mask> && located<real_mask&>);
 static_assert(summable<decltype(std::declval<real_mask>() * std::declval<reals const&>())>, "an Iverson bracket");
 
 template <class A, class B>
@@ -83,9 +83,9 @@ static_assert(!lesser<ints&, unsigned> && !lesser<naturals&, int> && !selectable
 static_assert(!lesser<truth_array&, int> && lesser<truth_array&, bool>);
 static_assert(std::is_same_v<decltype(lever::mdarray(lever::min(std::declval<ints const&>(), 0.5))), reals>);
 
-// Named expressions are refused (S19).
-static_assert(!countable<real_mask&> && !every_testable<real_mask const&> && !selectable<real_mask&, double, double>);
-static_assert(!lesser<real_mask&, bool> && !negatable<real_mask&> && !elementwise_equal<real_mask&, real_mask>);
+// Named expressions are operands like named arrays (S26; S19 refused them).
+static_assert(countable<real_mask&> && every_testable<real_mask const&> && selectable<real_mask&, double, double>);
+static_assert(negatable<real_mask&> && elementwise_equal<real_mask&, real_mask>);
 
 // argmin and argmax along one axis only (a position along it).
 template <class A, class B>

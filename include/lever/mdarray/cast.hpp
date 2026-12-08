@@ -6,7 +6,7 @@
 //     f = lever::cast<float>(x);           // doubles rounded to floats
 //
 // Any conversion static_cast allows; the guarantee of the result is that of static_cast<T> on the
-// elements. A named expression is refused (S19).
+// elements.
 #pragma once
 
 #include <lever/mdarray/detail/base.hpp>
@@ -38,8 +38,8 @@ template <class T, class A>
 constexpr auto cast(A&& a) {
     return detail::md::make_indexed_node(detail::md::cast_op<T>{}, detail::md::forward<A>(a));
 }
-template <class T, class A, class a_named_expression_is_refused_write_the_expression_where_it_is_used = void>
-    requires(detail::md::refused_operands<A> || detail::md::refused_indexed_operands<A>)
+template <class T, class A, class a_name_closes_its_axes_and_this_expression_cannot_be_closed = void>
+    requires detail::md::refused_indexed_operands<A>
 void cast(A&&) = delete;
 
 } // namespace lever

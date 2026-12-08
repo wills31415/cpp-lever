@@ -1,10 +1,12 @@
-// Must NOT compile: a named expression is refused, and the message says why (tests/CMakeLists.txt,
-// design/decisions.md S19).
+// Must NOT compile: a name closes its axes (design/decisions.md S26), and `x[j]` alone cannot be closed
+// (j appears once: guard 1), so using it is refused, and the message says why (tests/CMakeLists.txt).
 #include <lever/mdarray.hpp>
 
 int main() {
-    lever::mdarray<double, lever::dims<1>> const a(3), b(3);
-    auto e = a + b;
-    lever::mdarray<double, lever::dims<1>> const c = e;
-    return static_cast<int>(c[0]);
+    auto [i, j] = lever::axis<2>();
+    lever::mdarray<double, lever::dims<1>> const x(3);
+    lever::mdarray<double, lever::dims<1>> r(3);
+    auto e = x[j];
+    r[i] = e * x[i];
+    return static_cast<int>(r[0]);
 }

@@ -55,7 +55,7 @@ concept indexed_call = indexed_operands<T...>;
 // a == b is the equality of two arrays).
 template <class Truth, class... T>
 concept one_truth_value_for_a_mask =
-    std::is_same_v<std::remove_cvref_t<Truth>, bool> && ((array_operand<T> || named_expression<T>) || ...);
+    std::is_same_v<std::remove_cvref_t<Truth>, bool> && (array_operand<T> || ...);
 
 // The rank, in row-major order, of the first least (Least) or greatest value; of the first NaN if
 // there is one.
@@ -122,12 +122,6 @@ template <class A, class B>
 constexpr auto not_equal(A&& a, B&& b) {
     return detail::md::make_elementwise(detail::md::not_equal_op{}, detail::md::forward<A>(a), detail::md::forward<B>(b));
 }
-template <class A, class B, class a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression = void>
-    requires detail::md::refused_operands<A, B>
-void equal(A&&, B&&) = delete;
-template <class A, class B, class a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression = void>
-    requires detail::md::refused_operands<A, B>
-void not_equal(A&&, B&&) = delete;
 
 // --- where, min, max: in both worlds ---------------------------------------------------------------
 
@@ -176,10 +170,11 @@ constexpr auto greater_of(A&& a, B&& b) {
 
 } // namespace detail::md
 
-// Refused, each with its reason: a named expression (S19), the two worlds mixed (S21), one truth
-// value where a mask is expected (min and max: <lever/mdarray/reducers.hpp>).
-template <class Truth, class A, class B, class a_named_expression_is_refused_write_the_expression_where_it_is_used = void>
-    requires(detail::md::refused_operands<Truth, A, B> || detail::md::refused_indexed_operands<Truth, A, B>)
+// Refused, each with its reason: a named expression of the index notation whose axes cannot be
+// closed (S26), the two worlds mixed (S21), one truth value where a mask is expected (min and max:
+// <lever/mdarray/reducers.hpp>).
+template <class Truth, class A, class B, class a_name_closes_its_axes_and_this_expression_cannot_be_closed = void>
+    requires detail::md::refused_indexed_operands<Truth, A, B>
 void where(Truth&&, A&&, B&&) = delete;
 template <class Truth, class A, class B, class a_whole_array_does_not_mix_with_the_index_notation_index_it_a_i_j = void>
     requires detail::md::mixed_worlds<Truth, A, B>

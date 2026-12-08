@@ -3082,3 +3082,57 @@ The third part of S27 (decision 4), implemented, except `3 * si::metre` itself:
 
 Tested: the 91 tests of `bigint`, `integer`, `rational`, `certified`, `real`, the elementary functions on
 certified and real numbers, `random`, `logic`, `measure_theory` and `linear` pass with Apple Clang 21.
+
+## S33 — Named expressions, implemented: live formulas, and a name closes its axes (2026-12-08)
+
+The step of S26 that settles G (b), except common subexpressions:
+
+- **Whole arrays.** `auto e = a + b;` is an operand like a named array: the expressions that use it
+  borrow it (`expression_ref`, a leaf that reads it where it stands), `lever::mdarray c = e;`,
+  `c = e;`, `lever::sum(e)`, `e[i]` and every operator take it, and it is evaluated at each use with
+  the values of that moment. An expression copies what it holds (G10 (i)): borrowed arrays stay
+  borrowed, owned temporaries are copied; it is not assignable (an expression is not rebound). The
+  refusals of S19 — operands, construction, assignment, reductions, `where`, `equal`, compound
+  assignments — are removed with their messages; `std::move(e)` is no longer an escape, since nothing
+  needs one.
+- **The index notation: a name closes its axes.** A named expression of the index notation that is
+  valid as the right-hand side of a statement without axes (every axis summed, guard 1 included) is,
+  in a statement, its value: `to_indexed` computes it once (`evaluate_scalar`) and it enters as a
+  scalar; `double s = e;` converts it. `auto dot = x[j] * y[j]; r[i] = dot * x[i];` is Σⱼ xⱼyⱼ · xᵢ, and
+  `r[j] = dot;` broadcasts it over a new j. One whose axes cannot close (`auto e = x[j];`) is refused at
+  each use, by deleted overloads named `a_name_closes_its_axes_and_this_expression_cannot_be_closed`
+  (the compile-fail test `mdarray.named_expression_refused` now checks this one); a named target
+  (`auto t = c[i, k]; t = …`) stays refused. The nodes of the index notation are copyable too.
+- **Not yet**: common subexpressions computed once (6.2), and the engine shared with the random
+  variables (6.1); the lifetime nets N1 (`lifetimebound`) and N3 (the registry of the checked mode).
+- Tested: `tests/mdarray/named.cpp` (a live formula, operands, copies, owned temporaries, indexing,
+  closed axes and their broadcast, evaluation at each use) and the traits of the rules, flipped where
+  S19 refused; the 21 tests of `mdarray` pass with Apple Clang 21 and the five rule and named tests
+  with GCC 14.
+
+## S34 — Integers of different signedness, on every arithmetic operator (2026-12-08)
+
+The last part of S26's F1, implemented (`<lever/mdarray/expression.hpp>`, `<lever/mdarray/indexed.hpp>`):
+the trap of C++'s usual arithmetic conversions — a signed and an unsigned integer whose common type is
+unsigned, −1 + 0u — on `+ − × ÷` of arrays, expressions and the index notation, and on the compound
+assignments of arrays.
+
+- Two operands that are arrays, expressions or (in the index notation) axes, with such element
+  types, are refused at compile time, with the rule as message
+  (`integers_of_different_signedness_cast_one_with_lever_cast`): every element would need a check.
+  Promoted types are no trap (`unsigned char` with `int` gives `int`). An axis is a family of signed
+  positions: `u[i] * i` for an array of unsigned is refused too — cast one of them.
+- A scalar of the other signedness adopts the element type of the operand it meets, when it fits: a
+  narrow contract (`LEVER_PRE(fits_in<E>(x))`), checked once, where the expression is written.
+  `counts + 1` adds a `std::size_t` 1, `ints * 5u` multiplies by the int 5 (−5, not 4294967291), and
+  `counts + (−1)` violates the contract (the test `mdarray.signedness_enforce` terminates under
+  enforce).
+- Comparisons keep S22's rule (mathematical values, `−1 < 0u` holds); `where`, `min` and `max` keep
+  theirs (no lossy common type).
+- Tested: `tests/mdarray/signedness.cpp` (traits in both worlds, adopted values, compound assignment)
+  with Apple Clang 21 and GCC 14.
+
+**Not done, recorded**: the lifetime net N1 (`[[clang::lifetimebound]]`) is not applied — on the
+forwarding parameters of the operators it would also warn when a temporary array is moved into an
+expression, which owns it; it needs overloads by value category, a step of its own. N3 (the registry
+of the checked mode) and the common subexpressions (6.2) remain.

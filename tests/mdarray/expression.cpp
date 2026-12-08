@@ -28,16 +28,17 @@ static_assert(!addable<M, lever::mdarray<double, lever::dims<3>>>, "different ra
 static_assert(!addable<M, char const*>, "no operation on the elements");
 static_assert(!addable<double, double> || std::is_same_v<decltype(1.0 + 1.0), double>);
 
-// A named expression is refused everywhere, an unnamed one accepted (S19).
+// A named expression is an operand like a named array, borrowed, and an expression copies what it
+// holds (design/decisions.md S26; S19 refused named expressions).
 using E = decltype(std::declval<M const&>() + std::declval<M const&>());
 static_assert(lever::detail::md::expression<E>);
-static_assert(addable<E, M> && addable<E&&, double> && !addable<E&, M> && !addable<M, E const&>);
-static_assert(std::is_constructible_v<M, E> && !std::is_constructible_v<M, E&> && !std::is_constructible_v<M, E const&>);
-static_assert(std::is_assignable_v<M&, E> && !std::is_assignable_v<M&, E&>);
+static_assert(addable<E, M> && addable<E&&, double> && addable<E&, M> && addable<M, E const&>);
+static_assert(std::is_constructible_v<M, E> && std::is_constructible_v<M, E&> && std::is_constructible_v<M, E const&>);
+static_assert(std::is_assignable_v<M&, E> && std::is_assignable_v<M&, E&>);
 template <class A>
 concept summable = requires(A&& a) { lever::sum(static_cast<A&&>(a)); };
-static_assert(summable<E> && !summable<E&> && summable<M&>);
-static_assert(!std::is_copy_constructible_v<E>);
+static_assert(summable<E> && summable<E&> && summable<M&>);
+static_assert(std::is_copy_constructible_v<E> && !std::is_copy_assignable_v<E>);
 
 // Only exact conversions into the result (design/decisions.md S26, F2): doubles are not ints, ints
 // are doubles, int64 are not, doubles are not floats.

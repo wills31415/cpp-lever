@@ -137,6 +137,7 @@ lever_add_test(bigint/divide_precondition.cpp SEMANTIC enforce TERMINATES EXPECT
 lever_add_test(linear/vector_index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: i < n")
 lever_add_test(mdarray/index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: extents_\\.contains")
 lever_add_test(mdarray/argmin_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: n > 0")
+lever_add_test(mdarray/signedness_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: fits_in")
 lever_add_test(mdarray/expression_index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: fits<index_alias>")
 lever_add_test(integer/divide_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: !b.is_zero\\(\\)")
 lever_add_test(integer/power_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: k >= 0")
@@ -254,9 +255,10 @@ lever_add_compile_fail_test(probability.untagged_cdf_refused probability/untagge
                             EXPECT "cdf_of_a_law_over_double_is_approximate_ask_for_lever_approximate|attempting to reference a deleted function")
 lever_add_compile_fail_test(probability.untagged_draw_refused probability/untagged_draw_refused.cpp
                             EXPECT "this_law_has_no_exact_draw_ask_for_lever_approximate|attempting to reference a deleted function")
-# A named lazy expression is refused (design/decisions.md S19).
+# A name closes its axes: a named expression of the index notation whose axes cannot be closed is
+# refused (design/decisions.md S26).
 lever_add_compile_fail_test(mdarray.named_expression_refused mdarray/named_expression_refused.cpp
-                            EXPECT "a_named_expression_is_refused|attempting to reference a deleted function")
+                            EXPECT "a_name_closes_its_axes_and_this_expression_cannot_be_closed|attempting to reference a deleted function")
 # An axis absent on the left that appears once on the right is never summed silently (guard 1 of
 # the index notation, design/decisions.md S21).
 lever_add_compile_fail_test(mdarray.axis_summed_once_refused mdarray/axis_summed_once_refused.cpp

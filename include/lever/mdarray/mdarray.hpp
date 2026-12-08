@@ -263,20 +263,14 @@ public:
         copy_from(other.view());
     }
 
-    // From a whole-array expression: lever::mdarray c = a * b + 1; computed in one loop.
+    // From a whole-array expression, written here or named (S26): lever::mdarray c = a * b + 1;
+    // computed in one loop.
     template <detail::md::expression E>
-        requires(!std::is_lvalue_reference_v<E> &&
-                 std::is_constructible_v<extents_type, typename std::remove_cvref_t<E>::extents_type> &&
+        requires(std::is_constructible_v<extents_type, typename std::remove_cvref_t<E>::extents_type> &&
                  detail::md::converts_exactly<typename std::remove_cvref_t<E>::value_type, value_type>)
     constexpr mdarray(E&& e) : mdarray(extents_type(e.extents())) {
         e.evaluate_into(data(), mapping_);
     }
-
-    // A named expression is refused (design/decisions.md S19): an expression is computed where it
-    // is written; name the array it computes instead, `lever::mdarray c = a + b;`.
-    template <detail::md::expression a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression>
-        requires std::is_lvalue_reference_v<a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression>
-    mdarray(a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression&&) = delete;
 
     constexpr mdarray(mdarray const&) = default;
     constexpr mdarray(mdarray&& other) noexcept : mapping_(other.mapping_), storage_(detail::md::move(other.storage_)) {
@@ -294,8 +288,7 @@ public:
 
     // c = expression: c takes the value (and the shape) of the expression.
     template <detail::md::expression E>
-        requires(!std::is_lvalue_reference_v<E> &&
-                 std::is_constructible_v<extents_type, typename std::remove_cvref_t<E>::extents_type> &&
+        requires(std::is_constructible_v<extents_type, typename std::remove_cvref_t<E>::extents_type> &&
                  detail::md::converts_exactly<typename std::remove_cvref_t<E>::value_type, value_type>)
     constexpr mdarray& operator=(E&& e) {
         if (extents() == e.extents() && !e.reads_elsewhere(static_cast<element_type const*>(data()), mapping_)) {
@@ -307,10 +300,6 @@ public:
         }
         return *this;
     }
-
-    template <detail::md::expression a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression>
-        requires std::is_lvalue_reference_v<a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression>
-    mdarray& operator=(a_named_expression_is_refused_name_the_array_mdarray_c_equals_expression&&) = delete;
 
     // --- Access ------------------------------------------------------------------------------------
 
