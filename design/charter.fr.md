@@ -2,7 +2,7 @@
 
 > Traduction française de [`design/charter.md`](charter.md), qui est la source et fait référence.
 
-<!-- translation-of: design/charter.md sha256:b05384fe9134 -->
+<!-- translation-of: design/charter.md sha256:e4d2fe8c2fdf -->
 
 Statut : charte confrontée à une recherche documentaire,
 décisions 1 à 30 tranchées avec l'utilisateur. À figer après le squelette vertical, qui doit
@@ -375,7 +375,10 @@ automatiquement, jamais écrites à la main.
 ### 7.4 Runs de fond
 
 Déclenchés au repos (deux heures sans activité, au plus une fois par 24 heures), annulés dès qu'une
-PR démarre, placés là où la réserve a de la place, jamais bloquants (un échec ouvre un ticket).
+PR démarre, placés là où la réserve a de la place, jamais bloquants pour une PR. Un échec est une
+anomalie de la CI (la base ne reçoit que des PR vertes : un test que la sélection a manqué, une
+machine, un environnement qui a changé, un test instable) : il est consigné, et la version attend
+qu'il soit expliqué.
 
 **Veille de la plateforme** : tout ce dont le dépôt dépend chez le fournisseur (runners, images,
 outils et versions, actions, environnements d'exécution, limites) est inventorié automatiquement ;

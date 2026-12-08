@@ -41,11 +41,11 @@ secret_scope:
 
 # Background runs (charter §7.4): the CI workflow on the base with every test, started by a pass of
 # Converge when the repository is idle, at most once per period, cancelled as soon as a pull
-# request starts, never blocking; a failure opens an issue with this label.
+# request starts, never blocking a pull request; a failure is a CI anomaly (signal `main`), and the
+# release waits until it is explained.
 background:
   idle_hours: 2
   every_hours: 24
-  issue_label: background
 
 # Timeouts per job computed on the history (charter §7.3, ci/engine/timeouts.py): over the last
 # `runs` successful runs of the CI workflow, clamp(ceil(factor x longest run time), floor, ceiling)
@@ -68,7 +68,8 @@ images:
   label: watch
 
 # Anomalies of the CI itself (ci/engine/circuit/anomalies.py, incidents.py): timeouts, lost
-# runners, unstable verdicts, manual re-runs, duplicate runs, green pull requests blocked. Each is
+# runners, unstable verdicts, manual re-runs, duplicate runs, green pull requests blocked, failed
+# background runs. Each is
 # found when it happens (the end of a CI run; the reconciliation for an open pull request blocked; a
 # daily sweep over `sweep_days` for a missed event) and recorded as one issue labelled `label`, with sections
 # Symptom, Cause and Action; a new occurrence of an open issue's kind and subject (job, or pull

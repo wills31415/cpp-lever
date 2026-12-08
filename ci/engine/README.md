@@ -118,7 +118,11 @@ Signals, each keyed by a run id:
 - **duplicate**: a head commit tested again after its `pull_request` run (a second one, or a
   dispatch); dispatches before the pull request and runs held for approval are normal;
 - **blocked**: a pull request green on a head up to date with the base (when the rules require
-  it), with auto-merge enabled, not merged within `blocked_minutes`; key: the green run.
+  it), with auto-merge enabled, not merged within `blocked_minutes`; key: the green run;
+- **main**: a background run (dispatched on the base) that failed: the base receives only green
+  pull requests, so a full run failing there is a test the selection missed, a machine, a changed
+  environment or an unstable test, recorded even when the fix is in the code; a `timeout`, `lost`
+  or `unstable` anomaly of the same run wins; subject: the base (one issue, later runs comment it).
 
 Configuration in the `anomalies` section of `ci/circuit.yml` (`label`, `archive`, `bots`, `since`,
 `window_days`, `sweep_days`, `blocked_minutes`); the required checks and the up-to-date rule come
