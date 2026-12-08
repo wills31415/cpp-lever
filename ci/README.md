@@ -123,8 +123,9 @@ those of the last merged PR (no job runs after a merge), where the toolchain dec
 ## Background runs
 
 When the repository is idle (no CI run for two hours, at most once a day), a pass of `Converge`
-dispatches the whole CI on `main`, every test included; a pull request that starts cancels it, and
-a failure opens an issue instead of blocking anything (charter §7.4).
+dispatches the whole CI on `main`, every test included; a pull request that starts cancels it. A
+failure blocks no pull request: it is a CI anomaly (signal `main`), and the release waits until it
+is explained (charter §7.4).
 
 Statistical tests (charter §7.3, R5; `tests/support/statistics.hpp`, design/decisions.md S16) use
 fixed seeds in pull requests; in a background run the configuration jobs set

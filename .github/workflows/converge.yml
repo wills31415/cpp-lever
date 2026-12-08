@@ -6,7 +6,7 @@
 # A pass runs after each push to main (merges are the app's: they emit their push), when Circuit
 # dispatches it (a pull request opened, pushed or relabelled), when the last anomaly issue is
 # closed, every 15 minutes, and on demand. Two more jobs answer events of their own: the end of a
-# CI run is analysed (anomalies, background failure), an anomaly issue is checked. Writes that must
+# CI run is analysed (anomalies, a failed background run among them), an anomaly issue is checked. Writes that must
 # start workflows are the app's; every other one uses the workflow token. Every trigger runs the
 # default branch's code: no job here runs code under review.
 name: Converge
@@ -60,12 +60,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.event.workflow_run.id }}
         run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/anomalies.py --run "$RUN"
-      - name: Report a failed background run
-        if: ${{ !cancelled() && github.event.workflow_run.event == 'workflow_dispatch' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN: ${{ github.event.workflow_run.id }}
-        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/background.py report --run "$RUN"
 
   issue:
     name: Anomaly issue

@@ -374,7 +374,9 @@ automatically, never written by hand.
 ### 7.4 Background runs
 
 Triggered when idle (two hours without activity, at most once every 24 hours), cancelled as soon
-as a PR starts, placed where the pool has room, never blocking (a failure opens an issue).
+as a PR starts, placed where the pool has room, never blocking a PR. A failure is an anomaly of
+the CI (the base receives only green PRs: a test the selection missed, a machine, a changed
+environment, an unstable test): it is recorded, and the release waits until it is explained.
 
 **Platform watch**: everything the repository depends on at the provider (runners, images, tools
 and versions, actions, runtime environments, limits) is inventoried automatically; end-of-support

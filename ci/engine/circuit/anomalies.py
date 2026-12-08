@@ -22,6 +22,11 @@ Each one is keyed by a run id, its kind and its subject (the job, or the pull re
 - blocked: a pull request whose head was green, up to date with the base when the rules require
   it, with auto-merge enabled, and not merged within `blocked_minutes` (merged pull requests: until
   the merge; open ones: until now). Key: the green run.
+- main: a background run (dispatched on the base) that failed. The base receives only green pull
+  requests: a full run that fails there is a test the selection missed, a lost or slow machine, a
+  changed environment or an unstable test, a change the CI must record even when the fix is in the
+  code. A more precise anomaly of the same run (`timeout`, `lost`, `unstable`) wins. Key: the run;
+  subject: the base.
 
 Jobs, annotations and pull request events are fetched only where a signal needs them; runs
 created before `since` (logged by hand in the archive) are never read.
@@ -68,6 +73,7 @@ KINDS = {
     "rerun": "run re-run after a failure",
     "duplicate": "commit tested twice",
     "blocked": "green pull request blocked",
+    "main": "background run failed on the base",
 }
 
 # The provider's annotation on a job stopped at its time limit (its conclusion is `cancelled`).
@@ -374,7 +380,27 @@ class History:
         return out
 
 
-SIGNALS = ("timeouts", "lost", "unstable", "reruns", "duplicates", "blocked")
+    # 7. A failed background run.
+    def main(self) -> list[Anomaly]:
+        out = []
+        for run in self.runs:
+            if run["event"] != "workflow_dispatch" or run["head_branch"] != self.s.base \
+                    or run["conclusion"] != "failure":
+                continue
+            attempts = by_attempt(self.jobs_of(run))
+            last = attempts[max(attempts)] if attempts else []
+            bad = [j for j in last if j.get("conclusion") in FAILED
+                   and not (j["name"] in self.s.required and derived_failure(j, last))]
+            where = "; ".join(sorted(f"{j['name']} ({', '.join(failed_steps(j)) or j['conclusion']})" for j in bad))
+            out.append(self.anomaly(run, "main", "", f"the whole CI failed on `{self.s.base}`"
+                                    + (f" at {where}" if where else "")))
+        return out
+
+
+SIGNALS = ("timeouts", "lost", "unstable", "reruns", "duplicates", "blocked", "main")
+
+# Signals more precise than `main` about the same run.
+PRECISE = frozenset({"timeout", "lost", "unstable"})
 
 
 def detect(runs: list[dict], prs: list[dict], jobs: Mapping[int, list[dict]],
@@ -383,7 +409,9 @@ def detect(runs: list[dict], prs: list[dict], jobs: Mapping[int, list[dict]],
            signals: Iterable[str] = SIGNALS) -> list[Anomaly]:
     """Every anomaly of the history, sorted; the mappings are read only where a signal needs them."""
     h = History(runs, prs, jobs, annotations, auto_merge, behind, now, s)
-    return sorted({a for name in signals for a in getattr(h, name)()})
+    found = {a for name in signals for a in getattr(h, name)()}
+    precise = {a.run for a in found if a.kind in PRECISE}
+    return sorted(a for a in found if not (a.kind == "main" and a.run in precise))
 
 
 def blocked_open(pr: dict, runs: list[dict], jobs: Mapping[int, list[dict]], enabled_at: datetime,

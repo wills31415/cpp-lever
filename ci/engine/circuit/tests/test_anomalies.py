@@ -131,6 +131,36 @@ class Lost(unittest.TestCase):
         self.assertEqual(read, [22])
 
 
+class Main(unittest.TestCase):
+    def background(self, id, conclusion="failure", minute=0, attempt=1):
+        return run(id, "m", minute, conclusion, event="workflow_dispatch", branch="trunk", end=minute + 40,
+                   attempt=attempt)
+
+    def test_a_failed_background_run(self):
+        found = find([self.background(1)], jobs={1: code_failure(10)})
+        self.assertEqual(kinds(found), [(1, "main")])
+        self.assertEqual(subject(found[0]), "trunk")   # one issue for the base, later runs comment it
+        self.assertIn("Build · A (Build and test)", found[0].detail)
+        self.assertNotIn("Gate", found[0].detail)      # the aggregating check is not a cause
+
+    def test_a_lost_runner_wins(self):
+        jobs = {1: [job(11, "Plan"), job(12, "Build · A", "failure", ["Build and test"], end=45),
+                    job(13, "Gate", "failure", ["Gate"], end=46)]}
+        notes = {12: [f"The hosted runner {LOST_MARKS[0]}."]}
+        self.assertEqual(kinds(find([self.background(1)], jobs=jobs, notes=notes)), [(1, "lost")])
+
+    def test_a_cancelled_or_green_background_run(self):
+        runs = [self.background(1, "cancelled"), self.background(2, "success", minute=60)]
+        jobs = {1: [job(11, "Build · A", "cancelled", ["Build and test"], end=7)], 2: ok(20)}
+        self.assertEqual(find(runs, jobs=jobs, notes={11: ["The run was canceled by @someone."]}), [])
+
+    def test_a_pull_request_failure_is_the_code(self):
+        self.assertEqual(find([run(1, "a", 0, "failure")], jobs={1: code_failure(10)}), [])
+
+    def test_a_dispatch_on_another_branch(self):
+        self.assertEqual(find([run(1, "a", 0, "failure", event="workflow_dispatch")], jobs={1: code_failure(10)}), [])
+
+
 class Unstable(unittest.TestCase):
     def test_same_job_same_commit_success_and_failure(self):
         runs = [run(1, "a", 0, event="workflow_dispatch"), run(2, "a", 10, "failure")]

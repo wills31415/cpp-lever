@@ -28,7 +28,7 @@ enforced by a script or a workflow rather than written down; the repository-spec
 |---|---|---|
 | `CI` | pull request, dispatch | the verdict (`ci/engine/README.md`) |
 | `Circuit` | events of a pull request | dispatches `Converge`; cancels the background runs when a pull request starts |
-| `Converge` | push to the base, dispatch (by `Circuit`), anomaly issues, every 15 minutes; end of a CI run | a pass: `release.py`, `reconcile.py`, `background.py start`, in this order; the end of a CI run is analysed (`anomalies.py --run`, `background.py report`); an anomaly issue is checked (`incidents.py issue`), and closing the last one starts a pass |
+| `Converge` | push to the base, dispatch (by `Circuit`), anomaly issues, every 15 minutes; end of a CI run | a pass: `release.py`, `reconcile.py`, `background.py start`, in this order; the end of a CI run is analysed (`anomalies.py --run`); an anomaly issue is checked (`incidents.py issue`), and closing the last one starts a pass |
 | `Daily` | once a day; on demand, one task | one job each: `watch` (`ci/engine/watch.py`, `images.py`, `announcements.py`), `sweep` (`anomalies.py --sweep`), `matrix-report` (`ci/engine/matrix_report.py`), `identity` (`identity.py check`) |
 
 Every pass reads the whole state and writes only what differs: a pass replaced by a newer one
@@ -65,11 +65,11 @@ All run with Python 3.12 and PyYAML (`ci/engine/requirements.txt`), for example
   pull request and the tag are the writer's: the pull request's tests start by themselves.
 - `identity.py env|check --slug SLUG`: the writer's bot as the author and committer of the commits
   the circuit builds; `check` verifies the reach of the installation (see below).
-- `background.py start | cancel | report --run ID`: the background runs (charter §7.4), dispatched
-  as the writer so that their end is analysed like any run's.
+- `background.py start | cancel`: the background runs (charter §7.4), dispatched as the writer so
+  that their end is analysed like any run's; a failed one is an anomaly (signal `main`).
 - `anomalies.py --run ID | --sweep | --report [--since ISO]`: the anomalies of the CI itself
   (timeouts, lost runners, unstable verdicts, manual re-runs, duplicate runs, green pull requests
-  blocked), each
+  blocked, failed background runs), each
   recorded as an issue (see `ci/engine/README.md`, "CI anomalies"). `--report` is the local tool:
   every anomaly of the window and the issue that records it; it writes nothing.
 - `incidents.py issue --issue N --action ACTION | gate [--pr N]`: the anomaly issues (below).
