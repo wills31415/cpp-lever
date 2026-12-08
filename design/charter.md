@@ -60,7 +60,11 @@ Fidelity = **faithful notation + honesty of results**.
 ### 2.1 Honesty of results
 
 No result claims more than its guarantee. The guarantee (exact, certified, approximate within a
-bound) is carried by the type. A comparison that cannot be decided says so.
+bound) is carried by the type: the type of the value, or the type of a tag in the call. An
+operation without a tag gives the reference guarantee (exact over an exact field, correctly rounded
+over floating point); a weaker one is asked for by a tag (`lever::approximate`), and while the
+reference does not exist the call without a tag is refused at compile time. A comparison that
+cannot be decided says so.
 
 - **Bound of the approximate**: every approximate function publishes its bound and states whether
   it is forward (on the result) or backward (on the data); algorithms are backward stable.
@@ -142,7 +146,8 @@ in proportion to its risk, **measured** in what reaches the user (compile time p
 messages).
 
 - **Regular types**: every returned object is regular (consistent copy, assignment, equality),
-  named “view”, or an expression.
+  named “view”, an expression, or a number whose equality is not decidable (certified, real:
+  regular copies and assignment, a three-valued `==`).
 - **Lazy expressions**: a computation on families (arrays, random variables) gives an expression,
   evaluated by what receives it, in one loop, without temporaries, each common subexpression once;
   `x = a + b + c` remains a single loop. An expression borrows the named operands and owns the
