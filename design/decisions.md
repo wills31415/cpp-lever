@@ -2974,7 +2974,9 @@ included (tested on Clang 21 and GCC 14: "redefinition as a different kind of sy
 - **Shadowing.** An object of namespace `lever` is hidden by a local variable of the same name inside
   `lever` (GCC `-Wshadow`, MSVC C4459, both on in the tests): the library's locals named `sum` or
   `count` are renamed (`bigint`'s two-word addition, `linear`'s `dot`, the cumulative sums of the
-  binomial and Poisson laws, a ball of `real`, three counts of axes in `mdarray`). A user who writes
+  binomial and Poisson laws, a ball of `real`, three counts of axes in `mdarray`, the series of the
+  accurate phase of `elementary`, a bound of `log2(n!)`, the jump of xoshiro256++; MSVC's C4459 found
+  those of the template bodies, which GCC and Clang do not check). A user who writes
   `using namespace lever;` and a local `count` sees the same warning, as with any namespace-scope name.
   Set aside: the objects in a namespace of their own (`lever::reducers::sum`), against S26's spelling.
 - **Guard 2 removed** (S26): a summed axis with two occurrences in an argument of a function and others

@@ -101,15 +101,15 @@ template <int L>
 constexpr fixed<L> exp_kernel(fixed<L> const& r) noexcept {
     constexpr int squarings = 8;
     fixed<L> const small = shift_right(r, squarings);
-    fixed<L> term = from_integer<L>(1), sum = term;
+    fixed<L> term = from_integer<L>(1), series = term;
     for (std::uint64_t n = 1; !term.is_zero(); ++n) {
         term = divide(multiply(term, small), n);
-        sum = add(sum, term);
+        series = add(series, term);
     }
     for (int i = 0; i < squarings; ++i) {
-        sum = multiply(sum, sum);
+        series = multiply(series, series);
     }
-    return sum;
+    return series;
 }
 
 inline constexpr std::uint64_t error_units = std::uint64_t{1} << 19;
@@ -280,12 +280,12 @@ constexpr fixed<L> log_of_significand(fixed<L> const& m) noexcept {
     fixed<L> const one = from_integer<L>(1);
     fixed<L> const s = divide(subtract(m, one), add(m, one));
     fixed<L> const s2 = multiply(s, s);
-    fixed<L> power = s, sum = s;
+    fixed<L> power = s, series = s;
     for (std::uint64_t n = 1; !power.is_zero(); ++n) {
         power = multiply(power, s2);
-        sum = add(sum, divide(power, 2 * n + 1));
+        series = add(series, divide(power, 2 * n + 1));
     }
-    return add(sum, sum);
+    return add(series, series);
 }
 
 // e with 1 + x (one_plus) or x = 2^e m, m in about [√2/2, √2), read on the double whole = fl(·).
@@ -576,23 +576,23 @@ constexpr fixed<L> reduce_trigonometric(double x, int& quadrant) noexcept {
 template <int L>
 constexpr fixed<L> sine_series(fixed<L> const& r) noexcept {
     fixed<L> const r2 = multiply(r, r);
-    fixed<L> term = r, sum = r;
+    fixed<L> term = r, series = r;
     for (std::uint64_t n = 1; !term.is_zero(); ++n) {
         term = fpa::detail::negated(divide(multiply(term, r2), (2 * n) * (2 * n + 1)));
-        sum = add(sum, term);
+        series = add(series, term);
     }
-    return sum;
+    return series;
 }
 
 template <int L>
 constexpr fixed<L> cosine_series(fixed<L> const& r) noexcept {
     fixed<L> const r2 = multiply(r, r);
-    fixed<L> term = from_integer<L>(1), sum = term;
+    fixed<L> term = from_integer<L>(1), series = term;
     for (std::uint64_t n = 1; !term.is_zero(); ++n) {
         term = fpa::detail::negated(divide(multiply(term, r2), (2 * n - 1) * (2 * n)));
-        sum = add(sum, term);
+        series = add(series, term);
     }
-    return sum;
+    return series;
 }
 
 // Σ (−a²)^n/(2n+1)!: sin a / a, for |a| < 2^−4.
@@ -705,12 +705,12 @@ constexpr decision tan_at(double x) noexcept {
 template <int L>
 constexpr fixed<L> atan_series(fixed<L> const& u) noexcept {
     fixed<L> const u2 = multiply(u, u);
-    fixed<L> power = u, sum = u;
+    fixed<L> power = u, series = u;
     for (std::uint64_t n = 1; !power.is_zero(); ++n) {
         power = fpa::detail::negated(multiply(power, u2));
-        sum = add(sum, divide(power, 2 * n + 1));
+        series = add(series, divide(power, 2 * n + 1));
     }
-    return sum;
+    return series;
 }
 
 // atan z, 0 ≤ z < 2^15.
