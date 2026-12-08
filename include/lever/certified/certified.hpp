@@ -39,7 +39,7 @@
 //                    comparison with lever::rational)
 //
 // Domains (charter §4.4 case 3 and §2.1): an operation whose argument's enclosure lies entirely
-// outside its domain throws std::domain_error (1/[0, 0], sqrt of [−2, −1]); an enclosure that
+// outside its domain throws lever::outside_domain (1/[0, 0], sqrt of [−2, −1]); an enclosure that
 // straddles the edge of the domain throws lever::undecidable (1/[−1, 1], sqrt of [−1, 4]): the
 // number may or may not be in the domain, and nothing is assumed. The hypothesis is written by the
 // caller when it is known: sqrt(max(x, 0)).
@@ -58,6 +58,7 @@
 #pragma once
 
 #include <lever/core/contract.hpp>
+#include <lever/core/outside_domain.hpp>
 #include <lever/core/reducers.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/fpa/representation.hpp>
@@ -71,7 +72,7 @@
 #include <compare>
 #include <concepts>
 #include <limits>
-#include <stdexcept> // std::domain_error (charter §4.4, case 3); already paid by lever::rational
+#include <stdexcept> // lever::outside_domain (charter §4.4, case 3); already paid by lever::rational
 #include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
@@ -234,12 +235,12 @@ public:
     }
 
     // The exact value of a finite floating-point x: the point x, or in a narrower F its tightest
-    // enclosure. ±∞ and NaN are not real numbers: std::domain_error.
+    // enclosure. ±∞ and NaN are not real numbers: lever::outside_domain.
     template <fpa::binary_format G>
     constexpr explicit certified(G x) {
         fpa::detail::require_subnormals();
         if (!fpa::detail::is_finite(x)) {
-            throw std::domain_error("lever::certified: infinities and NaN are not real numbers");
+            throw lever::outside_domain("lever::certified: infinities and NaN are not real numbers");
         }
         if constexpr (std::numeric_limits<G>::digits <= std::numeric_limits<F>::digits) {
             lower_ = upper_ = clean(static_cast<F>(x)); // exact
@@ -328,11 +329,11 @@ public:
         return certified(computed, clean(low), clean(high));
     }
 
-    // y certainly 0: std::domain_error; y possibly 0: lever::undecidable.
+    // y certainly 0: lever::outside_domain; y possibly 0: lever::undecidable.
     friend constexpr certified operator/(certified const& x, certified const& y) {
         fpa::detail::require_subnormals();
         if (fpa::detail::is_zero(y.lower_) && fpa::detail::is_zero(y.upper_)) {
-            throw std::domain_error("lever::certified: division by zero");
+            throw lever::outside_domain("lever::certified: division by zero");
         }
         if (y.lower_ <= F(0) && F(0) <= y.upper_) {
             throw undecidable();
@@ -522,12 +523,12 @@ constexpr certified<F> detail::certified_access::from_bounds(F low, F high) {
     return certified<F>(certified<F>::computed, certified<F>::clean(low), certified<F>::clean(high));
 }
 
-// √x. x certainly negative: std::domain_error; possibly negative: lever::undecidable.
+// √x. x certainly negative: lever::outside_domain; possibly negative: lever::undecidable.
 template <fpa::binary_format F>
 constexpr certified<F> sqrt(certified<F> const& x) {
     fpa::detail::require_subnormals();
     if (x.upper() < F(0)) {
-        throw std::domain_error("lever::certified: the square root of a negative number");
+        throw lever::outside_domain("lever::certified: the square root of a negative number");
     }
     if (x.lower() < F(0)) {
         throw undecidable();

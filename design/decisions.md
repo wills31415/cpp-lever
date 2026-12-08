@@ -3056,3 +3056,29 @@ The second part of S27 (decision 2), implemented:
 - Tested: traits (the tagged and untagged `cdf`, `mean`, the exact laws either way, which laws are
   drawn exactly), and the compile-fail tests `probability.untagged_cdf_refused` and
   `probability.untagged_draw_refused`; the 66 tests of `probability` pass with Apple Clang 21.
+
+## S32 — Big integers without `<vector>`, `lever::outside_domain` (2026-12-08)
+
+The third part of S27 (decision 4), implemented, except `3 * si::metre` itself:
+
+- `lever::bigint::word_array` (`<lever/bigint/word_array.hpp>`, N2) replaces `std::vector<word>` as the
+  storage of `natural`: what the big integers used of a vector (construction with a size, copies and
+  moves, indexing, `push_back`, `pop_back`, `resize`, `assign`, `clear`, equality), growth by doubling,
+  `new[]` and `delete[]`, so constant evaluation still works (C++20). `natural::words()` and
+  `natural::from_words` now speak `word_array`; `integer`, the text of big integers and the draws over
+  `integer` follow. The name avoids the locals `digits` and `words` of the library.
+- `lever::outside_domain` (`<lever/core/outside_domain.hpp>`, N0) replaces `std::domain_error`
+  everywhere (`integer`, `rational`, `certified`, `real`, the elementary functions of certified and real
+  numbers): it derives from `std::exception`, as `lever::undecidable` and `lever::shape_mismatch`, so
+  `<stdexcept>` leaves every domain. Its `what()` is a string literal. The open question of S6 and S7 is
+  closed.
+- Measured (GCC 14, `-fsyntax-only`, valgrind, as the CI): `integer` 1 434.7 M → 431.8 M instructions,
+  `rational` 1 479.6 M → 468.7 M (−68 %), and every domain above them gains as much (`certified`,
+  `real`, `probability` through `bigint`); Apple Clang parses `<lever/rational.hpp>` in 216 ms instead of
+  646.
+- **`3 * si::metre` waits.** `quantity` with `rational` costs 506.4 M, above N5's budget of 320 M: the
+  decision of S27 between adjusting the budget (the user leans that way) and chasing more is the
+  user's. `quantity` is unchanged.
+
+Tested: the 91 tests of `bigint`, `integer`, `rational`, `certified`, `real`, the elementary functions on
+certified and real numbers, `random`, `logic`, `measure_theory` and `linear` pass with Apple Clang 21.

@@ -11,7 +11,7 @@
 // with that type in <lever/rational.hpp>); the Euclidean division is div_euclid and rem_euclid.
 // Machine integers mix with integers everywhere (implicit, exact conversion); floating-point
 // values never do (refused at compile time); integer(x) converts a floating-point x that is an
-// integer, exactly, and throws std::domain_error otherwise (design/decisions.md, S6).
+// integer, exactly, and throws lever::outside_domain otherwise (design/decisions.md, S6).
 //
 // Contracts: div_euclid and rem_euclid require b ≠ 0, pow a non-negative exponent (narrow
 // contracts, checked by LEVER_PRE according to the build, charter §4.4); everything else has a
@@ -23,6 +23,7 @@
 #include <lever/bigint/natural.hpp>
 #include <lever/core/contract.hpp>
 #include <lever/core/floating.hpp>
+#include <lever/core/outside_domain.hpp>
 #include <lever/sets/discrete.hpp>
 
 #include <bit>
@@ -31,10 +32,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
-#include <vector>
 
 namespace lever {
 
@@ -82,7 +81,7 @@ public:
         if constexpr (sizeof(U) <= sizeof(natural::word)) {
             magnitude_ = natural(static_cast<natural::word>(m));
         } else {
-            std::vector<natural::word> words;
+            bigint::word_array words;
             for (; m != 0; m >>= 64) {
                 words.push_back(static_cast<natural::word>(m));
             }
@@ -94,11 +93,11 @@ public:
     constexpr explicit integer(natural m) : magnitude_(std::move(m)) {}
 
     // A floating-point value that is an integer, exactly; otherwise (±∞, NaN, a fractional part)
-    // std::domain_error: the result is absent from ℤ (charter §4.4, case 3). −0 gives 0.
+    // lever::outside_domain: the result is absent from ℤ (charter §4.4, case 3). −0 gives 0.
     template <detail::wide_binary_floating F>
     constexpr explicit integer(F x) {
         if (x != x || x - x != F(0)) {
-            throw std::domain_error("lever::integer: infinities and NaN are not integers");
+            throw lever::outside_domain("lever::integer: infinities and NaN are not integers");
         }
         bool const negative = x < F(0);
         F y = negative ? -x : x;
@@ -109,7 +108,7 @@ public:
         for (; y >= two_64; ++k) {
             y /= two_64;
         }
-        std::vector<natural::word> words(k + 1);
+        bigint::word_array words(k + 1);
         for (std::size_t i = k + 1; i-- > 0;) {
             auto const w = static_cast<natural::word>(y); // y < 2^64: truncation, exact
             words[i] = w;
@@ -119,7 +118,7 @@ public:
             }
         }
         if (y != F(0)) {
-            throw std::domain_error("lever::integer: the floating-point value is not an integer");
+            throw lever::outside_domain("lever::integer: the floating-point value is not an integer");
         }
         magnitude_ = natural::from_words(std::move(words));
         negative_ = negative && !magnitude_.is_zero();
@@ -236,7 +235,7 @@ public:
     }
 
     // A floating-point value never mixes with an exact integer (0.1 is not 1/10, and a double
-    // carries no guarantee): convert explicitly with integer(x), exact or std::domain_error, or
+    // carries no guarantee): convert explicitly with integer(x), exact or lever::outside_domain, or
     // static_cast<double>(n), correctly rounded. The name of the parameter is the reason, so that
     // every compiler prints it (S6).
 #define LEVER_INTEGER_REFUSE_FLOATING(op)                                                                   \

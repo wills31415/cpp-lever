@@ -27,6 +27,9 @@ arch: x86_64
 #                                         123.2 M with the compile-time ratio only, S7a; N3 kept: 51 % of it)
 #   linear (N4)                 168.9 M  (2026-12-06, built-in array: 420.8 M with <array>, design/decisions.md S8)
 #   quantity (N5)               158.9 M  (2026-12-06, dimensions, quantity, SI units, design/decisions.md S9)
+#   2026-12-08 (design/decisions.md S32): big integers without <vector>, lever::outside_domain without
+#   <stdexcept>: integer 1434.7 M → 431.8 M, rational 1479.6 M → 468.7 M (GCC 14); quantity with
+#   rational 506.4 M, above N5's budget: `3 * si::metre` waits for the user's decision on N5 (S27).
 #   elementary (N3)             811.1 M  (2026-12-06, library cost: 791.8 M; correctly rounded exp, log, sin…,
 #                                         design/decisions.md S13; N3 kept: 28 % of it)
 #   logic (N1)                  153.0 M  (2026-12-06, tribool and undecidable, library cost: 133.8 M;

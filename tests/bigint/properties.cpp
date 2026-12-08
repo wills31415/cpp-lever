@@ -27,7 +27,7 @@ natural sample(word stream, word index) {
     word state = mix((stream << 32) ^ index);
     auto const next = [&state] { return state = mix(state); };
     std::size_t const size = next() % 41;
-    std::vector<word> words(size);
+    lever::bigint::word_array words(size);
     for (auto& w : words) {
         switch (next() % 4) {
         case 0: w = 0; break;

@@ -1,6 +1,7 @@
 // lever::tribool: the truth tables of the strong Kleene connectives, both operands evaluated, the
-// conversion to bool (lever::undecidable when undecided, distinct from std::domain_error), the
+// conversion to bool (lever::undecidable when undecided, distinct from lever::outside_domain), the
 // identity of values, and the refusal of every conversion that is not from bool.
+#include <lever/core/outside_domain.hpp>
 #include <lever/logic.hpp>
 
 #include "../support/check.hpp"
@@ -53,7 +54,7 @@ static_assert(!noexcept(static_cast<bool>(yes)));
 
 // lever::undecidable is an exception of its own, not a domain error.
 static_assert(std::derived_from<lever::undecidable, std::exception>);
-static_assert(!std::derived_from<lever::undecidable, std::domain_error> &&
+static_assert(!std::derived_from<lever::undecidable, lever::outside_domain> &&
               !std::derived_from<lever::undecidable, std::logic_error> &&
               !std::derived_from<lever::undecidable, std::runtime_error>);
 
@@ -93,7 +94,7 @@ int main() {
     try {
         try {
             static_cast<void>(static_cast<bool>(!unknown));
-        } catch (std::domain_error const&) {
+        } catch (lever::outside_domain const&) {
             taken_for_a_domain_error = true;
         }
     } catch (lever::undecidable const&) {

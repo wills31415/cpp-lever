@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/certified/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/certified/README.md sha256:63b2e82e2608 -->
+<!-- translation-of: docs/certified/README.md sha256:0a3edbbc5082 -->
 
 Niveau N3, strate M2. En-tête `<lever/certified.hpp>`, cible CMake `lever::certified` (elle utilise
 `integer` et `rational`). Exemple : [`examples/certified/enclosures.cpp`](../../examples/certified/enclosures.cpp).
@@ -38,7 +38,7 @@ l'extérieur).
 | `static_cast<F>(x)` | l'arrondi correct quand tous les points de l'encadrement s'arrondissent pareil, sinon `lever::undecidable` | O(1) |
 | `lower()`, `upper()`, `midpoint()`, `width()` | les bornes ; une valeur entre elles ; un majorant de upper − lower | O(1) |
 
-- **Domaines** (charte §4.4) : un encadrement entièrement hors du domaine lève `std::domain_error`
+- **Domaines** (charte §4.4) : un encadrement entièrement hors du domaine lève `lever::outside_domain`
   (1/[0, 0], √[−2, −1]) ; un encadrement à cheval sur son bord lève `lever::undecidable` (1/[−1, 1],
   √[−1, 4]). L'appelant écrit l'hypothèse quand il la connaît : `sqrt(lever::max(x, 0))`.
 - **Valeurs exceptionnelles** : aucune. Les bornes ne sont jamais NaN ; après un dépassement, une

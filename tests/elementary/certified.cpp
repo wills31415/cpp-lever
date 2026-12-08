@@ -3,7 +3,7 @@
 // next to the extrema of sin and cos, encloses f(t) in [r⁻, r⁺], its neighbours, and the result
 // must contain them), tightness for the monotone functions (the bounds are the neighbours of the
 // correct roundings at the bounds), points where a theorem makes the value exact, the domains
-// (std::domain_error outside, lever::undecidable across an edge or a pole), float, and constant
+// (lever::outside_domain outside, lever::undecidable across an edge or a pole), float, and constant
 // evaluation.
 #include <lever/elementary/certified.hpp>
 #include <lever/elementary.hpp>
@@ -16,7 +16,6 @@
 #include <cstdio>
 #include <initializer_list>
 #include <limits>
-#include <stdexcept>
 
 namespace {
 
@@ -90,7 +89,7 @@ void check_inclusion(char const* name, C const& x, Point f, Enclosure f_of, std:
         r = f_of(x);
     } catch (lever::undecidable const&) {
         return;
-    } catch (std::domain_error const&) {
+    } catch (lever::outside_domain const&) {
         return;
     }
     auto const inside = [&](double t) {
@@ -178,23 +177,23 @@ int main() {
     LEVER_TEST_CHECK(lever::exp(C(-1000)).lower() == 0 && lever::exp(C(1000)).upper() == inf);
     LEVER_TEST_CHECK(same_bounds(lever::sin(enclosure(-inf, 0.0)), -1.0, 1.0) && same_bounds(lever::cos(enclosure(0.0, 0x1p60)), -1.0, 1.0));
 
-    // Domains: outside, std::domain_error; across the edge, lever::undecidable.
+    // Domains: outside, lever::outside_domain; across the edge, lever::undecidable.
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return lever::log(enclosure(-1.0, 1.0)); }));
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return lever::log(enclosure(0.0, 1.0)); }));
-    LEVER_TEST_CHECK(throws<std::domain_error>([] { return lever::log(enclosure(-2.0, 0.0)); }));
-    LEVER_TEST_CHECK(throws<std::domain_error>([] { return lever::log2(C(0)); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return lever::log(enclosure(-2.0, 0.0)); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return lever::log2(C(0)); }));
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return lever::log1p(enclosure(-1.0, 0.0)); }));
-    LEVER_TEST_CHECK(throws<std::domain_error>([] { return lever::log1p(enclosure(-3.0, -1.0)); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return lever::log1p(enclosure(-3.0, -1.0)); }));
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return lever::tan(enclosure(1.0, 2.0)); })); // π/2 inside
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return lever::tan(enclosure(-inf, 0.0)); }));
     LEVER_TEST_CHECK(lever::tan(enclosure(-1.0, 1.0)).upper() < 2 && lever::tan(C(half_pi)).lower() > 1e16);
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return lever::pow(enclosure(0.0, 2.0), enclosure(-1.0, 1.0)); }));
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return lever::pow(enclosure(-1.0, 2.0), C(2)); }));
-    LEVER_TEST_CHECK(throws<std::domain_error>([] { return lever::pow(enclosure(-2.0, -1.0), C(2)); }));
-    LEVER_TEST_CHECK(throws<std::domain_error>([] { return lever::pow(C(0), enclosure(-2.0, 0.0)); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return lever::pow(enclosure(-2.0, -1.0), C(2)); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return lever::pow(C(0), enclosure(-2.0, 0.0)); }));
     LEVER_TEST_CHECK(same_bounds(lever::pow(enclosure(0.0, 2.0), enclosure(1.0, 2.0)), 0.0, 4.0));
     LEVER_TEST_CHECK(same_bounds(lever::pow(enclosure(2.0, inf), C(2)), 0.0, inf));
-    LEVER_TEST_CHECK(throws<std::domain_error>([] { return lever::atan2(C(0), C(0)); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return lever::atan2(C(0), C(0)); }));
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return lever::atan2(enclosure(-1.0, 1.0), enclosure(-1.0, 1.0)); }));
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return lever::atan2(enclosure(-1.0, 0.0), enclosure(-2.0, -1.0)); })); // the cut
     LEVER_TEST_CHECK(lever::atan2(enclosure(0.0, 1.0), enclosure(-2.0, -1.0)).upper() >= 0x1.921fb54442d18p1); // π included

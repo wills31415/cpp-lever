@@ -32,7 +32,7 @@
 // is enclosed (its tightest enclosure) and the operation is the certified one.
 //
 // Domains (charter §4.4 case 3): a division by a real that is exactly zero (an exact ball, the
-// point 0) and the square root of a real certainly negative throw std::domain_error when read; a
+// point 0) and the square root of a real certainly negative throw lever::outside_domain when read; a
 // divisor or an argument whose balls keep straddling the edge of the domain up to the ceiling make
 // the read lever::undecidable (the number may or may not be in the domain, nothing is assumed).
 //
@@ -55,6 +55,7 @@
 #pragma once
 
 #include <lever/certified/certified.hpp>
+#include <lever/core/outside_domain.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/fpa/representation.hpp>
 #include <lever/integer/integer.hpp>
@@ -69,7 +70,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <stdexcept> // std::domain_error; already paid by lever::rational
+#include <stdexcept> // lever::outside_domain; already paid by lever::rational
 #include <type_traits>
 #include <utility>
 
@@ -254,7 +255,7 @@ private:
 
 // x^n or x^(−n) for a natural n, by binary exponentiation (Knuth, TAOCP vol. 2, §4.6.3), each
 // product on p + 16 + 2 bit_width(n) bits: the relative error doubles at each squaring. x^(−n) of
-// the exact point 0 throws std::domain_error (as lever::rational).
+// the exact point 0 throws lever::outside_domain (as lever::rational).
 class integer_power_node final : public node {
 public:
     integer_power_node(node const* a, std::uint64_t n, bool reciprocal)
@@ -290,7 +291,7 @@ private:
             return result;
         }
         if (sign_of(result) == 0) {
-            throw std::domain_error("lever::real: a negative power of zero");
+            throw lever::outside_domain("lever::real: a negative power of zero");
         }
         return div(integer_ball(1), result, p);
     }
@@ -308,7 +309,7 @@ inline ball times(ball const& a, ball const& b, std::int64_t p) { return mul(a, 
 // A divisor that is exactly 0 (the exact point 0): the quotient does not exist (charter §4.4 case 3).
 inline ball quotient(ball const& a, ball const& b, std::int64_t p) {
     if (sign_of(b) == 0) {
-        throw std::domain_error("lever::real: division by zero");
+        throw lever::outside_domain("lever::real: division by zero");
     }
     return div(a, b, p);
 }
@@ -322,11 +323,11 @@ inline ball absolute(ball const& a, std::int64_t) {
     return r;
 }
 
-// √a: a certainly negative throws std::domain_error; a ball that straddles 0 is unbounded at this
+// √a: a certainly negative throws lever::outside_domain; a ball that straddles 0 is unbounded at this
 // level (decided at a later one, or lever::undecidable at the ceiling).
 inline ball square_root(ball const& a, std::int64_t p) {
     if (sign_of(a) == -1) {
-        throw std::domain_error("lever::real: the square root of a negative number");
+        throw lever::outside_domain("lever::real: the square root of a negative number");
     }
     return sqrt(a, p);
 }
@@ -442,7 +443,7 @@ public:
     constexpr explicit real(detail::reals::constant_node const& n) noexcept : node_(&n) {}
 
     // The exact value of a finite floating-point x (a dyadic rational); ±∞ and NaN are not real
-    // numbers: std::domain_error.
+    // numbers: lever::outside_domain.
     template <detail::wide_binary_floating F>
     explicit real(F x) : node_(of_floating(x)) {}
 
@@ -466,7 +467,7 @@ public:
     // value, as IEEE 754 overflow), by Ziv's strategy on the whole graph: the first level whose ball
     // rounds to a single value; lever::undecidable when the ceiling does not decide it (a value
     // exactly halfway between two floating-point numbers and not known exactly, a divisor or an
-    // argument that may lie outside its domain). std::domain_error when the graph has no value (a
+    // argument that may lie outside its domain). lever::outside_domain when the graph has no value (a
     // division by an exact zero, the square root of a negative number…).
     template <class F>
         requires detail::ieee_binary<F>
@@ -522,7 +523,7 @@ public:
     friend real operator+(real const& x, real const& y) { return make(detail::reals::plus, x, y); }
     friend real operator-(real const& x, real const& y) { return make(detail::reals::minus, x, y); }
     friend real operator*(real const& x, real const& y) { return make(detail::reals::times, x, y); }
-    // A divisor exactly 0: std::domain_error when read; possibly 0 up to the ceiling: undecidable.
+    // A divisor exactly 0: lever::outside_domain when read; possibly 0 up to the ceiling: undecidable.
     friend real operator/(real const& x, real const& y) { return make(detail::reals::quotient, x, y); }
     real operator-() const { return make(detail::reals::negated, *this); }
     real operator+() const noexcept { return *this; }
@@ -597,7 +598,7 @@ private:
     static detail::reals::node const* of_floating(F x) {
         fpa::detail::require_subnormals();
         if (x != x || x - x != F(0)) {
-            throw std::domain_error("lever::real: infinities and NaN are not real numbers");
+            throw lever::outside_domain("lever::real: infinities and NaN are not real numbers");
         }
         return of_rational(rational(x));
     }
@@ -663,11 +664,11 @@ inline detail::reals::ball const& detail::reals::real_access::evaluate(real cons
 // |x|.
 inline real abs(real const& x) { return detail::reals::real_access::unary(detail::reals::absolute, x); }
 
-// √x. x certainly negative: std::domain_error when read; possibly negative up to the ceiling (its
+// √x. x certainly negative: lever::outside_domain when read; possibly negative up to the ceiling (its
 // balls straddle 0): lever::undecidable. An exact square (√4) gives an exact ball.
 inline real sqrt(real const& x) { return detail::reals::real_access::unary(detail::reals::square_root, x); }
 
-// x^k for a machine integer k (0^0 = 1), any sign of x; k < 0 and x exactly 0: std::domain_error
+// x^k for a machine integer k (0^0 = 1), any sign of x; k < 0 and x exactly 0: lever::outside_domain
 // when read. A real exponent: lever::pow(x, y) of <lever/elementary/real.hpp> (x ≥ 0).
 template <detail::machine_integer K>
     requires(sizeof(K) <= sizeof(std::uint64_t))

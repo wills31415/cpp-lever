@@ -19,7 +19,7 @@
 // at an algebraic argument, and those values are decided only by separation (never equal).
 //
 // Domains (charter §4.4 case 3): log of a real certainly ≤ 0, atan2(0, 0) (both exact zeros),
-// pow(x, y) with x certainly negative or x = 0 and y ≤ 0 throw std::domain_error when read; an
+// pow(x, y) with x certainly negative or x = 0 and y ≤ 0 throw lever::outside_domain when read; an
 // argument whose balls keep straddling the edge of the domain up to the ceiling makes the read
 // lever::undecidable. pow(x, y) has a real exponent: x ≥ 0, and x > 0 unless y > 0 (charter §5.5);
 // pow(x, k) with a machine integer k (any sign of x) is in <lever/real.hpp>. tan(x) = sin(x)/cos(x).
@@ -60,7 +60,7 @@ inline real exp2(real const& x) {
 // e^x − 1, exactly (the read decides it at the precision it needs, also near 0).
 inline real expm1(real const& x) { return exp(x) - 1; }
 
-// x certainly ≤ 0: std::domain_error when read.
+// x certainly ≤ 0: lever::outside_domain when read.
 inline real log(real const& x) { return elementary::detail::unary(elementary::detail::balls::log, x); }
 
 inline real log2(real const& x) {
@@ -84,7 +84,7 @@ inline real cos(real const& x) { return elementary::detail::unary(elementary::de
 inline real tan(real const& x) { return sin(x) / cos(x); }
 inline real atan(real const& x) { return elementary::detail::unary(elementary::detail::balls::atan, x); }
 
-// The angle of (x, y) in (−π, π]; atan2(0, 0) throws std::domain_error when read; y possibly 0 with
+// The angle of (x, y) in (−π, π]; atan2(0, 0) throws lever::outside_domain when read; y possibly 0 with
 // x < 0 (the cut) up to the ceiling: lever::undecidable.
 inline real atan2(real const& y, real const& x) {
     return ::lever::detail::reals::real_access::binary(elementary::detail::balls::atan2, y, x);

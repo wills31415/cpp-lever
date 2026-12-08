@@ -35,7 +35,7 @@ y == 0;                                      // undecided: equality of reals is 
   (ℤ ⊂ ℚ ⊂ ℝ); a floating-point value never mixes (refused at compile time); `real(x)` takes the exact
   value of a finite floating-point x. With a `certified<F>`, the result is certified.
 - **Domains**: a division by an exact zero, or the square root of a real certainly negative, throws
-  `std::domain_error` when read; a value straddling the edge up to the ceiling makes the read
+  `lever::outside_domain` when read; a value straddling the edge up to the ceiling makes the read
   `lever::undecidable`.
 - **Costs**: building costs one node (an allocation) per operation. A read evaluates the graph at
   increasing levels until it decides, each node at most once per level: + − × O(p) to O(p²) word

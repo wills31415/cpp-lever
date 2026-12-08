@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/real/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/real/README.md sha256:583f2b4b785d -->
+<!-- translation-of: docs/real/README.md sha256:e286a276c96b -->
 
 Niveau N3, strate M2. En-tête `<lever/real.hpp>`, cible CMake `lever::real` (elle utilise `integer`,
 `rational` et `certified`). Exemple : [`examples/real/exact_reals.cpp`](../../examples/real/exact_reals.cpp).
@@ -42,7 +42,7 @@ y == 0;                                      // indécis : l'égalité des réel
   compilation) ; `real(x)` prend la valeur exacte d'un flottant x fini. Avec un `certified<F>`, le
   résultat est certifié.
 - **Domaines** : une division par un zéro exact, ou la racine carrée d'un réel certainement négatif,
-  lève `std::domain_error` à la lecture ; une valeur à cheval sur le bord jusqu'au plafond rend la
+  lève `lever::outside_domain` à la lecture ; une valeur à cheval sur le bord jusqu'au plafond rend la
   lecture `lever::undecidable`.
 - **Coûts** : construire coûte un nœud (une allocation) par opération. Une lecture évalue le graphe à
   des niveaux croissants jusqu'à trancher, chaque nœud au plus une fois par niveau : + − × de O(p) à

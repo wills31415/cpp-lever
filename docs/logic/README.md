@@ -32,7 +32,7 @@ read as a `bool`, an operation whose argument may lie outside its domain (the sq
 known to lie in [−1, 4]), the correct rounding of a number known too loosely. It reports a limit of
 the computation, neither a bug of the caller nor a value absent from a type.
 
-It derives from `std::exception` directly, not from `std::domain_error`: a result absent from the
+It derives from `std::exception` directly, not from `lever::outside_domain`: a result absent from the
 domain of an operation and a result not decided are distinct, and one `catch` must not take one for
 the other.
 
