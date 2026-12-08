@@ -1,0 +1,74 @@
+# `probability` — lois et variables aléatoires
+
+> Traduction française de [`docs/probability/README.md`](README.md), qui est la source et fait référence.
+
+<!-- translation-of: docs/probability/README.md sha256:4b749b702324 -->
+
+Niveau N3, strate M6. En-tête `<lever/probability.hpp>`, cible CMake `lever::probability` (elle
+utilise `random`). Espace de noms `lever::probability`. Exemple : [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp).
+
+## Lois — `lever::probability::laws`
+
+Une loi est une mesure de probabilité sur la droite (`<lever/probability/law.hpp>`) : elle a des
+masses, une densité, une fonction de répartition, des quantiles et des moments, mais pas de valeur —
+seules les variables aléatoires sont tirées.
+
+| Loi | Sur | Types de nombres |
+|---|---|---|
+| `bernoulli`, `binomial`, `geometric`, `discrete_uniform` | ℤ | `double`, ou un corps exact (`lever::rational`) |
+| `poisson` | ℤ | `double` |
+| `uniform` | ℝ | `double`, ou un corps exact |
+| `exponential`, `normal` | ℝ | `double` |
+| `gamma`, `chi_squared`, `beta`, `student_t`, `fisher_f` | ℝ | `double` |
+
+```cpp
+namespace laws = lever::probability::laws;
+laws::normal const N({.mean = 1, .stddev = 2});
+N.variance();                          // la référence : correctement arrondie
+N.cdf(3.0, lever::approximate);        // à 0,51 ulp près
+laws::binomial<lever::rational> const B({.trials = 10, .p = lever::rational(1, 3)});
+B.pmf(3) == lever::rational(15360, 59049);   // exact
+```
+
+- **Sur `double`**, chaque fonction a la garantie que publie son en-tête : les moments sont exacts ou
+  correctement arrondis (la référence, appelée sans étiquette) ; les densités, fonctions de
+  répartition, quantiles et entropies sont à une borne près (0,51 ou 1 ulp, mesurée contre mpmath) et
+  se demandent avec **`lever::approximate`** — sans elle, une surcharge supprimée refuse l'appel et
+  nomme la règle (design/decisions.md S27).
+- **Sur un corps exact**, chaque fonction est exacte, et la loi est une mesure de
+  [`measure_theory`](../measure_theory/README.fr.md) : `L(I)` est la probabilité exacte d'un
+  intervalle, et les mélanges (`½·P + ½·Q`), restrictions et images s'appliquent.
+- Toute fonction accepte aussi l'étiquette (une référence, ou une fonction exacte, répond avec
+  elle-même), si bien que le code générique écrit `law.cdf(x, lever::approximate)` pour toute loi.
+- Contrats : les paramètres (σ > 0, 0 ≤ p ≤ 1…) et les arguments des quantiles sont des contrats
+  étroits (`LEVER_PRE`) ; un argument NaN donne un NaN. Chaque en-tête donne les coûts.
+
+## Variables aléatoires — `<lever/probability/variable.hpp>`
+
+```cpp
+namespace prob = lever::probability;
+prob::space omega;                                    // (Ω, F, P)
+prob::variable const X(omega, N);                     // un nouveau facteur indépendant de Ω
+prob::variable const Y(omega, laws::gamma({.shape = 2.5, .rate = 2}));
+lever::generators::philox4x64 g(2026);
+X(g);                                                 // l'arrondi correct d'un tirage exact
+Y(g, lever::approximate);                             // Y n'a pas de tirage exact : demandé
+auto const w = prob::outcome(omega, g);
+(X - X)(w) == 0;  (X + Y)(w, lever::approximate);     // une seule valeur de X en ω, partout
+```
+
+- **L'espace** numérote ses variables dans l'ordre de leur création ; une issue ω lit deux mots du
+  générateur, et chaque variable tire de son propre flux à compteur en ω : une valeur ne dépend que de
+  (ω, identité) — la même à chaque occurrence, sur n'importe quel nombre de fils (charte R2).
+- **Tirages** : `X(g)` tire exactement — la valeur est l'arrondi correct d'une valeur tirée exactement
+  de la loi — et ne compile pas quand la loi n'a pas de tirage exact ; `X(g, lever::approximate)`
+  utilise l'algorithme approché de la loi (ou l'exact). Tirages exacts : Bernoulli, la loi uniforme
+  discrète, les lois normale et exponentielle, toute loi sur un corps exact ; approchés : binomiale,
+  géométrique et uniforme sur `double`, Poisson, la famille gamma.
+- **Expressions** : `X + Y`, `X − Y`, `X · Y`, `−X`, avec des constantes ; `/` pour les valeurs
+  flottantes. Évaluées en une issue sur les valeurs des variables.
+
+## Conception
+
+[`design/decisions.md`](../../design/decisions.md) : S23 (lois et variables), S24 (la famille gamma),
+S27 et S31 (`lever::approximate`).
