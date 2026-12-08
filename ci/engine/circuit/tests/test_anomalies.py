@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from anomalies import (FORMER_STEP, TIMEOUT_MARK, Lazy, Settings, blocked_open, cited, detect,  # noqa: E402
+from anomalies import (FORMER_STEP, LOST_MARKS, TIMEOUT_MARK, Lazy, Settings, blocked_open, cited, detect,  # noqa: E402
                        instant, occurrences, subject)
 from incidents import GATE_STEP  # noqa: E402
 from pr_checks import RULES_STEP  # noqa: E402
@@ -62,7 +62,9 @@ def pr(number, minute, merged=None, closed=None, branch="topic"):
 
 
 def find(runs, prs=(), jobs=None, notes=None, auto=None, behind=None, s=S, now=NOW):
-    return detect(list(runs), list(prs), jobs or {}, notes or {}, auto or {}, behind or {}, now, s)
+    def given(m):
+        return {} if m is None else m   # an empty Lazy is falsy: never `m or {}`
+    return detect(list(runs), list(prs), given(jobs), given(notes), given(auto), given(behind), now, s)
 
 
 def kinds(found):
@@ -94,6 +96,39 @@ class Timeouts(unittest.TestCase):
         notes = {11: ["The run was canceled by @someone."]}
         self.assertEqual(find([run(1, "a", 0, "cancelled", event="workflow_dispatch", branch="trunk", end=7)],
                               jobs=jobs, notes=notes), [])
+
+
+class Lost(unittest.TestCase):
+    LOST = ("The hosted runner lost communication with the server. Anything in your workflow that "
+            "terminates the runner process, starves it for CPU/Memory, or blocks its network access "
+            "can cause this error.")
+
+    def test_runner_lost_during_a_background_run(self):
+        # Run 48084663536: every remaining step failed, the gate aggregates it.
+        jobs = {1: [job(11, "Plan"), job(12, "Release · A", "failure", ["Build and test", "Post Checkout"], end=45),
+                    job(13, "Gate", "failure", ["Gate"], end=46)]}
+        found = find([run(1, "a", 0, "failure", event="workflow_dispatch", branch="trunk", end=46)],
+                     jobs=jobs, notes={12: [self.LOST]})
+        self.assertEqual(kinds(found), [(1, "lost")])
+        self.assertEqual(found[0].job, "Release · A")
+        self.assertIn(LOST_MARKS[0], found[0].detail)
+
+    def test_shutdown_signal_on_a_cancelled_job(self):
+        jobs = {1: [job(11, "Build · A", "cancelled", ["Build and test"], end=20)]}
+        notes = {11: ["The runner has received a shutdown signal."]}
+        self.assertEqual(kinds(find([run(1, "a", 0, "cancelled", end=20)], jobs=jobs, notes=notes)), [(1, "lost")])
+
+    def test_code_failure_is_not_a_lost_runner(self):
+        notes = {12: ["Process completed with exit code 1."]}
+        self.assertEqual(find([run(1, "a", 0, "failure")], jobs={1: code_failure(10)}, notes=notes), [])
+
+    def test_only_jobs_that_ended_of_their_own_are_read(self):
+        # The rules failure and the gate that aggregates a failure are never read.
+        read = []
+        notes = Lazy(lambda job_id: read.append(job_id) or [])
+        find([run(1, "a", 0, "failure")], jobs={1: rules_failure(10)}, notes=notes)
+        find([run(2, "b", 0, "failure")], jobs={2: code_failure(20)}, notes=notes)
+        self.assertEqual(read, [22])
 
 
 class Unstable(unittest.TestCase):

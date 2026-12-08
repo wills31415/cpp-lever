@@ -68,10 +68,10 @@ images:
   issue: "Platform watch: runner images"
   label: watch
 
-# Anomalies of the CI itself (ci/engine/circuit/anomalies.py, incidents.py): timeouts, unstable
-# verdicts, manual re-runs, duplicate runs, green pull requests blocked. Each is found when it
-# happens (the end of a CI run; the reconciliation for an open pull request blocked; a daily sweep
-# over `sweep_days` for a missed event) and recorded as one issue labelled `label`, with sections
+# Anomalies of the CI itself (ci/engine/circuit/anomalies.py, incidents.py): timeouts, lost
+# runners, unstable verdicts, manual re-runs, duplicate runs, green pull requests blocked. Each is
+# found when it happens (the end of a CI run; the reconciliation for an open pull request blocked; a
+# daily sweep over `sweep_days` for a missed event) and recorded as one issue labelled `label`, with sections
 # Symptom, Cause and Action; a new occurrence of an open issue's kind and subject (job, or pull
 # request) is a comment. Only the issues opened by `bots` (the workflow token's bot, which the
 # detector writes as) or by a person with write access count. Closing an issue means explained;

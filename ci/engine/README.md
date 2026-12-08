@@ -106,6 +106,10 @@ Signals, each keyed by a run id:
 - **timeout**: a job stopped at its time limit (reported `cancelled`, with the provider's
   annotation, quoted in the issue); a cancellation by a newer run of the branch, by hand or by the
   background rule is not one;
+- **lost**: a job whose runner was lost (reported `failure` or `cancelled`, with the provider's
+  annotation: lost communication with the server, or a shutdown signal); only the jobs that ended
+  of their own are read (not a failure at the circuit rules, nor a required check that aggregates
+  others, nor a cancellation by a newer run);
 - **unstable**: the same job on the same head commit both succeeded and failed, across runs or
   attempts (failures at the circuit rules or at the release gate, and a failed required check that
   only aggregates other failures, are not verdicts of the commit); key: each failing run;
