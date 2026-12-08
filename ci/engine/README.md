@@ -12,7 +12,12 @@ detected on a runner).
   adapter to use.
 - `ci/adapters/<adapter>/adapter.yml`: the property tables to load (a table is keyed by a
   configuration attribute: `toolchain`, `arch`, `os` or `platform`) and the unique jobs, each
-  placed once on the first configuration whose toolchain has every capability it `requires`. The
+  placed once on the first configuration whose toolchain has every capability it `requires`. Each
+  unique job names the script it `run`s (from the repository root; a missing one is an error), and
+  may be `host` (on the runner itself: no container, no toolchain, uv available) or `selective`
+  (nothing to do when the change concerns no test). The workflow runs them as one matrix job, so
+  it names none of them, and each script runs locally the same way; `ci/engine/steps.sh` gives each
+  check of a script its log group and, on failure, an annotation named after it. The
   `toolchain` table gives each toolchain a `display` name, `capabilities` and optional pinned
   `containers` per version.
 - `ci/platform.yml`: provider facts, dated and sourced. Runners keyed by `os` and `arch`, with a

@@ -59,9 +59,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false        # the push authenticates as the app (common.py)
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: ./.github/actions/uv
         with:
-          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
           python-version: '3.12'
       - name: Commit identity
         env:
@@ -106,9 +105,8 @@ jobs:
         with:
           fetch-depth: 0              # the base as it was when a head turned green (signal `blocked`)
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: ./.github/actions/uv
         with:
-          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
           python-version: '3.12'
       - name: Record the anomalies of the last days
         env:
@@ -160,9 +158,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: ./.github/actions/uv
         with:
-          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
           python-version: '3.12'
       - name: Check the identity and the reach of the installation
         env:

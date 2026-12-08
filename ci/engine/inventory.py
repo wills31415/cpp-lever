@@ -43,6 +43,7 @@ class Model:
     jobs_file: str
     runners: list
     pools: dict
+    root: Path | None = None   # where the scripts of the unique jobs are looked up
 
 
 @dataclass
@@ -84,7 +85,7 @@ def load(root: Path) -> Model:
     platform = _load(root, "ci/platform.yml")
     return Model(project, tables, table_files, _load(root, jobs_file), jobs_file,
                  _need(platform, "runners", "ci/platform.yml"),
-                 _need(platform, "pools", "ci/platform.yml"))
+                 _need(platform, "pools", "ci/platform.yml"), root)
 
 
 def _no_duplicates(names, where: str) -> None:
@@ -217,7 +218,14 @@ def compute(model: Model) -> Inventory:
         host = next((c for c in configs if requires <= set(c["capabilities"])), None)
         if host is None:
             raise InventoryError(f"{where}: no configuration has capabilities {sorted(requires)}")
-        unique[jid] = {"name": _need(spec, "display", where), **_public(host), "id": jid}
+        run = _need(spec, "run", where)
+        if model.root is not None and not (model.root / run).is_file():
+            raise InventoryError(f"{where}: run: {run}: file not found")
+        job = {"name": _need(spec, "display", where), **_public(host), "id": jid, "run": run,
+               "host": bool(spec.get("host", False)), "selective": bool(spec.get("selective", False))}
+        if job["host"]:
+            job["container"] = ""   # on the runner itself: no container, no toolchain
+        unique[jid] = job
     for name, pool in model.pools.items():
         parent = pool.get("parent")
         if parent is not None and parent not in model.pools:
@@ -339,7 +347,7 @@ def matrix(inv: Inventory, timeouts: dict) -> dict:
     def timed(job: dict) -> dict:
         return {**job, "timeout": timeouts["jobs"].get(job["name"], timeouts["default"])}
     return {"config": {"include": [timed(j) for j in inv.configs]},
-            "unique": {jid: timed(j) for jid, j in inv.unique.items()}}
+            "unique": {"include": [timed(j) for j in inv.unique.values()]}}
 
 
 def check(inv: Inventory, root: Path) -> tuple[bool, str]:

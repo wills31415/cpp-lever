@@ -35,8 +35,11 @@ BASE = {
         "t2": {"display": "T2", "capabilities": ["x", "y"], "slow": True},
     },
     "ci/adapters/demo/arch.yml": {"a1": {"wide": False}, "a2": {"wide": True}},
-    "ci/adapters/demo/jobs.yml": {"plain": {"display": "Plain", "requires": []},
-                                  "needs-y": {"display": "Needs Y", "requires": ["y"]}},
+    "ci/adapters/demo/jobs.yml": {"plain": {"display": "Plain", "requires": [], "run": "ci/adapters/demo/plain.sh"},
+                                  "needs-y": {"display": "Needs Y", "requires": ["y"], "run": "ci/adapters/demo/y.sh",
+                                              "host": True, "selective": True}},
+    "ci/adapters/demo/plain.sh": "",
+    "ci/adapters/demo/y.sh": "",
     "ci/platform.yml": {
         "runners": [
             {"os": "o1", "arch": "a1", "label": "r1", "pool": "small", "containers": True},
@@ -106,6 +109,12 @@ class Rules(unittest.TestCase):
         self.assertEqual((unique["needs-y"]["toolchain"], unique["needs-y"]["version"]), ("t2", "7"))
         self.assertEqual(unique["needs-y"]["name"], "Needs Y")
         self.assertNotIn("variant", unique["needs-y"])
+        # The script of each job; a job on the runner itself has no container.
+        self.assertEqual(unique["plain"]["run"], "ci/adapters/demo/plain.sh")
+        self.assertEqual((unique["plain"]["host"], unique["plain"]["selective"]), (False, False))
+        self.assertEqual(unique["plain"]["container"], "img:1@sha256:aa")
+        self.assertEqual((unique["needs-y"]["host"], unique["needs-y"]["selective"]), (True, True))
+        self.assertEqual(unique["needs-y"]["container"], "")
 
     def test_total_and_demand(self):
         result = compute(BASE)
@@ -163,8 +172,15 @@ class Errors(unittest.TestCase):
 
     def test_incapable_unique_job(self):
         files = copy.deepcopy(BASE)
-        files["ci/adapters/demo/jobs.yml"]["needs-z"] = {"display": "Z", "requires": ["z"]}
+        files["ci/adapters/demo/jobs.yml"]["needs-z"] = {"display": "Z", "requires": ["z"], "run": "ci/adapters/demo/y.sh"}
         self.assertError(files, "jobs.yml: needs-z", "no configuration has capabilities")
+
+    def test_unique_job_without_its_script(self):
+        files = copy.deepcopy(BASE)
+        files["ci/adapters/demo/jobs.yml"]["plain"]["run"] = "ci/adapters/demo/missing.sh"
+        self.assertError(files, "jobs.yml: plain", "missing.sh: file not found")
+        del files["ci/adapters/demo/jobs.yml"]["plain"]["run"]
+        self.assertError(files, "jobs.yml: plain", "run")
 
 
 class Repository(unittest.TestCase):
@@ -186,8 +202,9 @@ class Repository(unittest.TestCase):
         m = inv.matrix(self.result, {"default": 33, "jobs": {name: 12, "Architecture": 11}})
         timeouts = [j["timeout"] for j in m["config"]["include"]]
         self.assertEqual(timeouts, [12] + [33] * (len(timeouts) - 1))
-        self.assertEqual(m["unique"]["architecture"]["timeout"], 11)
-        self.assertEqual({j["timeout"] for jid, j in m["unique"].items() if jid != "architecture"}, {33})
+        unique = {j["id"]: j for j in m["unique"]["include"]}
+        self.assertEqual(unique["architecture"]["timeout"], 11)
+        self.assertEqual({j["timeout"] for jid, j in unique.items() if jid != "architecture"}, {33})
         self.assertNotIn("timeout", self.result.configs[0])
         self.assertTrue(inv.check(self.result, REPO)[0])
 
@@ -212,6 +229,10 @@ class Repository(unittest.TestCase):
                 target = dst if src.is_file() else dst / path.relative_to(src)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(path.read_bytes())
+        for jobs in root.glob("ci/adapters/*/jobs.yml"):   # the scripts of the unique jobs
+            for job in yaml.safe_load(jobs.read_text(encoding="utf-8")).values():
+                (root / job["run"]).parent.mkdir(parents=True, exist_ok=True)
+                (root / job["run"]).write_bytes((REPO / job["run"]).read_bytes())
         self.assertTrue(inv.check(inv.compute(inv.load(root)), root)[0])
         files["project.yml"]["platforms"][0]["toolchains"][0]["versions"].append("99")
         (root / "project.yml").write_text(yaml.safe_dump(files["project.yml"]), encoding="utf-8")

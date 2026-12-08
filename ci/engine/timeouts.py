@@ -31,6 +31,7 @@ import math
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -156,7 +157,9 @@ def history(repo: str, workflow: str, count: int) -> list[list[dict]]:
                           f"?status=success&per_page={count}", "--jq", ".workflow_runs[].id"],
                          check=True, capture_output=True, text=True).stdout
     ids = [line.strip() for line in out.splitlines() if line.strip()][:count]
-    return [gh_lines(f"repos/{repo}/actions/runs/{run}/jobs?per_page=100", ".jobs[]") for run in ids]
+    # One request per run, in parallel (read one after the other, they took most of the plan job).
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        return list(pool.map(lambda run: gh_lines(f"repos/{repo}/actions/runs/{run}/jobs?per_page=100", ".jobs[]"), ids))
 
 
 def repository() -> str:

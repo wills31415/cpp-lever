@@ -41,9 +41,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v10.4.2
-        with:
-          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
+      - uses: ./.github/actions/uv
       - name: Cancel
         env:
           GH_TOKEN: ${{ github.token }}
