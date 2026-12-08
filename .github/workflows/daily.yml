@@ -1,0 +1,172 @@
+# Daily: the periodic tasks, one independent job each (a failure of one never stops another).
+# - watch (charter §7.4, §7.8): a new stable version of a promised toolchain opens a pull request
+#   that updates the Project file, merged by the user's decision only (never auto-merged), pushed
+#   and opened as the circuit's app (its tests start by themselves); every change of the
+#   provider's runner images is logged on one issue; the provider's announcements are followed.
+# - sweep: over the last `sweep_days`, every signal of the anomaly detector
+#   (ci/engine/circuit/anomalies.py), so that an event the analysis at the end of each CI run
+#   (Converge) missed is caught; idempotent (markers).
+# - matrix-report (charter §7.3): failures unique to one configuration, counted on the history and
+#   kept in one issue: the evidence on which a configuration may leave "every PR" (the user's
+#   decision).
+# - identity: the circuit's app (ci/engine/circuit/README.md) still has every permission the
+#   circuit asks for (the token is refused otherwise) and reaches this repository only. Writes
+#   nothing.
+# Every trigger runs the default branch's code. On demand, `task` runs one of them.
+name: Daily
+
+on:
+  schedule:
+    - cron: '17 4 * * *'   # once a day, at a quiet hour
+  workflow_dispatch:
+    inputs:
+      task:
+        description: The task to run
+        type: choice
+        options: [all, watch, sweep, matrix-report, identity]
+        default: all
+      dry-run:
+        description: Only report what would be done
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  watch:
+    name: Watch
+    if: github.event_name == 'schedule' || contains(fromJSON('["all", "watch"]'), inputs.task)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write         # delete the branch of a superseded pull request
+      pull-requests: write    # close a superseded pull request
+      issues: write           # create the watch label; comment the runner image changes on their issue
+      actions: read           # read the runner image records of the latest CI run
+    concurrency:
+      group: daily-watch
+      cancel-in-progress: false
+    steps:
+      - name: Circuit token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc   # v3.4.0
+        with:
+          client-id: ${{ vars.CIRCUIT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CIRCUIT_APP_PRIVATE_KEY }}
+          permission-contents: write        # push the update branch
+          permission-pull-requests: write   # open the pull request (with its labels)
+          permission-workflows: write       # a branch pushed again carries the workflow changes of main
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false        # the push authenticates as the app (common.py)
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
+          python-version: '3.12'
+      - name: Commit identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/identity.py env --slug "$SLUG"
+      - name: Propose the new toolchain versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CIRCUIT_WRITER_TOKEN: ${{ steps.app.outputs.token }}
+          APPLY: ${{ !inputs.dry-run && '--apply' || '' }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/watch.py $APPLY
+      - name: Log the runner image changes
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/images.py $DRY_RUN
+      - name: Provider announcements
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/announcements.py $DRY_RUN
+
+  sweep:
+    name: Sweep the anomalies
+    if: github.event_name == 'schedule' || contains(fromJSON('["all", "sweep"]'), inputs.task)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read         # the runs and jobs of the CI
+      checks: read          # the annotations of a job (time limit, lost runner)
+      contents: read        # the history of the base, its rules
+      issues: write         # open an issue or comment on one; the auto-merge events of pull requests
+      pull-requests: read   # the pull requests of the window
+    concurrency:
+      group: daily-sweep
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0              # the base as it was when a head turned green (signal `blocked`)
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
+          python-version: '3.12'
+      - name: Record the anomalies of the last days
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/anomalies.py --sweep $DRY_RUN
+
+  matrix-report:
+    name: Unique failures by configuration
+    if: github.event_name == 'schedule' || contains(fromJSON('["all", "matrix-report"]'), inputs.task)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read             # read the runs and jobs of the CI
+      contents: read
+      issues: write             # keep the report in its issue
+    concurrency:
+      group: daily-matrix-report
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: python3 ci/engine/matrix_report.py --runs 100 --issue $DRY_RUN
+
+  identity:
+    name: Circuit identity
+    if: github.event_name == 'schedule' || contains(fromJSON('["all", "identity"]'), inputs.task)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    concurrency:
+      group: daily-identity
+    steps:
+      - name: Circuit token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc   # v3.4.0
+        with:
+          client-id: ${{ vars.CIRCUIT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CIRCUIT_APP_PRIVATE_KEY }}
+          permission-actions: write
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.13"   # pinned: no tool resolved as "the latest" at run time
+          python-version: '3.12'
+      - name: Check the identity and the reach of the installation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CIRCUIT_WRITER_TOKEN: ${{ steps.app.outputs.token }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/circuit/identity.py check --slug "$SLUG"

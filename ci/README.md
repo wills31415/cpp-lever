@@ -87,7 +87,7 @@ Details: `ci/engine/circuit/README.md`.
 
 ## Platform watch
 
-Once a day (workflow `Watch`), `ci/engine/watch.py` asks the adapter for the latest stable version
+Once a day (workflow `Daily`, job `watch`), `ci/engine/watch.py` asks the adapter for the latest stable version
 of each promised toolchain (`ci/adapters/cpp/watch.py`: GCC release tags and the official image,
 LLVM releases and apt.llvm.org). A newer one opens a pull request `watch/<toolchain>-<version>`
 that moves the latest promised version only (the oldest is the user's choice), pins its container
@@ -148,7 +148,7 @@ title names one of them is reported once in the issue "Platform watch: announcem
 
 ## Matrix report
 
-Every day, `matrix-report.yml` counts, over the last 100 CI runs, the failures unique to one job (it
+Every day, the job `matrix-report` of `daily.yml` counts, over the last 100 CI runs, the failures unique to one job (it
 was the only one to fail in its run) and keeps the table in one issue: a configuration that never
 fails alone catches nothing the others miss. It leaves "every PR" only on this evidence and by the
 user's decision (charter §7.3).
