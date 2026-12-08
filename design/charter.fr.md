@@ -2,7 +2,7 @@
 
 > Traduction française de [`design/charter.md`](charter.md), qui est la source et fait référence.
 
-<!-- translation-of: design/charter.md sha256:d7b0badc4baa -->
+<!-- translation-of: design/charter.md sha256:b05384fe9134 -->
 
 Statut : charte confrontée à une recherche documentaire,
 décisions 1 à 30 tranchées avec l'utilisateur. À figer après le squelette vertical, qui doit
@@ -64,7 +64,11 @@ Fidélité = **notation fidèle + honnêteté des résultats**.
 ### 2.1 Honnêteté des résultats
 
 Aucun résultat ne prétend plus que sa garantie. La garantie (exact, certifié, approché à une borne
-près) est portée par le type. Une comparaison qu'on ne peut trancher le dit.
+près) est portée par le type : celui de la valeur, ou celui d'une étiquette de l'appel. Une
+opération sans étiquette donne la garantie de référence (exacte sur un corps exact, correctement
+arrondie en virgule flottante) ; une garantie plus faible se demande par une étiquette
+(`lever::approximate`), et tant que la référence n'existe pas, l'appel sans étiquette est refusé à
+la compilation. Une comparaison qu'on ne peut trancher le dit.
 
 - **Borne de l'approché** : chaque fonction approchée publie sa borne et précise si elle est directe
   (sur le résultat) ou inverse (sur les données) ; algorithmes stables au sens inverse.
@@ -145,7 +149,8 @@ gain réel ; **confinée**, **testée** à proportion de son risque, **mesurée*
 l'utilisateur (temps de compilation par niveau, messages d'erreur).
 
 - **Types réguliers** : tout objet rendu est régulier (copie, affectation, égalité cohérentes),
-  nommé « vue », ou une expression.
+  nommé « vue », une expression, ou un nombre dont l'égalité n'est pas décidable (certifié, réel :
+  copie et affectation régulières, `==` à trois valeurs).
 - **Expressions paresseuses** : un calcul sur des familles (tableaux, variables aléatoires) donne
   une expression, évaluée par ce qui la reçoit, en une boucle, sans temporaire, chaque
   sous-expression commune une seule fois ; `x = a + b + c` reste une seule boucle. Une expression

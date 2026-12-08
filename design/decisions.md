@@ -2863,3 +2863,85 @@ guard 2 removed; `make_mdarray`, `cast`, the exact-conversion rule and the signe
 operators; named expressions with closed axes; the common `lever::expression` engine in the core,
 with common subexpressions, against the budget of N0; the nets (lifetimebound, the registry); a test
 per form (compile-fail or run under `enforce`).
+
+## S27 — Guarantees asked for by a tag; numbers whose equality is undecidable; `3 * si::metre` exact (2026-12-07, decided by the user)
+
+Four library decisions taken with the user, one at a time. They settle the open questions of S6,
+S7, S13, S14, S15, S23 and S24 named below; the code follows in later steps.
+
+**1. The guarantee of an operation: the reference by default, a weaker one asked for by a tag.**
+A call without a tag gives the **reference** guarantee: correctly rounded over floating-point types,
+exact over an exact field. A weaker guarantee is always asked for explicitly, by a tag argument:
+`lever::erf(x, lever::approximate)` (a value of type `lever::approximate_t`). While the reference
+does not exist, the call without a tag is refused at compile time, by a deleted overload whose
+message names the rule (`lever::erf(x)` today: "erf has no correctly rounded version yet: ask for
+lever::approximate"); the day it exists (Ziv's method on `erf`), the untagged call compiles and the
+tagged code does not change. The tag is a value, so a generic algorithm takes the guarantee it is
+asked for and passes it on (`template <class Mode> double tail(double x, Mode mode)`); the same
+mechanism carries other levels later (the old decision 57 on probability). A local shorthand
+(`constexpr auto approx = lever::approximate;`) remains possible; the repetition at each approximate
+call is the honesty visible at the call. It settles the open question of S13 and S15 (a tag, a
+namespace, or an approximate number type): set aside, a namespace (`lever::approx::erf`: a name
+cannot be passed to an algorithm, one namespace per guarantee, the guarantee carried by a name and
+not by a type), an approximate number type (it changes every type of a program for one call), and
+the old default, where the untagged call was the approximate one. The special functions of S15 and
+S18, published untagged with their bound, now require `lever::approximate`.
+
+**2. The same rule for the laws over `double`, members and draws.** S23 and S24 mixed guarantees
+without saying so at the call:
+
+```cpp
+laws::normal N({.mean = 1, .stddev = 2});
+N.mean();                          // the reference: computed exactly, rounded once
+N.cdf(0.5, lever::approximate);    // bound published (0.51 ulp)
+N.cdf(0.5);                        // refused while no correctly rounded cdf exists
+X(g);                              // exact draw (the same bits everywhere)
+Y(g, lever::approximate);          // gamma: Marsaglia–Tsang, asked for
+Y(g);                              // refused: the gamma law has no exact draw yet
+X(g, lever::approximate);          // the fast normal (ziggurat), the day it is transplanted
+```
+
+The trait `L::exact_draw` disappears: whether `X(g)` compiles says whether an exact draw exists
+(open question of S23: the name of the fast normal draw is `X(g, lever::approximate)`). Over an exact
+field (`rational`) nothing changes: the reference is exact, no tag is needed.
+
+**3. Numbers whose equality is undecidable.** `certified<F>` (S14) and `real` (S17) are not
+`std::regular`: their copies and assignment are regular, but `==` answers a question about real
+numbers, three-valued (`lever::logic`), which a `bool` could only answer by lying. The tension that
+S14 declared with charter §4.2 ("every returned object is regular") is settled by amending the
+charter: a returned object is regular, named "view", an expression (S26), or a number whose equality
+is not decidable, with regular copies and assignment and a three-valued `==`. The code does not
+change.
+
+**4. `3 * si::metre` is a `quantity<D, rational>`, always.** S9 expected it, S7 left it open because
+of its cost: `quantity` (N5) would include `rational` and the substrate. Measured (Apple Clang,
+parse only, best of three): an empty file 89 ms, `<lever/quantity.hpp>` 136 ms,
+`<lever/rational.hpp>` 646 ms, `<vector>` alone 586 ms, `<stdexcept>` alone 112 ms; under GCC,
+`rational`'s 1 480 M instructions are `<vector>` 770 M (the storage of big integers), `<stdexcept>`
+413 M (`std::domain_error`) and about 300 M of the library itself. The cost is therefore removed at
+its source rather than moved into an extra header:
+
+- **Big integers without `<vector>`**: a storage of the library's own, constexpr (C++20 allows `new`
+  and `delete` in constant evaluation), keeping the speed, constant evaluation and MSVC; the
+  reference vectors and the conformance suites validate it. Every domain built on them gains
+  (`integer`, `rational`, `real`, `probability`).
+- **An exception of the library instead of `std::domain_error`**, deriving from `std::exception`
+  (`<exception>` is already paid), as `lever::undecidable` (S14) and `lever::shape_mismatch` (S19):
+  `lever::outside_domain`, thrown when a result is absent from the type (charter §4.4 case 3: a
+  conversion of ±∞ or NaN to `integer`, the inverse of zero). It settles the open question of S6 and
+  S7. Its name is not `lever::domain_error`: the same name as the standard's, which it does not
+  derive from, would mislead a `catch (std::domain_error const&)`.
+
+Estimated after both: `rational` from about 1.5 G to 0.3 G instructions, `quantity` with `rational`
+350 to 450 M, still above N5's 320 M: **open, for the user** (the user leans towards adjusting the
+budget, by the charter's rule for a first reading that changes in nature, rather than chasing a few
+tens of M). `3 * si::metre` then gives `quantity<length, rational>` without any extra header; the
+rule of S9 (an `int` is no field) stays satisfied, ℤ ⊂ ℚ exactly.
+
+**Charter**: §2.1 says how the guarantee of an operation is carried (the tag); §4.2 adds the numbers
+whose equality is undecidable; the French translation follows.
+
+**Implementation, after this record** (each a step of the circuit): the tag and the refusals in
+`elementary`, `special` and `probability` (members and draws, `exact_draw` removed); big integers
+without `<vector>` and `lever::outside_domain`; `3 * si::metre` as `quantity<D, rational>`, with the
+budgets measured.
