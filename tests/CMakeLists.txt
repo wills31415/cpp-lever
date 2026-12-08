@@ -138,6 +138,7 @@ lever_add_test(linear/vector_index_enforce.cpp SEMANTIC enforce TERMINATES EXPEC
 lever_add_test(mdarray/index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: extents_\\.contains")
 lever_add_test(mdarray/argmin_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: n > 0")
 lever_add_test(mdarray/signedness_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: fits_in")
+lever_add_test(mdarray/positions_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: position_arithmetic::fits_exactly")
 lever_add_test(mdarray/expression_index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: fits<index_alias>")
 lever_add_test(integer/divide_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: !b.is_zero\\(\\)")
 lever_add_test(integer/power_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: k >= 0")

@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/mdarray/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/mdarray/README.md sha256:220f60f87fbe -->
+<!-- translation-of: docs/mdarray/README.md sha256:0b36c4132219 -->
 
 Niveau N2 (substrat). En-tête `<lever/mdarray.hpp>`, cible CMake `lever::mdarray`.
 Exemple : [`examples/mdarray/index_notation.cpp`](../../examples/mdarray/index_notation.cpp).
@@ -46,6 +46,9 @@ boucle**, sans temporaire, à la vitesse de la boucle écrite à la main (design
 - **Écrire** une expression dans un tableau : seulement quand la conversion est exacte pour toute valeur
   (des int dans des double, pas des int64 dans des double ni des double dans des float ou des int) ;
   `lever::cast<T>(…)` convertit explicitement, dans les deux mondes (`<lever/mdarray/cast.hpp>`).
+  Les positions et les comptes sont bornés par les longueurs, ils s'écrivent donc dans des double :
+  `a[i] = i`, `h[i, j] = 2 * i + j`, `c[i] = lever::count[j](m[i, j] > 0)` (leur étendue vérifiée une
+  fois par instruction : dans ±2⁵³, ±2²⁴ pour float).
 - **Entiers de signes différents** : deux tableaux dont le type commun serait non signé (−1 + 0u) sont
   refusés ; un scalaire adopte le type entier des tableaux quand il y tient (`counts + 1`), et viole un
   contrat sinon.
