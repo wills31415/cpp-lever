@@ -1,1 +1,0 @@
-Documentation in `docs/` (one folder per domain, with its French translation) and examples in `examples/`, built and run by the CI as tests; the CI checks that every domain has both. The core is documented first.

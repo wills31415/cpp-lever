@@ -253,3 +253,59 @@ continues as the first `ci-anomaly` issue and will be archived with it.
   "The circuit's writer".
 - **Status**: watched, carried over to issue #54 (the living record since S25): to be confirmed by the
   next release PR's runs starting without approval.
+
+## 2026-12-06 — probability.statistics at 94 % of its 300 s limit under MSVC Verification, then a timeout
+
+- **Issue**: [#56](https://github.com/wills31415/cpp-lever/issues/56)
+- **Symptom**:
+  - **Kind**: timeout of a test (an unstable verdict: the same test passes or fails with the runner's speed)
+  - **Run**: 47702202325, job Verification · MSVC · windows-x86_64, PR #55 (a CI-only change: no C++ changed)
+  - **Detail**: `probability.statistics` reached ctest's per-test limit, `Timeout 300.04 sec`. Its duration in the same job of the previous green runs: 280.55 s (47664221617), 201.43 s (47668705862), 201.05 s (47691295230), 214.72 s (47696570616) — from 67 % to 94 % of the limit.
+- **Later occurrences**: run [47702202325](https://github.com/wills31415/cpp-lever/actions/runs/47702202325)
+- **Cause**: The statistical tests of the probability laws (26 hypotheses, one executable) run in about 200–280 s under MSVC's debug build with AddressSanitizer, against ctest's 300 s per-test limit (`ci/adapters/cpp/build.sh`): a margin of a few tens of seconds, which the runner's variance exhausted. The other configurations run it in a few seconds; nothing measured the margin.
+- **Action**: Split `probability.statistics` so that every test stays far below the per-test limit in the slowest configuration (one test per law family, run in parallel by ctest), and make the CI report a test whose duration exceeds half of its limit in any configuration, so that a thin margin is seen before it fails. PR #55 re-run once (failed jobs) to merge the change it carries.
+- **Status**: closed (2026-12-06, [#56](https://github.com/wills31415/cpp-lever/issues/56)).
+
+## 2026-12-06 — the branch of a pull request merged by the workflow token is not deleted
+
+- **Issue**: [#60](https://github.com/wills31415/cpp-lever/issues/60)
+- **Symptom**:
+  - **Kind**: a merged pull request's branch not deleted
+  - **Pull request**: #42 (branch `sets`), merged 2026-12-06 11:28 UTC by `github-actions[bot]`
+  - **Detail**: the repository deletes head branches on merge (`delete_branch_on_merge: true`), and every other pull request of the day (#38 to #59) had its branch deleted (event `head_ref_deleted`); #42 has no such event, and `sets` is still on the remote, with nothing that `main` lacks.
+- **Cause**: #42's auto-merge was disabled by hand (conflict markers committed), then enabled again by the circuit's `automerge.py`, which runs in `circuit.yml` (triggered by pull requests, hence with the workflow token, never the App's key): the merge was made by `github-actions[bot]`, and GitHub does not apply the repository's branch deletion to a merge made with the workflow token. Every other merge was made under the identity of the person who had enabled auto-merge first. So any pull request whose auto-merge the circuit enables — the autonomous case — keeps its branch after merging.
+- **Action**: The reconciliation deletes the head branch of every merged pull request of this repository whose branch still exists (idempotent, whoever merged, whatever the setting), except the branches the circuit keeps (the release branch). Its first pass deletes `sets`, which is the check that the fix works.
+- **Status**: closed (2026-12-06, [#60](https://github.com/wills31415/cpp-lever/issues/60)).
+
+## 2026-12-06 — release pull request green in a dispatched run, blocked as a pull request
+
+- **Issue**: [#54](https://github.com/wills31415/cpp-lever/issues/54)
+- **Symptom**:
+  - **Kind**: green pull request blocked (found by reading, before the detector existed)
+  - **Pull request**: #12 (release 0.1.0), opened and updated by the workflow token
+  - **Runs**: 47664221617 (CI, `workflow_dispatch`, green); 47664222900 (CI) and 47664222969
+    (Circuit), `pull_request`, `action_required`
+  - **Detail**: #12 showed `BLOCKED` while `Summary` succeeded on its head `3bdccb9` in run
+    47664221617, dispatched by the reconciliation; its two `pull_request` runs (CI 47664222900,
+    Circuit 47664222969) waited for approval (`action_required`).
+- **Cause**: Confirmed: a required check is satisfied, for a pull request, only by a run of the pull request's own
+  event; a run dispatched on the same commit does not count. Once the user approved the waiting runs of
+  the next head `2a55482` (CI 47668705862, Circuit 47668705883), #12 became `CLEAN` and was merged
+  (0.1.0 published, 2026-12-06 15:58 UTC). A push by the workflow token (the
+  release branch, or the reconciliation's update of a branch) starts `pull_request` runs that wait for
+  approval: the reconciliation's dispatch can never unblock such a pull request. This was also the cause
+  of the block of #41.
+- **Action**: 0.1.0 merged after the user approved the waiting runs. Then (decided by the user, #52) the circuit
+  writes as a GitHub App installed on this repository only: the release and watch workflows push and
+  open their pull requests with its installation token, the reconciliation updates branches with it, so
+  `pull_request` runs start without approval. The reconciliation no longer dispatches the CI of a pull
+  request (a dispatched run cannot satisfy the required check): a head without a run of its pull
+  request, or with one held for approval, is reported (log and one comment per head). The app's key
+  is never given to a workflow that a pull request triggers (`ci/engine/secret_scope.py`, in the plan job); auto-merge is for
+  authors with write access, never a bot (`ci/engine/circuit/README.md`, "The circuit's writer").
+
+  To confirm before closing: the `CI` and `Circuit` runs of the next release pull request start without
+  approval (none `action_required`), opened and pushed by the app's bot. While this issue is open, that
+  release pull request's `Summary` fails at its release gate, by design: closing this issue, once
+  confirmed, re-runs it.
+- **Status**: closed (2026-12-08, [#54](https://github.com/wills31415/cpp-lever/issues/54)).

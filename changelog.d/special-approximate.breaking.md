@@ -1,1 +1,0 @@
-The special functions take the tag `lever::approximate` (`lever::erf(x, lever::approximate)`): without it, a call asks for the correctly rounded reference, which none of them has yet, and is refused at compile time (design/decisions.md S27, S30).

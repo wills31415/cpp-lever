@@ -2,6 +2,49 @@
 
 Assembled at each release from the fragments in `changelog.d/`.
 
+## [0.2.0] — 2026-12-08
+
+### Breaking changes
+
+- Big integers no longer use `std::vector`, and the library throws `lever::outside_domain` (derived from `std::exception`) instead of `std::domain_error`: `<lever/rational.hpp>` compiles about three times faster (design/decisions.md S27, S32).
+- The approximate functions and draws of the laws over double take `lever::approximate` (`N.cdf(x, lever::approximate)`, `X(g, lever::approximate)`); without it a call asks for the reference and is refused at compile time. `L::exact_draw` is removed: `X(g)` compiles exactly when the law has an exact draw (design/decisions.md S27, S31).
+- Named expressions: `auto e = a + b;` is a live formula, usable anywhere an array is read and evaluated at each use; in the index notation a name closes its axes (`auto dot = x[j] * y[j];` is the sum, usable as a scalar) (design/decisions.md S26, S33).
+- Reductions along axes are written with their axes between brackets, `lever::sum[j](a[i, j])` (was `lever::sum(j)(…)`); `lever::max(i, j)` is the larger of two positions; `lever::min` and `lever::max` of certified numbers are the same objects, written qualified. A summed axis may now appear twice inside a function argument and elsewhere: it is summed where its occurrences meet (design/decisions.md S26, S28).
+- Arithmetic on integers of different signedness: two arrays whose common type would be unsigned are refused at compile time; a scalar adopts the arrays' integer type when it fits (`counts + 1`, `ints * 5u`), and violates a contract otherwise (design/decisions.md S26, S34).
+- The special functions take the tag `lever::approximate` (`lever::erf(x, lever::approximate)`): without it, a call asks for the correctly rounded reference, which none of them has yet, and is refused at compile time (design/decisions.md S27, S30).
+
+### Features
+
+- A function of the library repeated in a statement on the same values is computed once per element (`lever::exp(x) / (1.0 + lever::exp(x))`), on whole arrays (design/decisions.md S37).
+- New: `lever::make_mdarray[i, j](…)` builds an array from an expression of the index notation, and `lever::cast<T>(…)` converts elementwise. A value is written into an array when the conversion is exact for every value (an int into a double: `A[i, i] = 1` is accepted; int64 into double, double into float or int: refused, use `lever::cast`) (design/decisions.md S26, S29).
+- Documentation and examples of eleven more domains: `logic`, `sets`, `algebra`, `fpa`, `generators`, `random`, `elementary`, `linear`, `measure_theory`, `certified` and `real`.
+- Documentation in `docs/` (one folder per domain, with its French translation) and examples in `examples/`, built and run by the CI as tests; the CI checks that every domain has both. The core is documented first.
+- Documentation and example of `mdarray`: every domain of the library is now documented, with its French translation and an example run by the CI.
+- Documentation and examples of `bigint`, `integer`, `rational`, `quantity`, `special` and `probability`: eighteen of nineteen domains documented.
+- The elementary functions apply to arrays and to the index notation (`lever::exp(x)`, `lever::exp(x[i])`), with `<lever/elementary/mdarray.hpp>` (design/decisions.md S26, S35).
+- Clang warns when an expression of arrays is returned borrowing a local array (`LEVER_LIFETIMEBOUND`, design/decisions.md S39).
+- Positions and counts write into floating-point arrays (`a[i] = i`, `c[i] = lever::count[j](m[i, j] > 0)`), their range checked once per statement (design/decisions.md S38).
+- The special functions apply to arrays and to the index notation too, with `lever::approximate` (`<lever/special/mdarray.hpp>`).
+
+### Internal
+
+- Each anomaly of the CI itself (timeout, unstable verdict, re-run, duplicate run, green pull request
+  blocked) becomes an issue when it happens, with a daily sweep as a backup; a new occurrence on the
+  same job comments the open issue; closing one means it is explained; the release pull request waits
+  until every such issue is closed, and the release archives them in `design/ci-incidents.md`. Pull
+  requests no longer fail on the history of the CI.
+- The circuit writes as a GitHub App: the release and watch pull requests and the branches the
+  reconciliation updates start their tests without approval; the reconciliation reports a pull request
+  without a run instead of dispatching one; auto-merge only for authors with write access; a check keeps
+  the app's key out of the workflows run by pull requests.
+- Constructions compose by the structures they require and give, the guarantee carried by the number type; a quantity is outside; the short map of the next domains (design/decisions.md S36).
+- The reconciliation deletes the branch of a merged pull request that the merge left behind (a merge made with the workflow token skips the repository deletion on merge).
+- The guarantee of an operation is the reference unless a tag asks for less (`lever::approximate`), numbers whose equality is undecidable are named in the charter, and `3 * si::metre` will be exact (design/decisions.md S27).
+- The notation of arrays is settled (design/decisions.md S26) and the charter §4.2 rewritten: implicit sums where the occurrences meet, reductions with their axes between brackets, `make_mdarray` and `cast`, exact conversions, and one expression model in which `auto` names an expression and a name closes its axes.
+- AddressSanitizer is the lifetime net of the checked builds, tested on an expression that outlives its array; no registry of live arrays (design/decisions.md S40).
+- The exact draws over rational and the gamma family get statistical tests of their own, each far below the per-test limit when the tests run in parallel under the slowest configuration.
+- The statistical tests of the probability laws are split by family, each far below the per-test limit in the slowest configuration; a test past half of its limit is reported as a warning on the run.
+
 ## [0.1.0] — 2026-12-06
 
 ### Features
