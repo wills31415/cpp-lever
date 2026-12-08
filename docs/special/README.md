@@ -40,6 +40,12 @@ computes it, and the tagged code does not change.
 - **Qualify the calls** (`lever::erf`): with `using namespace lever`, `erf(2.0)` is ambiguous with
   `::erf` of `<math.h>`.
 
+## On arrays — `<lever/special/mdarray.hpp>`
+
+Each function applied pointwise to an array, an expression or the index notation, with the tag as on
+numbers: `lever::erfc(x, lever::approximate)`, `r[i] = lever::gamma_p(a[i], x[i], lever::approximate)`
+(design/decisions.md S35). A header of its own, included on purpose: it pulls [`mdarray`](../mdarray/README.md).
+
 ## Design
 
 [`design/decisions.md`](../../design/decisions.md): S15 (`special`), S18 (incomplete functions, I_ν),

@@ -3159,8 +3159,9 @@ Placement: `<lever/elementary/mdarray.hpp>`, a header of its own included on pur
 `<lever/elementary.hpp>` does not make every user of the functions on numbers pay the arrays. The double
 rule holds (N3 includes N2).
 
-Not yet: the special functions (they take `lever::approximate`: the same mechanism with the tag passed
-through), the common subexpressions (S33: now that a costly function applies to arrays, `exp(x) *
+The special functions follow, in `<lever/special/mdarray.hpp>`: the same mechanism, the tag
+`lever::approximate` passed through (`lever::erfc(x, lever::approximate)`; untagged, refused on arrays as
+on numbers; `tests/special/mdarray.cpp`). Not yet: the common subexpressions (S33: now that a costly function applies to arrays, `exp(x) *
 exp(x)` is the case to measure).
 
 Tested: `tests/elementary/mdarray.cpp` (the three writings equal, binary functions with scalars on either

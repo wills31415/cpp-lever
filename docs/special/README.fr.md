@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/special/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/special/README.md sha256:6e403cf89a0a -->
+<!-- translation-of: docs/special/README.md sha256:98f6366c987a -->
 
 Niveau N3, strate M4. En-tête `<lever/special.hpp>`, cible CMake `lever::special` (elle utilise
 `elementary`). Exemple : [`examples/special/normal_tail.cpp`](../../examples/special/normal_tail.cpp).
@@ -44,6 +44,13 @@ le message nomme la règle. Le jour où une fonction aura une version correcteme
   limites de pas relevées (leurs en-têtes disent combien).
 - **Qualifier les appels** (`lever::erf`) : avec `using namespace lever`, `erf(2.0)` est ambigu avec
   `::erf` de `<math.h>`.
+
+## Sur des tableaux — `<lever/special/mdarray.hpp>`
+
+Chaque fonction appliquée point par point à un tableau, une expression ou la notation indicielle, avec
+l'étiquette comme sur les nombres : `lever::erfc(x, lever::approximate)`,
+`r[i] = lever::gamma_p(a[i], x[i], lever::approximate)` (design/decisions.md S35). Un en-tête à part,
+inclus volontairement : il tire [`mdarray`](../mdarray/README.fr.md).
 
 ## Conception
 
