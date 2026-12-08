@@ -20,8 +20,9 @@ Each one is keyed by a run id, its kind and its subject (the job, or the pull re
   dispatches the CI on the head of a pull request). Runs held for approval (`action_required`, or
   ended without a job other than by a cancellation) do not count. Key: every run after the first.
 - blocked: a pull request whose head was green, up to date with the base when the rules require
-  it, with auto-merge enabled, and not merged within `blocked_minutes` (merged pull requests: until
-  the merge; open ones: until now). Key: the green run.
+  it, that the rule of the automatic merge (automerge.py) lets merge, and not merged within
+  `blocked_minutes` (merged pull requests: until the merge; open ones: until now): the pass of
+  Converge at the end of its run should have merged it. Key: the green run.
 - main: a background run (dispatched on the base) that failed. The base receives only green pull
   requests: a full run that fails there is a test the selection missed, a lost or slow machine, a
   changed environment or an unstable test, a change the CI must record even when the fix is in the
@@ -38,7 +39,6 @@ created before `since` (logged by hand in the archive) are never read.
                             detector missed is caught; idempotent (markers)
     anomalies.py --report [--since ISO]   local tool: every anomaly over `window_days`, with the
                             issue that records it; writes nothing
-An open pull request blocked is also found by the reconciliation (`blocked_open`), every 15 minutes.
 With --run and --sweep, each anomaly not yet recorded becomes an issue or a comment of the open
 issue of its kind and subject (incidents.py); --dry-run only prints.
 """
@@ -56,8 +56,9 @@ from urllib.parse import quote
 
 import yaml
 
+import automerge
 import incidents
-from common import Log, gh_api, gh_json, git, repository, root
+from common import Log, author_permission, gh_api, gh_json, git, load_config, repository, root
 from incidents import GATE_STEP
 from pr_checks import RULES_STEP
 
@@ -172,7 +173,7 @@ class History:
     """The inputs of the detection: runs and pull requests, plus mappings read on demand."""
 
     def __init__(self, runs: list[dict], prs: list[dict], jobs: Mapping[int, list[dict]],
-                 annotations: Mapping[int, list[str]], auto_merge: Mapping[int, list[tuple[datetime, bool]]],
+                 annotations: Mapping[int, list[str]], eligible: Mapping[int, bool],
                  behind: Mapping[tuple[str, datetime], int | None], now: datetime, s: Settings):
         self.s, self.now = s, now
         start = s.start(now)
@@ -181,7 +182,7 @@ class History:
                             and r["conclusion"] not in ("action_required", "skipped")),
                            key=lambda r: (r["created_at"], r["id"]))
         self.prs, self.jobs, self.annotations = prs, jobs, annotations
-        self.auto_merge, self.behind = auto_merge, behind
+        self.eligible, self.behind = eligible, behind
 
     def jobs_of(self, run: dict) -> list[dict]:
         return self.jobs.get(run["id"]) or []
@@ -339,18 +340,6 @@ class History:
                 return run if run["conclusion"] == "success" else None
         return None
 
-    def enabled(self, n: int, start: datetime, end: datetime) -> timedelta:
-        """How long auto-merge was enabled on #n within [start, end]."""
-        state, since, total = False, start, timedelta()
-        for at, on in sorted(self.auto_merge.get(n) or []) + [(end, None)]:
-            at = min(max(at, start), end)
-            if state:
-                total += at - since
-            since = at
-            if on is not None:
-                state = on
-        return total
-
     def blocked(self) -> list[Anomaly]:
         limit = timedelta(minutes=self.s.blocked_minutes)
         out = []
@@ -367,16 +356,15 @@ class History:
                 start = max(instant(run["updated_at"]), opened)
                 if end - start <= limit:
                     continue   # the cheap test first: events and history are read for candidates only
-                held = self.enabled(pr["number"], start, end)
-                if held <= limit:
-                    continue
+                if not self.eligible.get(pr["number"]):
+                    continue   # a draft, merged by hand, or an author without write access
                 if self.s.strict and self.behind.get((sha, start)):
                     continue   # behind the base: the rules block it until the branch is updated
                 state = f"merged {minutes(end - start)} later" if pr.get("merged_at") else \
                     ("closed" if pr.get("closed_at") else "still open") + f" after {minutes(end - start)}"
                 out.append(Anomaly(run["id"], "blocked", f"{pr['head']['ref']} (#{pr['number']})", "",
-                                   f"head {sha[:12]} green at {start:%Y-%m-%d %H:%M:%S} UTC with auto-merge "
-                                   f"enabled ({minutes(held)}), {state}"))
+                                   f"head {sha[:12]} green at {start:%Y-%m-%d %H:%M:%S} UTC and eligible for "
+                                   f"the automatic merge, {state}"))
         return out
 
 
@@ -404,25 +392,14 @@ PRECISE = frozenset({"timeout", "lost", "unstable"})
 
 
 def detect(runs: list[dict], prs: list[dict], jobs: Mapping[int, list[dict]],
-           annotations: Mapping[int, list[str]], auto_merge: Mapping[int, list[tuple[datetime, bool]]],
+           annotations: Mapping[int, list[str]], eligible: Mapping[int, bool],
            behind: Mapping[tuple[str, datetime], int | None], now: datetime, s: Settings,
            signals: Iterable[str] = SIGNALS) -> list[Anomaly]:
     """Every anomaly of the history, sorted; the mappings are read only where a signal needs them."""
-    h = History(runs, prs, jobs, annotations, auto_merge, behind, now, s)
+    h = History(runs, prs, jobs, annotations, eligible, behind, now, s)
     found = {a for name in signals for a in getattr(h, name)()}
     precise = {a.run for a in found if a.kind in PRECISE}
     return sorted(a for a in found if not (a.kind == "main" and a.run in precise))
-
-
-def blocked_open(pr: dict, runs: list[dict], jobs: Mapping[int, list[dict]], enabled_at: datetime,
-                 now: datetime, s: Settings) -> list[Anomaly]:
-    """The `blocked` signal for one open pull request (fields of `gh pr list`: number, headRefName,
-    createdAt), whose auto-merge was enabled at `enabled_at` and whose branch is up to date with the
-    base now, hence also when its head turned green (the base only moves forward)."""
-    p = {"number": pr["number"], "head": {"ref": pr["headRefName"]}, "created_at": pr["createdAt"],
-         "merged_at": None, "closed_at": None}
-    return detect(runs, [p], jobs, {}, {pr["number"]: [(enabled_at, True)]}, Lazy(lambda key: 0), now, s,
-                  ("blocked",))
 
 
 # --- Occurrences: what an issue records -----------------------------------------------------------
@@ -515,10 +492,11 @@ def fetch_annotations(repo: str, job_id: int) -> list[str]:
     return [a.get("message") or "" for a in gh_api(f"repos/{repo}/check-runs/{job_id}/annotations", paginate=True)]
 
 
-def fetch_auto_merge(repo: str, number: int) -> list[tuple[datetime, bool]]:
-    return [(instant(e["created_at"]), e["event"] == "auto_merge_enabled")
-            for e in gh_api(f"repos/{repo}/issues/{number}/events?per_page=100", paginate=True)
-            if e["event"] in ("auto_merge_enabled", "auto_merge_disabled")]
+def may_merge(repo: str, pr: dict, by_hand: set[str]) -> bool:
+    """The rule of the automatic merge (automerge.py) for a pull request of the REST API."""
+    fields = automerge.from_rest(pr)
+    permission = author_permission(repo, fields["author"]) if automerge.needs_permission(fields, by_hand) else None
+    return automerge.decide(fields, by_hand, permission)[0]
 
 
 def fetch_behind(repo: str, base: str, key: tuple[str, datetime]) -> int | None:
@@ -585,7 +563,6 @@ def main() -> None:
     s = replace(s, required=required, strict=strict)
     jobs = Lazy(lambda run_id: fetch_jobs(repo, run_id))
     notes = Lazy(lambda job_id: fetch_annotations(repo, job_id))
-    merges = Lazy(lambda n: fetch_auto_merge(repo, n))
     behind = Lazy(lambda key: fetch_behind(repo, s.base, key))
     log = Log("CI anomalies" + (f" of run {args.run}" if args.run else " (sweep)" if args.sweep else " (report)"))
 
@@ -596,9 +573,9 @@ def main() -> None:
             return
         runs = fetch_head(repo, workflow, run)
         prs = fetch_branch_prs(repo, s.base, run["head_branch"])
-        signals = tuple(x for x in SIGNALS if x != "blocked")   # an open pull request: the reconciliation
+        signals = tuple(x for x in SIGNALS if x != "blocked")   # merged by the pass that follows
         by_id = {r["id"]: r for r in runs}
-        found = [a for a in detect(runs, prs, jobs, notes, merges, behind, now, s, signals)
+        found = [a for a in detect(runs, prs, jobs, notes, {}, behind, now, s, signals)
                  if by_id[a.run]["head_sha"] == run["head_sha"]]
         log(f"head {run['head_sha'][:12]} of `{run['head_branch']}`: {len(runs)} run(s)")
     else:
@@ -607,10 +584,13 @@ def main() -> None:
         runs = fetch_runs(repo, workflow, s.start(now))
         prs = fetch_prs(repo, s.base, s.start(now))
         by_id = {r["id"]: r for r in runs}
-        found = detect(runs, prs, jobs, notes, merges, behind, now, s)
+        by_hand = load_config(args.config).by_hand
+        numbers = {p["number"]: p for p in prs}
+        eligible = Lazy(lambda n: may_merge(repo, numbers[n], by_hand))
+        found = detect(runs, prs, jobs, notes, eligible, behind, now, s)
         log(f"{len(runs)} run(s) since {s.start(now):%Y-%m-%d %H:%M} UTC, {len(prs)} pull request(s)")
-    log(f"read on demand: jobs of {len(jobs)} run(s), annotations of {len(notes)} job(s), events of "
-        f"{len(merges)} pull request(s), {len(behind)} comparison(s) with `{s.base}`")
+    log(f"read on demand: jobs of {len(jobs)} run(s), annotations of {len(notes)} job(s), "
+        f"{len(behind)} comparison(s) with `{s.base}`")
 
     found_occurrences = occurrences(found, by_id)
     if not args.report:

@@ -49,7 +49,7 @@ decision follows it. `design/charter.fr.md` is its French translation.
 ## Circuit (charter §7.2)
 
 - One PR open towards `main` at a time; branch per step; PR labelled `breaking`, `feature`, `fix` or
-  `internal`; merge commit, auto-merge when `Summary` is green; branch must be up to date.
+  `internal`; merge commit, merged automatically when `Summary` is green; branch must be up to date.
 - Changelog as fragments in `changelog.d/` (one file per change), assembled at release.
 
 ## CI layout (charter §7, with a strict boundary for later extraction)

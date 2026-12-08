@@ -3358,3 +3358,28 @@ nothing. The review of every workflow that followed, decided with the user one q
 Order of the pull requests: the guard (6), Converge (1, 3, 5), Daily (2), the signal `main` (4),
 the lighter CI (7), the index (8). Workflows: nine before, four after (CI, Circuit, Converge,
 Daily).
+
+## S42 — Converge merges on green; no auto-merge, no reliance on the schedule (2026-12-08, decided by the user)
+
+PR #93 stayed green, up to date and with auto-merge enabled for 35 minutes without merging (#94):
+GitHub's auto-merge never fired, and nothing noticed. The only net was the pass of Converge on its
+15-minute schedule, which GitHub mostly drops: the former Reconcile, scheduled every 15 minutes,
+ran 7 times in two and a half days, and Converge not once in its first hour. S41 §5 rested on both.
+
+A pull request becomes mergeable only at the end of a run of its CI: it turns green; a branch
+behind is updated, which starts a run; a label fixing the rules re-runs the run. So the end of each
+CI run (`workflow_run`, which GitHub delivers reliably) starts a pass of Converge, and its
+reconciliation merges a pull request whose head's run is green and whose branch is up to date, as
+the circuit's app, under the rule of `automerge.py`, pinned to the tested head
+(`--match-head-commit`). GitHub's auto-merge is no longer used.
+
+- Robust: one merge path, no third-party trigger to wait for; the merge follows the green verdict
+  by seconds. Safe: the rules of `main` still refuse a merge that is not green or not up to date;
+  the script cannot force one.
+- Simpler: no auto-merge to enable or re-enable, no auto-merge events read; the `blocked` signal
+  becomes "green, up to date, eligible for the automatic merge, not merged within
+  `blocked_minutes`" (the daily sweep catches a pass that failed).
+- To hold a pull request: a draft, or a label merged by hand (`release`, `watch`).
+- The schedule of Converge stays, documented as a last resort GitHub does not guarantee.
+- Set aside: re-arming GitHub's auto-merge after 60 s (two mechanisms, a wait on each green pull
+  request); merging only on the schedule (an hour or more, as on #93).
