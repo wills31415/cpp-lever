@@ -34,7 +34,9 @@ temporaries, at the speed of the hand-written loop (design/decisions.md S19).
 
 - **Named**, `auto e = a + b;` is a live formula: evaluated at each use with the values of that moment,
   an operand like a named array (borrowed), copied with what it holds. `lever::mdarray c = a + b;` is the
-  value, computed now (free on small arrays). An expression must not outlive the arrays it borrows.
+  value, computed now (free on small arrays). An expression must not outlive the arrays it borrows:
+  Clang warns when one is returned borrowing a local array (`return x + 1.0;`), a temporary being
+  owned (`return make(n) + 1.0;` is fine).
 - **Aliasing**: `x = x * 2 + y` writes in place; an expression that reads the target elsewhere than at
   the element written is computed into a temporary first (value semantics).
 - **Writing** an expression into an array: only when the conversion is exact for every value (ints into

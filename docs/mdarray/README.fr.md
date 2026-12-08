@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/mdarray/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/mdarray/README.md sha256:0b36c4132219 -->
+<!-- translation-of: docs/mdarray/README.md sha256:0bb090fece47 -->
 
 Niveau N2 (substrat). En-tête `<lever/mdarray.hpp>`, cible CMake `lever::mdarray`.
 Exemple : [`examples/mdarray/index_notation.cpp`](../../examples/mdarray/index_notation.cpp).
@@ -40,7 +40,9 @@ boucle**, sans temporaire, à la vitesse de la boucle écrite à la main (design
 - **Nommée**, `auto e = a + b;` est une formule vivante : évaluée à chaque usage avec les valeurs du
   moment, un opérande comme un tableau nommé (emprunté), copiée avec ce qu'elle contient.
   `lever::mdarray c = a + b;` est la valeur, calculée tout de suite (gratuite sur les petits tableaux).
-  Une expression ne doit pas survivre aux tableaux qu'elle emprunte.
+  Une expression ne doit pas survivre aux tableaux qu'elle emprunte : Clang avertit quand on en renvoie
+  une qui emprunte un tableau local (`return x + 1.0;`), un temporaire étant possédé
+  (`return make(n) + 1.0;` est correct).
 - **Chevauchement** : `x = x * 2 + y` écrit sur place ; une expression qui lit la cible ailleurs qu'à
   l'élément écrit est d'abord calculée dans un temporaire (sémantique de valeur).
 - **Écrire** une expression dans un tableau : seulement quand la conversion est exacte pour toute valeur

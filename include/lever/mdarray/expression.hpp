@@ -25,6 +25,7 @@
 #pragma once
 
 #include <lever/core/contract.hpp>
+#include <lever/core/lifetimebound.hpp>
 #include <lever/mdarray/detail/base.hpp>
 #include <lever/mdarray/detail/indexed_fwd.hpp>
 #include <lever/mdarray/extents.hpp>
@@ -315,6 +316,11 @@ struct expression_ref {
     }
     constexpr bool overlaps(void const* lo, void const* hi) const noexcept { return expression->overlaps(lo, hi); }
 };
+
+// An operand the expression borrows: a named array or expression (an lvalue). A view is a handle,
+// copied into the expression: the array it views is borrowed, not the view.
+template <class T>
+concept held = std::is_lvalue_reference_v<T> && (is_mdarray<std::remove_cvref_t<T>> || expression<std::remove_cvref_t<T>>);
 
 template <class T>
 constexpr auto make_operand(T&& t) {
@@ -680,7 +686,7 @@ public:
     // A named expression indexed, e[i, j] (S26): borrowed, as a named array is.
     template <class... S>
         requires(sizeof...(S) == rank() && with_axes<S...>)
-    constexpr auto operator[](S const&... slots) const& {
+    constexpr auto operator[](S const&... slots) const& LEVER_LIFETIMEBOUND {
         return make_expression_leaf(expression_ref<elementwise>{this}, slots...);
     }
 
@@ -1101,21 +1107,35 @@ constexpr decltype(auto) adopt(T&& t) {
 
 namespace detail::mdops {
 
-#define LEVER_MDARRAY_BINARY_OPERATOR(symbol, functor)                                                                 \
+#define LEVER_MDARRAY_BINARY_FORM(symbol, functor, held_a, held_b, bound_a, bound_b)                                   \
     template <class A, class B>                                                                                        \
-        requires md::elementwise_operands<md::functor, A, B>                                                           \
-    constexpr auto operator symbol(A&& a, B&& b) {                                                                     \
+        requires md::elementwise_operands<md::functor, A, B> && (md::held<A> == held_a) && (md::held<B> == held_b)    \
+    constexpr auto operator symbol(A&& a bound_a, B&& b bound_b) {                                                     \
         return md::make_elementwise(md::functor{}, md::forward<A>(a), md::forward<B>(b));                              \
     }
+#define LEVER_MDARRAY_BINARY_OPERATOR(symbol, functor)                                                                 \
+    LEVER_MDARRAY_BINARY_FORM(symbol, functor, true, true, LEVER_LIFETIMEBOUND, LEVER_LIFETIMEBOUND)                   \
+    LEVER_MDARRAY_BINARY_FORM(symbol, functor, true, false, LEVER_LIFETIMEBOUND, )                                     \
+    LEVER_MDARRAY_BINARY_FORM(symbol, functor, false, true, , LEVER_LIFETIMEBOUND)                                     \
+    LEVER_MDARRAY_BINARY_FORM(symbol, functor, false, false, , )
 
 // The arithmetic operators: a scalar of the other signedness adopts the arrays' integer type, two
 // arrays of different signedness are refused (F1).
-#define LEVER_MDARRAY_ARITHMETIC_OPERATOR(symbol, functor)                                                             \
+// Four forms per operator, by what each operand is: a named array, view or expression is borrowed by
+// the result, which the compilers are told (LEVER_LIFETIMEBOUND, net N1, S39); a temporary is moved
+// into it, a scalar copied.
+#define LEVER_MDARRAY_ARITHMETIC_FORM(symbol, functor, held_a, held_b, bound_a, bound_b)                               \
     template <class A, class B>                                                                                        \
-        requires md::elementwise_operands<md::functor, A, B> && (!md::signedness_trap<A, B>)                           \
-    constexpr auto operator symbol(A&& a, B&& b) {                                                                     \
+        requires md::elementwise_operands<md::functor, A, B> && (!md::signedness_trap<A, B>) &&                        \
+                 (md::held<A> == held_a) && (md::held<B> == held_b)                                                    \
+    constexpr auto operator symbol(A&& a bound_a, B&& b bound_b) {                                                     \
         return md::make_elementwise(md::functor{}, md::adopt<B>(md::forward<A>(a)), md::adopt<A>(md::forward<B>(b)));  \
-    }                                                                                                                  \
+    }
+#define LEVER_MDARRAY_ARITHMETIC_OPERATOR(symbol, functor)                                                             \
+    LEVER_MDARRAY_ARITHMETIC_FORM(symbol, functor, true, true, LEVER_LIFETIMEBOUND, LEVER_LIFETIMEBOUND)               \
+    LEVER_MDARRAY_ARITHMETIC_FORM(symbol, functor, true, false, LEVER_LIFETIMEBOUND, )                                 \
+    LEVER_MDARRAY_ARITHMETIC_FORM(symbol, functor, false, true, , LEVER_LIFETIMEBOUND)                                 \
+    LEVER_MDARRAY_ARITHMETIC_FORM(symbol, functor, false, false, , )                                                   \
     template <class A, class B, class integers_of_different_signedness_cast_one_with_lever_cast = void>                \
         requires md::elementwise_operands<md::functor, A, B> && md::signedness_trap<A, B>                              \
     auto operator symbol(A&&, B&&) = delete;
@@ -1135,21 +1155,38 @@ LEVER_MDARRAY_BINARY_OPERATOR(>=, greater_equal_op)
 LEVER_MDARRAY_BINARY_OPERATOR(&&, and_op)
 LEVER_MDARRAY_BINARY_OPERATOR(||, or_op)
 #undef LEVER_MDARRAY_BINARY_OPERATOR
+#undef LEVER_MDARRAY_BINARY_FORM
 #undef LEVER_MDARRAY_ARITHMETIC_OPERATOR
+#undef LEVER_MDARRAY_ARITHMETIC_FORM
 
 template <class A>
-    requires md::elementwise_operands<md::not_op, A>
+    requires md::elementwise_operands<md::not_op, A> && md::held<A>
+constexpr auto operator!(A&& a LEVER_LIFETIMEBOUND) {
+    return md::make_elementwise(md::not_op{}, md::forward<A>(a));
+}
+template <class A>
+    requires md::elementwise_operands<md::not_op, A> && (!md::held<A>)
 constexpr auto operator!(A&& a) {
     return md::make_elementwise(md::not_op{}, md::forward<A>(a));
 }
 
 template <class A>
-    requires md::elementwise_operands<md::negate_op, A>
+    requires md::elementwise_operands<md::negate_op, A> && md::held<A>
+constexpr auto operator-(A&& a LEVER_LIFETIMEBOUND) {
+    return md::make_elementwise(md::negate_op{}, md::forward<A>(a));
+}
+template <class A>
+    requires md::elementwise_operands<md::negate_op, A> && (!md::held<A>)
 constexpr auto operator-(A&& a) {
     return md::make_elementwise(md::negate_op{}, md::forward<A>(a));
 }
 template <class A>
-    requires md::elementwise_operands<md::identity_op, A>
+    requires md::elementwise_operands<md::identity_op, A> && md::held<A>
+constexpr auto operator+(A&& a LEVER_LIFETIMEBOUND) {
+    return md::make_elementwise(md::identity_op{}, md::forward<A>(a));
+}
+template <class A>
+    requires md::elementwise_operands<md::identity_op, A> && (!md::held<A>)
 constexpr auto operator+(A&& a) {
     return md::make_elementwise(md::identity_op{}, md::forward<A>(a));
 }
