@@ -1,0 +1,1 @@
+New: `lever::make_mdarray[i, j](…)` builds an array from an expression of the index notation, and `lever::cast<T>(…)` converts elementwise. A value is written into an array when the conversion is exact for every value (an int into a double: `A[i, i] = 1` is accepted; int64 into double, double into float or int: refused, use `lever::cast`) (design/decisions.md S26, S29).

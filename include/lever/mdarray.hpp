@@ -4,6 +4,7 @@
 #pragma once
 
 #include <lever/mdarray/axes.hpp>
+#include <lever/mdarray/cast.hpp>
 #include <lever/mdarray/expression.hpp>
 #include <lever/mdarray/extents.hpp>
 #include <lever/mdarray/indexed.hpp>

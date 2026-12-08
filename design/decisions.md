@@ -2987,3 +2987,29 @@ included (tested on Clang 21 and GCC 14: "redefinition as a different kind of sy
 Measured: the tests of `mdarray`, `certified`, `elementary` on certified numbers, `bigint`, `linear`,
 `real`, the discrete laws and the core pass with Apple Clang 21 (86 tests); every header of the library
 compiles together under GCC 14 with `-Wshadow -Werror`.
+
+## S29 — `make_mdarray`, `cast` and exact conversions, implemented (2026-12-08)
+
+The second step of S26 (E and F2):
+
+- `lever::make_mdarray[i, j](e)` (`<lever/mdarray/indexed.hpp>`): the family of an expression of the
+  index notation as a new `lever::mdarray`, computed at once by the statement `result[i, j] = e`, so
+  every rule of a statement applies (an axis outside the brackets is summed, guard 1 included). The
+  brackets hold distinct axes, each of which must label a dimension of an array of the expression —
+  no target gives its length, so an axis absent on the right is refused
+  (`an_axis_between_the_brackets_labels_no_dimension_its_length_is_unknown`). A length is static when
+  the dimension it comes from is (`make_mdarray[i](s[i] * 2.0)` of a static 3-vector is a static
+  3-vector). Tested: outer sums, the transpose, Ax, the diagonal, the refusals.
+- `lever::cast<T>(…)` (`<lever/mdarray/cast.hpp>`), in both worlds: `static_cast<T>` of each element.
+- The exact rule replaces the braces rule of S19 (`converts_exactly` in `<lever/mdarray/mdarray.hpp>`):
+  between machine numbers, an integer into an integer whose range holds its own, an integer into a
+  floating-point type whose significand holds it, a floating-point type into one that holds all its
+  values; a truth value only into a truth value; any other type, an implicit conversion that braces
+  accept (an explicit one, such as `rational` into `double`, is a cast). `A[i, i] = 1` now writes into
+  doubles, and an array of ints converts into one of doubles; int64 into doubles, doubles into floats
+  or ints, and masks into numbers stay refused. Tested in both worlds.
+
+**Not yet**: positions and counts written into doubles with the check of their length (S26, A.4 and
+F2), which needs a type of their own for the values of axes and counts (today `std::ptrdiff_t`, like
+any data): `a[i] = i` into doubles stays refused, `a[i] = lever::cast<double>(i)` writes it. The
+signedness refusal on every operator (F1) is the next step.

@@ -26,6 +26,7 @@
 
 #include <cstddef>
 #include <initializer_list>
+#include <limits>
 #include <type_traits>
 
 namespace lever {
@@ -123,10 +124,40 @@ struct nested_list<T, 0> {
     using type = no_literal;
 };
 
-// From → To without narrowing (`To{from}` is valid): an expression of doubles is not silently
-// truncated into an array of integers.
+// A value is written into an element only when the conversion is exact for every value of its type
+// (design/decisions.md S26, F2). Between machine numbers: an integer into an integer whose range
+// holds its own, an integer into a floating-point type whose significand holds it (an int into a
+// double, not an int64), a floating-point type into one that holds all its values (float into
+// double); a truth value only into a truth value. Other types: an implicit conversion that braces
+// accept (the library's implicit conversions are exact: ℤ ⊂ ℚ ⊂ ℝ); an explicit one is a cast
+// (lever::cast<T>, <lever/mdarray/cast.hpp>). So `A[i, i] = 1` writes 1.0 into doubles, while an
+// expression of doubles is never silently truncated into integers, nor of int64 rounded into doubles.
 template <class From, class To>
-concept converts_without_narrowing = requires(From&& from) { To{static_cast<From&&>(from)}; };
+constexpr bool exact_between_machine_numbers() noexcept {
+    if constexpr (std::is_same_v<From, bool> || std::is_same_v<To, bool>) {
+        return std::is_same_v<From, To>;
+    } else if constexpr (std::is_integral_v<From> && std::is_integral_v<To>) {
+        return (std::is_signed_v<From> == std::is_signed_v<To> || !std::is_signed_v<From>) &&
+               std::numeric_limits<From>::digits <= std::numeric_limits<To>::digits;
+    } else if constexpr (std::is_integral_v<From> && std::is_floating_point_v<To>) {
+        return std::numeric_limits<From>::digits <= std::numeric_limits<To>::digits;
+    } else if constexpr (std::is_floating_point_v<From> && std::is_floating_point_v<To>) {
+        return std::numeric_limits<From>::digits <= std::numeric_limits<To>::digits &&
+               std::numeric_limits<From>::max_exponent <= std::numeric_limits<To>::max_exponent &&
+               std::numeric_limits<From>::min_exponent >= std::numeric_limits<To>::min_exponent;
+    } else {
+        return false; // a floating-point value into an integer
+    }
+}
+
+template <class From, class To>
+inline constexpr bool machine_pair = std::is_arithmetic_v<std::remove_cvref_t<From>> && std::is_arithmetic_v<To>;
+
+template <class From, class To>
+concept converts_exactly =
+    (machine_pair<From, To> && exact_between_machine_numbers<std::remove_cvref_t<From>, To>()) ||
+    (!machine_pair<From, To> && std::is_convertible_v<From, To> &&
+     requires(From&& from) { To{static_cast<From&&>(from)}; });
 
 // Every position of an index set in row-major order, f(position).
 template <class Extents, class F>
@@ -216,7 +247,7 @@ public:
     // A copy of the elements of a view (explicit: it allocates and copies).
     template <class OtherElementType, class OtherExtents, class OtherLayoutPolicy>
         requires(std::is_constructible_v<extents_type, OtherExtents> &&
-                 detail::md::converts_without_narrowing<OtherElementType const&, value_type>)
+                 detail::md::converts_exactly<OtherElementType const&, value_type>)
     constexpr explicit mdarray(mdarray_view<OtherElementType, OtherExtents, OtherLayoutPolicy> const& other)
         : mdarray(extents_type(other.extents())) {
         copy_from(other);
@@ -226,7 +257,7 @@ public:
     template <class OtherElementType, class OtherExtents, class OtherLayoutPolicy>
         requires(!std::is_same_v<mdarray, lever::mdarray<OtherElementType, OtherExtents, OtherLayoutPolicy>> &&
                  std::is_constructible_v<extents_type, OtherExtents> &&
-                 detail::md::converts_without_narrowing<OtherElementType const&, value_type>)
+                 detail::md::converts_exactly<OtherElementType const&, value_type>)
     constexpr explicit mdarray(lever::mdarray<OtherElementType, OtherExtents, OtherLayoutPolicy> const& other)
         : mdarray(extents_type(other.extents())) {
         copy_from(other.view());
@@ -236,7 +267,7 @@ public:
     template <detail::md::expression E>
         requires(!std::is_lvalue_reference_v<E> &&
                  std::is_constructible_v<extents_type, typename std::remove_cvref_t<E>::extents_type> &&
-                 detail::md::converts_without_narrowing<typename std::remove_cvref_t<E>::value_type, value_type>)
+                 detail::md::converts_exactly<typename std::remove_cvref_t<E>::value_type, value_type>)
     constexpr mdarray(E&& e) : mdarray(extents_type(e.extents())) {
         e.evaluate_into(data(), mapping_);
     }
@@ -265,7 +296,7 @@ public:
     template <detail::md::expression E>
         requires(!std::is_lvalue_reference_v<E> &&
                  std::is_constructible_v<extents_type, typename std::remove_cvref_t<E>::extents_type> &&
-                 detail::md::converts_without_narrowing<typename std::remove_cvref_t<E>::value_type, value_type>)
+                 detail::md::converts_exactly<typename std::remove_cvref_t<E>::value_type, value_type>)
     constexpr mdarray& operator=(E&& e) {
         if (extents() == e.extents() && !e.reads_elsewhere(static_cast<element_type const*>(data()), mapping_)) {
             e.evaluate_into(data(), mapping_);

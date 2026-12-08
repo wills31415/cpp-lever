@@ -85,7 +85,10 @@ constexpr bool narrowing(M& mat, I& ints) {
     using namespace lever::axes;
     static_assert(requires { mat[i, j] = 1.0; });
     static_assert(!requires { ints[i] = mat[i, 0] * 2; }, "double into int: refused (S19)");
-    static_assert(!requires { mat[i, j] = ints[i] * ints[j]; }, "int into double: narrowing (S19)");
+    // Exact conversions (S26, F2): an int is exactly a double, a double is not an int.
+    static_assert(requires { mat[i, j] = ints[i] * ints[j]; } && requires { mat[i, i] = 1; });
+    static_assert(!requires { ints[i] = mat[i, 0]; } && !requires { ints[i] = mat[i, 0] < 1.0; },
+                  "double into int, a truth value into a number: refused");
     static_assert(requires { ints[i] = ints[i] * 2; });
     return true;
 }
