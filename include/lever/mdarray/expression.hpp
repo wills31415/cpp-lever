@@ -737,6 +737,54 @@ struct greater_of_op {
     }
 };
 
+// --- Integers of different signedness (S26, F1) -------------------------------------------------------
+
+// The trap of C++'s usual arithmetic conversions: a signed and an unsigned integer whose common type
+// is unsigned (−1 + 0u is 4294967295). Promoted types are not caught (unsigned char + int is int).
+template <class A, class B>
+inline constexpr bool unsigned_trap = [] {
+    if constexpr (std::is_integral_v<A> && std::is_integral_v<B> && !std::is_same_v<A, bool> &&
+                  !std::is_same_v<B, bool>) {
+        return std::is_signed_v<A> != std::is_signed_v<B> && std::is_unsigned_v<std::common_type_t<A, B>>;
+    } else {
+        return false;
+    }
+}();
+
+// Two arrays (or expressions) of integers of different signedness: refused at compile time, since
+// every element would have to be checked; cast one of them (lever::cast).
+template <class A, class B>
+concept signedness_trap = array_operand<A> && array_operand<B> && unsigned_trap<element_t<A>, element_t<B>>;
+
+// A machine integer x exactly representable in the integer type E.
+template <class E, class T>
+constexpr bool fits_in(T x) noexcept {
+    if constexpr (std::is_signed_v<T> && !std::is_signed_v<E>) {
+        return x >= 0 && static_cast<std::make_unsigned_t<T>>(x) <= static_cast<std::make_unsigned_t<E>>(~E(0));
+    } else if constexpr (!std::is_signed_v<T> && std::is_signed_v<E>) {
+        return x <= static_cast<std::make_unsigned_t<E>>(static_cast<std::make_unsigned_t<E>>(~E(0)) >> 1);
+    } else {
+        return true;
+    }
+}
+
+// A scalar of the other signedness takes the element type of the array it meets, when it fits
+// exactly (narrow contract, checked once, where the expression is written): counts + 1 for an array
+// of std::size_t, ints + 5u for an array of int; counts + (−1) violates the contract.
+template <class E, class T>
+constexpr E adopted(T const& x) {
+    LEVER_PRE(fits_in<E>(x));
+    return static_cast<E>(x);
+}
+template <class Other, class T>
+constexpr decltype(auto) adopt(T&& t) {
+    if constexpr (scalar_operand<T> && array_operand<Other> && unsigned_trap<std::remove_cvref_t<T>, element_t<Other>>) {
+        return adopted<element_t<Other>>(t);
+    } else {
+        return md::forward<T>(t);
+    }
+}
+
 } // namespace detail::md
 
 // --- Operators, found by argument-dependent lookup for arrays, views and expressions only ---------
@@ -750,10 +798,22 @@ namespace detail::mdops {
         return md::make_elementwise(md::functor{}, md::forward<A>(a), md::forward<B>(b));                              \
     }
 
-LEVER_MDARRAY_BINARY_OPERATOR(+, add_op)
-LEVER_MDARRAY_BINARY_OPERATOR(-, subtract_op)
-LEVER_MDARRAY_BINARY_OPERATOR(*, multiply_op)
-LEVER_MDARRAY_BINARY_OPERATOR(/, divide_op)
+// The arithmetic operators: a scalar of the other signedness adopts the arrays' integer type, two
+// arrays of different signedness are refused (F1).
+#define LEVER_MDARRAY_ARITHMETIC_OPERATOR(symbol, functor)                                                             \
+    template <class A, class B>                                                                                        \
+        requires md::elementwise_operands<md::functor, A, B> && (!md::signedness_trap<A, B>)                           \
+    constexpr auto operator symbol(A&& a, B&& b) {                                                                     \
+        return md::make_elementwise(md::functor{}, md::adopt<B>(md::forward<A>(a)), md::adopt<A>(md::forward<B>(b)));  \
+    }                                                                                                                  \
+    template <class A, class B, class integers_of_different_signedness_cast_one_with_lever_cast = void>                \
+        requires md::elementwise_operands<md::functor, A, B> && md::signedness_trap<A, B>                              \
+    auto operator symbol(A&&, B&&) = delete;
+
+LEVER_MDARRAY_ARITHMETIC_OPERATOR(+, add_op)
+LEVER_MDARRAY_ARITHMETIC_OPERATOR(-, subtract_op)
+LEVER_MDARRAY_ARITHMETIC_OPERATOR(*, multiply_op)
+LEVER_MDARRAY_ARITHMETIC_OPERATOR(/, divide_op)
 // Comparisons give a mask (design/decisions.md S22): `a < b` is the set {a < b}, an expression of
 // truth values. `==` and `!=` keep their meaning of a regular type (a bool, the equality of two
 // arrays); the elementwise ones are lever::equal and lever::not_equal (<lever/mdarray/mask.hpp>).
@@ -765,6 +825,7 @@ LEVER_MDARRAY_BINARY_OPERATOR(>=, greater_equal_op)
 LEVER_MDARRAY_BINARY_OPERATOR(&&, and_op)
 LEVER_MDARRAY_BINARY_OPERATOR(||, or_op)
 #undef LEVER_MDARRAY_BINARY_OPERATOR
+#undef LEVER_MDARRAY_ARITHMETIC_OPERATOR
 
 template <class A>
     requires md::elementwise_operands<md::not_op, A>
@@ -787,12 +848,13 @@ constexpr auto operator+(A&& a) {
 #define LEVER_MDARRAY_COMPOUND(symbol, functor)                                                                        \
     template <class T, class E, class L, class B>                                                                      \
         requires md::elementwise_operands<md::functor, lever::mdarray<T, E, L> const&, B> &&                           \
+                 (!md::signedness_trap<lever::mdarray<T, E, L> const&, B>) &&                                          \
                  std::is_assignable_v<lever::mdarray<T, E, L>&,                                                        \
                                       md::elementwise<md::functor, md::operand_t<lever::mdarray<T, E, L> const&>,      \
                                                       md::operand_t<B>>>                                               \
     constexpr lever::mdarray<T, E, L>& operator symbol##=(lever::mdarray<T, E, L>& a, B&& b) {                          \
         return a = md::make_elementwise(md::functor{}, static_cast<lever::mdarray<T, E, L> const&>(a),                 \
-                                        md::forward<B>(b));                                                            \
+                                        md::adopt<lever::mdarray<T, E, L> const&>(md::forward<B>(b)));                 \
     }
 
 LEVER_MDARRAY_COMPOUND(+, add_op)

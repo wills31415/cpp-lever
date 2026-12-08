@@ -3109,3 +3109,30 @@ The step of S26 that settles G (b), except common subexpressions:
   closed axes and their broadcast, evaluation at each use) and the traits of the rules, flipped where
   S19 refused; the 21 tests of `mdarray` pass with Apple Clang 21 and the five rule and named tests
   with GCC 14.
+
+## S34 — Integers of different signedness, on every arithmetic operator (2026-12-08)
+
+The last part of S26's F1, implemented (`<lever/mdarray/expression.hpp>`, `<lever/mdarray/indexed.hpp>`):
+the trap of C++'s usual arithmetic conversions — a signed and an unsigned integer whose common type is
+unsigned, −1 + 0u — on `+ − × ÷` of arrays, expressions and the index notation, and on the compound
+assignments of arrays.
+
+- Two operands that are arrays, expressions or (in the index notation) axes, with such element
+  types, are refused at compile time, with the rule as message
+  (`integers_of_different_signedness_cast_one_with_lever_cast`): every element would need a check.
+  Promoted types are no trap (`unsigned char` with `int` gives `int`). An axis is a family of signed
+  positions: `u[i] * i` for an array of unsigned is refused too — cast one of them.
+- A scalar of the other signedness adopts the element type of the operand it meets, when it fits: a
+  narrow contract (`LEVER_PRE(fits_in<E>(x))`), checked once, where the expression is written.
+  `counts + 1` adds a `std::size_t` 1, `ints * 5u` multiplies by the int 5 (−5, not 4294967291), and
+  `counts + (−1)` violates the contract (the test `mdarray.signedness_enforce` terminates under
+  enforce).
+- Comparisons keep S22's rule (mathematical values, `−1 < 0u` holds); `where`, `min` and `max` keep
+  theirs (no lossy common type).
+- Tested: `tests/mdarray/signedness.cpp` (traits in both worlds, adopted values, compound assignment)
+  with Apple Clang 21 and GCC 14.
+
+**Not done, recorded**: the lifetime net N1 (`[[clang::lifetimebound]]`) is not applied — on the
+forwarding parameters of the operators it would also warn when a temporary array is moved into an
+expression, which owns it; it needs overloads by value category, a step of its own. N3 (the registry
+of the checked mode) and the common subexpressions (6.2) remain.

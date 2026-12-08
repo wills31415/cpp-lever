@@ -238,6 +238,23 @@ using indexed_value_t = typename indexed_t<T>::value_type;
 template <class Op, class... T>
 concept indexed_applies = requires(Op const& op, indexed_value_t<T> const&... v) { op(v...); };
 
+// Integers of different signedness (S26, F1), as for whole arrays: two operands of the index
+// notation (arrays, expressions, axes) are refused; a scalar adopts the other's integer type when it
+// fits (narrow contract).
+template <class A, class B>
+concept indexed_signedness_trap =
+    indexed_operand<A> && indexed_operand<B> && unsigned_trap<indexed_value_t<A>, indexed_value_t<B>>;
+
+template <class Other, class T>
+constexpr decltype(auto) adopt_indexed(T&& t) {
+    if constexpr (indexed_scalar_operand<T> && indexed_operand<Other> &&
+                  unsigned_trap<std::remove_cvref_t<T>, indexed_value_t<Other>>) {
+        return adopted<indexed_value_t<Other>>(t);
+    } else {
+        return md::forward<T>(t);
+    }
+}
+
 template <class Op, class... T>
 constexpr auto make_indexed_node(Op op, T&&... t) {
     return indexed_node<Op, indexed_t<T>...>(md::move(op), to_indexed(md::forward<T>(t))...);
@@ -1262,6 +1279,25 @@ concept distinct_axes = (axis_like<A> && ...) && tunique_t<tlist<typename std::r
 
 namespace detail::mdops {
 
+// The arithmetic operators: integers of different signedness as for whole arrays (F1).
+#define LEVER_MDARRAY_INDEXED_ARITHMETIC(symbol, functor)                                                           \
+    template <class A, class B>                                                                                     \
+        requires md::indexed_operands<A, B> && md::indexed_applies<md::functor, A, B> &&                            \
+                 (!md::indexed_signedness_trap<A, B>)                                                               \
+    constexpr auto operator symbol(A&& a, B&& b) {                                                                  \
+        return md::make_indexed_node(md::functor{}, md::adopt_indexed<B>(md::forward<A>(a)),                        \
+                                     md::adopt_indexed<A>(md::forward<B>(b)));                                      \
+    }                                                                                                               \
+    template <class A, class B, class integers_of_different_signedness_cast_one_with_lever_cast = void>             \
+        requires md::indexed_operands<A, B> && md::indexed_signedness_trap<A, B>                                    \
+    auto operator symbol(A&&, B&&) = delete;                                                                        \
+    template <class A, class B, class a_name_closes_its_axes_and_this_expression_cannot_be_closed = void>           \
+        requires md::refused_indexed_operands<A, B>                                                                 \
+    auto operator symbol(A&&, B&&) = delete;                                                                        \
+    template <class A, class B, class a_whole_array_does_not_mix_with_the_index_notation_index_it_a_i_j = void>     \
+        requires md::mixed_worlds<A, B>                                                                             \
+    auto operator symbol(A&&, B&&) = delete;
+
 #define LEVER_MDARRAY_INDEXED_BINARY(symbol, functor)                                                               \
     template <class A, class B>                                                                                     \
         requires md::indexed_operands<A, B> && md::indexed_applies<md::functor, A, B>                               \
@@ -1275,10 +1311,10 @@ namespace detail::mdops {
         requires md::mixed_worlds<A, B>                                                                             \
     auto operator symbol(A&&, B&&) = delete;
 
-LEVER_MDARRAY_INDEXED_BINARY(+, add_op)
-LEVER_MDARRAY_INDEXED_BINARY(-, subtract_op)
-LEVER_MDARRAY_INDEXED_BINARY(*, multiply_op)
-LEVER_MDARRAY_INDEXED_BINARY(/, divide_op)
+LEVER_MDARRAY_INDEXED_ARITHMETIC(+, add_op)
+LEVER_MDARRAY_INDEXED_ARITHMETIC(-, subtract_op)
+LEVER_MDARRAY_INDEXED_ARITHMETIC(*, multiply_op)
+LEVER_MDARRAY_INDEXED_ARITHMETIC(/, divide_op)
 // Comparisons at each position (S22): x[i] < y[i] is the family of truth values (xᵢ < yᵢ)ᵢ, and so is
 // x[i] == y[i] (an expression of its statement, not the equality of two arrays, a == b). In a
 // numeric operation a truth value is an Iverson bracket, (x[i] > 0) * x[i].
@@ -1291,6 +1327,7 @@ LEVER_MDARRAY_INDEXED_BINARY(>=, greater_equal_op)
 LEVER_MDARRAY_INDEXED_BINARY(&&, and_op)
 LEVER_MDARRAY_INDEXED_BINARY(||, or_op)
 #undef LEVER_MDARRAY_INDEXED_BINARY
+#undef LEVER_MDARRAY_INDEXED_ARITHMETIC
 
 template <class A>
     requires md::indexed_operands<A> && md::indexed_applies<md::not_op, A>
