@@ -67,7 +67,9 @@ def points() -> list[tuple[float, float]]:
         if shape == 0:                               # |z| near 1
             angle = s.below(1 << 30) / (1 << 30) * 6.283
             r = 1 + (s.below(1 << 20) - (1 << 19)) * 2.0 ** -(20 + s.below(30))
-            result.append((r * math.cos(angle), r * math.sin(angle)))
+            # cos and sin by mpmath, correctly rounded: math.cos is the platform's libm, whose last bits
+            # differ between systems (the file must be the same everywhere).
+            result.append((r * to_double(mpmath.cos(angle)), r * to_double(mpmath.sin(angle))))
         elif shape == 1:                             # anywhere in the exponent range
             result.append((math.ldexp(1 + s.below(1 << 52) / 2**52, s.below(2000) - 1000) * s.pick([1, -1]),
                            math.ldexp(1 + s.below(1 << 52) / 2**52, s.below(2000) - 1000) * s.pick([1, -1])))
