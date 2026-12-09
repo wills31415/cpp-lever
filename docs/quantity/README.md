@@ -32,7 +32,7 @@ c a compile-time rational (`lever::magnitude`, normalized: equal magnitudes are 
 kilometre is 10³, the minute 60, the electronvolt 1.602176634 · 10⁻¹⁹, the degree π/180. A unit
 constant has a type of its own (`lever::unit<V>`, empty), so `3 * kilometre` knows its unit at compile
 time; units multiply, divide and take integer powers (`pow<2>(kilometre) == mega * metre * metre`).
-`lever::one` is the dimensionless unit of magnitude 1.
+`lever::si::one` is the dimensionless unit of magnitude 1 (the SI's unit one).
 
 ## `lever::quantity<T, U>` — `<lever/quantity/quantity.hpp>`
 

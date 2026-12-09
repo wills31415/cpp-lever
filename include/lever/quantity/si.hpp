@@ -29,6 +29,11 @@ inline constexpr unit<unit_value{D, M}> make{};
 
 } // namespace detail
 
+// The unit one (§2.3.3: the unit of dimensionless quantities), of magnitude 1. In lever::si rather
+// than lever: a name `lever::one` would hide every local variable named `one` in the library's own
+// namespace (MSVC C4459, an error under /WX).
+inline constexpr auto one = detail::make<dimensions::dimensionless>;
+
 // Base units (table 2).
 inline constexpr auto metre = detail::make<dimensions::length>;
 inline constexpr auto kilogram = detail::make<dimensions::mass>;

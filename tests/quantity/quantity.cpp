@@ -76,13 +76,13 @@ static_assert(si::volt == si::watt / si::ampere && si::farad == si::coulomb / si
 static_assert(si::siemens == si::ampere / si::volt && si::weber == si::volt * si::second);
 static_assert(si::tesla == si::weber / (si::metre * si::metre) && si::henry == si::weber / si::ampere);
 static_assert(si::lumen == si::candela * si::steradian && si::lux == si::lumen / (si::metre * si::metre));
-static_assert(si::hertz == lever::one / si::second && si::gray == si::joule / si::kilogram && si::katal == si::mole / si::second);
+static_assert(si::hertz == si::one / si::second && si::gray == si::joule / si::kilogram && si::katal == si::mole / si::second);
 static_assert(si::steradian == (si::metre * si::metre) / (si::metre * si::metre));
 static_assert(si::kilometre == si::kilo * si::metre && si::nanosecond == si::nano * si::second && si::kilowatt == si::kilo * si::watt);
 static_assert(si::joule == si::newton * si::metre && si::watt == si::joule / si::second);
 static_assert(si::kilo * si::metre == si::kilometre && si::milli * si::kilogram == si::gram);
 static_assert(si::hertz == si::becquerel && si::gray == si::sievert);   // the same unit (no kinds yet, S47)
-static_assert(si::radian == lever::one && si::kilometre.magnitude == lever::magnitude(1, 3));
+static_assert(si::radian == si::one && si::kilometre.magnitude == lever::magnitude(1, 3));
 static_assert((si::degree / si::radian).magnitude == lever::magnitude(lever::ratio(1, 180), 0, 1));
 static_assert((si::hour / si::minute).magnitude == lever::magnitude(60));
 static_assert((si::litre / (si::metre * si::metre * si::metre)).magnitude == lever::magnitude(1, -3));

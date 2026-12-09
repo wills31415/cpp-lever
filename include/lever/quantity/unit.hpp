@@ -153,7 +153,4 @@ constexpr unit<detail::unit_power<A, static_cast<int>(y.num)>> pow(unit<A>) {
     return {};
 }
 
-// The unit one: dimensionless, of magnitude 1.
-inline constexpr unit<unit_value{dimensions::dimensionless, magnitude(1)}> one{};
-
 } // namespace lever

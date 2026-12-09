@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/quantity/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/quantity/README.md sha256:e3f64b142c2f -->
+<!-- translation-of: docs/quantity/README.md sha256:d31f48eb0c12 -->
 
 Niveau N5, strate P0. En-tête `<lever/quantity.hpp>`, cible CMake `lever::quantity`.
 Exemple : [`examples/quantity/kinetic_energy.cpp`](../../examples/quantity/kinetic_energy.cpp).
@@ -36,7 +36,7 @@ c · 10ᵉ · πᵏ avec c un rationnel de compilation (`lever::magnitude`, norm
 sont des valeurs égales). Le kilomètre vaut 10³, la minute 60, l'électronvolt 1,602176634 · 10⁻¹⁹, le
 degré π/180. Une constante d'unité a son propre type (`lever::unit<V>`, vide), si bien que
 `3 * kilometre` connaît son unité à la compilation ; les unités se multiplient, se divisent et
-prennent des puissances entières (`pow<2>(kilometre) == mega * metre * metre`). `lever::one` est
+prennent des puissances entières (`pow<2>(kilometre) == mega * metre * metre`). `lever::si::one` (l'unité un du SI) est
 l'unité sans dimension de magnitude 1.
 
 ## `lever::quantity<T, U>` — `<lever/quantity/quantity.hpp>`
