@@ -23,6 +23,7 @@ Structures are ordered by inheritance: declaring the most specific one gives the
 | `commutative_ring` | `commutative_ring<T>` | as `ring` |
 | `field` | `field<T>` | and `/` by a nonzero element |
 | `vector_space<K>` | `vector_space<V, K>` | regular, `+`, `−`, unary `−`, `k * v` and `v * k`, the zero vector `V()`; K a field |
+| `algebra_over<K>` (a `ring` and a `vector_space<K>`) | `algebra_over<A, K>` | both: the square matrices Kⁿˣⁿ |
 
 `lever::adheres_to<T, S>` says whether T declares S or a more specific structure. A concept checks the
 declaration and the syntax, all at compile time; the **axioms** are checked by the conformance
@@ -40,6 +41,7 @@ the fields that know it (`rational`: no; `modular<p>`: p = 2 or p ≡ 1 mod 4), 
 |---|---|
 | `check_ring<T>(draw)`, `check_commutative_ring<T>(draw)`, `check_field<T>(draw)` | the axioms on triples of samples |
 | `check_vector_space<V, K>(draw_vector, draw_scalar)` | the axioms on vectors and scalars |
+| `check_algebra_over<A, K>(draw_element, draw_scalar)` | the ring and vector space axioms, and k(ab) = (ka)b = a(kb) |
 | `check_encloses_field<T>(draw)` | for enclosures of real numbers (`lever::certified<F>`): each axiom's two sides must not be certainly different (the verdict "certified", charter §2.2) |
 
 `draw` is a function of a 64-bit index; samples are drawn at `lever::mix(seed, index)`, so the same

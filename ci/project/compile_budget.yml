@@ -68,6 +68,11 @@ arch: x86_64
 #                              2079.1 M  (2026-12-06, library cost: 2059.9 M; the gamma family — gamma, χ², beta,
 #                                         Student, Fisher — over special's incomplete functions, no new standard
 #                                         header: +66.8 M; design/decisions.md S24; N3 kept: 72 % of it)
+#   2026-12-09 (design/decisions.md S43–S46): modular (N3) 558.2 M (integer's 432.0 M, 19 % of N3);
+#                                         polynomial (N4) 265.9 M (78 % of N4); complex (N3) 524.0 M
+#                                         (rational's 469.3 M, 18 %); linear (N4) with matrices 231.8 M,
+#                                         without <optional> (279 M alone) and <utility> (200 M alone):
+#                                         410.0 M with them, over N4's budget; 68 % of N4.
 # A level without a budget has no domain yet: the check fails for a domain of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
 N0: 260_000_000

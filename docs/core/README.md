@@ -67,7 +67,13 @@ has its reference answers with it, so generic code asks once.
 `lever::outside_domain`, the exception thrown when the result of an operation is absent from its type
 (charter §4.4, case 3): ±∞ or NaN converted to an integer, the inverse of zero, the square root of a
 number certainly negative. It derives from `std::exception`, as `lever::undecidable` (a result not
-decided) and `lever::shape_mismatch` (arrays of different shapes); `what()` is its message.
+decided) and `lever::shape_mismatch` (operands whose shapes do not fit); `what()` is its message.
+
+## Shapes — `<lever/core/shape.hpp>`
+
+`lever::dynamic_extent`, an extent known only at run time (arrays, matrices), and
+`lever::shape_mismatch`, thrown by an operation between operands whose run-time extents do not fit:
+`a + b` of arrays, the product of matrices (charter §4.4, case 3).
 
 ## Reducers — `<lever/core/reducers.hpp>`
 

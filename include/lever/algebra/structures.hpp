@@ -129,4 +129,18 @@ concept vector_space_syntax = std::regular<V> && requires(V const u, V const v, 
 template <class V, class K>
 concept vector_space = field<K> && adheres_to<V, structures::vector_space<K>> && vector_space_syntax<V, K>;
 
+namespace structures {
+
+// An associative unital algebra over a field K: a ring that is a vector space over K, the two
+// multiplications compatible, k(ab) = (ka)b = a(kb). The square matrices Kⁿˣⁿ (design/decisions.md
+// S46).
+template <lever::field K>
+struct algebra_over : ring, vector_space<K> {};
+
+} // namespace structures
+
+// A declares itself an algebra over the field K.
+template <class A, class K>
+concept algebra_over = ring<A> && vector_space<A, K> && adheres_to<A, structures::algebra_over<K>>;
+
 } // namespace lever

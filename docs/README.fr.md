@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:d76fd117b899 -->
+<!-- translation-of: docs/README.md sha256:2da5a30f86b3 -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls pour
 les mathématiques et la physique. Cette documentation suit les domaines de la bibliothèque : un
@@ -68,7 +68,7 @@ et ensembles à M6 aléa, P0 métrologie), vérifiés sur le graphe des inclusio
 | [`special`](special/README.fr.md) | N3, M4 | fonctions spéciales à bornes publiées |
 | [`random`](random/README.fr.md) | N3, M6 | tirages de loi exacte |
 | [`probability`](probability/README.fr.md) | N3, M6 | lois comme objets, variables aléatoires |
-| [`linear`](linear/README.fr.md) | N4, M3 | Kⁿ sur un corps quelconque |
+| [`linear`](linear/README.fr.md) | N4, M3 | Kⁿ et les matrices sur un corps quelconque ; élimination exacte |
 | [`polynomial`](polynomial/README.fr.md) | N4, M3 | K[X] sur tout anneau ; division et pgcd sur un corps |
 | [`measure_theory`](measure_theory/README.fr.md) | N4, M4 | mesures sur la droite à masses exactes |
 | [`quantity`](quantity/README.fr.md) | N5, P0 | grandeurs physiques, dimensions, unités SI |

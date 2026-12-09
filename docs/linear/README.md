@@ -1,7 +1,8 @@
-# `linear` — Kⁿ over any field
+# `linear` — Kⁿ and the matrices over any field
 
 Level N4, stratum M3. Header `<lever/linear.hpp>`, CMake target `lever::linear`.
-Example: [`examples/linear/vectors.cpp`](../../examples/linear/vectors.cpp).
+Examples: [`examples/linear/vectors.cpp`](../../examples/linear/vectors.cpp),
+[`examples/linear/exact_elimination.cpp`](../../examples/linear/exact_elimination.cpp).
 
 ## `lever::vector<K, n>` — `<lever/linear/vector.hpp>`
 
@@ -28,6 +29,49 @@ Every operation is exact relative to the arithmetic of K (charter §4.6). The op
 at once: Kⁿ stays eager (it allocates nothing over fields of machine words; design/decisions.md S12,
 S19). K⁰ is a regular type too.
 
+## `lever::matrix<K, m, n>` — `<lever/linear/matrix.hpp>`
+
+The m × n matrices over a field K, each extent known at compile time or only at run time
+(`lever::dynamic_extent`, the default: `lever::matrix<K>`). Kᵐˣⁿ is a vector space over K; the square
+matrices Kⁿˣⁿ an **algebra** over K (`lever::algebra_over<lever::matrix<K, n, n>, K>`: a ring, not
+commutative, and a vector space, k(ab) = (ka)b = a(kb)), declared for static extents. A matrix whose
+extents are known only at run time declares no structure (its zero and its identity have no size).
+
+```cpp
+lever::matrix<rational, 3, 3> const a{{2, 1, 0}, {1, 3, 1}, {0, 1, 4}};
+det(a) == 18 && rank(a) == 3 && a * inverse(a) == lever::matrix<rational, 3, 3>::identity();
+auto const x = solve(a, lever::vector<rational, 3>{1, 2, 3});   // (1/3, 1/3, 2/3), exactly
+lever::matrix<lever::modular<5>> d(4, 6);                       // sizes at run time
+auto const basis = kernel(d);                                   // its columns: a basis of ker d
+```
+
+| Operation | Contract | Cost (operations of K) |
+|---|---|---|
+| `matrix<K, m, n>{{…}, {…}}`, `matrix<K>(rows, columns)` (zero) | rows of equal lengths, the static extents respected (`LEVER_PRE`) | O(mn) |
+| `a[i, j]` | i < rows, j < columns (`LEVER_PRE`) | O(1) |
+| `a + b`, `a − b`, `−a`, `k * a`, `a * k`, `a / k` | shapes equal | O(mn) |
+| `a * b` (the matrix product), `a * v` (a vector) | inner extents equal | O(mnp) |
+| `transpose(a)`, `==` | wide | O(mn) |
+| `rref(a)`, `rank(a)` | wide | O(mn · min(m, n)) |
+| `det(a)`, `inverse(a)` | square (`LEVER_PRE` at run time); `inverse` of a singular matrix throws `lever::outside_domain` | O(n³) |
+| `kernel(a)` (n × dim ker), `image(a)` (m × rank) | wide; a basis as columns | O(mn · min(m, n)) |
+| `solve(a, b)`, `solvable(a, b)`; b a matrix or a vector | rows of b = rows of a; `solve` throws `lever::outside_domain` when there is no solution | O(mn · min(m, n)) |
+
+- **Shapes**: static extents that do not fit are refused at compile time (`a * b` of 2 × 3 and 2 × 3);
+  run-time ones throw `lever::shape_mismatch`. A static matrix converts implicitly to run-time extents,
+  back explicitly (checked). `matrix<K, 2, 3> * matrix<K>` is a 2 × run-time matrix.
+- **Exact elimination**: Gauss–Jordan, the first nonzero entry of a column as pivot: over an exact
+  field the result is exact, and over ℚ the sizes of the numbers stay polynomial. The kernel basis sets
+  the free variables to 1 in turn; the image basis is the pivot columns of a; `solve` sets the free
+  variables to 0 (every solution is x + kernel(a) y).
+- **`a * b` is the matrix product**: a matrix is a linear map. `mdarray`'s `*` is pointwise (the
+  algebra of Kᴵ): two types, two products. `matrix(c)` is c times the identity, explicit: a scalar is
+  no matrix.
+- **Not yet**: matrices over `double` (approximate elimination with a bound and a tag), over rings that
+  are not fields (Bareiss's fraction-free determinant over ℤ, Smith and Hermite forms), the index
+  notation of `mdarray` on matrices.
+
 ## Design
 
-[`design/decisions.md`](../../design/decisions.md): S8 (`linear`), S12 (lazy expressions measured on Kⁿ).
+[`design/decisions.md`](../../design/decisions.md): S8 (`linear`), S12 (lazy expressions measured on Kⁿ), S46
+(matrices).
