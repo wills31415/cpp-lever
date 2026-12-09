@@ -41,11 +41,14 @@ lever::complex<lever::certified<double>> c;         // a pair of enclosures
   `complex<vector<…>>` (no product of two vectors), quantities.
 - **Compositions**: `lever::vector<lever::complex<rational>, n>`, `lever::polynomial<lever::complex<K>>`
   (X² + 1 = (X − i)(X + i) over ℚ(i)).
-- **Not yet**: the elementary functions (exp, log, sqrt, pow, trigonometric) on complex numbers, |z|
-  and arg (issue #83, second part); the Euclidean division of the Gaussian integers (a number theory
-  domain).
+- **Functions** (`<lever/elementary/complex.hpp>`, in [`elementary`](../elementary/README.md)): `arg(z)`
+  correctly rounded; `abs`, `exp`, `log`, `sqrt` with `lever::approximate`, within published bounds,
+  the branch cuts of C's Annex G.
+- **Not yet**: the trigonometric functions and `pow` on complex numbers, the functions on certified and
+  computable complex numbers and on `complex<float>`; the Euclidean division of the Gaussian integers
+  (a number theory domain).
 
 ## Design
 
 [`design/decisions.md`](../../design/decisions.md): S45 (`complex`), S36 (how constructions compose),
-S27 (guarantees).
+S27 (guarantees), S49 (functions).

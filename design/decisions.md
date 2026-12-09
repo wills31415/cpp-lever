@@ -3674,3 +3674,34 @@ Tested: at 1000 outcomes, every function, comparison, event, `where` and `cast` 
 the values, bit for bit; the means of P(X > 0), E[max(X, 0)] and E[N] within five standard errors; the
 same mean from the same generator; refusals at compile time; and the same under Clang's undetectable
 options (the protected region of fpa).
+
+## S49 — The elementary functions on complex numbers over double (2026-12-09, decided autonomously, to be reviewed by the user)
+
+Second part of issue #83 (S45 left the functions). The remaining questions of the issue:
+
+- **Where**: `<lever/elementary/complex.hpp>`, a header of `elementary` included on purpose (as
+  `<lever/elementary/certified.hpp>`): `complex` is in M2 and cannot include `elementary` (M4, a higher
+  stratum, charter §5.1); `elementary` includes `complex`, a lower stratum.
+- **Guarantees** (S27): `arg(z)` is atan2, correctly rounded: the reference, untagged. `abs`, `exp`,
+  `log` and `sqrt` have no correctly rounded version yet, so the untagged calls are refused at compile
+  time (a deleted overload naming the rule) and `lever::approximate` gives each part within a bound in
+  ulps of its exact value, measured against mpmath at 200 bits on 400 points (axes, |z| near 1, the
+  whole exponent range, e^a near its overflow): abs 1.5 (measured 0.73), exp 3 and 5 when e^a overflows
+  but the parts do not (2.1), log 3 (0.96), sqrt 3 (1.12) — the same bits under GCC and Clang, with and
+  without FMA and Clang's undetectable options (a protected region of fpa).
+- **Algorithms**: |z| = √(a² + b²) with the sum computed exactly (fpa's long accumulator), rounded
+  once, the parts scaled by 2^±600 so that the squares stay in range; e^z = e^a (cos b + i sin b) from
+  the correctly rounded exp, cos and sin, with e^(a/2) twice when e^a overflows; log |z| = ½ log1p(a² +
+  b² − 1) near |z| = 1 (the argument exact, then rounded once: no cancellation), ½ log(s) + k log 2
+  elsewhere; √z by Kahan's formulation of Annex G's algorithm, t = √((|z| + |a|)/2), then b/(2t),
+  scaled by 4^±j.
+- **Branch cuts and signed zeros** (question 2 of the issue): those of C's Annex G — log and sqrt cut
+  along the negative real axis, the side named by the sign of the imaginary zero (log(−1 ± 0i) = ±πi,
+  sqrt(−4 ± 0i) = ±2i); exp(a ± 0i) = e^a ± 0i and √(a ± 0i) = √a ± 0i exactly; Annex G's infinities
+  for exp and sqrt; the textbook formulas in IEEE arithmetic for the other non-finite parts.
+
+**Not yet**: the trigonometric functions and pow (pow(z, w) = e^(w log z) amplifies the error of
+log z by |w|: it needs its own analysis), `complex<float>`, and the functions on certified and
+computable complex numbers (from the functions of `certified` and `real` on the parts, with their own
+cuts); a correctly rounded `abs` (the hypotenuse: the exact sum is there, the rounding of its square
+root needs the midpoint tests of fpa's sqrt on a sum of four terms).
