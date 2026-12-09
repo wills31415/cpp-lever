@@ -20,7 +20,7 @@ int main() {
     failures += !(det(a) == 18 && rank(a) == 3);
     failures += !(a * inverse(a) == matrix<rational, 3, 3>::identity());
     auto const x = solve(a, vector<rational, 3>{1, 2, 3});
-    failures += !(x && *x == vector<rational, 3>{rational(1, 3), rational(1, 3), rational(2, 3)});
+    failures += !(x == vector<rational, 3>{rational(1, 3), rational(1, 3), rational(2, 3)});
     std::printf("a x = (1, 2, 3): x = (1/3, 1/3, 2/3)\n");
 
     // A rank-deficient map ℚ³ → ℚ²: its kernel is a plane, its image a line.
@@ -28,7 +28,7 @@ int main() {
     auto const k = kernel(b); // 3 × 2: two columns, a basis of ker b
     failures += !(k.columns() == 2 && b * k == matrix<rational>(2, 2));
     failures += !(image(b).columns() == 1 && rank(b) == 1);
-    failures += solve(b, vector<rational, 2>{1, 3}).has_value(); // (1, 3) is not on the line
+    failures += solvable(b, vector<rational, 2>{1, 3}); // (1, 3) is not on the line: solve would throw
 
     // Over 𝔽₅, sizes at run time: a singular matrix has no inverse.
     using F = lever::modular<5>;

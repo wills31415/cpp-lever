@@ -45,7 +45,7 @@ statiques. Une matrice dont les dimensions ne sont connues qu'à l'exécution ne
 ```cpp
 lever::matrix<rational, 3, 3> const a{{2, 1, 0}, {1, 3, 1}, {0, 1, 4}};
 det(a) == 18 && rank(a) == 3 && a * inverse(a) == lever::matrix<rational, 3, 3>::identity();
-auto const x = solve(a, lever::vector<rational, 3>{1, 2, 3});   // std::optional : (1/3, 1/3, 2/3)
+auto const x = solve(a, lever::vector<rational, 3>{1, 2, 3});   // (1/3, 1/3, 2/3), exactement
 lever::matrix<lever::modular<5>> d(4, 6);                       // tailles à l'exécution
 auto const basis = kernel(d);                                   // ses colonnes : une base de ker d
 ```
@@ -60,7 +60,7 @@ auto const basis = kernel(d);                                   // ses colonnes 
 | `rref(a)`, `rank(a)` | large | O(mn · min(m, n)) |
 | `det(a)`, `inverse(a)` | carrée (`LEVER_PRE` à l'exécution) ; `inverse` d'une matrice singulière lève `lever::outside_domain` | O(n³) |
 | `kernel(a)` (n × dim ker), `image(a)` (m × rang) | large ; une base en colonnes | O(mn · min(m, n)) |
-| `solve(a, b)`, b une matrice ou un vecteur | lignes de b = lignes de a ; `std::nullopt` sans solution | O(mn · min(m, n)) |
+| `solve(a, b)`, `solvable(a, b)` ; b une matrice ou un vecteur | lignes de b = lignes de a ; `solve` lève `lever::outside_domain` sans solution | O(mn · min(m, n)) |
 
 - **Formes** : des dimensions statiques qui ne s'accordent pas sont refusées à la compilation (`a * b`
   de 2 × 3 et 2 × 3) ; des dimensions d'exécution lèvent `lever::shape_mismatch`. Une matrice statique

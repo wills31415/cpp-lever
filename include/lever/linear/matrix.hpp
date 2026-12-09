@@ -4,7 +4,7 @@
 //
 //     lever::matrix<rational, 3, 3> const a{{2, 1, 0}, {1, 3, 1}, {0, 1, 4}};
 //     det(a) == 18 && rank(a) == 3 && a * inverse(a) == lever::matrix<rational, 3, 3>::identity();
-//     auto const x = solve(a, lever::vector<rational, 3>{1, 2, 3});   // std::optional: a x = b
+//     auto const x = solve(a, lever::vector<rational, 3>{1, 2, 3});   // a x = b, exactly
 //     lever::matrix<modular<5>> d(4, 6);                              // 4 × 6, sizes at run time
 //     auto const basis = kernel(d);                                   // its columns: a basis of ker d
 //
@@ -16,7 +16,7 @@
 // Shapes: static extents that do not fit are refused at compile time; run-time ones throw
 // lever::shape_mismatch (charter §4.4, case 3). Contracts: a[i, j] (i < rows, j < columns), a list of
 // rows of equal lengths, det of a square matrix (narrow, LEVER_PRE). inverse of a singular matrix
-// throws lever::outside_domain; solve returns std::nullopt when a x = b has no solution.
+// throws lever::outside_domain, and so does solve when a x = b has no solution (solvable(a, b) tells).
 //
 // Costs, in operations of K: +, −, scalar multiples O(mn); product O(mnp); rank, det, inverse, solve,
 // kernel, image, rref O(mn · min(m, n)) (Gauss–Jordan; over ℚ the sizes of the numbers stay polynomial,
@@ -32,9 +32,7 @@
 
 #include <cstddef>
 #include <initializer_list>
-#include <optional>
 #include <type_traits>
-#include <utility>
 
 namespace lever {
 
@@ -302,7 +300,11 @@ constexpr echelon<K, m, n> eliminate(matrix<K, m, n> const& a) {
             continue;
         }
         if (pivot != e.rank) {
-            for (std::size_t k = 0; k < columns; ++k) std::swap(r[pivot, k], r[e.rank, k]);
+            for (std::size_t k = 0; k < columns; ++k) {
+                K const t = r[pivot, k];
+                r[pivot, k] = r[e.rank, k];
+                r[e.rank, k] = t;
+            }
             e.determinant = static_cast<K>(-e.determinant);
         }
         K const p = r[e.rank, j];
@@ -409,21 +411,57 @@ constexpr matrix<K, m, dynamic_extent> image(matrix<K, m, n> const& a) {
     return basis;
 }
 
-// A solution x of a x = b (b with as many rows as a; the free variables set to 0), or std::nullopt when
-// there is none. Every solution is x + kernel(a) y.
+namespace detail::matrices {
+
+// The reduced form of [a | b], and whether a x = b has a solution (no pivot in b's columns).
+template <class K, std::size_t m, std::size_t n, std::size_t q, std::size_t p>
+constexpr echelon<K, dynamic_extent, dynamic_extent> augmented(matrix<K, m, n> const& a, matrix<K, q, p> const& b) {
+    check(a.rows() == b.rows());
+    std::size_t const rows = a.rows(), columns = a.columns(), k = b.columns();
+    matrix<K> joined(rows, columns + k);
+    for (std::size_t i = 0; i < rows; ++i) {
+        for (std::size_t j = 0; j < columns; ++j) joined[i, j] = a[i, j];
+        for (std::size_t j = 0; j < k; ++j) joined[i, columns + j] = b[i, j];
+    }
+    return eliminate(joined);
+}
+
+template <class K>
+constexpr bool consistent(echelon<K, dynamic_extent, dynamic_extent> const& e, std::size_t columns) {
+    return e.rank == 0 || e.pivots.data()[e.rank - 1] < columns;
+}
+
+template <class K, std::size_t n>
+constexpr matrix<K, n, 1> column(vector<K, n> const& v) {
+    matrix<K, n, 1> c;
+    for (std::size_t i = 0; i < n; ++i) c[i, 0] = v[i];
+    return c;
+}
+
+} // namespace detail::matrices
+
+// Whether a x = b has a solution: rank a = rank [a | b].
 template <field K, std::size_t m, std::size_t n, std::size_t q, std::size_t p>
     requires detail::matrices::compatible<m, q>
-constexpr std::optional<matrix<K, n, p>> solve(matrix<K, m, n> const& a, matrix<K, q, p> const& b) {
-    detail::matrices::check(a.rows() == b.rows());
-    std::size_t const rows = a.rows(), columns = a.columns(), k = b.columns();
-    matrix<K> augmented(rows, columns + k);
-    for (std::size_t i = 0; i < rows; ++i) {
-        for (std::size_t j = 0; j < columns; ++j) augmented[i, j] = a[i, j];
-        for (std::size_t j = 0; j < k; ++j) augmented[i, columns + j] = b[i, j];
-    }
-    auto const e = detail::matrices::eliminate(augmented);
-    if (e.rank > 0 && e.pivots.data()[e.rank - 1] >= columns) {
-        return std::nullopt; // a pivot in b's columns: a row 0 = c ≠ 0
+constexpr bool solvable(matrix<K, m, n> const& a, matrix<K, q, p> const& b) {
+    return detail::matrices::consistent(detail::matrices::augmented(a, b), a.columns());
+}
+
+template <field K, std::size_t m, std::size_t n>
+    requires(m != dynamic_extent && n != dynamic_extent)
+constexpr bool solvable(matrix<K, m, n> const& a, vector<K, m> const& b) {
+    return solvable(a, detail::matrices::column(b));
+}
+
+// A solution x of a x = b (b with as many rows as a; the free variables set to 0); when there is none
+// (solvable(a, b) is false), lever::outside_domain. Every solution is x + kernel(a) y.
+template <field K, std::size_t m, std::size_t n, std::size_t q, std::size_t p>
+    requires detail::matrices::compatible<m, q>
+constexpr matrix<K, n, p> solve(matrix<K, m, n> const& a, matrix<K, q, p> const& b) {
+    auto const e = detail::matrices::augmented(a, b);
+    std::size_t const columns = a.columns(), k = b.columns();
+    if (!detail::matrices::consistent(e, columns)) {
+        throw lever::outside_domain("lever::solve: the system has no solution"); // a row 0 = c ≠ 0
     }
     matrix<K, n, p> x;
     if constexpr (!detail::matrices::fixed<n, p>) {
@@ -437,15 +475,10 @@ constexpr std::optional<matrix<K, n, p>> solve(matrix<K, m, n> const& a, matrix<
 
 template <field K, std::size_t m, std::size_t n>
     requires(m != dynamic_extent && n != dynamic_extent)
-constexpr std::optional<vector<K, n>> solve(matrix<K, m, n> const& a, vector<K, m> const& b) {
-    matrix<K, m, 1> column;
-    for (std::size_t i = 0; i < m; ++i) column[i, 0] = b[i];
-    auto const x = solve(a, column);
-    if (!x) {
-        return std::nullopt;
-    }
+constexpr vector<K, n> solve(matrix<K, m, n> const& a, vector<K, m> const& b) {
+    auto const x = solve(a, detail::matrices::column(b));
     vector<K, n> r;
-    for (std::size_t j = 0; j < n; ++j) r[j] = (*x)[j, 0];
+    for (std::size_t j = 0; j < n; ++j) r[j] = x[j, 0];
     return r;
 }
 

@@ -107,7 +107,7 @@ int main() {
     // The vector form: a v, solve(a, b), transpose.
     lever::vector<rational, 2> const v{1, 2};
     LEVER_TEST_CHECK(a * v == lever::vector<rational, 2>{2, 0} && transpose(a) == b);
-    LEVER_TEST_CHECK(!solve(a, lever::vector<rational, 2>{0, 1}).has_value());
-    LEVER_TEST_CHECK(*solve(a, lever::vector<rational, 2>{3, 0}) == lever::vector<rational, 2>{0, 3});
+    LEVER_TEST_CHECK(!solvable(a, lever::vector<rational, 2>{0, 1}) && solvable(a, lever::vector<rational, 2>{3, 0}));
+    LEVER_TEST_CHECK(solve(a, lever::vector<rational, 2>{3, 0}) == lever::vector<rational, 2>{0, 3});
     return LEVER_TEST_RESULT();
 }

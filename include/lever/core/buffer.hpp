@@ -1,11 +1,11 @@
 // lever::detail::buffer<T>: an owning array of n values of T, usable in constant evaluation (new[] and
-// delete[] within one evaluation, C++20), without <vector> or <memory> (design/decisions.md S32, S46).
+// delete[] within one evaluation, C++20), without <vector>, <memory> or <utility> (design/decisions.md
+// S32, S46: they would cost every includer).
 // The storage of the polynomials and of the matrices of run-time size. Copies are deep, moves leave
 // the source empty.
 #pragma once
 
 #include <cstddef>
-#include <utility>
 
 namespace lever::detail {
 
@@ -29,15 +29,19 @@ public:
         return *this;
     }
     constexpr buffer& operator=(buffer&& other) noexcept {
-        buffer moved(std::move(other));
+        buffer moved(static_cast<buffer&&>(other));
         swap(moved);
         return *this;
     }
     constexpr ~buffer() { delete[] data_; }
 
     constexpr void swap(buffer& other) noexcept {
-        std::swap(data_, other.data_);
-        std::swap(size_, other.size_);
+        K* const held = data_;
+        std::size_t const length = size_;
+        data_ = other.data_;
+        size_ = other.size_;
+        other.data_ = held;
+        other.size_ = length;
     }
 
     constexpr std::size_t size() const noexcept { return size_; }
@@ -50,7 +54,7 @@ public:
             return;
         }
         buffer kept(n);
-        for (std::size_t i = 0; i < n; ++i) kept.data_[i] = std::move(data_[i]);
+        for (std::size_t i = 0; i < n; ++i) kept.data_[i] = static_cast<K&&>(data_[i]);
         swap(kept);
     }
 

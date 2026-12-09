@@ -3563,8 +3563,11 @@ Matrices with a run-time extent declare nothing: the type has no zero of a known
 throw `lever::shape_mismatch`, as `mdarray`'s arrays (charter §4.4, case 3) — the exception and
 `lever::dynamic_extent` move from `mdarray` to `<lever/core/shape.hpp>`, shared. `a[i, j]`, the shape
 of a list of rows and the squareness of `det` at run time are narrow contracts; `inverse` of a singular
-matrix throws `lever::outside_domain`; `solve` returns `std::nullopt` when there is no solution (a
-result type, not an error: an inconsistent system is a fact about the data).
+matrix throws `lever::outside_domain`, and so does `solve` when the system has no solution (the result
+is absent, charter §4.4 case 3); `solvable(a, b)` tells beforehand. `std::optional` was set aside for
+its cost: `<optional>` alone is 279 M instructions of compile time (GCC 14), more than `linear`'s whole
+budget leaves (340 M, the probe was 410 M with it); `<utility>` (200 M) left the shared buffer too.
+The probe of `linear` with matrices: see the compile budget.
 
 Tested: reference vectors of SymPy over QQ, GF(7) and GF(2⁶¹ − 1) (`tools/references/matrices.py`):
 108 matrices from 0 × 0 to 7 × 7, of every rank — rank, reduced form, determinant, inverse, kernel,
