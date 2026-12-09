@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/linear/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/linear/README.md sha256:34edb74c474a -->
+<!-- translation-of: docs/linear/README.md sha256:80256066c6f6 -->
 
 Niveau N4, strate M3. En-tête `<lever/linear.hpp>`, cible CMake `lever::linear`.
 Exemples : [`examples/linear/vectors.cpp`](../../examples/linear/vectors.cpp),
