@@ -63,7 +63,34 @@ auto const w = prob::outcome(omega, g);
 - **Expressions**: `X + Y`, `X − Y`, `X · Y`, `−X`, with constants; `/` for floating-point values.
   Evaluated at an outcome on the values of the variables.
 
+## The operations of arrays on variables — `<lever/probability/functions.hpp>`
+
+A random variable is a family indexed by the outcomes ω ∈ Ω, as an array is a family indexed by
+positions: the same operations apply, each family evaluating them its way (S48).
+
+```cpp
+auto const Z = lever::exp(X) / (1.0 + lever::exp(X));      // the functions of elementary, at each ω
+auto const A = X > 0.0;                                     // an event: a variable of truth values
+auto const E = (B >= 3) && !(B > 5);                        // ∩, ∪, complement
+auto const Y = lever::where(A, X, 0.0);                     // max(X, 0)
+auto const D = lever::cast<double>(B);                      // static_cast of the values
+double const p = prob::mean(A, g, 100000, lever::approximate);   // P(X > 0), by Monte Carlo
+```
+
+- **Functions**: `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sin`, `cos`, `tan`, `atan`;
+  `atan2` and `pow` of two variables or with a constant; on variables of floating-point values, each
+  value correctly rounded as on numbers.
+- **Events**: `<`, `<=`, `>`, `>=` give events, combined by `&&`, `||`, `!`; `==` stays the identity of
+  two variables (the same map), as `==` of two arrays is their equality.
+- **`where(A, X, Y)`**, X or Y a constant; **`lever::cast<T>(X)`**.
+- **`mean(X, g, n, lever::approximate)`**: the Monte Carlo estimate over the outcomes
+  `g.substream(0)` to `g.substream(n − 1)`, summed exactly and rounded once, then divided by n: the
+  same bits in any order and on any number of threads (charter R1, R2). For an event, it estimates
+  P(A). Its error is statistical, O(σ/√n). Narrow contract: n > 0.
+- **Not yet**: exact probabilities of events when the law allows them; arrays of variables and random
+  arrays (refused: they are families on positions × Ω); the special functions on variables.
+
 ## Design
 
 [`design/decisions.md`](../../design/decisions.md): S23 (laws and variables), S24 (the gamma family),
-S27 and S31 (`lever::approximate`).
+S27 and S31 (`lever::approximate`), S48 (the operations of arrays on variables).

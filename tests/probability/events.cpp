@@ -1,0 +1,82 @@
+// The operations of arrays on random variables (design/decisions.md S48): the elementary functions,
+// comparisons giving events, the operations of events, where and cast — each evaluated at an outcome
+// as the same operation on the values, bit for bit; the Monte Carlo mean, the same bits in any order;
+// what is refused at compile time.
+#include <lever/probability.hpp>
+
+#include "../support/check.hpp"
+
+#include <bit>
+#include <cstdint>
+#include <type_traits>
+
+namespace {
+
+double distance(double a, double b) { return a > b ? a - b : b - a; }
+
+namespace prob = lever::probability;
+namespace laws = lever::probability::laws;
+using lever::generators::philox4x64;
+
+template <class X>
+concept has_exp = requires(X const& x) { lever::exp(x); };
+template <class A, class B>
+concept has_and = requires(A const& a, B const& b) { a && b; };
+template <class X>
+concept has_less = requires(X const& x) { x < x; };
+
+constexpr bool constant_evaluation() {
+    prob::space omega;
+    prob::variable const B(omega, laws::binomial({.trials = 12, .p = 0.25}));
+    philox4x64 g(7);
+    prob::outcome const w(omega, g);
+    auto const b = B(w, lever::approximate);
+    auto const A = (B >= 3) && !(B > 6);
+    return A(w, lever::approximate) == (b >= 3 && b <= 6) && (B < B)(w, lever::approximate) == false &&
+           lever::cast<double>(B)(w, lever::approximate) == static_cast<double>(b);
+}
+static_assert(constant_evaluation());
+
+} // namespace
+
+int main() {
+    prob::space omega;
+    prob::variable const X(omega, laws::normal({.mean = 0, .stddev = 1}));
+    prob::variable const U(omega, laws::uniform({.lower = 0.5, .upper = 2.0}));
+    prob::variable const N(omega, laws::poisson({.mean = 3.0}));
+    philox4x64 g(2026);
+
+    // At each outcome, the expression is the same operation on the values, bit for bit.
+    auto const Z = lever::exp(X) / (1.0 + lever::exp(X));
+    auto const L = lever::log1p(U) + lever::atan2(X, U) - lever::pow(U, 2.5) * lever::sin(X);
+    auto const A = X > 0.0;
+    auto const Y = lever::where(A, X, 0.0);
+    auto const W = lever::where(X < U, 1.0, U);
+    for (std::uint64_t i = 0; i < 1000; ++i) {
+        prob::outcome const w(omega, g);
+        double const x = X(w), u = U(w, lever::approximate); // the uniform law over double: approximate draws
+        LEVER_TEST_CHECK(std::bit_cast<std::uint64_t>(Z(w)) == std::bit_cast<std::uint64_t>(lever::exp(x) / (1.0 + lever::exp(x))));
+        double const l = lever::log1p(u) + lever::atan2(x, u) - lever::fpa::detail::unfused_mul(lever::pow(u, 2.5), lever::sin(x));
+        LEVER_TEST_CHECK(std::bit_cast<std::uint64_t>(L(w, lever::approximate)) == std::bit_cast<std::uint64_t>(l));
+        LEVER_TEST_CHECK(A(w) == (x > 0.0) && Y(w) == (x > 0.0 ? x : 0.0) && W(w, lever::approximate) == (x < u ? 1.0 : u));
+        LEVER_TEST_CHECK(((X > 0.0) || !(X > 0.0))(w) && !((X > 0.0) && (X <= 0.0))(w)); // Ω and ∅
+        auto const n = N(w, lever::approximate);
+        LEVER_TEST_CHECK(lever::cast<double>(N)(w, lever::approximate) == static_cast<double>(n));
+    }
+
+    // The Monte Carlo mean: P(X > 0) ≈ 1/2, E[max(X, 0)] ≈ 1/√(2π), E[N] ≈ 3, with n = 10⁵ (within
+    // 5 standard errors: the bits are fixed by the seed, so this is a deterministic check).
+    std::uint64_t const n = 100000;
+    LEVER_TEST_CHECK(distance(prob::mean(A, g, n, lever::approximate), 0.5) < 5 * 0.5 / 316.0);
+    LEVER_TEST_CHECK(distance(prob::mean(Y, g, n, lever::approximate), 0.3989422804014327) < 5 * 0.6 / 316.0);
+    LEVER_TEST_CHECK(distance(prob::mean(N, g, n, lever::approximate), 3.0) < 5 * 1.74 / 316.0);
+    // The same bits whatever the order: the mean of the first n outcomes is a function of (g, n).
+    LEVER_TEST_CHECK(prob::mean(Z, g, 1000, lever::approximate) == prob::mean(Z, philox4x64(2026), 1000, lever::approximate));
+
+    // Refused at compile time: functions on variables of integers, events of different spaces' types,
+    // the order of events.
+    static_assert(has_exp<decltype(X)> && !has_exp<decltype(N)>);
+    static_assert(has_and<decltype(A), decltype(X < U)> && !has_and<decltype(A), decltype(X)>);
+    static_assert(has_less<decltype(X)> && std::same_as<typename decltype(A)::value_type, bool>);
+    return LEVER_TEST_RESULT();
+}

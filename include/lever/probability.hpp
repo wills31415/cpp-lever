@@ -5,7 +5,10 @@
 //   continuous_law<L>, exact_law<L>        measure on the line, a measure of measure_theory when
 //                                          its numbers are exact
 //   space, outcome, variable               random variables on a probability space; only variables
-//                                          are drawn (<lever/probability/variable.hpp>)
+//                                          are drawn (<lever/probability/variable.hpp>); events
+//                                          (X > 0), mean(X, g, n, lever::approximate)
+//   lever::exp(X), where(A, X, Y), cast    the functions of the library on variables, as on arrays
+//                                          (<lever/probability/functions.hpp>, design/decisions.md S48)
 //   laws::discrete_uniform, bernoulli,     laws on ℤ, over double (approximate within published
 //   binomial, geometric, poisson           bounds) or an exact field such as lever::rational (exact)
 //   laws::uniform, exponential, normal     laws on ℝ with a density
@@ -24,6 +27,7 @@
 // is asked for with lever::approximate (design/decisions.md S27).
 #pragma once
 
+#include <lever/probability/functions.hpp>
 #include <lever/probability/law.hpp>
 #include <lever/probability/laws/bernoulli.hpp>
 #include <lever/probability/laws/beta.hpp>

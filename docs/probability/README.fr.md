@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/probability/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/probability/README.md sha256:4b749b702324 -->
+<!-- translation-of: docs/probability/README.md sha256:2fdd1d652b98 -->
 
 Niveau N3, strate M6. En-tête `<lever/probability.hpp>`, cible CMake `lever::probability` (elle
 utilise `random`). Espace de noms `lever::probability`. Exemple : [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp).
@@ -68,7 +68,37 @@ auto const w = prob::outcome(omega, g);
 - **Expressions** : `X + Y`, `X − Y`, `X · Y`, `−X`, avec des constantes ; `/` pour les valeurs
   flottantes. Évaluées en une issue sur les valeurs des variables.
 
+## Les opérations des tableaux sur les variables — `<lever/probability/functions.hpp>`
+
+Une variable aléatoire est une famille indexée par les issues ω ∈ Ω, comme un tableau est une famille
+indexée par des positions : les mêmes opérations s'appliquent, chaque famille les évaluant à sa façon
+(S48).
+
+```cpp
+auto const Z = lever::exp(X) / (1.0 + lever::exp(X));      // les fonctions d'elementary, en chaque ω
+auto const A = X > 0.0;                                     // un événement : une variable de booléens
+auto const E = (B >= 3) && !(B > 5);                        // ∩, ∪, complémentaire
+auto const Y = lever::where(A, X, 0.0);                     // max(X, 0)
+auto const D = lever::cast<double>(B);                      // static_cast des valeurs
+double const p = prob::mean(A, g, 100000, lever::approximate);   // P(X > 0), par Monte-Carlo
+```
+
+- **Fonctions** : `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sin`, `cos`, `tan`, `atan` ;
+  `atan2` et `pow` de deux variables ou avec une constante ; sur des variables à valeurs flottantes,
+  chaque valeur correctement arrondie comme sur les nombres.
+- **Événements** : `<`, `<=`, `>`, `>=` donnent des événements, combinés par `&&`, `||`, `!` ; `==`
+  reste l'identité de deux variables (la même application), comme `==` de deux tableaux est leur
+  égalité.
+- **`where(A, X, Y)`**, X ou Y une constante ; **`lever::cast<T>(X)`**.
+- **`mean(X, g, n, lever::approximate)`** : l'estimation de Monte-Carlo sur les issues
+  `g.substream(0)` à `g.substream(n − 1)`, sommées exactement et arrondies une fois, puis divisées par
+  n : les mêmes bits dans tout ordre et sur tout nombre de fils (charte R1, R2). Pour un événement, elle
+  estime P(A). Son erreur est statistique, O(σ/√n). Contrat étroit : n > 0.
+- **Pas encore** : les probabilités exactes d'événements quand la loi les permet ; les tableaux de
+  variables et les tableaux aléatoires (refusés : ce sont des familles sur positions × Ω) ; les
+  fonctions spéciales sur les variables.
+
 ## Conception
 
 [`design/decisions.md`](../../design/decisions.md) : S23 (lois et variables), S24 (la famille gamma),
-S27 et S31 (`lever::approximate`).
+S27 et S31 (`lever::approximate`), S48 (les opérations des tableaux sur les variables).
