@@ -1,0 +1,4 @@
+# Modular arithmetic (N3 Realizations, M2 Numbers): lever::modular<n>, the integers modulo n, a field
+# when n is prime; primality of 64-bit numbers; the Chinese remainders over lever::integer (DEPENDS:
+# the same stratum). Products of residues on bigint's double words (the substrate).
+lever_add_library(modular LEVEL N3 STRATUM M2 DEPENDS integer)

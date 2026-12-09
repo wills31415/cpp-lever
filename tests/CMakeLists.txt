@@ -240,6 +240,8 @@ endif()
 # the deleted overload's parameter; MSVC is only required to name the deleted function).
 lever_add_compile_fail_test(integer.floating_mix_refused integer/floating_mix_refused.cpp
                             EXPECT "floating_point_values_do_not_mix_with_exact_integers|attempting to reference a deleted function")
+lever_add_compile_fail_test(modular.floating_mix_refused modular/floating_mix_refused.cpp
+                            EXPECT "floating_point_values_do_not_mix_with_residues|attempting to reference a deleted function")
 lever_add_compile_fail_test(rational.floating_mix_refused rational/floating_mix_refused.cpp
                             EXPECT "floating_point_values_do_not_mix_with_exact_rationals|attempting to reference a deleted function")
 lever_add_compile_fail_test(certified.floating_mix_refused certified/floating_mix_refused.cpp
