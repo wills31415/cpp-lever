@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/core/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/core/README.md sha256:93ef19926205 -->
+<!-- translation-of: docs/core/README.md sha256:cc285c8331a7 -->
 
 Niveau N0 (hors strates). En-tête `<lever/core.hpp>`, cible CMake `lever::core`.
 Exemple : [`examples/core/contracts.cpp`](../../examples/core/contracts.cpp).
@@ -73,7 +73,14 @@ qui a sa référence répond avec elle, si bien que le code générique ne deman
 `lever::outside_domain`, l'exception levée quand le résultat d'une opération est absent de son type
 (charte §4.4, cas 3) : ±∞ ou NaN converti en entier, l'inverse de zéro, la racine carrée d'un nombre
 certainement négatif. Elle dérive de `std::exception`, comme `lever::undecidable` (un résultat non
-tranché) et `lever::shape_mismatch` (des tableaux de formes différentes) ; `what()` est son message.
+tranché) et `lever::shape_mismatch` (des opérandes dont les formes ne s'accordent pas) ; `what()` est son
+message.
+
+## Formes — `<lever/core/shape.hpp>`
+
+`lever::dynamic_extent`, une dimension connue seulement à l'exécution (tableaux, matrices), et
+`lever::shape_mismatch`, levée par une opération entre opérandes dont les dimensions connues à
+l'exécution ne s'accordent pas : `a + b` de tableaux, le produit de matrices (charte §4.4, cas 3).
 
 ## Réducteurs — `<lever/core/reducers.hpp>`
 

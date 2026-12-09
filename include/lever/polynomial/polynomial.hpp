@@ -26,6 +26,7 @@
 #pragma once
 
 #include <lever/algebra/structures.hpp>
+#include <lever/core/buffer.hpp>
 #include <lever/core/contract.hpp>
 
 #include <concepts>
@@ -35,61 +36,6 @@
 #include <utility>
 
 namespace lever {
-
-namespace detail::poly {
-
-// An owning array of n values of K, constexpr (new[] and delete[] within one evaluation).
-template <class K>
-class buffer {
-public:
-    constexpr buffer() noexcept = default;
-    constexpr explicit buffer(std::size_t n) : data_(n == 0 ? nullptr : new K[n]()), size_(n) {}
-    constexpr buffer(buffer const& other) : buffer(other.size_) {
-        for (std::size_t i = 0; i < size_; ++i) data_[i] = other.data_[i];
-    }
-    constexpr buffer(buffer&& other) noexcept : data_(other.data_), size_(other.size_) {
-        other.data_ = nullptr;
-        other.size_ = 0;
-    }
-    constexpr buffer& operator=(buffer const& other) {
-        if (this != &other) {
-            buffer copy(other);
-            swap(copy);
-        }
-        return *this;
-    }
-    constexpr buffer& operator=(buffer&& other) noexcept {
-        buffer moved(std::move(other));
-        swap(moved);
-        return *this;
-    }
-    constexpr ~buffer() { delete[] data_; }
-
-    constexpr void swap(buffer& other) noexcept {
-        std::swap(data_, other.data_);
-        std::swap(size_, other.size_);
-    }
-
-    constexpr std::size_t size() const noexcept { return size_; }
-    constexpr K* data() noexcept { return data_; }
-    constexpr K const* data() const noexcept { return data_; }
-
-    // The first n values, n ≤ size(): drops the trailing ones.
-    constexpr void shrink(std::size_t n) {
-        if (n == size_) {
-            return;
-        }
-        buffer kept(n);
-        for (std::size_t i = 0; i < n; ++i) kept.data_[i] = std::move(data_[i]);
-        swap(kept);
-    }
-
-private:
-    K* data_ = nullptr;
-    std::size_t size_ = 0;
-};
-
-} // namespace detail::poly
 
 template <ring K>
 class polynomial {
@@ -118,7 +64,7 @@ public:
     // c · X^k.
     static constexpr polynomial monomial(std::size_t k, K const& c = K(1)) {
         polynomial p;
-        p.coefficients_ = detail::poly::buffer<K>(k + 1);
+        p.coefficients_ = detail::buffer<K>(k + 1);
         p.coefficients_.data()[k] = c;
         p.normalize();
         return p;
@@ -185,7 +131,7 @@ public:
         }
         std::size_t const m = a.coefficients_.size(), n = b.coefficients_.size();
         polynomial r;
-        r.coefficients_ = detail::poly::buffer<K>(m + n - 1);
+        r.coefficients_ = detail::buffer<K>(m + n - 1);
         for (std::size_t i = 0; i < m + n - 1; ++i) r.coefficients_.data()[i] = K(0);
         for (std::size_t i = 0; i < m; ++i) {
             for (std::size_t j = 0; j < n; ++j) {
@@ -221,7 +167,7 @@ public:
             return polynomial();
         }
         polynomial r;
-        r.coefficients_ = detail::poly::buffer<K>(n - 1);
+        r.coefficients_ = detail::buffer<K>(n - 1);
         K k(0);
         for (std::size_t i = 1; i < n; ++i) {
             k = static_cast<K>(k + K(1));
@@ -244,7 +190,7 @@ private:
     static constexpr polynomial combine(polynomial const& a, polynomial const& b, bool subtract) {
         std::size_t const m = a.coefficients_.size(), n = b.coefficients_.size();
         polynomial r;
-        r.coefficients_ = detail::poly::buffer<K>(m > n ? m : n);
+        r.coefficients_ = detail::buffer<K>(m > n ? m : n);
         for (std::size_t i = 0; i < r.coefficients_.size(); ++i) {
             K const x = i < m ? a.coefficients_.data()[i] : K(0);
             K const y = i < n ? b.coefficients_.data()[i] : K(0);
@@ -254,7 +200,7 @@ private:
         return r;
     }
 
-    detail::poly::buffer<K> coefficients_;
+    detail::buffer<K> coefficients_;
 };
 
 // p^k for k ≥ 0 (p^0 = 1), by binary exponentiation. Narrow contract: k ≥ 0.

@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/algebra/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/algebra/README.md sha256:4e4166edb483 -->
+<!-- translation-of: docs/algebra/README.md sha256:d3186da54888 -->
 
 Niveau N1, strate M1. En-tête `<lever/algebra.hpp>`, cible CMake `lever::algebra`.
 Exemple : [`examples/algebra/finite_field.cpp`](../../examples/algebra/finite_field.cpp).
@@ -28,6 +28,7 @@ Les structures sont ordonnées par héritage : déclarer la plus spécifique don
 | `commutative_ring` | `commutative_ring<T>` | comme `ring` |
 | `field` | `field<T>` | et `/` par un élément non nul |
 | `vector_space<K>` | `vector_space<V, K>` | régulier, `+`, `−`, `−` unaire, `k * v` et `v * k`, le vecteur nul `V()` ; K un corps |
+| `algebra_over<K>` (un `ring` et un `vector_space<K>`) | `algebra_over<A, K>` | les deux : les matrices carrées Kⁿˣⁿ |
 
 `lever::adheres_to<T, S>` dit si T déclare S ou une structure plus spécifique. Un concept vérifie la
 déclaration et la syntaxe, à la compilation ; les **axiomes** sont vérifiés par les suites de
@@ -45,6 +46,7 @@ dans K ([`complex`](../complex/README.fr.md)).
 |---|---|
 | `check_ring<T>(draw)`, `check_commutative_ring<T>(draw)`, `check_field<T>(draw)` | les axiomes sur des triplets d'échantillons |
 | `check_vector_space<V, K>(draw_vector, draw_scalar)` | les axiomes sur des vecteurs et des scalaires |
+| `check_algebra_over<A, K>(draw_element, draw_scalar)` | les axiomes d'anneau et d'espace vectoriel, et k(ab) = (ka)b = a(kb) |
 | `check_encloses_field<T>(draw)` | pour des encadrements de réels (`lever::certified<F>`) : les deux côtés de chaque axiome ne doivent pas être certainement différents (le verdict « certifié », charte §2.2) |
 
 `draw` est une fonction d'un indice de 64 bits ; les échantillons sont tirés en

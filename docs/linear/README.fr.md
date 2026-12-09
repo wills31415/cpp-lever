@@ -1,11 +1,12 @@
-# `linear` — Kⁿ sur un corps quelconque
+# `linear` — Kⁿ et les matrices sur un corps quelconque
 
 > Traduction française de [`docs/linear/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/linear/README.md sha256:2e382983a286 -->
+<!-- translation-of: docs/linear/README.md sha256:34edb74c474a -->
 
 Niveau N4, strate M3. En-tête `<lever/linear.hpp>`, cible CMake `lever::linear`.
-Exemple : [`examples/linear/vectors.cpp`](../../examples/linear/vectors.cpp).
+Exemples : [`examples/linear/vectors.cpp`](../../examples/linear/vectors.cpp),
+[`examples/linear/exact_elimination.cpp`](../../examples/linear/exact_elimination.cpp).
 
 ## `lever::vector<K, n>` — `<lever/linear/vector.hpp>`
 
@@ -32,6 +33,51 @@ Chaque opération est exacte relativement à l'arithmétique de K (charte §4.6)
 évaluées tout de suite : Kⁿ reste immédiat (il n'alloue rien sur des corps de mots machine ;
 design/decisions.md S12, S19). K⁰ est aussi un type régulier.
 
+## `lever::matrix<K, m, n>` — `<lever/linear/matrix.hpp>`
+
+Les matrices m × n sur un corps K, chaque dimension connue à la compilation ou seulement à l'exécution
+(`lever::dynamic_extent`, par défaut : `lever::matrix<K>`). Kᵐˣⁿ est un espace vectoriel sur K ; les
+matrices carrées Kⁿˣⁿ une **algèbre** sur K (`lever::algebra_over<lever::matrix<K, n, n>, K>` : un
+anneau, non commutatif, et un espace vectoriel, k(ab) = (ka)b = a(kb)), déclarée pour des dimensions
+statiques. Une matrice dont les dimensions ne sont connues qu'à l'exécution ne déclare aucune structure
+(son zéro et son identité n'ont pas de taille).
+
+```cpp
+lever::matrix<rational, 3, 3> const a{{2, 1, 0}, {1, 3, 1}, {0, 1, 4}};
+det(a) == 18 && rank(a) == 3 && a * inverse(a) == lever::matrix<rational, 3, 3>::identity();
+auto const x = solve(a, lever::vector<rational, 3>{1, 2, 3});   // std::optional : (1/3, 1/3, 2/3)
+lever::matrix<lever::modular<5>> d(4, 6);                       // tailles à l'exécution
+auto const basis = kernel(d);                                   // ses colonnes : une base de ker d
+```
+
+| Opération | Contrat | Coût (opérations de K) |
+|---|---|---|
+| `matrix<K, m, n>{{…}, {…}}`, `matrix<K>(rows, columns)` (nulle) | lignes de même longueur, dimensions statiques respectées (`LEVER_PRE`) | O(mn) |
+| `a[i, j]` | i < lignes, j < colonnes (`LEVER_PRE`) | O(1) |
+| `a + b`, `a − b`, `−a`, `k * a`, `a * k`, `a / k` | formes égales | O(mn) |
+| `a * b` (le produit matriciel), `a * v` (un vecteur) | dimensions intérieures égales | O(mnp) |
+| `transpose(a)`, `==` | large | O(mn) |
+| `rref(a)`, `rank(a)` | large | O(mn · min(m, n)) |
+| `det(a)`, `inverse(a)` | carrée (`LEVER_PRE` à l'exécution) ; `inverse` d'une matrice singulière lève `lever::outside_domain` | O(n³) |
+| `kernel(a)` (n × dim ker), `image(a)` (m × rang) | large ; une base en colonnes | O(mn · min(m, n)) |
+| `solve(a, b)`, b une matrice ou un vecteur | lignes de b = lignes de a ; `std::nullopt` sans solution | O(mn · min(m, n)) |
+
+- **Formes** : des dimensions statiques qui ne s'accordent pas sont refusées à la compilation (`a * b`
+  de 2 × 3 et 2 × 3) ; des dimensions d'exécution lèvent `lever::shape_mismatch`. Une matrice statique
+  se convertit implicitement vers des dimensions d'exécution, en retour explicitement (vérifié).
+  `matrix<K, 2, 3> * matrix<K>` est une matrice 2 × (exécution).
+- **Élimination exacte** : Gauss–Jordan, le premier coefficient non nul d'une colonne pour pivot : sur
+  un corps exact le résultat est exact, et sur ℚ la taille des nombres reste polynomiale. La base du
+  noyau met les variables libres à 1 tour à tour ; celle de l'image est faite des colonnes pivots de a ;
+  `solve` met les variables libres à 0 (toute solution est x + kernel(a) y).
+- **`a * b` est le produit matriciel** : une matrice est une application linéaire. Le `*` de `mdarray`
+  est point par point (l'algèbre de Kᴵ) : deux types, deux produits. `matrix(c)` est c fois l'identité,
+  explicite : un scalaire n'est pas une matrice.
+- **Pas encore** : les matrices sur `double` (élimination approchée avec une borne et une étiquette),
+  sur des anneaux qui ne sont pas des corps (déterminant de Bareiss sans fractions sur ℤ, formes de
+  Smith et d'Hermite), la notation indicielle de `mdarray` sur les matrices.
+
 ## Conception
 
-[`design/decisions.md`](../../design/decisions.md) : S8 (`linear`), S12 (expressions paresseuses mesurées sur Kⁿ).
+[`design/decisions.md`](../../design/decisions.md) : S8 (`linear`), S12 (expressions paresseuses mesurées sur Kⁿ),
+S46 (matrices).

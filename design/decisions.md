@@ -3525,3 +3525,48 @@ Tested: 400 reference vectors from Python's exact fractions rounded by CPython
 `complex<float>` against `lever::rational` rounded once; Annex G cases; the conformance suites of
 fields (ℚ(i), 𝔽₇², 𝔽ₚ² for p = 2⁶¹ − 1) and of rings (ℤ[i], 𝔽₅[i], 𝔽₂[i]); enclosures and
 computable parts; vectors and polynomials over ℚ(i).
+
+## S46 — Matrices in `linear`: Kᵐˣⁿ, exact elimination (2026-12-09, decided autonomously, to be reviewed by the user)
+
+Fourth step of the short map (S36), issue #84; the five questions of the issue, settled for review.
+
+1. **One type, `lever::matrix<K, m, n>`, each extent static or dynamic** (`lever::dynamic_extent`, the
+   default: `lever::matrix<K>`), not an `mdarray` of rank 2 with algebra on top. A matrix is a linear
+   map and its algebra (product, inverse, determinant) is not the pointwise algebra of Kᴵ that
+   `mdarray`'s operators implement (S26); one type with both meanings of `*` would have to choose.
+   Static and dynamic extents in one template, as `mdarray`'s extents: kernels and images have a
+   dimension known only at run time (n × dim ker a), so the results of a static matrix mix both.
+   Storage: a built-in array for static extents (as `vector`, S8), the library's buffer otherwise (now
+   `lever::detail::buffer` in `core`, shared with `polynomial`).
+2. **`a * b` is the matrix product**, on its own type; `mdarray`'s `*` stays pointwise. Two types, two
+   products: the reader of `a * b` knows which from the types. `matrix(c)` is c times the identity,
+   explicit (a scalar is no matrix: `a + 1` is refused).
+3. **Gauss–Jordan over a field, exact**: the first nonzero entry of a column as pivot (no pivoting for
+   size: K is exact), one reduced row echelon form behind `rref`, `rank`, `det`, `inverse`, `solve`,
+   `kernel`, `image`. Over ℚ the sizes of the entries stay polynomial in the input (Edmonds), as
+   `rational` normalizes its fractions; Bareiss's fraction-free elimination pays over ℤ (no fractions
+   at all), which is point 5; modular methods (CRT over several primes) are faster for big integer
+   matrices: later, measured.
+4. **Over `double`: not yet**, as `vector<K, n>` (K a field, S8) and `polynomial` (S44): approximate
+   elimination needs the tag and a published bound (partial pivoting, backward stability), decided with
+   the rule for approximate numbers in constructions (S45 opened it for `complex`).
+5. **Rings that are not fields** (Smith and Hermite forms over ℤ, Bareiss's determinant): later, with
+   a structure for Euclidean domains in `algebra`.
+
+**Structure.** The square static matrices declare a new structure of `algebra`, `algebra_over<K>`: a
+ring and a vector space over K whose multiplications are compatible, k(ab) = (ka)b = a(kb) (an
+associative unital algebra; the tag derives from both `ring` and `vector_space<K>`, so each concept
+holds), checked by a new suite, `check_algebra_over`. Rectangular static matrices are a vector space.
+Matrices with a run-time extent declare nothing: the type has no zero of a known size.
+
+**Shapes and errors.** Static extents that do not fit are refused at compile time; run-time ones
+throw `lever::shape_mismatch`, as `mdarray`'s arrays (charter §4.4, case 3) — the exception and
+`lever::dynamic_extent` move from `mdarray` to `<lever/core/shape.hpp>`, shared. `a[i, j]`, the shape
+of a list of rows and the squareness of `det` at run time are narrow contracts; `inverse` of a singular
+matrix throws `lever::outside_domain`; `solve` returns `std::nullopt` when there is no solution (a
+result type, not an error: an inconsistent system is a fact about the data).
+
+Tested: reference vectors of SymPy over QQ, GF(7) and GF(2⁶¹ − 1) (`tools/references/matrices.py`):
+108 matrices from 0 × 0 to 7 × 7, of every rank — rank, reduced form, determinant, inverse, kernel,
+image, solutions or none, products; the algebra suite on ℚ²ˣ², ℚ³ˣ³, 𝔽₇³ˣ³, the vector space suite on
+ℚ²ˣ³; shapes refused at compile time and at run time; the contract of a[i, j].

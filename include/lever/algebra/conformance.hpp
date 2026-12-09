@@ -216,4 +216,28 @@ report check_vector_space(SampleV draw_vector, SampleK draw_scalar, options cons
         [](auto const& s) { return detail::vector_space_laws<V, K>(s); });
 }
 
+// A over K: the ring axioms on elements, the vector space axioms on elements and scalars, and the
+// compatibility k(ab) = (ka)b = a(kb).
+template <class A, class K, class SampleA, class SampleK>
+    requires algebra_over<A, K>
+report check_algebra_over(SampleA draw_element, SampleK draw_scalar, options const& opts = {}) {
+    return detail::run_cases(
+        opts,
+        [&](std::size_t i) {
+            return detail::vector_case_samples<A, K, SampleA, SampleK>(draw_element, draw_scalar, opts.seed, i);
+        },
+        [](auto const& s) -> char const* {
+            if (char const* broken = detail::ring_laws<A>(s.vectors)) return broken;
+            if (char const* broken = detail::vector_space_laws<A, K>(s)) return broken;
+            using detail::value;
+            A const& a = s.vectors.a;
+            A const& b = s.vectors.b;
+            K const& k = s.scalars.a;
+            A const product = value<A>(a * b);
+            if (value<A>(k * product) != value<A>(value<A>(k * a) * b)) return "k(ab) = (ka)b";
+            if (value<A>(k * product) != value<A>(a * value<A>(k * b))) return "k(ab) = a(kb)";
+            return nullptr;
+        });
+}
+
 } // namespace lever::conformance
