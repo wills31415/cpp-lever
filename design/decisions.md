@@ -3436,3 +3436,44 @@ Tested: reference vectors of Python's int and SymPy (`tools/references/modular.p
 on 16 moduli (1, 2, 12, 2³², 2⁶³, 2⁶⁴ − 1, primes up to 2⁶⁴ − 59…), 398 primality verdicts, 40
 systems of congruences; the conformance suites of fields and rings on 10 moduli, the zero ring
 included, and Kⁿ over 𝔽₇ as a vector space; the refusal of floating-point values (compile-fail).
+
+## S44 — `polynomial`: K[X] over a ring (2026-12-09, decided autonomously, to be reviewed by the user)
+
+Second step of the short map (S36), issue #82; the five questions of the issue, settled for review.
+
+1. **Coefficients by increasing degree**, `P{1, 0, -2}` = 1 − 2X²: the index is the power (`p[k]` is
+   the coefficient of Xᵏ), as in Σ aₖXᵏ, and the storage order, so a constant is `P{c}` and appending a
+   higher term does not shift the others. The writing with X is also there:
+   `auto const X = P::monomial(1); 1 - 2 * X * X`, every value of K converting to the constant
+   polynomial (the canonical inclusion K ⊂ K[X]). Set aside: decreasing degree (the order of writing on
+   paper, but `p[k]` would not be the coefficient of Xᵏ); a global `lever::X` (its type would not say
+   over which ring).
+2. **The zero polynomial has no degree**: `degree(p)` and `leading(p)` are narrow contracts, p ≠ 0,
+   and `p.is_zero()` tells. Mathematics says −∞, which no integer type holds; −1 (a common convention)
+   breaks deg(pq) = deg p + deg q silently; `std::optional` would make every use of a degree check a
+   case that the caller knows cannot happen. The contract states what mathematics states: the degree
+   of 0 is not a number.
+3. **Dense storage, a dynamic length**, a₀ first, without trailing zeros (equal polynomials, equal
+   representations; `==` compares coefficients). A storage of the library's own (`new[]` in constant
+   evaluation, as bigint's words, S32), not `<vector>`. Sparse polynomials (X¹⁰⁰⁰ + 1) and a maximal
+   degree in the type are other types, for when an algorithm needs them.
+4. **Over `double`: not yet.** `polynomial<K>` requires `lever::ring<K>`, and `double` is not one (S2):
+   as for `vector<K, n>` over a field, a construction over approximate numbers needs a rule (which
+   operations give the reference, which need `lever::approximate`, S27). The first construction that
+   must decide is `complex<double>` (#83); the polynomials follow that rule.
+5. **Schoolbook product**, O(m · n). Karatsuba pays from degrees of a few dozen, FFT over 𝔽ₚ from
+   hundreds: measured when an algorithm needs them, an internal change.
+
+**Level N4, stratum M3**: generic over the structures of `algebra`, it names no number type, as
+`linear`. **Structure**: `ring` when K is a ring, `commutative_ring` when K is commutative; not a
+field (X has no inverse); over a field, a Euclidean ring — `algebra` has no Euclidean structure yet,
+so `divide` and `gcd` require `lever::field<K>`. The product keeps aᵢ on the left (K need not
+commute) and normalizes (a ring may have zero divisors: 2X · 6X = 0 in ℤ/12ℤ[X]). The derivative
+adds aₖ k times instead of converting k into K (k may exceed `int`, and 𝔽ₚ[X] gives (Xᵖ)′ = 0).
+`gcd` is monic, gcd(0, 0) = 0. Evaluation at any ring that holds K (`A(c)` for c in K), so p(q) is the
+composition, and matrices or complex numbers follow. `divide(a, b)` with b = 0 is a narrow contract,
+as `div_euclid` of `integer`.
+
+Tested: reference vectors of SymPy's Poly over ZZ, QQ and GF(p) (`tools/references/polynomial.py`);
+the commutative ring suite over ℤ, ℚ, 𝔽₅, ℤ/12ℤ, 𝔽ₚ with p = 2⁶⁴ − 59, and ℤ[X][Y]; the contracts of
+degree and divide.

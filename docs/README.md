@@ -63,6 +63,7 @@ to M6 randomness, P0 metrology), checked on the include graph (charter §5.1).
 | [`random`](random/README.md) | N3, M6 | draws with an exact law |
 | [`probability`](probability/README.md) | N3, M6 | laws as objects, random variables |
 | [`linear`](linear/README.md) | N4, M3 | Kⁿ over any field |
+| [`polynomial`](polynomial/README.md) | N4, M3 | K[X] over any ring; division and gcd over a field |
 | [`measure_theory`](measure_theory/README.md) | N4, M4 | measures on the line with exact masses |
 | [`quantity`](quantity/README.md) | N5, P0 | physical quantities, dimensions, SI units |
 
