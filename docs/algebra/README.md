@@ -29,6 +29,11 @@ declaration and the syntax, all at compile time; the **axioms** are checked by t
 suites, which every opt-in of the library runs in its tests. The results of the operations may be
 lazy expressions that convert to T.
 
+A property of a field that constructions read: `lever::minus_one_is_square<K>::value`, declared by
+the fields that know it (`rational`: no; `modular<p>`: p = 2 or p ≡ 1 mod 4), and the concept
+`lever::minus_one_not_square<K>`. K[i] is a field exactly when −1 is not a square in K
+([`complex`](../complex/README.md)).
+
 ## Conformance suites — `<lever/algebra/conformance.hpp>`
 
 | Function (`lever::conformance::`) | Checks |

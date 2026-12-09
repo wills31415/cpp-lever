@@ -1,0 +1,51 @@
+# `complex` — K[i] over a ring or a number type
+
+Level N3, stratum M2. Header `<lever/complex.hpp>`, CMake target `lever::complex` (it uses `integer`
+and `rational`). Example:
+[`examples/complex/gaussian_and_exact.cpp`](../../examples/complex/gaussian_and_exact.cpp).
+
+## `lever::complex<K>` — `<lever/complex/complex.hpp>`
+
+The complex numbers over K, K[i] = K[X]/(X² + 1): a construction of rings (S36), whose guarantee is
+K's. `z.real()`, `z.imag()`; the parts follow each other in memory, as in `std::complex`.
+
+```cpp
+lever::complex<lever::rational> const z{1, 2};       // ℚ(i), exact
+z * conj(z) == 5 && 1 / z == lever::complex<lever::rational>{lever::rational(1, 5), lever::rational(-2, 5)};
+lever::complex<lever::integer> g{3, 4};             // the Gaussian integers ℤ[i]
+lever::complex<lever::modular<7>> f{2, 3};          // 𝔽₄₉, a field (7 ≡ 3 mod 4)
+lever::complex<double> w{0.1, 0.2};  w * w;         // each part correctly rounded
+lever::complex<lever::certified<double>> c;         // a pair of enclosures
+```
+
+| K | Structure | Division |
+|---|---|---|
+| a field where −1 is not a square: `rational`, `modular<p>` with p ≡ 3 mod 4 | `field` | exact; by zero: K's rule (`lever::outside_domain`) |
+| another field (`modular<5>`: −1 = 2²) or a commutative ring (`integer`, `modular<12>`) | `commutative_ring` | none |
+| `float`, `double` | none (not a ring, S2) | each part correctly rounded |
+| `certified<F>`, `real` | none (S14, S17) | K's own: enclosures, or computable |
+
+- **Operations**: `+`, `−`, unary `−`, `·`, `/` (table), `==` (a `bool`, or a `lever::tribool` over
+  certified and computable numbers), `conj(z)`, `norm(z)` = |z|² = a² + b² (in K). O(1) operations of K.
+- **Over `float` and `double`, the reference** (S27): each part of `z * w`, `z / w` and `norm(z)` is the
+  exact value correctly rounded (to nearest, ties to even), subnormals and overflow included. The
+  textbook formula ac − bd can lose every digit (ac ≈ bd); here it cannot. Exact products and a
+  correctly rounded sum when no product underflows; exact rational arithmetic otherwise and for the
+  division (about a microsecond). An exactly zero part has the sign the textbook formula gives (+0
+  where it gives NaN). With an infinite or NaN part: the textbook formula in IEEE arithmetic, and for
+  the division the recovery of infinities of C's Annex G.
+- **Conversions**: every value that converts to K converts to the real complex number (K ⊂ K[i]);
+  any complex type with `real()` and `imag()`, `std::complex` among them, converts explicitly in both
+  directions. `lever::complex{1.0, 2.0}` deduces `complex<double>`.
+- **Refused** (S36): `complex<int>` (machine integers overflow: `complex<lever::integer>` is ℤ[i]),
+  `complex<vector<…>>` (no product of two vectors), quantities.
+- **Compositions**: `lever::vector<lever::complex<rational>, n>`, `lever::polynomial<lever::complex<K>>`
+  (X² + 1 = (X − i)(X + i) over ℚ(i)).
+- **Not yet**: the elementary functions (exp, log, sqrt, pow, trigonometric) on complex numbers, |z|
+  and arg (issue #83, second part); the Euclidean division of the Gaussian integers (a number theory
+  domain).
+
+## Design
+
+[`design/decisions.md`](../../design/decisions.md): S45 (`complex`), S36 (how constructions compose),
+S27 (guarantees).

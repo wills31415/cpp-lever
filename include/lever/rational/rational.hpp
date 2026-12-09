@@ -352,4 +352,10 @@ constexpr integer trunc(rational const& x) { return sign(x) < 0 ? ceil(x) : floo
 // S6, S7), also with a machine integer on either side. b = 0: lever::outside_domain.
 constexpr rational operator/(integer const& a, integer const& b) { return rational(a, b); }
 
+// −1 is not a square in ℚ (an ordered field): ℚ(i) is a field (design/decisions.md S45).
+template <>
+struct minus_one_is_square<rational> {
+    static constexpr bool value = false;
+};
+
 } // namespace lever

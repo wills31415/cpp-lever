@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/algebra/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/algebra/README.md sha256:a8a3bf6995db -->
+<!-- translation-of: docs/algebra/README.md sha256:4e4166edb483 -->
 
 Niveau N1, strate M1. En-tête `<lever/algebra.hpp>`, cible CMake `lever::algebra`.
 Exemple : [`examples/algebra/finite_field.cpp`](../../examples/algebra/finite_field.cpp).
@@ -33,6 +33,11 @@ Les structures sont ordonnées par héritage : déclarer la plus spécifique don
 déclaration et la syntaxe, à la compilation ; les **axiomes** sont vérifiés par les suites de
 conformité, que chaque adhésion de la bibliothèque exécute dans ses tests. Les résultats des
 opérations peuvent être des expressions paresseuses qui se convertissent en T.
+
+Une propriété d'un corps que lisent les constructions : `lever::minus_one_is_square<K>::value`,
+déclarée par les corps qui la connaissent (`rational` : non ; `modular<p>` : p = 2 ou p ≡ 1 mod 4), et
+le concept `lever::minus_one_not_square<K>`. K[i] est un corps exactement quand −1 n'est pas un carré
+dans K ([`complex`](../complex/README.fr.md)).
 
 ## Suites de conformité — `<lever/algebra/conformance.hpp>`
 

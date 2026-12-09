@@ -191,4 +191,12 @@ private:
     std::uint64_t value_ = 0;
 };
 
+// In 𝔽ₚ, −1 is a square exactly when p = 2 (−1 = 1) or p ≡ 1 (mod 4) (Euler's criterion): 𝔽ₚ[i] is
+// the field 𝔽ₚ² when p ≡ 3 (mod 4), a ring with zero divisors otherwise (design/decisions.md S45).
+template <std::uint64_t p>
+    requires(is_prime(p))
+struct minus_one_is_square<modular<p>> {
+    static constexpr bool value = p == 2 || p % 4 == 1;
+};
+
 } // namespace lever

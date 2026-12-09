@@ -44,7 +44,7 @@ endfunction()
 
 # Charter §4.1: Clang announces neither -fassociative-math, -freciprocal-math, -fno-signed-zeros,
 # -fno-trapping-math nor -ffp-contract=fast (no macro that <lever/core/floating.hpp> could refuse);
-# the protected regions of the fpa, elementary, certified, special and real headers keep their results exact (or
+# the protected regions of the fpa, elementary, certified, special, real and complex headers keep their results exact (or
 # within their published bounds) under them
 # (<lever/fpa/environment.hpp>). Every test of the domains listed here is therefore built a second
 # time with these options, as <name>.undetectable_options (label floating-options), and must pass.
@@ -52,7 +52,7 @@ endfunction()
 # such options besides /fp:fast, refused too.
 set(LEVER_UNDETECTABLE_OPTIONS -fassociative-math -freciprocal-math -fno-signed-zeros -fno-trapping-math
     -ffp-contract=fast)
-set(LEVER_UNDETECTABLE_OPTIONS_DOMAINS fpa elementary certified special real probability)
+set(LEVER_UNDETECTABLE_OPTIONS_DOMAINS fpa elementary certified special real probability complex)
 option(LEVER_UNDETECTABLE_OPTIONS_TESTS "Build the tests of charter 4.1 under Clang's undetectable options" ON)
 set(lever_undetectable_options_variant FALSE)
 if(LEVER_UNDETECTABLE_OPTIONS_TESTS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT MSVC)

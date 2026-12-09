@@ -91,6 +91,18 @@ concept field = adheres_to<T, structures::field> && commutative_ring<T> && requi
     { a / b } -> std::convertible_to<T>;
 };
 
+// Whether −1 is a square in the field K, for the fields that know it: no `value` means unknown. ℚ and
+// ℝ: no (an ordered field); 𝔽ₚ: yes exactly when p = 2 or p ≡ 1 (mod 4). K[i] = K[X]/(X² + 1) is a
+// field exactly when −1 is not a square in K (design/decisions.md S45).
+template <class K>
+struct minus_one_is_square {};
+
+// K is a field in which −1 is known not to be a square.
+template <class K>
+concept minus_one_not_square = field<K> && requires {
+    { minus_one_is_square<K>::value } -> std::convertible_to<bool>;
+} && !minus_one_is_square<K>::value;
+
 namespace structures {
 
 // (V, +, ·) over a field K: an abelian group under +, with a scalar multiplication K × V → V such

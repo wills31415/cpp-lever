@@ -3477,3 +3477,51 @@ as `div_euclid` of `integer`.
 Tested: reference vectors of SymPy's Poly over ZZ, QQ and GF(p) (`tools/references/polynomial.py`);
 the commutative ring suite over ℤ, ℚ, 𝔽₅, ℤ/12ℤ, 𝔽ₚ with p = 2⁶⁴ − 59, and ℤ[X][Y]; the contracts of
 degree and divide.
+
+## S45 — `complex`: K[i] over a ring or a number type (2026-12-09, decided autonomously, to be reviewed by the user)
+
+Third step of the short map (S36), issue #83, first part (the algebra; the elementary functions come
+second). The questions of the issue, settled for review:
+
+1. **Name and `std::complex`**: `lever::complex<K>`, the number type first as in S36; two parts in
+   order, the layout of `std::complex`; explicit conversions both ways with any type that has
+   `real()` and `imag()` (`<complex>` is not included: it costs every includer). Parts are read by the
+   members `z.real()`, `z.imag()` only: free functions `real(z)` would hide the type `lever::real`.
+2. **Branch cuts and signed zeros** of log and sqrt: with the elementary functions (second part).
+3. **Division and |z| over `double`**: not approximate with a bound, but **the reference** (S27, an
+   untagged operation gives the reference, and an operator cannot take a tag): each part of `z · w`,
+   `z / w` and |z|² is the exact value correctly rounded. Products: two_product and fpa's correctly
+   rounded sum (exact when no product underflows), exact rational arithmetic otherwise. Division:
+   exact rational arithmetic, rounded once (≈ 1 µs; a faster correctly rounded path, or
+   `divide(z, w, lever::approximate)` with a published bound, can come when measured). Overflow,
+   underflow and subnormals come out right by construction. An exactly zero part takes the sign the
+   textbook formula gives in IEEE arithmetic (+0 where it gives NaN: the sign of a NaN differs between
+   processors). Infinite or NaN parts: the textbook formula, with the recovery of infinities of C's
+   Annex G for the division. |z| itself (a square root) waits for the second part.
+4. **When −1 is a square in K** (𝔽₅: −1 = 2²): a commutative ring with zero divisors, not refused —
+   K[X]/(X² + 1) is a ring for every K, (2 + i)(2 − i) = 0 there. A field is declared exactly when K
+   is a field in which −1 is known not to be a square: a new property in `algebra`,
+   `lever::minus_one_is_square<K>`, declared by the fields that know it (`rational`: no; `modular<p>`:
+   p = 2 or p ≡ 1 mod 4, Euler's criterion), read by the concept `lever::minus_one_not_square<K>`. A
+   field that declares nothing gives a commutative ring (no claim the library cannot back).
+5. **Gaussian integers**: `complex<integer>` is the ring ℤ[i]; its Euclidean division and gcd belong
+   to a number-theory domain, later.
+
+**What K may be**: a copyable type with +, −, ·, and T(0), T(1) from `int` — the rings of `algebra`,
+and also `float`, `double`, `certified<F>` and `real`, which are not rings (S2, S14, S17) and give
+complex numbers with no declared structure and their own guarantee. Machine integers are refused
+(they overflow: `complex<lever::integer>` is ℤ[i]); a vector or a quantity has no product in its type
+and is refused (S36). This widens S36's "constructions of rings require a ring" for the number types
+the short map names (`complex<double>`, `complex<real>`, `complex<certified<double>>`); polynomials
+over `double` can follow the same rule later.
+
+**Level N3, stratum M2, DEPENDS integer rational**: a number type (N3 Realizations), with
+`certified<F>` as precedent of a number type generic over its parts; the correctly rounded division
+over `double` needs `rational`. Its floating-point code is a protected region of fpa (charter §4.1),
+tested a second time under Clang's undetectable options.
+
+Tested: 400 reference vectors from Python's exact fractions rounded by CPython
+(`tools/references/complex.py`): cancellations, underflow into the subnormals, overflow, signed zeros;
+`complex<float>` against `lever::rational` rounded once; Annex G cases; the conformance suites of
+fields (ℚ(i), 𝔽₇², 𝔽ₚ² for p = 2⁶¹ − 1) and of rings (ℤ[i], 𝔽₅[i], 𝔽₂[i]); enclosures and
+computable parts; vectors and polynomials over ℚ(i).
