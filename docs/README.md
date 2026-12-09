@@ -55,6 +55,7 @@ to M6 randomness, P0 metrology), checked on the include graph (charter §5.1).
 | [`mdarray`](mdarray/README.md) | N2, substrate | multidimensional arrays, the index notation, reductions |
 | [`integer`](integer/README.md) | N3, M2 | ℤ, closed and exact |
 | [`rational`](rational/README.md) | N3, M2 | ℚ, closed and exact; compile-time ratios |
+| [`modular`](modular/README.md) | N3, M2 | ℤ/nℤ and the prime fields; primality; Chinese remainders |
 | [`certified`](certified/README.md) | N3, M2 | real numbers known by an enclosure |
 | [`real`](real/README.md) | N3, M2 | computable real numbers |
 | [`elementary`](elementary/README.md) | N3, M4 | correctly rounded elementary functions |

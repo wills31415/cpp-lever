@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:8c229ac5de8a -->
+<!-- translation-of: docs/README.md sha256:b8aed04b60f6 -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls pour
 les mathématiques et la physique. Cette documentation suit les domaines de la bibliothèque : un
@@ -60,6 +60,7 @@ et ensembles à M6 aléa, P0 métrologie), vérifiés sur le graphe des inclusio
 | [`mdarray`](mdarray/README.fr.md) | N2, substrat | tableaux multidimensionnels, notation indicielle, réductions |
 | [`integer`](integer/README.fr.md) | N3, M2 | ℤ, clos et exact |
 | [`rational`](rational/README.fr.md) | N3, M2 | ℚ, clos et exact ; rationnels de compilation |
+| [`modular`](modular/README.fr.md) | N3, M2 | ℤ/nℤ et les corps premiers ; primalité ; restes chinois |
 | [`certified`](certified/README.fr.md) | N3, M2 | réels connus par un encadrement |
 | [`real`](real/README.fr.md) | N3, M2 | réels calculables |
 | [`elementary`](elementary/README.fr.md) | N3, M4 | fonctions élémentaires correctement arrondies |

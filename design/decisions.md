@@ -3383,3 +3383,56 @@ the circuit's app, under the rule of `automerge.py`, pinned to the tested head
 - The schedule of Converge stays, documented as a last resort GitHub does not guarantee.
 - Set aside: re-arming GitHub's auto-merge after 60 s (two mechanisms, a wait on each green pull
   request); merging only on the schedule (an hour or more, as on #93).
+
+## S43 — `modular`: ℤ/nℤ and the prime fields (2026-12-09, decided autonomously, to be reviewed by the user)
+
+First step of the short map (S36), issue #81. The user asked for the open issues to be done
+autonomously; the five questions of the issue were settled here, each with its reason, for review.
+
+1. **The modulus at compile time, one type**: `lever::modular<n>`, n a `std::uint64_t`, 1 ≤ n < 2⁶⁴.
+   The ring is part of the type, as every structure of `algebra` is a property of a type (S2): the
+   concepts and the conformance suites need `T(0)` and `T(1)` from an `int`, which a residue whose
+   modulus is a run-time value cannot build (it does not know its ring). A run-time modulus (RSA,
+   hashing with a modulus read at run time) needs the ring as a value — a structure object passed to
+   the algorithms — which no domain has yet: postponed until one does, rather than a second type that
+   would not be a ring for the concepts.
+2. **Primality proven at compile time**: `lever_structure` is `field` exactly when `is_prime(n)`,
+   evaluated by the compiler (Miller–Rabin with the twelve prime bases 2 to 37, a proof below
+   3.3 · 10²⁴: Sorenson and Webster, *Math. Comp.* 86, 2017). Declared by the user: a wrong declaration
+   would claim a field that is not one (charter §4.6, honest opt-in). Tested by a probabilistic test:
+   not a proof. `is_prime` is public, `constexpr`, checked against SymPy's Baillie–PSW (another
+   algorithm) on Carmichael numbers, strong pseudoprimes to bases 2 to 23 (3825123056546413051), and
+   primes and products of primes near 2³² and 2⁶⁴.
+3. **The canonical representative**, [0, n): `==` regular and free, `value()` the residue itself.
+   Montgomery form is a faster multiplication for long chains of products (exponentiation), at the
+   cost of a conversion in and out and of an odd modulus: an internal choice that can come later,
+   measured, without changing the interface.
+4. **Machine moduli only, any size of residue**: products in 128 bits on bigint's double words
+   (`__uint128_t`, `_umul128`/`_udiv128`, or the portable version: S5), in one word when n ≤ 2³².
+   Every machine integer and every `lever::integer` converts implicitly (the canonical map ℤ → ℤ/nℤ, a
+   ring homomorphism: `a + 1`, `a == 1`); floating-point values are refused, as for `integer`.
+   Moduli beyond 64 bits wait for a run-time modulus (point 1): `lever::integer` is no structural
+   type, it cannot be a template argument.
+5. **N3, M2, DEPENDS integer**: a number type of the stratum of numbers; the conversion from
+   `lever::integer` and the Chinese remainders over it need `integer` (same stratum, declared).
+
+**Division and units.** `/` exists in a field only; in a ring, `inverse(a)` for the units (`is_unit(a)`
+⇔ gcd(a, n) = 1), by the extended Euclidean algorithm with its coefficients kept modulo n (they would
+overflow a signed word when n > 2⁶³). The inverse of a non-unit, a division by zero, and a negative
+power of a non-unit throw `lever::outside_domain` (charter §4.4, case 3, as `rational`'s 1/0). There is
+no order: ℤ/nℤ is not an ordered ring.
+
+**Chinese remainders.** `lever::crt` over `lever::integer`, for any moduli: a system has no solution
+(`std::nullopt`) or one class modulo the lcm; moduli that are not coprime are solved, not refused
+(`{3 mod 4, 5 mod 6}` is 11 mod 12). The result is an integer, so a product of moduli beyond 2⁶⁴ is
+exact.
+
+Set aside: a run-time modulus type now (no ring for the concepts, point 1); declaring primality
+(point 2); `modular<p>` over `integer` moduli (not a template argument); `power` as the name (the
+library says `pow`, as `integer` and `rational`); an implicit conversion of a residue back to an
+integer (ℤ/nℤ → ℤ is no ring homomorphism: `value()` names the representative).
+
+Tested: reference vectors of Python's int and SymPy (`tools/references/modular.py`): 694 operations
+on 16 moduli (1, 2, 12, 2³², 2⁶³, 2⁶⁴ − 1, primes up to 2⁶⁴ − 59…), 398 primality verdicts, 40
+systems of congruences; the conformance suites of fields and rings on 10 moduli, the zero ring
+included, and Kⁿ over 𝔽₇ as a vector space; the refusal of floating-point values (compile-fail).
