@@ -51,7 +51,7 @@ using fpa::detail::unfused_mul;
 
 inline constexpr double infinity = std::bit_cast<double>(fpa::detail::infinity_bits<double>);
 
-constexpr double magnitude(double x) noexcept { return sign_bit(x) ? -x : x; }
+constexpr double absolute(double x) noexcept { return sign_bit(x) ? -x : x; }
 constexpr double copysign(double x, double s) noexcept { return sign_bit(x) == sign_bit(s) ? x : -x; }
 constexpr bool is_infinite(double x) noexcept { return !is_finite(x) && !is_nan(x); }
 
@@ -63,7 +63,7 @@ struct scaled_square {
 };
 
 constexpr scaled_square square_of_modulus(double a, double b) noexcept {
-    double const m = magnitude(a) > magnitude(b) ? magnitude(a) : magnitude(b);
+    double const m = absolute(a) > absolute(b) ? absolute(a) : absolute(b);
     int const k = m > 0x1p500 ? 600 : (m < 0x1p-500 && m != 0) ? -600 : 0;
     double const as = unfused_mul(a, two_to<double>(-k)), bs = unfused_mul(b, two_to<double>(-k));
     fpa::detail::long_accumulator s;
@@ -170,12 +170,12 @@ constexpr complex<double> sqrt(complex<double> const& z, approximate_t) {
     }
     // Scaled by 4^±j so that |z| + |a| neither overflows nor loses its last bits to the subnormals:
     // √(4^j z) = 2^j √z, each scaling exact.
-    double const m = magnitude(a) > magnitude(b) ? magnitude(a) : magnitude(b);
+    double const m = absolute(a) > absolute(b) ? absolute(a) : absolute(b);
     int const j = m > 0x1p1020 ? -1 : m < 0x1p-1000 ? 300 : 0;
     double const as = unfused_mul(a, two_to<double>(2 * j)), bs = unfused_mul(b, two_to<double>(2 * j));
     double const r = modulus(as, bs);
-    double const t = fpa::sqrt(0.5 * (r + magnitude(as)));
-    double const other = magnitude(bs) / (2.0 * t);
+    double const t = fpa::sqrt(0.5 * (r + absolute(as)));
+    double const other = absolute(bs) / (2.0 * t);
     double const back = two_to<double>(-j);
     if (a >= 0) {
         return {unfused_mul(t, back), copysign(unfused_mul(other, back), b)};
