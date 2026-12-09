@@ -3627,3 +3627,50 @@ measured).
 Set aside: a run-time unit (dimension and factor checked at run time: the errors move from the
 compiler to the user); a default number type (S27 point 4 had chosen `rational` for `3 * si::metre`;
 S36 replaced it by the scalar's own type).
+
+## S48 — One model for arrays and random variables: shared operations, evaluation per family (2026-12-09, decided autonomously, to be reviewed by the user)
+
+Issue #74. S26 (G) settled one model, a computation on families: an array is a family indexed by
+positions, a random variable a family indexed by outcomes. The six questions of the issue:
+
+1. **What is shared: the operations, not the trees.** The vocabulary — the arithmetic, the functions
+   of the library as pure functors (`using lever_pure = void`, S37), the comparisons giving a family of
+   truth values (a mask, an event), `&&`, `||`, `!`, `where`, `cast`, the signedness and exact
+   conversion rules — is the same for both families; each family keeps its own tree and evaluation.
+   An array's expression is a loop over positions with shapes, strides, aliasing checks, forced
+   vectorization and common subexpressions per statement; a variable's is a call at an outcome, with
+   its space checked. A single node type for both would carry the array's machinery into every
+   variable (and `mdarray`'s 500 M instructions into `probability`'s compile time) for a tree that
+   evaluates differently; what diverged in the issue's table were the operations, and those are now
+   the same. This step: the elementary functions, comparisons, events, `where` and `cast` on variables
+   (`<lever/probability/functions.hpp>`).
+2. **Variables are copied into expressions, arrays borrowed.** A variable holds no data: its law, its
+   identity and its space; a copy is the same map (same identity, same values at every ω), so copying
+   costs nothing and outlives nothing but the space. Arrays are borrowed because copying them copies
+   their data (S33). The lifetime nets N1–N5 stay for arrays; a variable needs only its space, which an
+   expression points to (the contract `w.of() == space_` catches a foreign outcome).
+3. **Events are variables of truth values**: `X > 0` is {ω : X(ω) > 0}, combined by `&&`, `||`, `!`;
+   `==` stays the identity of two variables, as `==` of two arrays is their equality (S22). A
+   reduction over Ω is an expectation: `mean(X, g, n, lever::approximate)`, a Monte Carlo estimate (the
+   tag: its error is statistical, S27), over the outcomes `g.substream(0)` to `g.substream(n − 1)`,
+   summed exactly (fpa's long accumulator) and rounded once, then divided by n — the same bits in any
+   order and on any number of threads (charter R1, R2); P(A) is the mean of the event. Exact
+   probabilities when the law allows them (P(X > 0) for a law with an exact cdf) come with the laws'
+   exact cdfs.
+4. **Mixed families** (an array of variables, `x[i] + X`): refused for now — they are families on
+   positions × Ω, a third index set; a random array is a variable whose values are arrays, which the
+   value types of variables (machine numbers) do not hold yet.
+5. **Common subexpressions**: not needed for variables in the same way — a variable has the same value
+   at every occurrence by construction (R2), so sharing saves only the cost of a second draw; measured
+   when a law's draw is costly enough to matter.
+6. **Cost**: `probability` (N3) adds `<lever/probability/functions.hpp>` and fpa's accumulator; it was
+   1.49 G instructions, 1.51 G with them (GCC 14; N3: 2.9 G).
+
+Set aside: one template of nodes for both families (above); a `lever::probability::P(A)` distinct from
+the mean (the mean of an indicator is the probability, one function suffices); the special functions
+on variables (they need the tag at evaluation, as their laws: with the exact probabilities).
+
+Tested: at 1000 outcomes, every function, comparison, event, `where` and `cast` equals the operation on
+the values, bit for bit; the means of P(X > 0), E[max(X, 0)] and E[N] within five standard errors; the
+same mean from the same generator; refusals at compile time; and the same under Clang's undetectable
+options (the protected region of fpa).

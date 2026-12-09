@@ -42,6 +42,7 @@
 
 #include <lever/core/approximate.hpp>
 #include <lever/core/contract.hpp>
+#include <lever/fpa/accumulator.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/fpa/representation.hpp>
 #include <lever/generators/philox4x64.hpp>
@@ -254,6 +255,49 @@ struct op_negate {
     }
 };
 
+// Comparisons: an event, a variable whose values are truth values (design/decisions.md S48).
+#define LEVER_PROBABILITY_COMPARISON(name, op)                                                          \
+    struct name {                                                                                        \
+        template <class T>                                                                               \
+        static constexpr bool apply(T a, T b) {                                                          \
+            return a op b;                                                                               \
+        }                                                                                                \
+    };
+LEVER_PROBABILITY_COMPARISON(op_less, <)
+LEVER_PROBABILITY_COMPARISON(op_less_equal, <=)
+LEVER_PROBABILITY_COMPARISON(op_greater, >)
+LEVER_PROBABILITY_COMPARISON(op_greater_equal, >=)
+#undef LEVER_PROBABILITY_COMPARISON
+
+// The operations of events: A ∩ B, A ∪ B, the complement.
+struct op_and {
+    static constexpr bool apply(bool a, bool b) noexcept { return a && b; }
+};
+struct op_or {
+    static constexpr bool apply(bool a, bool b) noexcept { return a || b; }
+};
+struct op_not {
+    static constexpr bool apply(bool a) noexcept { return !a; }
+};
+
+// static_cast<T> of the value (lever::cast<T>(X)).
+template <class T>
+struct op_cast {
+    template <class V>
+    static constexpr T apply(V v) {
+        return static_cast<T>(v);
+    }
+};
+
+// A function F of the library applied to the value (lever::exp(X)), or of two values.
+template <class F>
+struct op_call {
+    template <class... V>
+    static constexpr auto apply(V... v) {
+        return F{}(v...);
+    }
+};
+
 // A constant of an expression.
 template <class T>
 struct constant {
@@ -270,7 +314,7 @@ class expression;
 template <class Op, class A, class B>
 class expression {
 public:
-    using value_type = typename A::value_type;
+    using value_type = decltype(Op::apply(std::declval<typename A::value_type>(), std::declval<typename B::value_type>()));
 
     constexpr expression(A a, B b, space const* omega) : a_(static_cast<A&&>(a)), b_(static_cast<B&&>(b)), space_(omega) {}
 
@@ -304,7 +348,7 @@ private:
 template <class Op, class A>
 class expression<Op, A, void> {
 public:
-    using value_type = typename A::value_type;
+    using value_type = decltype(Op::apply(std::declval<typename A::value_type>()));
 
     constexpr expression(A a, space const* omega) : a_(static_cast<A&&>(a)), space_(omega) {}
 
@@ -454,6 +498,77 @@ template <class C, class X>
     requires detail::constant_for<X, C> && std::floating_point<C>
 constexpr auto operator/(C c, X const& x) {
     return detail::constant_with<detail::op_divides>(c, x);
+}
+
+// Comparisons give events (design/decisions.md S48): X > 0 is the event {ω : X(ω) > 0}, a variable of
+// truth values. `==` stays the identity of two variables (the same map), as `==` of two arrays is their
+// equality.
+#define LEVER_PROBABILITY_COMPARE(symbol, op)                                                            \
+    template <class X, class Y>                                                                          \
+        requires detail::same_values<X, Y>                                                               \
+    constexpr auto operator symbol(X const& x, Y const& y) {                                             \
+        return detail::combine<detail::op>(x, y);                                                        \
+    }                                                                                                    \
+    template <class X, class C>                                                                          \
+        requires detail::constant_for<X, C>                                                              \
+    constexpr auto operator symbol(X const& x, C c) {                                                    \
+        return detail::with_constant<detail::op>(x, c);                                                  \
+    }                                                                                                    \
+    template <class C, class X>                                                                          \
+        requires detail::constant_for<X, C>                                                              \
+    constexpr auto operator symbol(C c, X const& x) {                                                    \
+        return detail::constant_with<detail::op>(c, x);                                                  \
+    }
+LEVER_PROBABILITY_COMPARE(<, op_less)
+LEVER_PROBABILITY_COMPARE(<=, op_less_equal)
+LEVER_PROBABILITY_COMPARE(>, op_greater)
+LEVER_PROBABILITY_COMPARE(>=, op_greater_equal)
+#undef LEVER_PROBABILITY_COMPARE
+
+namespace detail {
+
+template <class A>
+concept event = random_variable<A> && std::same_as<typename std::remove_cvref_t<A>::value_type, bool>;
+
+} // namespace detail
+
+// The intersection, the union and the complement of events of one space.
+template <class A, class B>
+    requires detail::event<A> && detail::event<B>
+constexpr auto operator&&(A const& a, B const& b) {
+    return detail::combine<detail::op_and>(a, b);
+}
+template <class A, class B>
+    requires detail::event<A> && detail::event<B>
+constexpr auto operator||(A const& a, B const& b) {
+    return detail::combine<detail::op_or>(a, b);
+}
+template <class A>
+    requires detail::event<A>
+constexpr auto operator!(A const& a) {
+    return detail::expression<detail::op_not, A>(a, a.of());
+}
+
+// The mean of X estimated by Monte Carlo over n outcomes of g: the outcomes g.substream(0), …,
+// g.substream(n − 1) (charter R1, R2: the same bits in any order, on any number of threads), their
+// values summed exactly and rounded once, then divided by n. An estimate, asked for with
+// lever::approximate (S27); for an event A, mean(A, …) estimates P(A). Its error is statistical:
+// O(σ / √n). Narrow contract: n > 0. Cost: n evaluations of X.
+template <class X, class G>
+    requires detail::random_variable<X> && (std::floating_point<typename X::value_type> ||
+                                             std::integral<typename X::value_type>)
+double mean(X const& x, G const& g, std::uint64_t n, approximate_t) {
+    LEVER_PRE(n > 0);
+    fpa::detail::long_accumulator sum;
+    for (std::uint64_t i = 0; i < n; ++i) {
+        auto stream = g.substream(i);
+        if constexpr (requires { x(stream); }) {
+            sum.add(static_cast<double>(x(stream)));
+        } else {
+            sum.add(static_cast<double>(x(stream, approximate)));
+        }
+    }
+    return sum.rounded() / static_cast<double>(n);
 }
 
 } // namespace lever::probability

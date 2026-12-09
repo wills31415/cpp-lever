@@ -1,0 +1,1 @@
+Random variables take the operations of arrays: the elementary functions (`lever::exp(X)`, `lever::atan2(X, Y)`…), comparisons giving events (`X > 0`) combined by `&&`, `||`, `!`, `lever::where(A, X, Y)`, `lever::cast<T>(X)`, and `lever::probability::mean(X, g, n, lever::approximate)`, a Monte Carlo estimate with the same bits in any order (design/decisions.md S48).

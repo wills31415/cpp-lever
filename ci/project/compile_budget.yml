@@ -77,6 +77,8 @@ arch: x86_64
 #                                         tables 2, 4, 7, 8: 224.2 M (70 % of N5); 447.4 M with <compare>
 #                                         (146 M alone), <limits> (86 M alone) and derived units written as
 #                                         products of units (190 M of template instantiations).
+#   2026-12-09 (design/decisions.md S48): probability (N3) with the operations of arrays on variables
+#                                         (functions, events, where, cast, mean): 1509.1 M, 52 % of N3.
 # A level without a budget has no domain yet: the check fails for a domain of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
 N0: 260_000_000
