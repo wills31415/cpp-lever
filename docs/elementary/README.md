@@ -44,7 +44,13 @@ A header of its own, included on purpose: it pulls [`mdarray`](../mdarray/README
   `lever::numbers` (`pi_v<double>`, `e_v<float>`…: e, log2e, log10e, pi, inv_pi, inv_sqrtpi, ln2, ln10,
   sqrt2, sqrt3, inv_sqrt3, phi), correctly rounded in `float` and `double`, the tightest enclosure in
   certified numbers, the exact value as reals.
+- `<lever/elementary/complex.hpp>`: on `lever::complex<double>`, `arg(z)` correctly rounded (atan2), and
+  `abs`, `exp`, `log`, `sqrt` asked for with `lever::approximate`, each part within its bound measured
+  against mpmath (abs 1.5 ulps, exp 3 — 5 when e^a overflows —, log 3, sqrt 3); the branch cuts,
+  signed zeros and infinities of C's Annex G (`log(−1 ± 0i) = ±πi`, `sqrt(−4 ± 0i) = ±2i`). It pulls
+  `lever::rational` through `complex`.
 
 ## Design
 
-[`design/decisions.md`](../../design/decisions.md): S13 (`elementary`), S14 (certified), S17 (real).
+[`design/decisions.md`](../../design/decisions.md): S13 (`elementary`), S14 (certified), S17 (real), S49
+(complex).

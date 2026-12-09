@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/elementary/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/elementary/README.md sha256:917a0cba0774 -->
+<!-- translation-of: docs/elementary/README.md sha256:7b1761c991ce -->
 
 Niveau N3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
 Exemple : [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
@@ -53,7 +53,13 @@ Un en-tête à part, inclus volontairement : il tire [`mdarray`](../mdarray/READ
   dans `lever::numbers` (`pi_v<double>`, `e_v<float>`… : e, log2e, log10e, pi, inv_pi, inv_sqrtpi,
   ln2, ln10, sqrt2, sqrt3, inv_sqrt3, phi), correctement arrondies en `float` et `double`,
   l'encadrement le plus serré en nombres certifiés, la valeur exacte en réels.
+- `<lever/elementary/complex.hpp>` : sur `lever::complex<double>`, `arg(z)` correctement arrondi (atan2),
+  et `abs`, `exp`, `log`, `sqrt` demandés avec `lever::approximate`, chaque partie dans sa borne mesurée
+  contre mpmath (abs 1,5 ulp, exp 3 — 5 quand e^a déborde —, log 3, sqrt 3) ; les coupures, zéros signés
+  et infinis de l'annexe G du C (`log(−1 ± 0i) = ±πi`, `sqrt(−4 ± 0i) = ±2i`). Il tire `lever::rational`
+  par `complex`.
 
 ## Conception
 
-[`design/decisions.md`](../../design/decisions.md) : S13 (`elementary`), S14 (certifiés), S17 (réels).
+[`design/decisions.md`](../../design/decisions.md) : S13 (`elementary`), S14 (certifiés), S17 (réels), S49
+(complexes).

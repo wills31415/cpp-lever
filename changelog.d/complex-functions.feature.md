@@ -1,0 +1,1 @@
+The elementary functions on `lever::complex<double>` (`<lever/elementary/complex.hpp>`): `arg(z)` correctly rounded, and `abs`, `exp`, `log`, `sqrt` with `lever::approximate`, within bounds measured against mpmath (1.5, 3, 3 and 3 ulps), with the branch cuts, signed zeros and infinities of C's Annex G (design/decisions.md S49).

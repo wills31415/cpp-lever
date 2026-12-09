@@ -3,6 +3,7 @@
 // as the test example.complex.gaussian_and_exact; it returns nonzero if a result differs.
 
 #include <lever/complex.hpp>
+#include <lever/elementary/complex.hpp>
 #include <lever/integer.hpp>
 #include <lever/modular.hpp>
 #include <lever/rational.hpp>
@@ -37,5 +38,12 @@ int main() {
     complex<double> const w = complex<double>{a, 1.0} * complex<double>{c, 1.0};
     std::printf("Re((a + i)(c + i)) = %a (the textbook formula: %a)\n", w.real(), a * c - 1.0);
     failures += !(w.real() == -0x1p-60 && w.imag() == a + c);
+
+    // Functions (asked for with lever::approximate): e^(iπ) = −1, within the bound of exp; the branch
+    // cut of log along the negative reals, its side named by the sign of the imaginary zero.
+    complex<double> const euler = lever::exp(complex<double>{0.0, 0x1.921fb54442d18p+1}, lever::approximate);
+    std::printf("e^(i pi) = %g %+gi\n", euler.real(), euler.imag());
+    failures += !(euler.real() == -1.0 && euler.imag() < 1e-15);
+    failures += !(lever::log(complex<double>{-1.0, -0.0}, lever::approximate).imag() == -0x1.921fb54442d18p+1);
     return failures;
 }
