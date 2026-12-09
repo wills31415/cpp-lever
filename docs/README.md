@@ -66,7 +66,7 @@ to M6 randomness, P0 metrology), checked on the include graph (charter §5.1).
 | [`linear`](linear/README.md) | N4, M3 | Kⁿ and the matrices over any field; exact elimination |
 | [`polynomial`](polynomial/README.md) | N4, M3 | K[X] over any ring; division and gcd over a field |
 | [`measure_theory`](measure_theory/README.md) | N4, M4 | measures on the line with exact masses |
-| [`quantity`](quantity/README.md) | N5, P0 | physical quantities, dimensions, SI units |
+| [`quantity`](quantity/README.md) | N5, P0 | physical quantities: the number type first, the unit in the type, exact conversions; the SI |
 
 A domain without a link is not documented yet: its headers describe it meanwhile
 (`ci/project/documentation_pending.txt` lists them; the CI checks that every domain has its

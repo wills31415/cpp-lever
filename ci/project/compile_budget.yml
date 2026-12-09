@@ -73,6 +73,10 @@ arch: x86_64
 #                                         (rational's 469.3 M, 18 %); linear (N4) with matrices 231.8 M,
 #                                         without <optional> (279 M alone) and <utility> (200 M alone):
 #                                         410.0 M with them, over N4's budget; 68 % of N4.
+#   2026-12-09 (design/decisions.md S47): quantity (N5) with units in the type, magnitudes and the SI's
+#                                         tables 2, 4, 7, 8: 224.2 M (70 % of N5); 447.4 M with <compare>
+#                                         (146 M alone), <limits> (86 M alone) and derived units written as
+#                                         products of units (190 M of template instantiations).
 # A level without a budget has no domain yet: the check fails for a domain of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
 N0: 260_000_000

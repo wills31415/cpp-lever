@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:2da5a30f86b3 -->
+<!-- translation-of: docs/README.md sha256:280146f9252a -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls pour
 les mathématiques et la physique. Cette documentation suit les domaines de la bibliothèque : un
@@ -71,7 +71,7 @@ et ensembles à M6 aléa, P0 métrologie), vérifiés sur le graphe des inclusio
 | [`linear`](linear/README.fr.md) | N4, M3 | Kⁿ et les matrices sur un corps quelconque ; élimination exacte |
 | [`polynomial`](polynomial/README.fr.md) | N4, M3 | K[X] sur tout anneau ; division et pgcd sur un corps |
 | [`measure_theory`](measure_theory/README.fr.md) | N4, M4 | mesures sur la droite à masses exactes |
-| [`quantity`](quantity/README.fr.md) | N5, P0 | grandeurs physiques, dimensions, unités SI |
+| [`quantity`](quantity/README.fr.md) | N5, P0 | grandeurs physiques : le type de nombres d'abord, l'unité dans le type, conversions exactes ; le SI |
 
 Un domaine sans lien n'est pas encore documenté : ses en-têtes le décrivent en attendant
 (`ci/project/documentation_pending.txt` les liste ; la CI vérifie que chaque domaine a sa

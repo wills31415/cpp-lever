@@ -3573,3 +3573,57 @@ Tested: reference vectors of SymPy over QQ, GF(7) and GF(2⁶¹ − 1) (`tools/r
 108 matrices from 0 × 0 to 7 × 7, of every rank — rank, reduced form, determinant, inverse, kernel,
 image, solutions or none, products; the algebra suite on ℚ²ˣ², ℚ³ˣ³, 𝔽₇³ˣ³, the vector space suite on
 ℚ²ˣ³; shapes refused at compile time and at run time; the contract of a[i, j].
+
+## S47 — `quantity<T, U>`: the unit in the type, exact magnitudes, exact conversions (2026-12-09, decided autonomously, to be reviewed by the user)
+
+Issue #75; S36 had settled the number type first and the quantity outside. The six questions of the
+issue, settled for review:
+
+1. **The unit in the type**, as `std::chrono::duration<Rep, Period>`: `quantity<T, U>`, U a unit
+   constant (`si::kilometre`), whose type carries a dimension and a **magnitude**, its exact factor to
+   the coherent SI unit. `3 * kilometre` is a `quantity<int, kilometre>`; `q.value()` is the number of
+   units of the type (the unit is in the type: no ambiguity left, S9's "a value only through a unit"
+   is no longer needed), `q.in(u)` the number in another unit. Units are values (`unit_value`:
+   dimension and magnitude), so `kilo * metre` and `kilometre` are the same unit and the same type.
+2. **Magnitudes c · 10ᵉ · πᵏ**, c a compile-time `ratio`: exact for every unit of the SI's tables
+   (the electronvolt, 1.602176634 · 10⁻¹⁹, does not fit a ratio of 64-bit integers, it fits with the
+   power of ten), and for the degree, π/180. Normalized (the denominator of c coprime with 10, its
+   numerator not a multiple of 10), so equal magnitudes are equal template arguments. A factor with π
+   applies exactly to no exact type (π ∉ ℚ); over floating-point types it is an approximate
+   conversion, asked for by `lever::approximate` (S27). The general form of mp-units (a product of
+   prime powers and irrationals) is set aside until a unit needs it.
+3. **Implicit conversions are the exact ones; the others are explicit** (rule F2 of S26, chrono's
+   rule): an integer factor for an integer type (km → m), any rational factor for a field (`rational`:
+   m → km too), for `float` and `double` an integer factor or the inverse of one up to 2⁵³ — one
+   correctly rounded multiplication or division, the reference (S27); never a factor with π. The value
+   type converts by the exact rule of S29 (int into double, not double into int). Otherwise
+   `lever::cast<U>(q)`: over integers the exact value truncated toward zero, over fields exact, and
+   over floating-point types with any factor `lever::cast<U>(q, lever::approximate)`: the factor is
+   computed in double-double arithmetic and rounded once, then one multiplication: within 2 ulps
+   (relative error below 2⁻⁵²(1 + 2⁻⁴⁰)). A warning for inexact conversions is set aside: not portable,
+   and an error under `-Werror`.
+4. **Dimensional analysis from the units**: the dimension follows from the unit, so `km + mile` would
+   be checked without naming SI units; the dimensions stay those of the ISQ (seven base quantities).
+   Other systems of quantities (Gaussian CGS with its rational exponents, natural units where c = ħ =
+   1) need dimensions of their own: a parameter later, when a domain of physics asks for one.
+5. **Kinds of quantities**: not yet. The hertz and the becquerel are one unit here, as the joule and
+   the newton metre; ISQ's kinds (frequency against activity) need a kind in the type and rules for
+   their products: later, with the physics that needs them.
+6. **The compile budget of N5**: 224.2 M instructions (GCC 14, budget 320 M). Measured on the way:
+   `<compare>` alone costs 146 M and `<limits>` 86 M, so the order is written as four relations and the
+   digits of machine numbers without `<limits>`; the derived units are written by their dimensions
+   (tested against their definitions as products of base units), since products of units instantiate
+   templates (190 M for the SI's tables).
+
+**Mixed units** add, subtract and compare in their **common unit**, the gcd of the magnitudes (km + m
+in metres, h + min in minutes), the value types combined by their own operation (`int + rational` is a
+`rational`); units with different powers of π have no common exact unit (degrees and radians do not
+add: convert one first). Products and quotients multiply units; `pow<k>` takes integer k (a root
+stays refused, √2 ∉ ℚ). Quantities of one unit over a field form a line over it (`vector_space`, by
+opt-in, conformance suite). The SI's content grows to its tables 2, 4, 7 (yocto to yotta; the prefixes
+of 2022 wait for an edition that holds them) and 8 (the exact ones: not the dalton, which is
+measured).
+
+Set aside: a run-time unit (dimension and factor checked at run time: the errors move from the
+compiler to the user); a default number type (S27 point 4 had chosen `rational` for `3 * si::metre`;
+S36 replaced it by the scalar's own type).
