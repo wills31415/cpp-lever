@@ -3664,7 +3664,7 @@ positions, a random variable a family indexed by outcomes. The six questions of 
    at every occurrence by construction (R2), so sharing saves only the cost of a second draw; measured
    when a law's draw is costly enough to matter.
 6. **Cost**: `probability` (N3) adds `<lever/probability/functions.hpp>` and fpa's accumulator; it was
-   1.49 G instructions of 2.9 G, see the compile budget.
+   1.49 G instructions, 1.51 G with them (GCC 14; N3: 2.9 G).
 
 Set aside: one template of nodes for both families (above); a `lever::probability::P(A)` distinct from
 the mean (the mean of an indicator is the probability, one function suffices); the special functions
