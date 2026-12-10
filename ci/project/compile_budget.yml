@@ -79,11 +79,15 @@ arch: x86_64
 #                                         products of units (190 M of template instantiations).
 #   2026-12-09 (design/decisions.md S48): probability (N3) with the operations of arrays on variables
 #                                         (functions, events, where, cast, mean): 1509.1 M, 52 % of N3.
+#   2026-12-10 (design/decisions.md S43, the review): the compile budget never bends a public interface.
+#                                         linear (N4) with solve returning std::optional: 361.4 M, over N4's
+#                                         340 M: N4 raised to 720 M, twice the probe by the rule above;
+#                                         polynomial (N4) 265.9 M.
 # A level without a budget has no domain yet: the check fails for a domain of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
 N0: 260_000_000
 N1: 220_000_000
 N2: 1_900_000_000
 N3: 2_900_000_000
-N4: 340_000_000
+N4: 720_000_000
 N5: 320_000_000

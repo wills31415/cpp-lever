@@ -4,7 +4,7 @@
 //
 //     lever::matrix<rational, 3, 3> const a{{2, 1, 0}, {1, 3, 1}, {0, 1, 4}};
 //     det(a) == 18 && rank(a) == 3 && a * inverse(a) == lever::matrix<rational, 3, 3>::identity();
-//     auto const x = solve(a, lever::vector<rational, 3>{1, 2, 3});   // a x = b, exactly
+//     auto const x = solve(a, lever::vector<rational, 3>{1, 2, 3});   // a x = b, exactly: *x
 //     lever::matrix<modular<5>> d(4, 6);                              // 4 × 6, sizes at run time
 //     auto const basis = kernel(d);                                   // its columns: a basis of ker d
 //
@@ -16,7 +16,8 @@
 // Shapes: static extents that do not fit are refused at compile time; run-time ones throw
 // lever::shape_mismatch (charter §4.4, case 3). Contracts: a[i, j] (i < rows, j < columns), a list of
 // rows of equal lengths, det of a square matrix (narrow, LEVER_PRE). inverse of a singular matrix
-// throws lever::outside_domain, and so does solve when a x = b has no solution (solvable(a, b) tells).
+// throws lever::outside_domain (an operation outside its domain); solve returns std::optional, empty
+// when a x = b has no solution (a result, not an error: design/decisions.md S43).
 //
 // Costs, in operations of K: +, −, scalar multiples O(mn); product O(mnp); rank, det, inverse, solve,
 // kernel, image, rref O(mn · min(m, n)) (Gauss–Jordan; over ℚ the sizes of the numbers stay polynomial,
@@ -32,6 +33,7 @@
 
 #include <cstddef>
 #include <initializer_list>
+#include <optional>
 #include <type_traits>
 
 namespace lever {
@@ -440,28 +442,15 @@ constexpr matrix<K, n, 1> column(vector<K, n> const& v) {
 
 } // namespace detail::matrices
 
-// Whether a x = b has a solution: rank a = rank [a | b].
+// A solution x of a x = b (b with as many rows as a; the free variables set to 0), or std::nullopt when
+// there is none (rank a < rank [a | b]). Every solution is x + kernel(a) y.
 template <field K, std::size_t m, std::size_t n, std::size_t q, std::size_t p>
     requires detail::matrices::compatible<m, q>
-constexpr bool solvable(matrix<K, m, n> const& a, matrix<K, q, p> const& b) {
-    return detail::matrices::consistent(detail::matrices::augmented(a, b), a.columns());
-}
-
-template <field K, std::size_t m, std::size_t n>
-    requires(m != dynamic_extent && n != dynamic_extent)
-constexpr bool solvable(matrix<K, m, n> const& a, vector<K, m> const& b) {
-    return solvable(a, detail::matrices::column(b));
-}
-
-// A solution x of a x = b (b with as many rows as a; the free variables set to 0); when there is none
-// (solvable(a, b) is false), lever::outside_domain. Every solution is x + kernel(a) y.
-template <field K, std::size_t m, std::size_t n, std::size_t q, std::size_t p>
-    requires detail::matrices::compatible<m, q>
-constexpr matrix<K, n, p> solve(matrix<K, m, n> const& a, matrix<K, q, p> const& b) {
+constexpr std::optional<matrix<K, n, p>> solve(matrix<K, m, n> const& a, matrix<K, q, p> const& b) {
     auto const e = detail::matrices::augmented(a, b);
     std::size_t const columns = a.columns(), k = b.columns();
     if (!detail::matrices::consistent(e, columns)) {
-        throw lever::outside_domain("lever::solve: the system has no solution"); // a row 0 = c ≠ 0
+        return std::nullopt; // a row 0 = c ≠ 0
     }
     matrix<K, n, p> x;
     if constexpr (!detail::matrices::fixed<n, p>) {
@@ -475,10 +464,13 @@ constexpr matrix<K, n, p> solve(matrix<K, m, n> const& a, matrix<K, q, p> const&
 
 template <field K, std::size_t m, std::size_t n>
     requires(m != dynamic_extent && n != dynamic_extent)
-constexpr vector<K, n> solve(matrix<K, m, n> const& a, vector<K, m> const& b) {
+constexpr std::optional<vector<K, n>> solve(matrix<K, m, n> const& a, vector<K, m> const& b) {
     auto const x = solve(a, detail::matrices::column(b));
+    if (!x) {
+        return std::nullopt;
+    }
     vector<K, n> r;
-    for (std::size_t j = 0; j < n; ++j) r[j] = x[j, 0];
+    for (std::size_t j = 0; j < n; ++j) r[j] = (*x)[j, 0];
     return r;
 }
 

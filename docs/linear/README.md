@@ -40,7 +40,7 @@ extents are known only at run time declares no structure (its zero and its ident
 ```cpp
 lever::matrix<rational, 3, 3> const a{{2, 1, 0}, {1, 3, 1}, {0, 1, 4}};
 det(a) == 18 && rank(a) == 3 && a * inverse(a) == lever::matrix<rational, 3, 3>::identity();
-auto const x = solve(a, lever::vector<rational, 3>{1, 2, 3});   // (1/3, 1/3, 2/3), exactly
+auto const x = solve(a, lever::vector<rational, 3>{1, 2, 3});   // *x == (1/3, 1/3, 2/3), exactly
 lever::matrix<lever::modular<5>> d(4, 6);                       // sizes at run time
 auto const basis = kernel(d);                                   // its columns: a basis of ker d
 ```
@@ -55,7 +55,7 @@ auto const basis = kernel(d);                                   // its columns: 
 | `rref(a)`, `rank(a)` | wide | O(mn · min(m, n)) |
 | `det(a)`, `inverse(a)` | square (`LEVER_PRE` at run time); `inverse` of a singular matrix throws `lever::outside_domain` | O(n³) |
 | `kernel(a)` (n × dim ker), `image(a)` (m × rank) | wide; a basis as columns | O(mn · min(m, n)) |
-| `solve(a, b)`, `solvable(a, b)`; b a matrix or a vector | rows of b = rows of a; `solve` throws `lever::outside_domain` when there is no solution | O(mn · min(m, n)) |
+| `solve(a, b)`, b a matrix or a vector: a `std::optional`, empty when a x = b has no solution | rows of b = rows of a | O(mn · min(m, n)) |
 
 - **Shapes**: static extents that do not fit are refused at compile time (`a * b` of 2 × 3 and 2 × 3);
   run-time ones throw `lever::shape_mismatch`. A static matrix converts implicitly to run-time extents,
