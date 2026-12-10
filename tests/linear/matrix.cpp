@@ -1,6 +1,6 @@
 // lever::matrix against SymPy's matrices over ℚ, 𝔽₇ and 𝔽ₚ (p = 2^61 − 1)
 // (tools/references/matrices.py, charter §2.2): rank, reduced row echelon form, determinant, inverse,
-// bases of the kernel and the image, solutions of a x = b (or none: solvable, outside_domain), products; shapes from 0 × 0 to
+// bases of the kernel and the image, solutions of a x = b (or none: std::nullopt), products; shapes from 0 × 0 to
 // 7 × 7, full rank or not, with run-time extents.
 #include <lever/integer/text.hpp>
 #include <lever/linear.hpp>
@@ -92,18 +92,8 @@ void check(vectors::case_ const (&cases)[count], char const* field) {
             ok = ok && (c.inverse.empty() ? singular(a) : inverse(a) == M<K>(c.inverse));
         }
         auto const b = M<K>(c.b);
-        ok = ok && solvable(a, b) == !c.solution.empty();
-        if (c.solution.empty()) {
-            bool thrown = false;
-            try {
-                static_cast<void>(solve(a, b));
-            } catch (lever::outside_domain const&) {
-                thrown = true;
-            }
-            ok = ok && thrown;
-        } else {
-            ok = ok && solve(a, b) == M<K>(c.solution);
-        }
+        auto const x = solve(a, b);
+        ok = ok && (c.solution.empty() ? !x.has_value() : x.has_value() && *x == M<K>(c.solution));
         ok = ok && a * M<K>(c.c) == M<K>(c.product);
         if (!ok) {
             std::fprintf(stderr, "%s, case %d: %.*s\n", field, index, static_cast<int>(c.a.size()), c.a.data());
