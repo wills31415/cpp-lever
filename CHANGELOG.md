@@ -2,6 +2,25 @@
 
 Assembled at each release from the fragments in `changelog.d/`.
 
+## [0.3.0] — 2026-12-10
+
+### Breaking changes
+
+- `lever::quantity<T, U>` replaces `quantity<D, K>`: the number type first (`int`, `double`, a field, or a module such as `vector<rational, 3>`), the unit in the type with an exact magnitude (c · 10ᵉ · πᵏ); `3 * si::kilometre` is a `quantity<int, si::kilometre>`; implicit conversions exactly where they are exact, `lever::cast<U>(q)` and `lever::cast<U>(q, lever::approximate)` otherwise; mixed units add in their common unit; the SI's derived units, prefixes and accepted units (minute, hour, degree, litre, electronvolt…) (design/decisions.md S47).
+
+### Features
+
+- `lever::complex<K>`: the complex numbers K[i] over any ring of `algebra` — ℚ(i) and 𝔽ₚ² (p ≡ 3 mod 4) are fields, ℤ[i] and 𝔽₅[i] rings — and over `float`, `double`, `certified` and `real`; over floating-point numbers each part of a product, a quotient and a norm is correctly rounded; conversions with `std::complex` (design/decisions.md S45).
+- The elementary functions on `lever::complex<double>` (`<lever/elementary/complex.hpp>`): `arg(z)` correctly rounded, and `abs`, `exp`, `log`, `sqrt` with `lever::approximate`, within bounds measured against mpmath (1.5, 3, 3 and 3 ulps), with the branch cuts, signed zeros and infinities of C's Annex G (design/decisions.md S49).
+- Random variables take the operations of arrays: the elementary functions (`lever::exp(X)`, `lever::atan2(X, Y)`…), comparisons giving events (`X > 0`) combined by `&&`, `||`, `!`, `lever::where(A, X, Y)`, `lever::cast<T>(X)`, and `lever::probability::mean(X, g, n, lever::approximate)`, a Monte Carlo estimate with the same bits in any order (design/decisions.md S48).
+- `lever::matrix<K, m, n>`: matrices over a field, each extent static or known at run time, with the matrix product and exact Gauss–Jordan elimination — `rank`, `det`, `inverse`, `solve`, `kernel`, `image`, `rref`; the square matrices declare the new structure `lever::algebra_over<K>` (checked by `check_algebra_over`); `lever::dynamic_extent` and `lever::shape_mismatch` move to `<lever/core/shape.hpp>` (design/decisions.md S46).
+- `lever::modular<n>`: the integers modulo n, a field when n is prime (decided at compile time by `lever::is_prime`, exact below 2⁶⁴), with inverses, powers of any sign and the residues of big integers; `lever::crt`, the Chinese remainders over `lever::integer`, moduli not necessarily coprime (design/decisions.md S43).
+- `lever::polynomial<K>`: the polynomials K[X] over any ring of `algebra` (ℤ[X], ℚ[X], 𝔽ₚ[X], ℤ[X][Y]), exact, with evaluation and composition, derivative and powers; Euclidean division and monic gcd over a field (design/decisions.md S44).
+- The degree of the zero polynomial is −∞: `degree(p)` returns a `lever::polynomial_degree`, exactly ℕ ∪ {−∞}, which compares with integers of every type and adds with −∞ absorbing, so deg(pq) = deg p + deg q holds for 0 too and `k <= degree(p)` runs no loop for 0 (design/decisions.md S44).
+- Quantities: the concept `lever::quantity_of<Q, D>` takes any quantity of dimension D, whatever its unit and number type (`void f(lever::quantity_of<lever::dimensions::length> auto d)`), and the order of quantities is `<=>`, of the value type's category (design/decisions.md S47).
+- `lever::solve` returns `std::optional`, empty when a x = b has no solution, and `solvable` is gone: in the whole library, an absent solution is a result and an operation outside its domain an error (design/decisions.md S43, S46).
+- `lever::equal(X, Y)` and `lever::not_equal(X, Y)` on random variables, Y a variable or a constant: the events {X = Y} and {X ≠ Y}, so P(N = 3) is `mean(lever::equal(N, 3), g, n, lever::approximate)`; `==` stays the equality of two variables (design/decisions.md S48).
+
 ## [0.2.0] — 2026-12-08
 
 ### Breaking changes

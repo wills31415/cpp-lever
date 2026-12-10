@@ -1,1 +1,0 @@
-`lever::complex<K>`: the complex numbers K[i] over any ring of `algebra` — ℚ(i) and 𝔽ₚ² (p ≡ 3 mod 4) are fields, ℤ[i] and 𝔽₅[i] rings — and over `float`, `double`, `certified` and `real`; over floating-point numbers each part of a product, a quotient and a norm is correctly rounded; conversions with `std::complex` (design/decisions.md S45).

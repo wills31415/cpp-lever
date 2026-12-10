@@ -1,1 +1,0 @@
-`lever::equal(X, Y)` and `lever::not_equal(X, Y)` on random variables, Y a variable or a constant: the events {X = Y} and {X ≠ Y}, so P(N = 3) is `mean(lever::equal(N, 3), g, n, lever::approximate)`; `==` stays the equality of two variables (design/decisions.md S48).
