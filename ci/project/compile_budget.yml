@@ -83,7 +83,8 @@ arch: x86_64
 #                                         linear (N4) with solve returning std::optional: 361.4 M, over N4's
 #                                         340 M: N4 raised to 720 M, twice the probe by the rule above;
 #                                         polynomial (N4) 265.9 M. quantity (N5) with <=> (<compare>) and
-#                                         quantity_of: 257.7 M, 81 % of N5.
+#                                         quantity_of: 257.7 M, 81 % of N5. polynomial (N4) with
+#                                         polynomial_degree: 271.1 M, 38 % of N4.
 # A level without a budget has no domain yet: the check fails for a domain of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
 N0: 260_000_000

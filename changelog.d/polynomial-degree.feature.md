@@ -1,0 +1,1 @@
+The degree of the zero polynomial is −∞: `degree(p)` returns a `lever::polynomial_degree`, exactly ℕ ∪ {−∞}, which compares with integers of every type and adds with −∞ absorbing, so deg(pq) = deg p + deg q holds for 0 too and `k <= degree(p)` runs no loop for 0 (design/decisions.md S44).

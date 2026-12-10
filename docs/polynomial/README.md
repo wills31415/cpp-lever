@@ -28,14 +28,19 @@ p(X + 1);                                   // composition: evaluation at a poly
 | `p(x)`, x in K or in a ring holding K | wide | O(n) operations |
 | `derivative(p)` | wide | O(n) |
 | `pow(p, k)` | k ≥ 0 (`LEVER_PRE`) | O(k² n²) |
-| `degree(p)`, `leading(p)` | p ≠ 0 (`LEVER_PRE`) | O(1) |
+| `degree(p)`: a `lever::polynomial_degree`, −∞ for p = 0 | wide | O(1) |
+| `leading(p)` | p ≠ 0 (`LEVER_PRE`) | O(1) |
 | `divide(a, b)` → `{quotient, remainder}`, K a field | b ≠ 0 (`LEVER_PRE`) | O((m − n + 1) · n) |
 | `gcd(a, b)`, K a field | wide; monic, gcd(0, 0) = 0 | O(m · n) divisions |
 
 - **Representation**: dense, a₀ first, without trailing zeros; `p[k]` is the coefficient of Xᵏ (zero
   beyond the degree). Equal polynomials have equal representations.
-- **The zero polynomial** has no degree (−∞ in mathematics): `degree` and `leading` require p ≠ 0;
-  `p.is_zero()` tells.
+- **The degree of the zero polynomial is −∞**: `degree(p)` is a `lever::polynomial_degree`
+  (`<lever/polynomial/degree.hpp>`), ℕ ∪ {−∞} exactly. It compares with degrees and with integers of
+  every type (−∞ below all of them: `for (std::size_t k = 0; k <= degree(p); ++k)` runs no loop for
+  0); `+` is total (−∞ absorbs: deg(pq) = deg p + deg q over an integral domain, 0 included); `a − b`
+  requires b finite and b ≤ a (or a = −∞); `value()` requires a finite degree (`p[degree(p).value()]`).
+  −∞ is written `-lever::sets::infinity`. `leading(p)` requires p ≠ 0; `p.is_zero()` tells.
 - **Constants**: every value that converts to K converts to the constant polynomial (K ⊂ K[X]):
   `2 * p`, `p + 1`, `p == 1`.
 - **Evaluation** at a value of K, or of any ring A that holds K (`A(c)` for c in K): a polynomial

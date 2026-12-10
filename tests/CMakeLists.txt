@@ -143,7 +143,7 @@ lever_add_test(mdarray/positions_enforce.cpp SEMANTIC enforce TERMINATES EXPECT 
 lever_add_test(mdarray/expression_index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: fits<index_alias>")
 lever_add_test(integer/divide_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: !b.is_zero\\(\\)")
 lever_add_test(integer/power_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: k >= 0")
-lever_add_test(polynomial/degree_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: !p.is_zero\\(\\)")
+lever_add_test(polynomial/degree_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: finite_")
 lever_add_test(polynomial/divide_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: !b.is_zero\\(\\)")
 lever_add_test(fpa/fast_two_sum_precondition.cpp SEMANTIC enforce TERMINATES
                EXPECT "contract violated: detail::fast_two_sum_applies\\(a, b\\)")
