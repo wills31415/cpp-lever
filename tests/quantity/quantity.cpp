@@ -8,6 +8,7 @@
 #include "../support/check.hpp"
 #include "../support/modular.hpp"
 
+#include <compare>
 #include <concepts>
 #include <cstdint>
 #include <type_traits>
@@ -51,6 +52,11 @@ constexpr gf7 kinetic_energy_in_joules() {
 }
 
 lever::quantity<gf7, si::metre> sample_length(std::uint64_t u) { return gf7(static_cast<int>(u % 7)) * si::metre; }
+
+// Any length and any speed, in any units and over any number types (lever::quantity_of).
+constexpr auto duration(lever::quantity_of<dim::length> auto d, lever::quantity_of<dim::velocity> auto v) {
+    return d / v;
+}
 
 } // namespace
 
@@ -130,6 +136,18 @@ static_assert(kinetic_energy_in_joules() == gf7(2));
 static_assert((3 * si::kilometre + 500 * si::metre).value() == 3500);
 static_assert(lever::cast<si::kilometre>(1999 * si::metre).value() == 1 && lever::cast<si::kilometre>(-1999 * si::metre).value() == -1);
 static_assert(lever::cast<si::hour>(90 * si::minute).value() == 1);
+
+// quantity_of<D>: the dimension, whatever the unit and the number type.
+static_assert(lever::quantity_of<metres, dim::length> && lever::quantity_of<kilometres const&, dim::length> &&
+              lever::quantity_of<lever::quantity<double, si::astronomical_unit>, dim::length>);
+static_assert(!lever::quantity_of<seconds, dim::length> && !lever::quantity_of<int, dim::length> &&
+              !lever::quantity_of<double, dim::dimensionless>);
+static_assert(duration(3 * si::kilometre, 1.5 * si::metre / si::second).in(si::second) == 2000.0);
+
+// The order is <=>, of the value type's category, in the common unit.
+static_assert(std::same_as<decltype(metres{} <=> kilometres{}), std::strong_ordering>);
+static_assert(std::same_as<decltype((1.0 * si::metre) <=> (1 * si::kilometre)), std::partial_ordering>);
+static_assert((3 * si::kilometre <=> 3000 * si::metre) == 0 && (1 * si::hour <=> 59 * si::minute) > 0);
 
 int main() {
     // The value is the number of units of the type; in() reads it in another unit, exactly.

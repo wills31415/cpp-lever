@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/quantity/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/quantity/README.md sha256:d31f48eb0c12 -->
+<!-- translation-of: docs/quantity/README.md sha256:061e83dfb149 -->
 
 Niveau N5, strate P0. En-tête `<lever/quantity.hpp>`, cible CMake `lever::quantity`.
 Exemple : [`examples/quantity/kinetic_energy.cpp`](../../examples/quantity/kinetic_energy.cpp).
@@ -49,13 +49,14 @@ d'unités de u, exactement.
 | Opération | Règle |
 |---|---|
 | `x * unit`, `quantity<T, U>(x)` | x unités (`3 * metre` est sur `int`, `3.0 * metre` sur `double`) |
-| `+`, `−`, `==`, `<`, `<=`, `>`, `>=` | une seule dimension ; entre unités, dans l'unité commune (le pgcd des magnitudes : km + m en mètres, h + min en minutes) ; les valeurs comme les donnent les opérations de T |
+| `+`, `−`, `==`, `<=>` (donc `<`, `<=`, `>`, `>=`) | une seule dimension ; entre unités, dans l'unité commune (le pgcd des magnitudes : km + m en mètres, h + min en minutes) ; les valeurs comme les donnent les opérations de T |
 | `·`, `÷` | les unités se multiplient et se divisent ; les valeurs comme celles de T |
 | `s * q`, `q * s`, `q / s` | un scalaire (un nombre, jamais une grandeur) |
 | `pow<k>(q)` | k entier ; une racine est refusée (√2 ∉ ℚ) |
 | conversion implicite | même dimension, et exacte : un facteur entier pour un type entier ; tout facteur rationnel pour un corps ; pour `float` et `double` un facteur entier ou l'inverse d'un entier, appliqué par une seule opération correctement arrondie ; jamais un facteur avec π |
 | `lever::cast<U>(q)` | types entiers : la valeur exacte tronquée vers zéro ; corps : exacte |
 | `lever::cast<U>(q, lever::approximate)` | `float`, `double`, tout facteur (π compris) : x fois le facteur arrondi une fois, à 2 ulps près |
+| `lever::quantity_of<Q, D>` | le concept de toute grandeur de dimension D, quels que soient son unité et son type de nombres : `void f(lever::quantity_of<lever::dimensions::length> auto d)` |
 
 Des unités de puissances de π différentes n'ont pas d'unité commune exacte : degrés et radians ne
 s'additionnent pas (convertir l'un d'abord). Les grandeurs d'une unité sur un corps K forment un espace

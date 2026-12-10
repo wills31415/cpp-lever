@@ -35,6 +35,7 @@
 #include <lever/rational/ratio.hpp> // lever: specialization (exponents and factors in ℚ, design/decisions.md S9)
 
 #include <climits>
+#include <compare>
 #include <concepts>
 #include <cstdint>
 #include <type_traits>
@@ -53,6 +54,15 @@ template <class T, auto U>
 inline constexpr bool is_quantity<quantity<T, U>> = true;
 
 } // namespace detail
+
+// Any quantity of dimension D, whatever its unit and its number type: the parameter of a function that
+// takes, say, any length (design/decisions.md S47, the review).
+//
+//     auto duration(lever::quantity_of<lever::dimensions::length> auto d,
+//                   lever::quantity_of<lever::dimensions::velocity> auto v) { return d / v; }
+//     duration(3 * si::kilometre, 1.5 * si::metre / si::second).in(si::second);   // 2000.0
+template <class Q, dimension D>
+concept quantity_of = detail::is_quantity<std::remove_cvref_t<Q>> && std::remove_cvref_t<Q>::dim == D;
 
 // What a quantity holds: a copyable value that adds and subtracts, never a quantity (one form, S36).
 template <class T>
@@ -358,21 +368,15 @@ constexpr bool operator==(quantity<T1, U1> const& a, quantity<T2, U2> const& b) 
     return C(a).value() == C(b).value();
 }
 
-// The order, where the common value type has one (without <compare>: 146 M instructions of compile
-// time, the relations are written one by one).
-#define LEVER_QUANTITY_ORDER(op)                                                                         \
-    template <class T1, auto U1, class T2, auto U2>                                                      \
-        requires detail::quantities::addable<T1, U1, T2, U2> &&                                          \
-                 std::totally_ordered<typename detail::quantities::common<T1, U1, T2, U2>::value_type>   \
-    constexpr bool operator op(quantity<T1, U1> const& a, quantity<T2, U2> const& b) {                   \
-        using C = detail::quantities::common<T1, U1, T2, U2>;                                            \
-        return C(a).value() op C(b).value();                                                             \
-    }
-LEVER_QUANTITY_ORDER(<)
-LEVER_QUANTITY_ORDER(<=)
-LEVER_QUANTITY_ORDER(>)
-LEVER_QUANTITY_ORDER(>=)
-#undef LEVER_QUANTITY_ORDER
+// The order, where the common value type has one: the order of the values in the common unit, of the
+// value type's category (std::partial_ordering over double, std::strong_ordering over integers).
+template <class T1, auto U1, class T2, auto U2>
+    requires detail::quantities::addable<T1, U1, T2, U2> &&
+             std::three_way_comparable<typename detail::quantities::common<T1, U1, T2, U2>::value_type>
+constexpr auto operator<=>(quantity<T1, U1> const& a, quantity<T2, U2> const& b) {
+    using C = detail::quantities::common<T1, U1, T2, U2>;
+    return C(a).value() <=> C(b).value();
+}
 
 // Products and quotients: units (dimensions and magnitudes) multiply and divide; the values as T's.
 template <class T1, auto U1, class T2, auto U2>
