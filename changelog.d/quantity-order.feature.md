@@ -1,0 +1,1 @@
+Quantities: the concept `lever::quantity_of<Q, D>` takes any quantity of dimension D, whatever its unit and number type (`void f(lever::quantity_of<lever::dimensions::length> auto d)`), and the order of quantities is `<=>`, of the value type's category (design/decisions.md S47).

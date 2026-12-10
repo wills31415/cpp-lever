@@ -44,13 +44,14 @@ u, exactly.
 | Operation | Rule |
 |---|---|
 | `x * unit`, `quantity<T, U>(x)` | x units (`3 * metre` is over `int`, `3.0 * metre` over `double`) |
-| `+`, `−`, `==`, `<`, `<=`, `>`, `>=` | one dimension only; across units, in the common unit (the gcd of the magnitudes: km + m is in metres, h + min in minutes); the values as T's operations give them |
+| `+`, `−`, `==`, `<=>` (so `<`, `<=`, `>`, `>=`) | one dimension only; across units, in the common unit (the gcd of the magnitudes: km + m is in metres, h + min in minutes); the values as T's operations give them |
 | `·`, `÷` | units multiply and divide; the values as T's |
 | `s * q`, `q * s`, `q / s` | a scalar (a number, never a quantity) |
 | `pow<k>(q)` | an integer k; a root is refused (√2 ∉ ℚ) |
 | implicit conversion | same dimension, and exact: an integer factor for an integer type; any rational factor for a field; for `float` and `double` an integer factor or the inverse of one, applied by one correctly rounded operation; never a factor with π |
 | `lever::cast<U>(q)` | integer types: the exact value truncated toward zero; fields: exact |
 | `lever::cast<U>(q, lever::approximate)` | `float`, `double`, any factor (π included): x times the factor rounded once, within 2 ulps |
+| `lever::quantity_of<Q, D>` | the concept of any quantity of dimension D, whatever its unit and number type: `void f(lever::quantity_of<lever::dimensions::length> auto d)` |
 
 Units with different powers of π have no common exact unit: degrees and radians do not add (convert
 one first). Quantities of one unit over a field K are a vector space over K (`lever::vector_space`, by
