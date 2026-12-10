@@ -72,6 +72,7 @@ positions: the same operations apply, each family evaluating them its way (S48).
 auto const Z = lever::exp(X) / (1.0 + lever::exp(X));      // the functions of elementary, at each ω
 auto const A = X > 0.0;                                     // an event: a variable of truth values
 auto const E = (B >= 3) && !(B > 5);                        // ∩, ∪, complement
+auto const F = lever::equal(B, 3);                          // the event {B = 3}
 auto const Y = lever::where(A, X, 0.0);                     // max(X, 0)
 auto const D = lever::cast<double>(B);                      // static_cast of the values
 double const p = prob::mean(A, g, 100000, lever::approximate);   // P(X > 0), by Monte Carlo
@@ -80,8 +81,10 @@ double const p = prob::mean(A, g, 100000, lever::approximate);   // P(X > 0), by
 - **Functions**: `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sin`, `cos`, `tan`, `atan`;
   `atan2` and `pow` of two variables or with a constant; on variables of floating-point values, each
   value correctly rounded as on numbers.
-- **Events**: `<`, `<=`, `>`, `>=` give events, combined by `&&`, `||`, `!`; `==` stays the identity of
-  two variables (the same map), as `==` of two arrays is their equality.
+- **Events**: `<`, `<=`, `>`, `>=` give events, combined by `&&`, `||`, `!`; the events {X = Y} and
+  {X ≠ Y} are named, `lever::equal(X, Y)` and `lever::not_equal(X, Y)`, Y a variable or a constant;
+  `==` stays the identity of two variables (the same map, a `bool`), as `==` of two arrays is their
+  equality, so `B == 3` is refused.
 - **`where(A, X, Y)`**, X or Y a constant; **`lever::cast<T>(X)`**.
 - **`mean(X, g, n, lever::approximate)`**: the Monte Carlo estimate over the outcomes
   `g.substream(0)` to `g.substream(n − 1)`, summed exactly and rounded once, then divided by n: the

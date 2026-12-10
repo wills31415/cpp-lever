@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/probability/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/probability/README.md sha256:2fdd1d652b98 -->
+<!-- translation-of: docs/probability/README.md sha256:94b09aa67ac6 -->
 
 Niveau N3, strate M6. En-tête `<lever/probability.hpp>`, cible CMake `lever::probability` (elle
 utilise `random`). Espace de noms `lever::probability`. Exemple : [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp).
@@ -78,6 +78,7 @@ indexée par des positions : les mêmes opérations s'appliquent, chaque famille
 auto const Z = lever::exp(X) / (1.0 + lever::exp(X));      // les fonctions d'elementary, en chaque ω
 auto const A = X > 0.0;                                     // un événement : une variable de booléens
 auto const E = (B >= 3) && !(B > 5);                        // ∩, ∪, complémentaire
+auto const F = lever::equal(B, 3);                          // l'événement {B = 3}
 auto const Y = lever::where(A, X, 0.0);                     // max(X, 0)
 auto const D = lever::cast<double>(B);                      // static_cast des valeurs
 double const p = prob::mean(A, g, 100000, lever::approximate);   // P(X > 0), par Monte-Carlo
@@ -86,9 +87,10 @@ double const p = prob::mean(A, g, 100000, lever::approximate);   // P(X > 0), pa
 - **Fonctions** : `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sin`, `cos`, `tan`, `atan` ;
   `atan2` et `pow` de deux variables ou avec une constante ; sur des variables à valeurs flottantes,
   chaque valeur correctement arrondie comme sur les nombres.
-- **Événements** : `<`, `<=`, `>`, `>=` donnent des événements, combinés par `&&`, `||`, `!` ; `==`
-  reste l'identité de deux variables (la même application), comme `==` de deux tableaux est leur
-  égalité.
+- **Événements** : `<`, `<=`, `>`, `>=` donnent des événements, combinés par `&&`, `||`, `!` ; les
+  événements {X = Y} et {X ≠ Y} sont nommés, `lever::equal(X, Y)` et `lever::not_equal(X, Y)`, Y une
+  variable ou une constante ; `==` reste l'identité de deux variables (la même application, un
+  `bool`), comme `==` de deux tableaux est leur égalité : `B == 3` est donc refusé.
 - **`where(A, X, Y)`**, X ou Y une constante ; **`lever::cast<T>(X)`**.
 - **`mean(X, g, n, lever::approximate)`** : l'estimation de Monte-Carlo sur les issues
   `g.substream(0)` à `g.substream(n − 1)`, sommées exactement et arrondies une fois, puis divisées par

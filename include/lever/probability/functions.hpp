@@ -7,6 +7,7 @@
 //     prob::variable const X(omega, prob::laws::normal({.mean = 0, .stddev = 1}));
 //     auto const Z = lever::exp(X) / (1.0 + lever::exp(X));    // the logistic function of X
 //     auto const A = X > 0.0;                                   // an event, {ω : X(ω) > 0}
+//     auto const E = lever::equal(N, 3);                        // the event {ω : N(ω) = 3}
 //     auto const Y = lever::where(A, X, 0.0);                   // max(X, 0)
 //     auto const N = lever::cast<double>(B);                    // a variable of integers, as doubles
 //     double const p = prob::mean(A, g, 100000, lever::approximate);   // P(X > 0), estimated
@@ -151,6 +152,28 @@ LEVER_VARIABLE_UNARY(atan)
 LEVER_VARIABLE_BINARY(atan2)
 LEVER_VARIABLE_BINARY(pow)
 #undef LEVER_VARIABLE_BINARY
+
+// The events {X = Y} and {X ≠ Y}, Y a variable or a constant: lever::equal(N, 3) is {ω : N(ω) = 3}.
+// `==` stays the equality of two variables, a bool (design/decisions.md S22, S48): N == 3 is refused.
+#define LEVER_VARIABLE_EQUALITY(name, op)                                                                   \
+    template <class X, class Y>                                                                             \
+        requires probability::detail::same_values<X, Y>                                                     \
+    constexpr auto name(X const& x, Y const& y) {                                                           \
+        return probability::detail::combine<probability::detail::op>(x, y);                                 \
+    }                                                                                                       \
+    template <class X, class C>                                                                             \
+        requires probability::detail::constant_for<X, C>                                                    \
+    constexpr auto name(X const& x, C c) {                                                                  \
+        return probability::detail::with_constant<probability::detail::op>(x, c);                           \
+    }                                                                                                       \
+    template <class C, class X>                                                                             \
+        requires probability::detail::constant_for<X, C>                                                    \
+    constexpr auto name(C c, X const& x) {                                                                  \
+        return probability::detail::constant_with<probability::detail::op>(c, x);                           \
+    }
+LEVER_VARIABLE_EQUALITY(equal, op_equal)
+LEVER_VARIABLE_EQUALITY(not_equal, op_not_equal)
+#undef LEVER_VARIABLE_EQUALITY
 
 // static_cast<T> of the values (rule F2 of design/decisions.md S26, as lever::cast on arrays).
 template <class T, class X>
