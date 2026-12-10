@@ -29,9 +29,12 @@ lever::complex<lever::certified<double>> c;         // a pair of enclosures
   certified and computable numbers), `conj(z)`, `norm(z)` = |z|² = a² + b² (in K). O(1) operations of K.
 - **Over `float` and `double`, the reference** (S27): each part of `z * w`, `z / w` and `norm(z)` is the
   exact value correctly rounded (to nearest, ties to even), subnormals and overflow included. The
-  textbook formula ac − bd can lose every digit (ac ≈ bd); here it cannot. Exact products and a
-  correctly rounded sum when no product underflows; exact rational arithmetic otherwise and for the
-  division (about a microsecond). An exactly zero part has the sign the textbook formula gives (+0
+  textbook formula ac − bd can lose every digit (ac ≈ bd); here it cannot. Over `double`, a fast
+  path gives the same bits: each part computed in double-double arithmetic with a bound on its error,
+  kept when every value within the bound rounds to the same double (about 55 ns for `z * w`, 115 ns
+  for `z / w`; the textbook quotient: 3 ns); otherwise — within about 2⁻⁹⁶ of a midpoint, near the
+  subnormals — exact products and a correctly rounded sum, or exact rational arithmetic (about
+  20 µs for a quotient). `float` takes the exact path. An exactly zero part has the sign the textbook formula gives (+0
   where it gives NaN). With an infinite or NaN part: the textbook formula in IEEE arithmetic, and for
   the division the recovery of infinities of C's Annex G.
 - **Conversions**: every value that converts to K converts to the real complex number (K ⊂ K[i]);

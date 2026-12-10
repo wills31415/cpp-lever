@@ -3521,7 +3521,16 @@ second). The questions of the issue, settled for review:
    review: the operators keep the reference; the cost is an implementation defect, to be removed by a
    fast path with the same bits (double-double, a test of the rounding, the rational fallback only in
    the ambiguous cases: issue #105). `divide(z, w, lever::approximate)` only if measurement shows the
-   fast path is not enough.
+   fast path is not enough. **Done (2026-12-11, #105)**, over `double`: each part in double-double
+   arithmetic with a bound on its error (the analysis's bound with a margin of 2⁵ or more: 2⁻¹⁰⁰ of
+   the terms for a sum of two products, 2⁻⁹⁶ of the quotient), kept when every real within the bound
+   rounds to the same double; the exact path otherwise (within about 2⁻⁹⁶ of a midpoint, results
+   below 2⁻⁹⁰⁰ before scaling, subnormal results, parts 2¹⁰²² apart). Measured (Clang, x86-64, -O2,
+   random operands in [−1, 1], minimum of six runs): `z * w` 687 ns → 55 ns, `z / w` 20 µs → 115 ns
+   (the textbook quotient: 3 ns); with a hardware fma 53 ns and 107 ns. Tested against exact rational
+   values on 11 600 operand pairs (the whole exponent range, cancellations, quotients at a midpoint or
+   within 2⁻¹⁰⁰ of one, subnormal results) and by the decision's own boundaries at compile time (three
+   mutations of the test of the rounding caught). `float` keeps the exact path.
 4. **When −1 is a square in K** (𝔽₅: −1 = 2²): a commutative ring with zero divisors, not refused —
    K[X]/(X² + 1) is a ring for every K, (2 + i)(2 − i) = 0 there. A field is declared exactly when K
    is a field in which −1 is known not to be a square: a new property in `algebra`,

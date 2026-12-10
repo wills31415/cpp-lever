@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/complex/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/complex/README.md sha256:85573340d151 -->
+<!-- translation-of: docs/complex/README.md sha256:4690e4d611db -->
 
 Niveau N3, strate M2. En-tête `<lever/complex.hpp>`, cible CMake `lever::complex` (elle utilise
 `integer` et `rational`). Exemple :
@@ -35,8 +35,12 @@ lever::complex<lever::certified<double>> c;         // une paire d'encadrements
 - **Sur `float` et `double`, la référence** (S27) : chaque partie de `z * w`, `z / w` et `norm(z)` est
   la valeur exacte correctement arrondie (au plus proche, égalités vers le pair), sous-normaux et
   dépassement compris. La formule des manuels ac − bd peut perdre tous ses chiffres (ac ≈ bd) ; ici,
-  non. Produits exacts et somme correctement arrondie quand aucun produit ne sous-déborde ;
-  arithmétique rationnelle exacte sinon, et pour la division (environ une microseconde). Une partie
+  non. Sur `double`, un chemin rapide donne les mêmes bits : chaque partie calculée en arithmétique
+  double-double avec une borne de son erreur, retenue quand toute valeur à moins de la borne s'arrondit
+  au même double (environ 55 ns pour `z * w`, 115 ns pour `z / w` ; le quotient des manuels : 3 ns) ;
+  sinon — à moins de 2⁻⁹⁶ environ d'un point milieu, près des sous-normaux — produits exacts et somme
+  correctement arrondie, ou arithmétique rationnelle exacte (environ 20 µs pour un quotient). `float`
+  prend le chemin exact. Une partie
   exactement nulle a le signe que donne la formule des manuels (+0 là où elle donne NaN). Avec une
   partie infinie ou NaN : la formule des manuels en arithmétique IEEE, et pour la division la
   récupération des infinis de l'annexe G du C.
