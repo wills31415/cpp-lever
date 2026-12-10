@@ -3384,7 +3384,7 @@ the circuit's app, under the rule of `automerge.py`, pinned to the tested head
 - Set aside: re-arming GitHub's auto-merge after 60 s (two mechanisms, a wait on each green pull
   request); merging only on the schedule (an hour or more, as on #93).
 
-## S43 — `modular`: ℤ/nℤ and the prime fields (2026-12-09, decided autonomously, to be reviewed by the user)
+## S43 — `modular`: ℤ/nℤ and the prime fields (2026-12-09, decided autonomously; reviewed and confirmed by the user on 2026-12-10)
 
 First step of the short map (S36), issue #81. The user asked for the open issues to be done
 autonomously; the five questions of the issue were settled here, each with its reason, for review.
@@ -3427,6 +3427,15 @@ no order: ℤ/nℤ is not an ordered ring.
 (`{3 mod 4, 5 mod 6}` is 11 mod 12). The result is an integer, so a product of moduli beyond 2⁶⁴ is
 exact.
 
+**An absent solution is a result; an operation outside its domain is an error** (settled at the
+review, for the whole library, charter §4.4 case 3). A function that solves a problem — find x such
+that… — returns `std::optional`: no solution is one of its answers, the type says so, and the work is
+done once (`crt`, `solve`, the parsing of text). The operation of a structure applied outside its
+domain — an operator or an inverse, which must give a value of the type — throws
+`lever::outside_domain` (`rational(1)/0`, `inverse` of a non-unit or of a singular matrix). The compile
+budget does not bend a public interface: when the cleaner one costs more, the budget is raised
+(`<optional>` in `linear`, S46).
+
 Set aside: a run-time modulus type now (no ring for the concepts, point 1); declaring primality
 (point 2); `modular<p>` over `integer` moduli (not a template argument); `power` as the name (the
 library says `pow`, as `integer` and `rational`); an implicit conversion of a residue back to an
@@ -3437,7 +3446,7 @@ on 16 moduli (1, 2, 12, 2³², 2⁶³, 2⁶⁴ − 1, primes up to 2⁶⁴ − 5
 systems of congruences; the conformance suites of fields and rings on 10 moduli, the zero ring
 included, and Kⁿ over 𝔽₇ as a vector space; the refusal of floating-point values (compile-fail).
 
-## S44 — `polynomial`: K[X] over a ring (2026-12-09, decided autonomously, to be reviewed by the user)
+## S44 — `polynomial`: K[X] over a ring (2026-12-09, decided autonomously; reviewed by the user on 2026-12-10, point 2 changed)
 
 Second step of the short map (S36), issue #82; the five questions of the issue, settled for review.
 
@@ -3448,11 +3457,18 @@ Second step of the short map (S36), issue #82; the five questions of the issue, 
    polynomial (the canonical inclusion K ⊂ K[X]). Set aside: decreasing degree (the order of writing on
    paper, but `p[k]` would not be the coefficient of Xᵏ); a global `lever::X` (its type would not say
    over which ring).
-2. **The zero polynomial has no degree**: `degree(p)` and `leading(p)` are narrow contracts, p ≠ 0,
-   and `p.is_zero()` tells. Mathematics says −∞, which no integer type holds; −1 (a common convention)
-   breaks deg(pq) = deg p + deg q silently; `std::optional` would make every use of a degree check a
-   case that the caller knows cannot happen. The contract states what mathematics states: the degree
-   of 0 is not a number.
+2. **The degree of the zero polynomial is −∞** (changed at the review; first decided as a narrow
+   contract p ≠ 0). `degree(p)` is total and returns an extended integer, ℕ ∪ {−∞}: a type of the
+   library's vocabulary, which valuations (ord 0 = +∞) and the degrees of rational functions
+   (ℤ ∪ {−∞}) will share. It compares with integers and adds (−∞ absorbs), so the Euclidean division
+   stops by itself (`while (degree(r) >= degree(b))`: −∞ < deg b), `k <= degree(p)` runs no loop for 0,
+   and deg(pq) = deg p + deg q holds for every p, q over an integral domain. The difference of two
+   infinite values and the conversion of −∞ to an integer (`value()`, to index a coefficient) are
+   narrow contracts: the contract stays where mathematics has one. `leading(p)` keeps its narrow
+   contract p ≠ 0 (0 has no leading coefficient). The type's name and extent (ℕ ∪ {−∞} alone, or
+   ℤ ∪ {±∞}) are settled with its implementation. Set aside: the narrow contract on `degree` (the
+   function is defined on all of K[X]); `std::optional` (no problem without a solution here, S43's
+   rule); −1 (breaks deg(pq) = deg p + deg q silently).
 3. **Dense storage, a dynamic length**, a₀ first, without trailing zeros (equal polynomials, equal
    representations; `==` compares coefficients). A storage of the library's own (`new[]` in constant
    evaluation, as bigint's words, S32), not `<vector>`. Sparse polynomials (X¹⁰⁰⁰ + 1) and a maximal
@@ -3478,7 +3494,7 @@ Tested: reference vectors of SymPy's Poly over ZZ, QQ and GF(p) (`tools/referenc
 the commutative ring suite over ℤ, ℚ, 𝔽₅, ℤ/12ℤ, 𝔽ₚ with p = 2⁶⁴ − 59, and ℤ[X][Y]; the contracts of
 degree and divide.
 
-## S45 — `complex`: K[i] over a ring or a number type (2026-12-09, decided autonomously, to be reviewed by the user)
+## S45 — `complex`: K[i] over a ring or a number type (2026-12-09, decided autonomously; reviewed and confirmed by the user on 2026-12-10)
 
 Third step of the short map (S36), issue #83, first part (the algebra; the elementary functions come
 second). The questions of the issue, settled for review:
@@ -3497,7 +3513,11 @@ second). The questions of the issue, settled for review:
    underflow and subnormals come out right by construction. An exactly zero part takes the sign the
    textbook formula gives in IEEE arithmetic (+0 where it gives NaN: the sign of a NaN differs between
    processors). Infinite or NaN parts: the textbook formula, with the recovery of infinities of C's
-   Annex G for the division. |z| itself (a square root) waits for the second part.
+   Annex G for the division. |z| itself (a square root) waits for the second part. Confirmed at the
+   review: the operators keep the reference; the cost is an implementation defect, to be removed by a
+   fast path with the same bits (double-double, a test of the rounding, the rational fallback only in
+   the ambiguous cases: issue #105). `divide(z, w, lever::approximate)` only if measurement shows the
+   fast path is not enough.
 4. **When −1 is a square in K** (𝔽₅: −1 = 2²): a commutative ring with zero divisors, not refused —
    K[X]/(X² + 1) is a ring for every K, (2 + i)(2 − i) = 0 there. A field is declared exactly when K
    is a field in which −1 is known not to be a square: a new property in `algebra`,
@@ -3526,7 +3546,7 @@ Tested: 400 reference vectors from Python's exact fractions rounded by CPython
 fields (ℚ(i), 𝔽₇², 𝔽ₚ² for p = 2⁶¹ − 1) and of rings (ℤ[i], 𝔽₅[i], 𝔽₂[i]); enclosures and
 computable parts; vectors and polynomials over ℚ(i).
 
-## S46 — Matrices in `linear`: Kᵐˣⁿ, exact elimination (2026-12-09, decided autonomously, to be reviewed by the user)
+## S46 — Matrices in `linear`: Kᵐˣⁿ, exact elimination (2026-12-09, decided autonomously; reviewed by the user on 2026-12-10, `solve` changed)
 
 Fourth step of the short map (S36), issue #84; the five questions of the issue, settled for review.
 
@@ -3563,18 +3583,23 @@ Matrices with a run-time extent declare nothing: the type has no zero of a known
 throw `lever::shape_mismatch`, as `mdarray`'s arrays (charter §4.4, case 3) — the exception and
 `lever::dynamic_extent` move from `mdarray` to `<lever/core/shape.hpp>`, shared. `a[i, j]`, the shape
 of a list of rows and the squareness of `det` at run time are narrow contracts; `inverse` of a singular
-matrix throws `lever::outside_domain`, and so does `solve` when the system has no solution (the result
-is absent, charter §4.4 case 3); `solvable(a, b)` tells beforehand. `std::optional` was set aside for
-its cost: `<optional>` alone is 279 M instructions of compile time (GCC 14), more than `linear`'s whole
-budget leaves (340 M, the probe was 410 M with it); `<utility>` (200 M) left the shared buffer too.
-The probe of `linear` with matrices: see the compile budget.
+matrix throws `lever::outside_domain` (an operation outside its domain). `solve` returns
+`std::optional`, empty when the system has no solution (changed at the review, by S43's rule: an
+absent solution is a result; one elimination, not two). It was first an exception with
+`solvable(a, b)` beside it, to spare `<optional>` (279 M instructions of compile time, GCC 14) from
+`linear`'s budget: the budget does not bend a public interface, it is raised. `<utility>` (200 M) left
+the shared buffer, an internal saving.
+
+**Matrices and arrays** stay two types: confirmed at the review, the matrix is the definition, an
+element of L(Kⁿ, Kᵐ). The bridges — a matrix from an array of rank 2, a matrix seen as an array
+without copy for the pointwise operations — are issue #106.
 
 Tested: reference vectors of SymPy over QQ, GF(7) and GF(2⁶¹ − 1) (`tools/references/matrices.py`):
 108 matrices from 0 × 0 to 7 × 7, of every rank — rank, reduced form, determinant, inverse, kernel,
 image, solutions or none, products; the algebra suite on ℚ²ˣ², ℚ³ˣ³, 𝔽₇³ˣ³, the vector space suite on
 ℚ²ˣ³; shapes refused at compile time and at run time; the contract of a[i, j].
 
-## S47 — `quantity<T, U>`: the unit in the type, exact magnitudes, exact conversions (2026-12-09, decided autonomously, to be reviewed by the user)
+## S47 — `quantity<T, U>`: the unit in the type, exact magnitudes, exact conversions (2026-12-09, decided autonomously; reviewed by the user on 2026-12-10, two additions)
 
 Issue #75; S36 had settled the number type first and the quantity outside. The six questions of the
 issue, settled for review:
@@ -3624,11 +3649,19 @@ opt-in, conformance suite). The SI's content grows to its tables 2, 4, 7 (yocto 
 of 2022 wait for an edition that holds them) and 8 (the exact ones: not the dalton, which is
 measured).
 
+**At the review.** The unit in the type is confirmed: it is the only exact choice (a quantity stored
+in the coherent unit converts on every construction, rounds 0.1 mile and overflows `int` with a
+light-year). Two additions: a concept for functions that take any unit of a dimension and any number
+type, `lever::quantity_of<D>` (`void f(lever::quantity_of<lever::si::length> auto d)`; the name may
+change with its implementation); and the order back as `<=>` (S43's rule: the compile budget does not
+bend a public interface; `<compare>` is 146 M, the budget of N5 is raised).
+
 Set aside: a run-time unit (dimension and factor checked at run time: the errors move from the
-compiler to the user); a default number type (S27 point 4 had chosen `rational` for `3 * si::metre`;
+compiler to the user); a dimension in the type with the value in the coherent unit (above); a default
+number type (S27 point 4 had chosen `rational` for `3 * si::metre`;
 S36 replaced it by the scalar's own type).
 
-## S48 — One model for arrays and random variables: shared operations, evaluation per family (2026-12-09, decided autonomously, to be reviewed by the user)
+## S48 — One model for arrays and random variables: shared operations, evaluation per family (2026-12-09, decided autonomously; reviewed by the user on 2026-12-10, one addition)
 
 Issue #74. S26 (G) settled one model, a computation on families: an array is a family indexed by
 positions, a random variable a family indexed by outcomes. The six questions of the issue:
@@ -3666,6 +3699,15 @@ positions, a random variable a family indexed by outcomes. The six questions of 
 6. **Cost**: `probability` (N3) adds `<lever/probability/functions.hpp>` and fpa's accumulator; it was
    1.49 G instructions, 1.51 G with them (GCC 14; N3: 2.9 G).
 
+**At the review.** Confirmed, with the event {X = x} completed as for arrays (S22): `X == Y` stays the
+equality of two maps (a `bool`, variables stay regular), and the events of equality are named,
+`lever::equal(N, 3)` and `lever::not_equal(N, 3)` — missing from this step, so P(N = 3) could not be
+written. `N == 3` stays refused at compile time. Set aside: `==` giving an event against a constant
+(its meaning would depend on the operand's type); every comparison an event with the identity named
+`same(X, Y)` (variables no longer regular, contrary to S22). Mixed families (point 4) are wanted in the
+long run — the library is meant for combining its concepts, arrays with probabilities and others — but
+much later, each mixture by its own decision.
+
 Set aside: one template of nodes for both families (above); a `lever::probability::P(A)` distinct from
 the mean (the mean of an indicator is the probability, one function suffices); the special functions
 on variables (they need the tag at evaluation, as their laws: with the exact probabilities).
@@ -3675,7 +3717,7 @@ the values, bit for bit; the means of P(X > 0), E[max(X, 0)] and E[N] within fiv
 same mean from the same generator; refusals at compile time; and the same under Clang's undetectable
 options (the protected region of fpa).
 
-## S49 — The elementary functions on complex numbers over double (2026-12-09, decided autonomously, to be reviewed by the user)
+## S49 — The elementary functions on complex numbers over double (2026-12-09, decided autonomously; reviewed and confirmed by the user on 2026-12-10)
 
 Second part of issue #83 (S45 left the functions). The remaining questions of the issue:
 
@@ -3699,6 +3741,15 @@ Second part of issue #83 (S45 left the functions). The remaining questions of th
   along the negative real axis, the side named by the sign of the imaginary zero (log(−1 ± 0i) = ±πi,
   sqrt(−4 ± 0i) = ±2i); exp(a ± 0i) = e^a ± 0i and √(a ± 0i) = √a ± 0i exactly; Annex G's infinities
   for exp and sqrt; the textbook formulas in IEEE arithmetic for the other non-finite parts.
+  Confirmed at the review, for floating-point parts only: IEEE's −0 is not mathematics' 0, it stands
+  for a value that is zero or negative and too small to be represented, and Annex G is the principal
+  determination applied to that value, extended by continuity from each side of the cut (W. Kahan,
+  "Branch Cuts for Complex Elementary Functions, or Much Ado About Nothing's Sign Bit", in *The State
+  of the Art in Numerical Analysis*, Clarendon Press, 1987). On exact parts (`complex<rational>`, the
+  computable complex numbers to come) there is no signed zero: the functions follow the principal
+  determination, Im log z ∈ ]−π, π]. Set aside: the strict principal determination on floating-point
+  parts (log(−1 − 0i) = iπ: it discards what the sign carries, and a part of −10⁻³⁰⁰ that underflows to
+  −0 would jump across the cut).
 
 **Not yet**: the trigonometric functions and pow (pow(z, w) = e^(w log z) amplifies the error of
 log z by |w|: it needs its own analysis), `complex<float>`, and the functions on certified and
