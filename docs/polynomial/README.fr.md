@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/polynomial/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/polynomial/README.md sha256:e844e229eda9 -->
+<!-- translation-of: docs/polynomial/README.md sha256:4908bb71795a -->
 
 Niveau N4, strate M3. En-tête `<lever/polynomial.hpp>`, cible CMake `lever::polynomial` (générique :
 elle ne nomme aucun type de nombre). Exemple :
@@ -33,13 +33,19 @@ p(X + 1);                                   // composition : évaluation en un p
 | `p(x)`, x dans K ou dans un anneau qui contient K | large | O(n) opérations |
 | `derivative(p)` | large | O(n) |
 | `pow(p, k)` | k ≥ 0 (`LEVER_PRE`) | O(k² n²) |
-| `degree(p)`, `leading(p)` | p ≠ 0 (`LEVER_PRE`) | O(1) |
+| `degree(p)` : un `lever::polynomial_degree`, −∞ pour p = 0 | large | O(1) |
+| `leading(p)` | p ≠ 0 (`LEVER_PRE`) | O(1) |
 | `divide(a, b)` → `{quotient, remainder}`, K un corps | b ≠ 0 (`LEVER_PRE`) | O((m − n + 1) · n) |
 | `gcd(a, b)`, K un corps | large ; unitaire, pgcd(0, 0) = 0 | O(m · n) divisions |
 
 - **Représentation** : dense, a₀ d'abord, sans zéros de tête ; `p[k]` est le coefficient de Xᵏ (zéro
   au-delà du degré). Des polynômes égaux ont des représentations égales.
-- **Le polynôme nul** n'a pas de degré (−∞ en mathématiques) : `degree` et `leading` demandent p ≠ 0 ;
+- **Le degré du polynôme nul est −∞** : `degree(p)` est un `lever::polynomial_degree`
+  (`<lever/polynomial/degree.hpp>`), exactement ℕ ∪ {−∞}. Il se compare aux degrés et aux entiers de
+  tout type (−∞ au-dessous de tous : `for (std::size_t k = 0; k <= degree(p); ++k)` ne fait aucun tour
+  pour 0) ; `+` est total (−∞ absorbe : deg(pq) = deg p + deg q sur un anneau intègre, 0 compris) ;
+  `a − b` demande b fini et b ≤ a (ou a = −∞) ; `value()` demande un degré fini
+  (`p[degree(p).value()]`). −∞ s'écrit `-lever::sets::infinity`. `leading(p)` demande p ≠ 0 ;
   `p.is_zero()` le dit.
 - **Constantes** : toute valeur qui se convertit en K se convertit en polynôme constant (K ⊂ K[X]) :
   `2 * p`, `p + 1`, `p == 1`.

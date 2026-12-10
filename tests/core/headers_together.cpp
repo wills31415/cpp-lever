@@ -80,6 +80,7 @@
 #include <lever/modular/modular.hpp>
 #include <lever/modular/prime.hpp>
 #include <lever/polynomial.hpp>
+#include <lever/polynomial/degree.hpp>
 #include <lever/polynomial/polynomial.hpp>
 #include <lever/probability.hpp>
 #include <lever/probability/functions.hpp>

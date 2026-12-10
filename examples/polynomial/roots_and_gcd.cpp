@@ -39,6 +39,6 @@ int main() {
     auto const Y = F::monomial(1);
     failures += !(pow(Y + 1, 5) == pow(Y, 5) + 1 && derivative(pow(Y, 5)).is_zero());
 
-    std::printf("gcd(f, f') has degree %zu; (X + 1)^5 = X^5 + 1 over F5\n", degree(g));
+    std::printf("gcd(f, f') has degree %zu; (X + 1)^5 = X^5 + 1 over F5\n", degree(g).value());
     return failures;
 }

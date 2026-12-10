@@ -11,8 +11,8 @@
 //
 // The coefficients are stored densely, a₀ first, without trailing zeros: equal polynomials have
 // equal representations and == compares coefficients. p[k] is the coefficient of X^k, zero beyond
-// the degree. The zero polynomial has no degree (−∞ in mathematics): degree(p) and leading(p) require
-// p ≠ 0 (narrow contracts), p.is_zero() tells.
+// the degree. degree(p) is a lever::polynomial_degree, ℕ ∪ {−∞}: the degree of the zero polynomial is
+// −∞ (<lever/polynomial/degree.hpp>). leading(p) requires p ≠ 0 (0 has no leading coefficient).
 //
 // K[X] is a ring when K is, commutative when K is (declared accordingly); over a field K it is a
 // Euclidean ring: divide, gcd. Every value of K, and every value that converts to K, converts to the
@@ -22,12 +22,13 @@
 //
 // Costs, for degrees m and n: +, −, == O(m + n); · O(m · n) (schoolbook); evaluation O(n)
 // operations; divide O((m − n + 1) · n); gcd O(m · n) divisions; derivative O(n); pow(p, k)
-// O(k² n²). Every contract is wide except degree, leading (p ≠ 0), divide (b ≠ 0) and pow (k ≥ 0).
+// O(k² n²). Every contract is wide except leading (p ≠ 0), divide (b ≠ 0) and pow (k ≥ 0).
 #pragma once
 
 #include <lever/algebra/structures.hpp>
 #include <lever/core/buffer.hpp>
 #include <lever/core/contract.hpp>
+#include <lever/polynomial/degree.hpp>
 
 #include <concepts>
 #include <cstddef>
@@ -75,10 +76,12 @@ public:
     // The coefficient of X^k (zero beyond the degree).
     constexpr K operator[](std::size_t k) const { return k < coefficients_.size() ? coefficients_.data()[k] : K(0); }
 
-    // The degree; narrow contract: p ≠ 0.
-    friend constexpr std::size_t degree(polynomial const& p) {
-        LEVER_PRE(!p.is_zero());
-        return p.coefficients_.size() - 1;
+    // The degree, −∞ for the zero polynomial.
+    friend constexpr polynomial_degree degree(polynomial const& p) noexcept {
+        if (p.is_zero()) {
+            return -sets::infinity;
+        }
+        return polynomial_degree(p.coefficients_.size() - 1);
     }
 
     // The coefficient of the highest power; narrow contract: p ≠ 0.
@@ -232,11 +235,11 @@ struct polynomial_division {
 template <field K>
 constexpr polynomial_division<K> divide(polynomial<K> const& a, polynomial<K> const& b) {
     LEVER_PRE(!b.is_zero());
-    std::size_t const n = degree(b);
+    polynomial_degree const n = degree(b);
     K const inverse = static_cast<K>(K(1) / leading(b));
     polynomial<K> q, r = a;
-    while (!r.is_zero() && degree(r) >= n) {
-        std::size_t const shift = degree(r) - n;
+    while (degree(r) >= n) { // stops when r = 0: −∞ < deg b
+        std::size_t const shift = (degree(r) - n).value();
         polynomial<K> const term = polynomial<K>::monomial(shift, static_cast<K>(leading(r) * inverse));
         q += term;
         r -= term * b; // the leading coefficient of r cancels exactly: K is a field

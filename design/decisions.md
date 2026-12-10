@@ -3465,10 +3465,14 @@ Second step of the short map (S36), issue #82; the five questions of the issue, 
    and deg(pq) = deg p + deg q holds for every p, q over an integral domain. The difference of two
    infinite values and the conversion of −∞ to an integer (`value()`, to index a coefficient) are
    narrow contracts: the contract stays where mathematics has one. `leading(p)` keeps its narrow
-   contract p ≠ 0 (0 has no leading coefficient). The type's name and extent (ℕ ∪ {−∞} alone, or
-   ℤ ∪ {±∞}) are settled with its implementation. Set aside: the narrow contract on `degree` (the
+   contract p ≠ 0 (0 has no leading coefficient). The type is exactly ℕ ∪ {−∞}, named by its role,
+   `lever::polynomial_degree` (`<lever/polynomial/degree.hpp>`), as `extended_nonnegative<K>` is
+   exactly [0, +∞]: no value the degree never takes (no +∞, no negative integer); −∞ is the existing
+   symbol, `-lever::sets::infinity`. Valuations (ℕ ∪ {+∞}) will have their own type; a common template
+   when several such types share code (settled with the user). Set aside: the narrow contract on `degree` (the
    function is defined on all of K[X]); `std::optional` (no problem without a solution here, S43's
-   rule); −1 (breaks deg(pq) = deg p + deg q silently).
+   rule); −1 (breaks deg(pq) = deg p + deg q silently); for the type, the extended integers ℤ ∪ {±∞}
+   shared with valuations, and a template `extended<T>` (both admit values a degree never takes).
 3. **Dense storage, a dynamic length**, a₀ first, without trailing zeros (equal polynomials, equal
    representations; `==` compares coefficients). A storage of the library's own (`new[]` in constant
    evaluation, as bigint's words, S32), not `<vector>`. Sparse polynomials (X¹⁰⁰⁰ + 1) and a maximal
