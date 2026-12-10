@@ -267,6 +267,8 @@ LEVER_PROBABILITY_COMPARISON(op_less, <)
 LEVER_PROBABILITY_COMPARISON(op_less_equal, <=)
 LEVER_PROBABILITY_COMPARISON(op_greater, >)
 LEVER_PROBABILITY_COMPARISON(op_greater_equal, >=)
+LEVER_PROBABILITY_COMPARISON(op_equal, ==)     // the events of lever::equal and lever::not_equal
+LEVER_PROBABILITY_COMPARISON(op_not_equal, !=) // (<lever/probability/functions.hpp>)
 #undef LEVER_PROBABILITY_COMPARISON
 
 // The operations of events: A ∩ B, A ∪ B, the complement.
@@ -502,7 +504,7 @@ constexpr auto operator/(C c, X const& x) {
 
 // Comparisons give events (design/decisions.md S48): X > 0 is the event {ω : X(ω) > 0}, a variable of
 // truth values. `==` stays the identity of two variables (the same map), as `==` of two arrays is their
-// equality.
+// equality; the events {X = Y} and {X ≠ Y} are named, lever::equal and lever::not_equal.
 #define LEVER_PROBABILITY_COMPARE(symbol, op)                                                            \
     template <class X, class Y>                                                                          \
         requires detail::same_values<X, Y>                                                               \
