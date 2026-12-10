@@ -42,3 +42,6 @@ Status) is in the history: `git show de88255:design/ci-incidents.md`.
 | 2026-12-06 | probability.statistics at 94 % of its 300 s limit under MSVC Verification, then a timeout | split per law family; slow tests reported | [#56](https://github.com/wills31415/cpp-lever/issues/56) |
 | 2026-12-06 | the branch of a pull request merged by the workflow token is not deleted | the reconciliation deleted them; since S41 the app merges | [#60](https://github.com/wills31415/cpp-lever/issues/60) |
 | 2026-12-06 | release pull request green in a dispatched run, blocked as a pull request | the circuit writes as a GitHub App (#52) | [#54](https://github.com/wills31415/cpp-lever/issues/54) |
+| 2026-12-08 | runner lost during a job, `Release · Apple Clang · macos-x86_64` | closed by hand | [#87](https://github.com/wills31415/cpp-lever/issues/87) |
+| 2026-12-08 | a failed background run is neither reported nor analysed | closed by hand | [#85](https://github.com/wills31415/cpp-lever/issues/85) |
+| 2026-12-08 | green pull request blocked, #93 | [#95](https://github.com/wills31415/cpp-lever/pull/95) | [#94](https://github.com/wills31415/cpp-lever/issues/94) |

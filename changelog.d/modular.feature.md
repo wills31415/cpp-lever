@@ -1,1 +1,0 @@
-`lever::modular<n>`: the integers modulo n, a field when n is prime (decided at compile time by `lever::is_prime`, exact below 2⁶⁴), with inverses, powers of any sign and the residues of big integers; `lever::crt`, the Chinese remainders over `lever::integer`, moduli not necessarily coprime (design/decisions.md S43).

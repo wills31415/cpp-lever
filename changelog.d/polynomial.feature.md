@@ -1,1 +1,0 @@
-`lever::polynomial<K>`: the polynomials K[X] over any ring of `algebra` (ℤ[X], ℚ[X], 𝔽ₚ[X], ℤ[X][Y]), exact, with evaluation and composition, derivative and powers; Euclidean division and monic gcd over a field (design/decisions.md S44).

@@ -1,1 +1,0 @@
-`lever::solve` returns `std::optional`, empty when a x = b has no solution, and `solvable` is gone: in the whole library, an absent solution is a result and an operation outside its domain an error (design/decisions.md S43, S46).
