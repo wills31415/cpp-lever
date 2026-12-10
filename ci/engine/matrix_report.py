@@ -8,9 +8,12 @@ user's decision, on this evidence.
 
     matrix_report.py [--runs N] [--issue] [--dry-run]
 
-Reads the last N completed runs of the CI workflow (read-only), prints a table (job, runs, failures,
-unique failures) and writes it to the step summary; with --issue, keeps it as the body of one issue
-titled "Matrix: unique failures by configuration" (created if missing).
+Reads the completed runs of the CI workflow since the latest published release (read-only; at most
+N, the most recent; the last N when nothing is released yet), prints a table (job, runs, failures,
+unique failures) and writes it to the step summary. With --issue, keeps it as the body of one issue
+titled "Matrix: unique failures by configuration" (created if missing), labelled `report`: a
+standing measurement, not a task. The table starts afresh at each release: when the latest release
+differs from the one the body counts from, the closed cycle's table is kept as a comment first.
 """
 
 from __future__ import annotations
@@ -21,8 +24,15 @@ import os
 import subprocess
 import sys
 from collections import Counter
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "circuit"))
 
 TITLE = "Matrix: unique failures by configuration"
+LABEL = "report"
+LABEL_DESCRIPTION = "A standing measurement, kept up to date by the CI: evidence for the user's decisions"
+MARKER = "<!-- matrix-report-since: {} -->"
+FOOTER = "Updated by the matrix report workflow"
 REPORTING = {"Plan", "Summary"}       # jobs that report, never test
 FAILED = {"failure", "timed_out"}
 
@@ -40,54 +50,108 @@ def tally(runs: list[list[dict]]) -> tuple[Counter, Counter, Counter]:
     return ran, failures, unique
 
 
-def table(ran: Counter, failures: Counter, unique: Counter, count: int) -> str:
-    lines = [f"Last {count} completed CI runs.", "", "| Job | Ran | Failures | Unique failures |", "|---|---|---|---|"]
+def table(ran: Counter, failures: Counter, unique: Counter, heading: str) -> str:
+    lines = [heading, "", "| Job | Ran | Failures | Unique failures |", "|---|---|---|---|"]
     for name in sorted(ran, key=lambda n: (-unique[n], -failures[n], n)):
         lines.append(f"| {name} | {ran[name]} | {failures[name]} | {unique[name]} |")
     return "\n".join(lines) + "\n"
+
+
+def heading(count: int, release: dict | None, cap: int) -> str:
+    """The first line of the report: which runs it counts."""
+    if release is None:
+        return f"Last {count} completed CI runs (no release yet)."
+    since = f"since release {release['tag_name']} ({release['published_at'][:10]})"
+    capped = f", the most recent {cap}" if count >= cap else ""
+    return f"Completed CI runs {since}: {count}{capped}."
+
+
+def since_of(body: str) -> str | None:
+    """The release a report body counts from, from its marker (None for a body without one)."""
+    prefix, suffix = MARKER.split("{}")
+    start = body.find(prefix)
+    if start < 0:
+        return None
+    end = body.find(suffix, start + len(prefix))
+    return body[start + len(prefix):end].strip() if end >= 0 else None
+
+
+def closed_cycle(old_body: str, release: dict) -> str | None:
+    """The comment that keeps the previous cycle's table, when the latest release starts a new one."""
+    previous = since_of(old_body)
+    if previous == release["tag_name"] or not old_body.strip():
+        return None
+    span = f"from {previous} to {release['tag_name']}" if previous else f"before {release['tag_name']}"
+    table_part = old_body.split(MARKER.split("{}")[0])[0].split(FOOTER)[0].rstrip()
+    return f"Closed cycle, runs {span}:\n\n{table_part}\n"
 
 
 def gh(*args: str) -> str:
     return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
 
 
-def fetch(repo: str, workflow: str, count: int) -> list[list[dict]]:
-    runs = json.loads(gh("api", f"repos/{repo}/actions/workflows/{workflow}/runs?status=completed&per_page={count}"))["workflow_runs"]
+def latest_release(repo: str) -> dict | None:
+    try:
+        return json.loads(gh("api", f"repos/{repo}/releases/latest"))
+    except subprocess.CalledProcessError:  # 404: nothing released yet
+        return None
+
+
+def fetch(repo: str, workflow: str, cap: int, release: dict | None) -> list[list[dict]]:
+    """The jobs of the completed runs since the release (all pages), or of the last ones; at most cap."""
+    query = f"repos/{repo}/actions/workflows/{workflow}/runs?status=completed"
+    if release is None:
+        out = gh("api", f"{query}&per_page={min(cap, 100)}", "--jq", ".workflow_runs[] | .id")
+    else:  # created >= the publication, ">=" percent-encoded
+        out = gh("api", "--paginate", f"{query}&per_page=100&created=%3E%3D{release['published_at']}",
+                 "--jq", ".workflow_runs[] | .id")
     result = []
-    for run in runs:
-        out = gh("api", "--paginate", f"repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100", "--jq", ".jobs[]")
-        result.append([json.loads(line) for line in out.splitlines() if line.strip()])
+    for run_id in out.split()[:cap]:
+        jobs = gh("api", "--paginate", f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100", "--jq", ".jobs[]")
+        result.append([json.loads(line) for line in jobs.splitlines() if line.strip()])
     return result
 
 
-def keep_in_issue(repo: str, body: str, dry: bool) -> None:
+def keep_in_issue(repo: str, body: str, release: dict | None, dry: bool) -> None:
     found = gh("issue", "list", "--repo", repo, "--state", "open", "--search", f'"{TITLE}" in:title',
                "--json", "number", "-q", ".[].number").split()
+    old_body = gh("issue", "view", found[0], "--repo", repo, "--json", "body", "-q", ".body") if found else ""
+    comment = closed_cycle(old_body, release) if found and release else None
     if dry:
-        print(f"would {'update issue #' + found[0] if found else 'create the issue'}")
-    elif found:
-        gh("issue", "edit", found[0], "--repo", repo, "--body", body)
+        print(f"would {'update issue #' + found[0] if found else 'create the issue'}"
+              f"{', keeping the closed cycle as a comment' if comment else ''}")
+        return
+    from common import ensure_label
+    ensure_label(repo, LABEL, LABEL_DESCRIPTION)
+    if comment:
+        gh("issue", "comment", found[0], "--repo", repo, "--body", comment)
+    if found:
+        gh("issue", "edit", found[0], "--repo", repo, "--body", body, "--add-label", LABEL)
     else:
-        gh("issue", "create", "--repo", repo, "--title", TITLE, "--body", body)
+        gh("issue", "create", "--repo", repo, "--title", TITLE, "--body", body, "--label", LABEL)
+
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--runs", type=int, default=100)
+    ap.add_argument("--runs", type=int, default=300, help="at most this many runs, the most recent")
     ap.add_argument("--workflow", default="ci.yml")
     ap.add_argument("--issue", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     repo = os.environ.get("GITHUB_REPOSITORY") or gh("repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner").strip()
-    runs = fetch(repo, args.workflow, args.runs)
-    report = table(*tally(runs), len(runs))
+    release = latest_release(repo)
+    runs = fetch(repo, args.workflow, args.runs, release)
+    report = table(*tally(runs), heading(len(runs), release, args.runs))
     print(report)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
             f.write(f"## {TITLE}\n\n{report}")
     if args.issue:
-        keep_in_issue(repo, report + "\nUpdated by the matrix report workflow; a configuration leaves "
-                      "\"every PR\" only on this evidence and by the user's decision.\n", args.dry_run)
+        marker = MARKER.format(release["tag_name"]) if release else ""
+        keep_in_issue(repo, report + f"\n{FOOTER}; the count starts afresh at each "
+                      "release, the closed cycles are kept as comments. A configuration leaves \"every PR\" only "
+                      f"on this evidence and by the user's decision.\n{marker}\n", release, args.dry_run)
     return 0
 
 
