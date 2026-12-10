@@ -3760,3 +3760,19 @@ log z by |w|: it needs its own analysis), `complex<float>`, and the functions on
 computable complex numbers (from the functions of `certified` and `real` on the parts, with their own
 cuts); a correctly rounded `abs` (the hypotenuse: the exact sum is there, the rounding of its square
 root needs the midpoint tests of fpa's sqrt on a sum of four terms).
+
+## S50 — The matrix report: a `report` label, one count per release cycle (2026-12-11, with the user)
+
+Issue #49, the table of unique failures per configuration (charter §7.3), had no label: a standing
+measurement read as an open task (`ci-anomaly` #112). It is not a platform watch (`watch`: the
+provider's changes, acted on by the user's decision), so it gets its own label, **`report`** — a
+standing measurement kept up to date by the CI, evidence for the user's decisions — ensured and
+applied by `ci/engine/matrix_report.py` on every update.
+
+**One count per release cycle** (the user's request): the table counts the CI runs since the latest
+published release (at most the 300 most recent), so a release starts it afresh. The first report after
+a release keeps the closed cycle's table as a comment, so the evidence of each cycle stays readable;
+the body records the release it counts from (a hidden marker). The reset happens at the daily report
+that follows the release. Set aside: emptying the table without keeping it (the evidence for dropping
+a configuration accumulates over cycles); a reset triggered by the release job itself (the daily run
+is enough, and the release job stays a release).

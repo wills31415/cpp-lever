@@ -122,18 +122,21 @@ jobs:
     permissions:
       actions: read             # read the runs and jobs of the CI
       contents: read
-      issues: write             # keep the report in its issue
+      issues: write             # keep the report in its issue, its label, the closed cycles as comments
     concurrency:
       group: daily-matrix-report
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: ./.github/actions/uv
+        with:
+          python-version: '3.12'
       - name: Report
         env:
           GH_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
-        run: python3 ci/engine/matrix_report.py --runs 100 --issue $DRY_RUN
+        run: uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/matrix_report.py --issue $DRY_RUN
 
   identity:
     name: Circuit identity
