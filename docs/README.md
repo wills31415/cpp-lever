@@ -38,10 +38,44 @@ Headers follow the namespace: `#include <lever/rational.hpp>` for a domain, `#in
   refused at run time.
 - **`constexpr`** wherever the standard allows it.
 
+## Levels and strata
+
+Each domain has two coordinates (charter §5.1). The letters: L for level, M for mathematics, P for
+physics.
+
+- **The technical level** says what kind of code a domain is: **L0** Core (contracts, compiler
+  options, the protocols); **L1** Theories (concepts and axioms: logic, sets, algebraic structures);
+  **L2** Substrate (the machinery the others are built on: big integers, floating-point arithmetic,
+  arrays, generators, constants); **L3** Realizations (the number types and the functions on them);
+  **L4** Constructions (generic over the theories: vectors and matrices, polynomials, measures);
+  **L5** Physics.
+- **The content stratum** says where the domain's notion stands in the order of mathematics: **M0**
+  Logic and sets; **M1** Mother structures (order, general algebra, the core of topology); **M2**
+  Numbers; **M3** Composite structures; **M4** Analysis; **M5** Geometry; **M6** Randomness; **M7**
+  Independent branches; then **P0** Metrology, **P1** Spacetime, **P2** Theories, **P3** Independent
+  domains. The substrate (L2) and the core (L0) stand outside the strata.
+
+**The double rule**, checked on the include graph by the CI's Architecture job on every pull request:
+
+1. A domain never includes a domain of a higher stratum: `complex` (M2) cannot include `elementary`
+   (M4), whatever it would gain; within a stratum, the includes are declared and acyclic.
+2. Theories (L1) and the substrate (L2) ignore each other.
+3. Theories (L1), constructions (L4) and physics (L5) include no concrete number type (L3), except
+   through a named specialization.
+
+**What it means for a user.** Including a domain brings only what lies below it, so a header costs
+what its notion needs. And when two domains must work together — the functions of `elementary` on
+the complex numbers of `complex`, on the arrays of `mdarray`, on the enclosures of `certified` — each
+reads a protocol defined below both (in `core`), found by argument-dependent lookup or declared by the
+type: with the headers of the two domains, in any order, `lever::exp(z, lever::approximate)` works on
+a `lever::complex<double>`, and never needs a third header to include by hand (charter §5.2).
+
+Each domain declares its coordinates where it is built, `lever_add_library(<name> LEVEL L3 STRATUM
+M2)` in `include/lever/<name>/CMakeLists.txt`, the single source of the checks.
+
 ## Domains
 
-Each domain has a technical level (L0 core to L5 physics) and a content stratum (M0 logic and sets
-to M6 randomness, P0 metrology), checked on the include graph (charter §5.1).
+Each domain with its coordinates; the rule above is checked on the include graph.
 
 | Domain | Level, stratum | Content |
 |---|---|---|

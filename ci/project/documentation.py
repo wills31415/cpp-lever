@@ -10,6 +10,10 @@ A domain is a directory include/lever/<domain>/ with a CMakeLists.txt. It needs:
   file: ci/engine/translations.py reports it when it lags);
 - at least one example, examples/<domain>/<task>.cpp, built and run as a test.
 
+And the tour: the code block of README.md and README.fr.md after the marker <!-- examples/tour.cpp -->
+is, word for word, the block of examples/tour.cpp between `// tour: begin` and `// tour: end` (the
+example is built and run as a test: the README cannot show code that fails).
+
 docs/README.md and docs/README.fr.md are the index. A domain not documented yet is listed in
 ci/project/documentation_pending.txt; the check fails on a domain neither documented nor pending, on
 a pending domain that is complete (remove it from the list), and on a directory of docs/ or
@@ -89,11 +93,45 @@ def check(root: Path) -> list[str]:
     return errors
 
 
+TOUR = "examples/tour.cpp"
+TOUR_MARKER = "<!-- examples/tour.cpp -->"
+
+
+def tour_errors(root: Path) -> list[str]:
+    """The README's code block against the marked block of the tour example."""
+    example = root / TOUR
+    if not example.is_file():
+        return [f"{TOUR} is missing"]
+    lines = example.read_text(encoding="utf-8").splitlines()
+    try:
+        begin = next(i for i, l in enumerate(lines) if l.strip() == "// tour: begin")
+        end = next(i for i, l in enumerate(lines) if l.strip() == "// tour: end")
+    except StopIteration:
+        return [f"{TOUR}: the markers // tour: begin and // tour: end are missing"]
+    body = lines[begin + 1:end]
+    indent = min((len(l) - len(l.lstrip()) for l in body if l.strip()), default=0)
+    expected = [l[indent:] for l in body]
+    errors = []
+    for readme in ("README.md", "README.fr.md"):
+        text = (root / readme).read_text(encoding="utf-8").splitlines() if (root / readme).is_file() else []
+        if TOUR_MARKER not in text:
+            errors.append(f"{readme}: the marker {TOUR_MARKER} before the tour's code block is missing")
+            continue
+        i = text.index(TOUR_MARKER) + 1
+        if i >= len(text) or not text[i].startswith("```"):
+            errors.append(f"{readme}: a code block must follow {TOUR_MARKER}")
+            continue
+        j = next((k for k in range(i + 1, len(text)) if text[k].startswith("```")), len(text))
+        if text[i + 1:j] != expected:
+            errors.append(f"{readme}: the tour's code block differs from {TOUR} (copy the block between its markers)")
+    return errors
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     args = parser.parse_args(argv)
-    errors = check(args.root)
+    errors = check(args.root) + tour_errors(args.root)
     known, waiting = domains(args.root), pending(args.root)
     for error in errors:
         print(f"::error title=Documentation::{error}")

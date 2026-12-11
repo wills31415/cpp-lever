@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "ci" / "project"))
-from documentation import check, main  # noqa: E402
+from documentation import check, main, tour_errors  # noqa: E402
 
 
 class Fixture(unittest.TestCase):
@@ -36,6 +36,18 @@ class Fixture(unittest.TestCase):
 
     def test_complete_domain_passes(self):
         self.assertEqual(check(self.tree(self.complete())), [])
+
+    def test_tour(self):
+        tour = "int main() {\n    // tour: begin\n    int x = 1;\n\n    x += 1;\n    // tour: end\n}\n"
+        block = "<!-- examples/tour.cpp -->\n```cpp\nint x = 1;\n\nx += 1;\n```\n"
+        root = self.tree({"examples/tour.cpp": tour, "README.md": block, "README.fr.md": "# fr\n" + block})
+        self.assertEqual(tour_errors(root), [])
+        (root / "README.fr.md").write_text(block.replace("x += 1", "x += 2"), encoding="utf-8")
+        self.assertIn("README.fr.md: the tour's code block differs", tour_errors(root)[0])
+        (root / "README.md").write_text("no marker", encoding="utf-8")
+        self.assertIn("the marker", tour_errors(root)[0])
+        (root / "examples/tour.cpp").write_text("int main() {}", encoding="utf-8")
+        self.assertIn("markers", tour_errors(root)[0])
 
     def test_each_missing_piece_is_named(self):
         for name, piece in (("docs/core/README.md", "docs/core/README.md"),
