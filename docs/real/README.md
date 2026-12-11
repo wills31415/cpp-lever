@@ -24,7 +24,10 @@ y == 0;                                      // undecided: equality of reals is 
   (`lever::tribool`), the correct rounding to `float` and `double`, and the tightest certified
   enclosure. The elementary functions on reals (`lever::exp(x)`…, `<lever/real/functions.hpp>`) and the
   named constants as reals (`lever::numbers::pi_v<real>`) come with `<lever/real.hpp>` itself (S53):
-  their kernels compute on the balls of `real` and need nothing of `elementary`.
+  their kernels compute on the balls of `real` and need nothing of `elementary`. Every function of
+  `elementary` is there; `asin`, `acos` and the hyperbolic functions are their definitions through
+  `exp`, `log`, `sqrt` and `atan2`, exact like the rest (a read pays for a cancellation, as `asinh` far
+  below 0, with the bits it needs).
 - **Guarantee "exact"** (charter §2.2): every read is the correct rounding (to nearest, ties to even)
   of the exact value, or `lever::undecidable`; every comparison is true or false only when proven.
 - **Decidability** (Richardson, 1968): equality, and the correct rounding of an exact midpoint, are

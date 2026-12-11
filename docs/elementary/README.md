@@ -48,8 +48,7 @@ found by argument-dependent lookup, and receives every function at once.
   declares it), enclosures rounded outward, with the headers of the two domains in any order. The
   result is built through the type's own access, never from a user's bounds (S14).
 - On real numbers: the same functions come with [`real`](../real/README.md) itself (`<lever/real.hpp>`,
-  S53): their kernels compute on its balls and need nothing of `elementary`. The hyperbolic functions
-  and `asin`, `acos` are still to come there (issue #128).
+  S53): their kernels compute on its balls and need nothing of `elementary`.
 - The named constants (`lever::numbers::pi_v<T>`…) are the domain [`numbers`](../numbers/README.md),
   `<lever/numbers.hpp>`, included by `<lever/elementary.hpp>`: each type of numbers brings its value
   (S53).

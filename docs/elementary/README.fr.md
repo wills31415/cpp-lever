@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/elementary/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/elementary/README.md sha256:753e0f150b6f -->
+<!-- translation-of: docs/elementary/README.md sha256:7dcb80410486 -->
 
 Niveau N3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
 Exemple : [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
@@ -57,7 +57,7 @@ binaires), trouvé par la recherche dépendante des arguments, et reçoit toutes
   partir de bornes de l'utilisateur (S14).
 - Sur les réels : les mêmes fonctions viennent avec [`real`](../real/README.fr.md) lui-même
   (`<lever/real.hpp>`, S53) : leurs noyaux calculent sur ses boules et n'ont besoin de rien
-  d'`elementary`. Les fonctions hyperboliques et `asin`, `acos` y restent à venir (ticket #128).
+  d'`elementary`.
 - Les constantes nommées (`lever::numbers::pi_v<T>`…) sont le domaine [`numbers`](../numbers/README.fr.md),
   `<lever/numbers.hpp>`, inclus par `<lever/elementary.hpp>` : chaque type de nombres apporte sa valeur
   (S53).

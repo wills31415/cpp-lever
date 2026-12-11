@@ -200,6 +200,24 @@ UNARY_DOMAINS = {
 }
 POSITIVE = ("log", "log2", "log10")
 
+# The functions added later (#128), with their own draws: the exponent range of |x| (sinh … asinh),
+# x = 1 + 2^e m (acosh), |x| < 1 (atanh, asin, acos).
+LATER_UNARY = {"sinh": (-30, 9), "cosh": (-30, 9), "tanh": (-30, 5), "asinh": (-30, 60), "acosh": (-40, 30),
+               "atanh": (-40, 0), "asin": (-40, 0), "acos": (-40, 0)}
+
+
+def later_cases(name: str, number: int) -> list[tuple[int, int]]:
+    s = Stream(number)
+    low, high = LATER_UNARY[name]
+    cases = []
+    while len(cases) < 30:
+        x = s.double(low, high, signed=name != "acosh")
+        v = ef.BINARY64.value(bits64(1 + x)) if name == "acosh" else as_float(x)  # 1 + x rounded
+        if name == "acosh" and v == 1:
+            continue
+        cases.append((ef.BINARY64.bits(v), ef.reference_unary(ef.BINARY64, name, v)))
+    return cases
+
 
 def function_cases(name: str, number: int) -> list[tuple[int, int]]:
     s = Stream(number)
@@ -310,6 +328,11 @@ def vectors() -> str:
         out.append(f"// {name}({'y, x' if name == 'atan2' else 'x, y'})\n")
         out.append(f"inline constexpr binary_case {name}[] = {{\n")
         out += [f"    {{0x{a:016x}u, 0x{b:016x}u, 0x{r:016x}u}},\n" for a, b, r in binary_cases(name, number)]
+        out.append("};\n\n")
+        number += 1
+    for name in LATER_UNARY:  # added after the others: each function keeps its stream
+        out.append(f"inline constexpr unary_case {name}[] = {{\n")
+        out += [f"    {{0x{x:016x}u, 0x{r:016x}u}},\n" for x, r in later_cases(name, number)]
         out.append("};\n\n")
         number += 1
     for index, (title, _, _, _) in enumerate(EXPRESSIONS):
