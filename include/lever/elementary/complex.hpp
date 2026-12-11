@@ -11,8 +11,7 @@
 //     lever::sqrt(lever::Z{-4.0, 0.0}, lever::approximate);   // 2i
 //
 // Bounds (each part, in units in the last place of the exact value, measured against mpmath on the
-// reference vectors, tests/complex/functions.cpp): abs with lever::approximate (faster) 1.5, exp 3 (5
-// when e^a overflows but the parts do not), log 3, sqrt 3; sin, cos, sinh, cosh 3 (5 beyond 709, as exp), tan and tanh 5, asin, acos,
+// reference vectors, tests/complex/functions.cpp): exp 3 (5 when e^a overflows but the parts do not), log 3, sqrt 3; sin, cos, sinh, cosh 3 (5 beyond 709, as exp), tan and tanh 5, asin, acos,
 // asinh and acosh 5, atan and atanh 3 (measured on 5 000 points: 1.8, 1.8, 1.8, 1.8 — 2.8 beyond 709 —,
 // 3.1, 3.6, 2.9, 2.6, 3.3, 2.6, 1.8, 1.8). The untagged calls ask for the reference (correct rounding):
 // arg and abs have it; for the others it does not exist yet, they are refused at compile time, by a
@@ -139,14 +138,58 @@ constexpr int compare_square(double q, double d, double a, double b) noexcept {
     return t.sign();
 }
 
-// √(a² + b²) correctly rounded in T (double or float), a and b finite (T values): a candidate within
-// two ulps (the modulus of 1.5 ulps), then the midpoints q ± (gap)/2 compared exactly with a² + b²; a
-// tie goes to the even neighbour (a Pythagorean hypotenuse may be a midpoint); beyond the largest
-// finite value plus half its gap, +∞.
+// The fast phase of the modulus (Ziv): the larger part scaled into [1, 2) by 2^−k (exact; the smaller
+// too, unless its square weighs less than 2^−2044 of the larger's), a² + b² in double-double (exact
+// products, an exact sum then one rounding: 2^−105), its square root in double-double (2^−104): within
+// 2^−102 relatively, the bound 2^−100. The result in T when the rounding test decides it; false near
+// the subnormals and the overflow (|k| > 1000) and when undecided.
+template <class T>
+constexpr bool fast_modulus(double a, double b, T& out) noexcept {
+    namespace ed = elementary::detail;
+    double const ax = absolute(a), ay = absolute(b);
+    int const k = fpa::detail::exponent_of(ax > ay ? ax : ay);
+    if (k < -1000 || k > 1000) {
+        return false;
+    }
+    double const scale = two_to<double>(-k);
+    double const as = unfused_mul(ax, scale), bs = unfused_mul(ay, scale);
+    auto const [p, p_error] = ed::two_product(as, as);
+    auto const [q, q_error] = ed::two_product(bs, bs);
+    auto const [h, h_error] = ed::two_sum(p, q);
+    auto const [r, r_low] = ed::square_root(ed::fast_two_sum(h, h_error + (p_error + q_error)));
+    constexpr double bound = 0x1p-100;
+    if constexpr (std::is_same_v<T, double>) {
+        if (!ed::rounding_decided(r, r_low, bound)) {
+            return false;
+        }
+        out = unfused_mul(r, two_to<double>(k)); // exact: a normal result
+        return true;
+    } else {
+        if (k < -120 || k > 120) {
+            return false;
+        }
+        double const margin = r * (bound + 0x1p-52); // the roundings of the two bounds in double
+        float const low = ed::to_float(unfused_mul(r + (r_low - margin), two_to<double>(k)));
+        float const high = ed::to_float(unfused_mul(r + (r_low + margin), two_to<double>(k)));
+        if (std::bit_cast<std::uint32_t>(low) != std::bit_cast<std::uint32_t>(high)) {
+            return false;
+        }
+        out = low;
+        return true;
+    }
+}
+
+// √(a² + b²) correctly rounded in T (double or float), a and b finite (T values): the fast phase; when it
+// does not decide, a candidate within two ulps, then the midpoints q ± gap/2 compared exactly with
+// a² + b²; a tie goes to the even neighbour (a Pythagorean hypotenuse may be a midpoint); beyond the
+// largest finite value plus half its gap, +∞.
 template <class T>
 constexpr T correct_modulus(double a, double b) noexcept {
     if (is_zero(a) && is_zero(b)) {
         return T(0);
+    }
+    if (T fast{}; fast_modulus<T>(a, b, fast)) {
+        return fast;
     }
     constexpr T largest = std::numeric_limits<T>::max(), least = std::numeric_limits<T>::denorm_min();
     // The candidate √s 2^k (s the scaled sum of squares), held within [least, largest]: no overflow.
@@ -215,20 +258,6 @@ constexpr complex_parts_t<Z> abs(Z const& z) {
         return static_cast<T>(z.real() + z.imag());
     }
     return correct_modulus<T>(a, b);
-}
-
-// |z| within 1.5 ulps: the faster modulus (the exact sum of squares rounded once, its square root).
-template <complex_number_over<double> Z>
-constexpr double abs(Z const& z, approximate_t) {
-    using namespace detail::complex_functions;
-    double const a = z.real(), b = z.imag();
-    if (is_infinite(a) || is_infinite(b)) {
-        return infinity;
-    }
-    if (is_nan(a) || is_nan(b)) {
-        return a + b;
-    }
-    return modulus(a, b);
 }
 
 // e^z = e^a (cos b + i sin b), each part within 3 ulps (5 when e^a overflows and the parts do not).
@@ -526,11 +555,6 @@ constexpr Z narrowed(wide const& w) noexcept {
 
 template <complex_number_over<float> Z>
 constexpr float arg(Z const& z) { return lever::atan2(z.imag(), z.real()); }
-
-template <complex_number_over<float> Z>
-constexpr float abs(Z const& z, approximate_t) {
-    return elementary::detail::to_float(lever::abs(detail::complex_functions::widened(z), approximate));
-}
 
 #define LEVER_COMPLEX_OVER_FLOAT(name)                                                                       \
     template <complex_number_over<float> Z>                                                                \

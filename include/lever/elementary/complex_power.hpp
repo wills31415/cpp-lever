@@ -21,10 +21,10 @@
 // real, placed, whose zero part takes the sign of its limit from the side the zero names (the first
 // order term: (a ± 0i)^n = a^n ± i n a^(n−1) 0); on a diagonal, +0.
 //
-// Exceptional values: z^0 = 1 + 0i for every z; 0^n = 0 for n > 0 and +∞ + 0i (the complex
-// infinity) for n < 0; an infinite part on an axis or a diagonal, as the finite ones (|∞|^n = ∞ for
-// n > 0, 0 for n < 0: (∞ + 0i)² = ∞ + 0i); elsewhere, and for a NaN part, the textbook products of
-// IEEE arithmetic.
+// Exceptional values (the limits where they exist, S55): z^0 = 1 + 0i for every z; 0^n = +0 + 0i for
+// n > 0 and +∞ + 0i (the complex infinity) for n < 0; an infinite part on an axis or a diagonal, as the
+// finite ones ((∞ + 0i)² = ∞ + 0i); one infinite part and the other finite, the limit by the first-order
+// term ((∞ + 1i)³ = ∞ + ∞i); a NaN part, NaN + NaN i.
 //
 // z^w = e^(w log z) for a complex w, and z^x for a double x, asked for with lever::approximate (the
 // principal value: log z cut along the negative real axis, the side named by the sign of a zero
@@ -33,8 +33,8 @@
 // ulps, and 2^−68.8 (1 + |w log z|) |z^w| beyond 3 ulps near a zero of a part). An integer exponent
 // (x, or w real with an integer value) gives the correctly rounded power of pow(z, n); on an axis with
 // a real exponent, the angle is an exact multiple of π/2 (cos πt, sin πt): (−4 + 0i)^0.5 = 0 + 2i. 0^w
-// = 0 for Re w > 0, +∞ + 0i for a real w < 0, NaN otherwise; infinite and NaN parts follow e^(w log z)
-// in IEEE arithmetic. The untagged calls are refused (S27).
+// = 0 for Re w > 0, +∞ + 0i (the complex infinity) for Re w < 0, NaN for Re w = 0 (no limit); infinite
+// and NaN parts follow e^(w log z) in IEEE arithmetic. The untagged calls are refused (S27).
 //
 // For every type of the protocol of complex numbers over double (<lever/core/complex_number.hpp>:
 // lever::complex<double> declares it), without including it: part of <lever/elementary.hpp>.
@@ -443,29 +443,6 @@ struct units {
     double re, im;
 };
 
-// The textbook powering of IEEE arithmetic: NaN parts, and infinite parts off the axes and diagonals.
-
-constexpr units textbook(double a, double b, std::uint64_t m, bool inverse) noexcept {
-    double xr = 1.0, xi = 0.0, br = a, bi = b;
-    for (std::uint64_t k = m; k != 0; k >>= 1) {
-        if ((k & 1u) != 0) {
-            double const t = xr * br - xi * bi;
-            xi = xr * bi + xi * br;
-            xr = t;
-        }
-        if (k > 1) {
-            double const t = br * br - bi * bi;
-            bi = 2 * br * bi;
-            br = t;
-        }
-    }
-    if (inverse) {
-        double const d = xr * xr + xi * xi;
-        return {xr / d, -xi / d};
-    }
-    return {xr, xi};
-}
-
 // −1 when odd(k) and negative, else 1: the sign of c^k.
 constexpr double sign_of_power(bool negative, std::uint64_t k) noexcept { return negative && (k & 1u) != 0 ? -1.0 : 1.0; }
 
@@ -638,20 +615,41 @@ constexpr units cis_pi(double f) noexcept {
 
 namespace detail::complex_powers {
 
+// z^±m for one infinite part and the other finite and nonzero (two infinite parts lie on a diagonal, a
+// zero one on an axis): the limit, by the first-order term. For A infinite and B finite,
+// (A + iB)^m = A^m + i m A^(m−1) B + …: ±∞ + i(±∞) (B for m = 1), the signs of A^m and of A^(m−1) B;
+// for B infinite, z = i (B − iA) and z^m = i^m (B − iA)^m; a negative exponent, the inverse: zeros of the
+// signs of conj(z^m).
+constexpr units infinite_power(double a, double b, std::uint64_t m, bool inverse) noexcept {
+    bool const rotated = fpa::detail::is_finite(a); // b infinite: z = i (b − ia)
+    double const big = rotated ? b : a, small = rotated ? -a : b;
+    double const big_sign = fpa::detail::sign_bit(big) ? -1.0 : 1.0, small_sign = fpa::detail::sign_bit(small) ? -1.0 : 1.0;
+    units w{sign_of_power(big_sign < 0, m) * infinity,
+            m == 1 ? small : sign_of_power(big_sign < 0, m - 1) * small_sign * infinity};
+    if (inverse) { // conj(w)/|w|²: zeros, signed
+        w = {(fpa::detail::sign_bit(w.re) ? -1.0 : 1.0) * 0.0, (fpa::detail::sign_bit(w.im) ? 1.0 : -1.0) * 0.0};
+    }
+    if (rotated) { // times i^n
+        std::uint64_t const k = inverse ? (4 - m % 4) % 4 : m % 4;
+        for (std::uint64_t i = 0; i < k; ++i) {
+            w = {-w.im, w.re};
+        }
+    }
+    return w;
+}
+
 // The parts of z^±m (m = 0: 1 + 0i), each correctly rounded.
 constexpr units integer_power(double a, double b, bool inverse, std::uint64_t m, format f) {
     if (m == 0) {
         return {1.0, 0.0};
     }
     if (fpa::detail::is_nan(a) || fpa::detail::is_nan(b)) {
-        return textbook(a, b, m, inverse);
+        constexpr double nan = std::numeric_limits<double>::quiet_NaN();
+        return {nan, nan}; // no direction: NaN + NaN i
     }
     bool const zero_a = fpa::detail::is_zero(a), zero_b = fpa::detail::is_zero(b);
     if (zero_a && zero_b) {
-        if (inverse) {
-            return {infinity, 0.0};
-        }
-        return textbook(a, b, m, false);
+        return inverse ? units{infinity, 0.0} : units{0.0, 0.0}; // 0 has no direction: +0 + 0i, the complex infinity
     }
     double const n_sign = inverse ? -1.0 : 1.0;
     std::uint64_t const m_minus_one_parity = inverse ? (m + 1) & 1u : (m - 1) & 1u; // the parity of n − 1
@@ -687,7 +685,7 @@ constexpr units integer_power(double a, double b, bool inverse, std::uint64_t m,
         return {u.re != 0 ? u.re * magnitude : 0.0, u.im != 0 ? u.im * magnitude : 0.0}; // the zero parts +0
     }
     if (!fpa::detail::is_finite(a) || !fpa::detail::is_finite(b)) {
-        return textbook(a, b, m, inverse);
+        return infinite_power(a, b, m, inverse);
     }
     double re = 0, im = 0;
     power_parts(a, b, m, inverse, 0, true, true, f, re, im);
@@ -707,12 +705,12 @@ constexpr units approximate_power(double a, double b, double c, double d, format
                         fpa::detail::is_finite(d);
     if (finite && fpa::detail::is_zero(a) && fpa::detail::is_zero(b)) {
         if (c > 0) {
-            return {0.0, 0.0};
+            return {0.0, 0.0}; // the modulus tends to 0
         }
-        if (real_exponent) {
-            return {infinity, 0.0}; // c < 0: the complex infinity
+        if (c < 0) {
+            return {infinity, 0.0}; // to ∞ whatever the direction: the complex infinity
         }
-        return {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()};
+        return {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()}; // Re w = 0: no limit
     }
     if (!finite) { // the textbook formula in IEEE arithmetic
         double const l = lever::log(fpa::detail::is_finite(a) && fpa::detail::is_finite(b) ? absolute(a) + absolute(b) : infinity);
@@ -753,7 +751,7 @@ constexpr Z pow(Z const& z, N n) {
     constexpr auto f = std::is_same_v<K, double> ? detail::complex_powers::binary64 : detail::complex_powers::binary32;
     auto const [re, im] = detail::complex_powers::integer_power(static_cast<double>(z.real()), static_cast<double>(z.imag()), inverse, m, f);
     if constexpr (std::is_same_v<K, float>) {
-        return Z(elementary::detail::to_float(re), elementary::detail::to_float(im)); // exact but for the textbook cases
+        return Z(elementary::detail::to_float(re), elementary::detail::to_float(im)); // exact (binary32 values)
     } else {
         return Z(re, im);
     }

@@ -3943,7 +3943,7 @@ Set aside: the direct functions only (the inverses waiting for their own issue).
 Next in #102: `pow`, `complex<float>`, a correctly rounded `abs`, the certified and computable complex
 numbers, each with its question where a choice is the user's.
 
-## S55 — Powers of complex numbers: the type of the exponent decides (2026-12-11, with the user)
+## S55 — Powers of complex numbers: the type of the exponent decides (2026-12-11, with the user; its autonomous points reviewed on 2026-12-11, two changed)
 
 Issue #102, second part. z^w = e^(w log z) carries the error of log z multiplied by |w|, and its angle
 w arg z is never exact: no bound in ulps of each part can hold near the zeros of a part (pow(i, 2) would
@@ -3966,23 +3966,27 @@ integer power beside it, with its own bound):
   negative n by 1/z^|n|, an integer division. A part is zero only on the axes and the diagonals (z^n real
   makes z/z̄ a root of unity of ℚ(i)): those are the power of a real, placed. Measured: 12 000 random
   powers and 900 midpoints against Python's fractions, all exact.
-- **Decided autonomously, to be reviewed**: the sign of a zero part is that of the first-order term of
-  the side the zero names ((a ± 0i)^n = a^n ± i n a^(n−1) 0, as S49's continuity), +0 on a diagonal;
-  0^n = +∞ + 0i for n < 0; an infinite part on an axis or a diagonal follows the structure ((∞ + 0i)² =
-  ∞ + 0i), a NaN part the textbook IEEE products. Over a ring that is not a field (`complex<integer>`), a
-  negative exponent is a narrow contract, as `pow` of `integer` and `polynomial`; over a field, 1/z^|n|
-  (0 then throws `lever::outside_domain`, as `pow` of `rational`).
+- **Reviewed with the user**: the sign of a zero part is that of the first-order term of the side the
+  zero names ((a ± 0i)^n = a^n ± i n a^(n−1) 0, as S49's continuity: (−2 + 0i)² = 4 − 0i), +0 on a
+  diagonal — confirmed, against always +0 (the wrong side for a log afterwards) and the signs of the
+  IEEE products (an order of computation, no definition). The limits where they exist (changed): 0^n =
+  +0 + 0i for n > 0 (0 has no direction) and +∞ + 0i for n < 0; one infinite part and the other finite,
+  the limit by the first-order term ((∞ + 1i)³ = ∞ + ∞i, where the IEEE products gave NaN); a NaN part,
+  NaN + NaN i (no direction). Over a ring that is not a field (`complex<integer>`), a negative exponent
+  is a narrow contract, as `pow` of `integer` and `polynomial` — confirmed for now: the inverse of the
+  units (i⁻¹ = −i in ℤ[i], (−1)⁻¹ in ℤ) may come later for the three types together; over a field,
+  1/z^|n| (0 then throws `lever::outside_domain`, as `pow` of `rational`).
 - **`pow(z, w)` and `pow(z, x)`** with `lever::approximate`: e^(w log z) in double-double (log |z| and
   arg z from the fast phases of log and atan, the products, e^u with its exponent apart, cos v and sin v
   of a double-double argument). An absolute error on w log z is a relative error on the modulus and an
   absolute one on each part: the published bound is 3 ulps of each part plus 2^−64 (1 + |w log z|) |z^w|
   (measured: 1.4 ulps; 2^−68.8 (1 + |w log z|) |z^w| beyond 3 ulps, near the zeros of a part). An
   integer exponent goes to the integer power (the same bits); on an axis with a real exponent, the angle
-  is an exact multiple of π/2 (cos πt, sin πt: (−4 ± 0i)^0.5 = 0 ± 2i). Decided autonomously, to be
-  reviewed: 0^w = 0 for Re w > 0, +∞ + 0i for a real w < 0, NaN otherwise; non-finite parts follow
-  e^(w log z) in IEEE arithmetic.
+  is an exact multiple of π/2 (cos πt, sin πt: (−4 ± 0i)^0.5 = 0 ± 2i). Reviewed with the user: 0^w = 0
+  for Re w > 0, +∞ + 0i (the complex infinity) for every Re w < 0 (changed: it was NaN for a non-real
+  w), NaN for Re w = 0 (no limit); non-finite parts follow e^(w log z) in IEEE arithmetic.
 
-## S56 — The functions on complex numbers over float (2026-12-11, decided autonomously; to be reviewed)
+## S56 — The functions on complex numbers over float (2026-12-11, decided autonomously; confirmed by the user on 2026-12-11)
 
 Issue #102, third part. As the real functions over float (S13: the correct rounding in binary64,
 then to binary32, the midpoints of binary32 decided apart), the functions on `complex<float>` are
@@ -3996,12 +4000,16 @@ double; the exact phase rounds the dyadic to binary32), never rounded twice; 3 0
 reference vectors against Python's fractions. Set aside: separate algorithms over float (no gain in
 accuracy, twice the code).
 
-## S57 — The modulus of a complex number, correctly rounded (2026-12-11, decided autonomously; to be reviewed)
+## S57 — The modulus of a complex number, correctly rounded (2026-12-11, decided autonomously; reviewed by the user on 2026-12-11, changed)
 
 Issue #102, fourth part. |z| = √(a² + b²) over double and float is now correctly rounded, so the
-untagged `abs(z)` is the reference (S27); `abs(z, lever::approximate)` stays, the faster modulus (the
-exact sum of squares rounded once, its square root: 1.5 ulps). The method: a candidate q from that
-modulus (within two ulps), then the squares of the midpoints q ± gap/2 compared exactly with a² + b²
+untagged `abs(z)` is the reference (S27). At the review, both versions measured slow (the long
+accumulator: 308 ns for the 1.5-ulp modulus, 926 ns for the correctly rounded one, against 1.8 ns for the
+naive √(a² + b²)): the user chose a fast correctly rounded modulus and the removal of
+`abs(z, lever::approximate)` (one function, one guarantee, as the real functions). The method (Ziv): a
+fast phase in double-double (the larger part scaled into [1, 2), a² + b² from exact products, its
+square root, within 2^−102; the bound 2^−100), decided almost always; otherwise a candidate q from the
+1.5-ulp modulus (within two ulps), then the squares of the midpoints q ± gap/2 compared exactly with a² + b²
 in fpa's long accumulator ((2q ± gap)² − 4(a² + b²), every term a product of doubles, no overflow), q
 moved until both comparisons bracket the sum; an equality is a midpoint, rounded to even (a
 Pythagorean hypotenuse may be one: 10144532729738425 = |0x1.97c0bf3a322b9p+52 + 0x1.97c0d34b5fbe0p+52 i|);

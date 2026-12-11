@@ -59,7 +59,7 @@ int main() {
     int index = 0;
     for (auto const& c : vectors::float_cases) {
         C const z{from32(c.a), from32(c.b)};
-        check(index, "abs", lever::abs(z, approximate), from64(c.values[0]));
+        check(index, "abs", lever::abs(z), from64(c.values[0]));
         LEVER_TEST_CHECK(lever::abs(z) == lever::elementary::detail::to_float(from64(c.values[0]))); // correctly rounded
         LEVER_TEST_CHECK(lever::arg(z) == lever::atan2(z.imag(), z.real()));
         C const results[] = {lever::exp(z, approximate),  lever::log(z, approximate),   lever::sqrt(z, approximate),
