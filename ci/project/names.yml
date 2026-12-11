@@ -1,0 +1,8 @@
+# Conflicts of names the user decided to keep (design/decisions.md S52), read by ci/project/names.py.
+# Only two public names of different kinds under one name in one namespace may be kept, each by a
+# decision of the user, cited after the key:
+#
+#   - kinds lever::example  # S53: why both names stay
+#
+# A hiding (a local that hides a variable of an enclosing namespace) is never kept: the internal name
+# is renamed. An entry whose conflict no longer exists fails the check.

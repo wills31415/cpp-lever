@@ -3827,3 +3827,35 @@ Tested (`tests/linear/matrix_mdarray.cpp`, the headers of `linear` first on purp
 compile time and at run time, static and run-time extents, `std::mdspan` where the standard library
 has it, writing through the view, the read-only view of a const matrix, the refusals (a temporary,
 static extents that differ, another rank, an implicit conversion).
+
+## S52 — Conflicts of names: a public name never moves for a compiler's warning (2026-12-11, with the user)
+
+MSVC broke the CI seven times on C4459, a local name that hides a variable of an enclosing namespace
+(`sum`, `all`, `one`…), which GCC and Clang do not report in template bodies; GCC's `-Wshadow` had
+refused the free functions `real(z)` and `imag(z)` beside the type `lever::real`. The user does not
+want the public interface to bend for one compiler. The rule, with the user's refinement that it
+depends on which names conflict:
+
+1. **A public name against an internal one** (a local, a parameter, a name of `detail`): the internal
+   one is renamed. Never the public name, never a silenced warning: renaming an internal name costs
+   nothing, and the headers stay clean for users who compile with `/W4 /WX` or `-Wshadow -Werror`.
+2. **Two internal names**: either is renamed.
+3. **Two public names** of different kinds under one name: not a matter of warnings but of design,
+   decided by the user. `real(z)` beside the type `lever::real` was a real trap: under `using namespace
+   lever`, ordinary lookup finds the type, which turns off lookup by argument, and `real(z)` constructs
+   a `lever::real` from z. Silencing the warning would have left the trap in the interface.
+
+Applied to the past, both concessions stay (the status quo, confirmed by the user): the members
+`z.real()` and `z.imag()` alone (case 3, the trap above), and `lever::si::one` (every other unit is in
+`lever::si`: the unit one is an SI unit like the others).
+
+**Automated, for the three cases** (the user's question: why only the first?): the Names job
+(`ci/project/names.py`, `ci/project/jobs/names.sh`, on the host runner) parses every public header
+with a pinned libclang (18.1.1) and Clang 18's built-in headers, and reports a local that hides a
+variable of an enclosing namespace (cases 1 and 2: rename it) and two kinds under one name in one
+namespace (case 3: a question for the user, whose decision is declared in `ci/project/names.yml`).
+A local that hides a type is legal and silent on every compiler of the CI (MSVC compiles
+`headers_together.cpp` without a word on such names): not reported. Its first run found one latent
+case, a local `sum` in `lever::probability::mean` that hides the reducer `lever::sum` (renamed
+`total`); reintroducing the past breakages — the local `all`, `lever::one` at the namespace's scope,
+a free `real(z)` — each fails the job, the second with the thirteen locals it would hide.

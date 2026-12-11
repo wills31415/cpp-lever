@@ -60,6 +60,18 @@ runs with `uv run` (`tools/references/elementary.py`, `special.py` and `real.py`
 values (charter §7.6) needs a dedicated release, the user's decision; until then the mpmath vectors
 are committed (design/decisions.md S13).
 
+## Names
+
+The Names job (design/decisions.md S52; `ci/project/names.py`, on the host runner, blocking) reads the
+syntax tree of every public header (`tests/core/headers_together.cpp`, parsed by a pinned libclang
+with Clang 18's built-in headers) and reports two kinds of conflict: a variable, parameter or alias of
+a function body — templates included — that hides a variable of an enclosing namespace (MSVC's C4459,
+which GCC and Clang do not report for template bodies: found here in seconds, on every platform; the
+internal name is renamed), and two kinds of declaration under one name in one namespace (a type and a
+function…; a hidden friend counts in its class's namespace). When both are public, it is a question
+of design for the user, whose decision is declared in `ci/project/names.yml` with its number; an
+entry whose conflict no longer exists fails the job.
+
 ## Determinism
 
 - **Inventory** = F(Project file, declared tables): `ci/engine/inventory.py show` prints it with the

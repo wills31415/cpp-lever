@@ -3,7 +3,7 @@
 #   python ci/engine/inventory.py write
 # A test recomputes it from the Project file on each pull request and fails on any
 # difference, so a change to the promise shows the added or removed jobs in this diff.
-# Total: 25 jobs
+# Total: 26 jobs
 
 ## Configuration jobs (20)
 Release · GCC 14 · linux-x86_64  [ubuntu-24.04, container gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13]
@@ -27,9 +27,10 @@ Release · MSVC · windows-x86_64  [windows-2025]
 Verification · MSVC · windows-x86_64  [windows-2025]
 FMA · MSVC · windows-x86_64  [windows-2025]
 
-## Unique jobs (4)
+## Unique jobs (5)
 Architecture · GCC 14 · linux-x86_64  [ubuntu-24.04, container gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13]
 References · GCC 14 · linux-x86_64  [ubuntu-24.04]
+Names · GCC 14 · linux-x86_64  [ubuntu-24.04]
 Concurrency · GCC 14 · linux-x86_64  [ubuntu-24.04, container gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13]
 Package · GCC 14 · linux-x86_64  [ubuntu-24.04, container gcc:14.4.0@sha256:3538517a3479cabe7084f8cabe40558a7b0d55cfbb4903869c2ff13454828d13]
 
