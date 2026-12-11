@@ -1,4 +1,4 @@
-// The elementary functions on certified numbers (design/decisions.md S14): lever::exp(x) encloses
+// The elementary functions on certified numbers (design/decisions.md S14, S53): lever::exp(x) encloses
 // the exponential of the number that x encloses, and likewise exp2, expm1, log, log2, log10, log1p,
 // pow, sin, cos, tan, atan and atan2, with the names of <lever/elementary.hpp>.
 //
@@ -11,7 +11,7 @@
 // between the neighbours of r, so each bound lies within one ulp of the tightest enclosure, and is r
 // itself where a theorem makes the value a floating-point number (exp(0) = 1, log(1) = 0,
 // exp2(n) = 2^n, log2(2^n) = n, log10(10^n) = n, sin(0) = 0, cos(0) = 1, pow(x, 1) = x, pow(x, n)
-// for an integer |n| ≤ 64 when x^n is a floating-point number (checked in rationals), …; by
+// for an integer |n| ≤ 64 when x^n is a floating-point number, …; by
 // Lindemann–Weierstrass, exp, log, sin, cos, tan and atan take no other floating-point value at a
 // floating-point argument): the image of such a point is a point. Elsewhere (pow at a non-integer
 // exponent, say) the bound is the neighbour, even when the value happens to be exact. Ranges are kept: exp ≥ 0,
@@ -25,11 +25,12 @@
 // x > 0 unless y > 0 (charter §5.5); integer and rational exponents of certified numbers, which
 // accept a negative base, are to come.
 //
-// Not included by <lever/elementary.hpp>: this header includes <lever/certified.hpp>, hence
-// lever::rational and lever::integer, which the functions on float and double do not need (S4).
+// For every type of the protocol of enclosures (<lever/core/enclosure.hpp>: lever::certified<F>
+// declares it), without including it: part of <lever/elementary.hpp>, and lever::exp(x) works with the
+// headers of the two domains, in any order (S53).
 #pragma once
 
-#include <lever/certified/certified.hpp>
+#include <lever/core/enclosure.hpp>
 #include <lever/core/outside_domain.hpp>
 #include <lever/elementary/exponential.hpp>
 #include <lever/elementary/trigonometric.hpp>
@@ -38,6 +39,7 @@
 #include <lever/fpa/rounding.hpp>
 #include <lever/logic/undecidable.hpp>
 
+#include <bit>
 #include <cstdint>
 #include <limits>
 
@@ -45,7 +47,11 @@ LEVER_FPA_PROTECTED_BEGIN
 
 namespace lever::elementary::detail {
 
-using access = ::lever::detail::certified_access;
+// The enclosure [low, high] of the type X, through its access (S14: never from a user's bounds).
+template <class X>
+constexpr std::remove_cvref_t<X> enclose(enclosure_bounds_t<X> low, enclosure_bounds_t<X> high) {
+    return enclosure_access_t<X>::from_bounds(low, high);
+}
 
 // The bounds of the exact value of a function whose correct rounding is r: r itself when the value
 // is exact, its neighbours otherwise.
@@ -77,11 +83,12 @@ constexpr F at_most(F x, F ceiling) noexcept {
 }
 
 // The image of x by an increasing function f, `exact(t, f(t))` telling when f(t) is exact.
-template <class F, class Function, class Exact>
-constexpr certified<F> increasing(certified<F> const& x, Function f, Exact exact) {
+template <class X, class Function, class Exact>
+constexpr X increasing(X const& x, Function f, Exact exact) {
+    using F = enclosure_bounds_t<X>;
     F const low = f(x.lower());
     F const high = f(x.upper());
-    return access::from_bounds(down_from(low, exact(x.lower(), low)), up_from(high, exact(x.upper(), high)));
+    return enclose<X>(down_from(low, exact(x.lower(), low)), up_from(high, exact(x.upper(), high)));
 }
 
 // Whether t is an integer (finite).
@@ -98,8 +105,8 @@ constexpr bool is_integral(F t) noexcept {
 
 // The domain (edge, +∞) of a logarithm: entirely outside, lever::outside_domain; across its edge,
 // lever::undecidable.
-template <class F>
-constexpr void require_above(certified<F> const& x, F edge, char const* outside) {
+template <class X>
+constexpr void require_above(X const& x, enclosure_bounds_t<X> edge, char const* outside) {
     if (x.upper() <= edge) {
         throw lever::outside_domain(outside);
     }
@@ -135,20 +142,21 @@ constexpr bool locate(double t, quadrants& q) noexcept {
 // sin (shift 0) or cos (shift 1) of x: the values at the bounds, and ±1 when an extremum j·π/2 may
 // lie inside (sin: j ≡ 1 (max) or 3 (min) modulo 4; cos: j ≡ 0 or 2). The exact value at a
 // floating-point t is f(t) only for t = 0.
-template <class F, class Function>
-constexpr certified<F> periodic(certified<F> const& x, Function f, int shift) {
+template <class X, class Function>
+constexpr X periodic(X const& x, Function f, int shift) {
+    using F = enclosure_bounds_t<X>;
     auto const exact = [](F t, F) { return fpa::detail::is_zero(t); };
     F const one(1);
     F const at_lower = f(x.lower());
     F const at_upper = f(x.upper());
     if (x.lower() == x.upper()) { // a point: no extremum strictly inside
-        return access::from_bounds(at_least(down_from(at_lower, exact(x.lower(), at_lower)), -one),
+        return enclose<X>(at_least(down_from(at_lower, exact(x.lower(), at_lower)), -one),
                                    at_most(up_from(at_lower, exact(x.lower(), at_lower)), one));
     }
     quadrants qa{}, qb{};
     if (!locate(static_cast<double>(x.lower()), qa) || !locate(static_cast<double>(x.upper()), qb) ||
         qb.high - qa.low >= 4) {
-        return access::from_bounds(-one, one);
+        return enclose<X>(-one, one);
     }
     F const down_lower = down_from(at_lower, exact(x.lower(), at_lower));
     F const down_upper = down_from(at_upper, exact(x.upper(), at_upper));
@@ -164,7 +172,7 @@ constexpr certified<F> periodic(certified<F> const& x, Function f, int shift) {
             low = -one;
         }
     }
-    return access::from_bounds(at_least(low, -one), at_most(high, one));
+    return enclose<X>(at_least(low, -one), at_most(high, one));
 }
 
 // 10^n exactly for 0 ≤ n ≤ 22 (binary64) or 10 (binary32), the powers of ten that are
@@ -182,6 +190,47 @@ constexpr F exact_power_of_ten(F n) noexcept {
     return p;
 }
 
+// Whether a^n is a floating-point number of F, for a > 0 finite and an integer n, 0 < |n| ≤ 64:
+// with a = m · 2^e, m odd, a^n = m^n · 2^(en) is one exactly when m^n fits the significand (m = 1 for
+// n < 0) and its bits lie within the exponent range, subnormals included. Exact integer arithmetic on
+// the significand: no rational needed.
+template <class F>
+constexpr bool exact_power(F a, int n) noexcept {
+    using U = fpa::detail::bits_of<F>;
+    constexpr int p = fpa::detail::precision<F>;
+    U const bits = fpa::detail::magnitude(a);
+    U const fraction = bits & ((U{1} << fpa::detail::fraction_bits<F>) - 1);
+    int const biased = static_cast<int>(bits >> fpa::detail::fraction_bits<F>);
+    std::uint64_t m = biased == 0 ? fraction : (fraction | (U{1} << fpa::detail::fraction_bits<F>));
+    // a = m · 2^e: e the exponent of the significand's last bit (normal: biased − bias − (p − 1)).
+    long e = biased == 0 ? static_cast<long>(fpa::detail::min_exponent<F> - fpa::detail::fraction_bits<F>)
+                         : static_cast<long>(biased) - (1 - fpa::detail::min_exponent<F>) - fpa::detail::fraction_bits<F>;
+    while ((m & 1) == 0) {
+        m >>= 1;
+        ++e;
+    }
+    std::uint64_t power = 1;
+    if (n < 0) {
+        if (m != 1) {
+            return false; // 1/m^|n| has infinitely many bits
+        }
+    } else {
+        for (int i = 0; i < n; ++i) {
+            if (power > (std::uint64_t{1} << p) / m) {
+                return false; // m^n would have more bits than the significand holds
+            }
+            power *= m; // ≤ 2^p: no overflow
+            if (power >> p != 0) {
+                return false;
+            }
+        }
+    }
+    long const low = e * n;                                   // the exponent of the last bit
+    long const high = low + std::bit_width(power) - 1;         // of the first bit
+    return low >= static_cast<long>(fpa::detail::min_exponent<F> - fpa::detail::fraction_bits<F>) &&
+           high <= static_cast<long>(std::numeric_limits<F>::max_exponent - 1);
+}
+
 } // namespace lever::elementary::detail
 
 LEVER_FPA_PROTECTED_END
@@ -191,43 +240,48 @@ LEVER_FPA_PROTECTED_BEGIN
 namespace lever {
 
 // e^x, 2^x and e^x − 1: increasing on ℝ; exact at 0 (and 2^n at integers), at −∞ the limits 0 and −1.
-template <fpa::binary_format F>
-constexpr certified<F> exp(certified<F> const& x) {
+template <enclosure X>
+constexpr X exp(X const& x) {
+    using F = enclosure_bounds_t<X>;
     using namespace elementary::detail;
     auto const r = increasing(x, [](F t) { return lever::exp(t); },
                               [](F t, F v) { return fpa::detail::is_zero(t) || exact_limit(t, v); });
-    return access::from_bounds(at_least(r.lower(), F(0)), r.upper());
+    return enclose<X>(at_least(r.lower(), F(0)), r.upper());
 }
 
-template <fpa::binary_format F>
-constexpr certified<F> exp2(certified<F> const& x) {
+template <enclosure X>
+constexpr X exp2(X const& x) {
+    using F = enclosure_bounds_t<X>;
     using namespace elementary::detail;
     auto const r = increasing(x, [](F t) { return lever::exp2(t); }, [](F t, F v) {
         // 2^n is exact for an integer n when the result is neither 0 nor ∞ (no underflow, no overflow).
         return exact_limit(t, v) || (is_integral(t) && !fpa::detail::is_zero(v) && fpa::detail::is_finite(v));
     });
-    return access::from_bounds(at_least(r.lower(), F(0)), r.upper());
+    return enclose<X>(at_least(r.lower(), F(0)), r.upper());
 }
 
-template <fpa::binary_format F>
-constexpr certified<F> expm1(certified<F> const& x) {
+template <enclosure X>
+constexpr X expm1(X const& x) {
+    using F = enclosure_bounds_t<X>;
     using namespace elementary::detail;
     auto const r = increasing(x, [](F t) { return lever::expm1(t); },
                               [](F t, F v) { return fpa::detail::is_zero(t) || exact_limit(t, v); });
-    return access::from_bounds(at_least(r.lower(), F(-1)), r.upper());
+    return enclose<X>(at_least(r.lower(), F(-1)), r.upper());
 }
 
 // Logarithms: increasing on their domain (0, +∞) ((−1, +∞) for log1p).
-template <fpa::binary_format F>
-constexpr certified<F> log(certified<F> const& x) {
+template <enclosure X>
+constexpr X log(X const& x) {
+    using F = enclosure_bounds_t<X>;
     using namespace elementary::detail;
     require_above(x, F(0), "lever::log: the logarithm of a number that is not positive");
     return increasing(x, [](F t) { return lever::log(t); },
                       [](F t, F v) { return t == F(1) || exact_limit(t, v); });
 }
 
-template <fpa::binary_format F>
-constexpr certified<F> log2(certified<F> const& x) {
+template <enclosure X>
+constexpr X log2(X const& x) {
+    using F = enclosure_bounds_t<X>;
     using namespace elementary::detail;
     require_above(x, F(0), "lever::log2: the logarithm of a number that is not positive");
     return increasing(x, [](F t) { return lever::log2(t); }, [](F t, F v) {
@@ -236,16 +290,18 @@ constexpr certified<F> log2(certified<F> const& x) {
     });
 }
 
-template <fpa::binary_format F>
-constexpr certified<F> log10(certified<F> const& x) {
+template <enclosure X>
+constexpr X log10(X const& x) {
+    using F = enclosure_bounds_t<X>;
     using namespace elementary::detail;
     require_above(x, F(0), "lever::log10: the logarithm of a number that is not positive");
     return increasing(x, [](F t) { return lever::log10(t); },
                       [](F t, F v) { return exact_limit(t, v) || exact_power_of_ten(v) == t; }); // 10^n
 }
 
-template <fpa::binary_format F>
-constexpr certified<F> log1p(certified<F> const& x) {
+template <enclosure X>
+constexpr X log1p(X const& x) {
+    using F = enclosure_bounds_t<X>;
     using namespace elementary::detail;
     require_above(x, F(-1), "lever::log1p: the logarithm of a number that is not greater than −1");
     return increasing(x, [](F t) { return lever::log1p(t); },
@@ -253,27 +309,31 @@ constexpr certified<F> log1p(certified<F> const& x) {
 }
 
 // atan: increasing on ℝ, exact at 0 only (its limits ±π/2 are not floating-point numbers).
-template <fpa::binary_format F>
-constexpr certified<F> atan(certified<F> const& x) {
+template <enclosure X>
+constexpr X atan(X const& x) {
+    using F = enclosure_bounds_t<X>;
     using namespace elementary::detail;
     return increasing(x, [](F t) { return lever::atan(t); }, [](F t, F) { return fpa::detail::is_zero(t); });
 }
 
-template <fpa::binary_format F>
-constexpr certified<F> sin(certified<F> const& x) {
+template <enclosure X>
+constexpr X sin(X const& x) {
+    using F = enclosure_bounds_t<X>;
     return elementary::detail::periodic(x, [](F t) { return lever::sin(t); }, 0);
 }
 
-template <fpa::binary_format F>
-constexpr certified<F> cos(certified<F> const& x) {
+template <enclosure X>
+constexpr X cos(X const& x) {
+    using F = enclosure_bounds_t<X>;
     return elementary::detail::periodic(x, [](F t) { return lever::cos(t); }, 1);
 }
 
 // tan: increasing between its poles (2k + 1)·π/2. An enclosure that may contain a pole:
 // lever::undecidable (the number may be the pole, where tan is not defined; a floating-point number
 // never is one, so a point always has a value).
-template <fpa::binary_format F>
-constexpr certified<F> tan(certified<F> const& x) {
+template <enclosure X>
+constexpr X tan(X const& x) {
+    using F = enclosure_bounds_t<X>;
     using namespace elementary::detail;
     auto const exact = [](F t, F) { return fpa::detail::is_zero(t); };
     if (x.lower() != x.upper()) {
@@ -292,8 +352,9 @@ constexpr certified<F> tan(certified<F> const& x) {
 
 // x^y for a real exponent y (charter §5.5): defined for x > 0, and for x = 0 when y > 0. Monotone in
 // each variable, so its extremes over the box are at the corners.
-template <fpa::binary_format F>
-constexpr certified<F> pow(certified<F> const& x, certified<F> const& y) {
+template <enclosure X>
+constexpr X pow(X const& x, X const& y) {
+    using F = enclosure_bounds_t<X>;
     using namespace elementary::detail;
     constexpr F unbounded = std::numeric_limits<F>::infinity();
     if (x.upper() < F(0) || (fpa::detail::is_zero(x.upper()) && y.upper() <= F(0))) {
@@ -304,10 +365,10 @@ constexpr certified<F> pow(certified<F> const& x, certified<F> const& y) {
     }
     if (!fpa::detail::is_finite(x.upper()) || !fpa::detail::is_finite(y.lower()) ||
         !fpa::detail::is_finite(y.upper())) {
-        return access::from_bounds(F(0), unbounded);
+        return enclose<X>(F(0), unbounded);
     }
     // a^b exact: 1^b, a^0, a^1, 0^b for b > 0, and a^n for an integer |n| ≤ 64 when r, neither 0 nor
-    // ∞, is a^n (checked in rationals).
+    // ∞, is a^n: a^n is a floating-point number (exact_power).
     auto const exact = [](F a, F b, F r) {
         if (a == F(1) || fpa::detail::is_zero(b) || b == F(1) || fpa::detail::is_zero(a)) {
             return true;
@@ -315,7 +376,7 @@ constexpr certified<F> pow(certified<F> const& x, certified<F> const& y) {
         if (!is_integral(b) || b < F(-64) || F(64) < b || fpa::detail::is_zero(r) || !fpa::detail::is_finite(r)) {
             return false;
         }
-        return lever::pow(rational(a), static_cast<int>(b)) == rational(r);
+        return exact_power(a, static_cast<int>(b));
     };
     F const as[2] = {x.lower(), x.upper()};
     F const bs[2] = {y.lower(), y.upper()};
@@ -331,14 +392,15 @@ constexpr certified<F> pow(certified<F> const& x, certified<F> const& y) {
             high = high < up ? up : high;
         }
     }
-    return access::from_bounds(at_least(low, F(0)), high);
+    return enclose<X>(at_least(low, F(0)), high);
 }
 
 // atan2(y, x): the angle of the point (x, y) in (−π, π]. Over a box that neither contains the origin
 // nor meets the cut (y = 0, x < 0), the angle is continuous and its extremes are at the corners;
 // otherwise lever::undecidable, and lever::outside_domain for the point (0, 0) itself.
-template <fpa::binary_format F>
-constexpr certified<F> atan2(certified<F> const& y, certified<F> const& x) {
+template <enclosure X>
+constexpr X atan2(X const& y, X const& x) {
+    using F = enclosure_bounds_t<X>;
     using namespace elementary::detail;
     constexpr F unbounded = std::numeric_limits<F>::infinity();
     bool const x_may_be_zero = x.lower() <= F(0) && F(0) <= x.upper();
@@ -367,7 +429,7 @@ constexpr certified<F> atan2(certified<F> const& y, certified<F> const& x) {
             high = high < up ? up : high;
         }
     }
-    return access::from_bounds(low, high);
+    return enclose<X>(low, high);
 }
 
 } // namespace lever

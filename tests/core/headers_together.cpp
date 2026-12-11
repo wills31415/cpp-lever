@@ -19,6 +19,7 @@
 #include <lever/core/complex_number.hpp>
 #include <lever/core/conformance.hpp>
 #include <lever/core/contract.hpp>
+#include <lever/core/enclosure.hpp>
 #include <lever/core/floating.hpp>
 #include <lever/core/lifetimebound.hpp>
 #include <lever/core/mix.hpp>

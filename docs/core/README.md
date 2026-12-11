@@ -84,6 +84,13 @@ The protocol of complex numbers (S53): a type that declares `using lever_complex
 `elementary` (`lever::complex_number`, `lever::complex_number_over<Z, K>`). `lever::complex<K>`
 declares it.
 
+## Enclosures — `<lever/core/enclosure.hpp>`
+
+The protocol of enclosures (S53): a type that declares `lever_enclosure_bounds` (F) and
+`lever_enclosure_access` (its own access, in a detail namespace, with `from_bounds(low, high)`), and
+offers `lower()` and `upper()`, is an enclosure over F for the functions of `elementary`
+(`lever::enclosure`). `lever::certified<F>` declares it; the access stays the library's (S14).
+
 ## Shapes — `<lever/core/shape.hpp>`
 
 `lever::dynamic_extent`, an extent known only at run time (arrays, matrices), and

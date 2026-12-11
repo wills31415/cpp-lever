@@ -45,8 +45,10 @@ the converse explicitly (rounded outward).
 
 `lever::min` and `lever::max` are the objects of [`core`](../core/README.md), qualified (not found by argument-dependent lookup).
 
-The elementary functions on certified numbers are in `<lever/elementary/certified.hpp>`
-([`elementary`](../elementary/README.md)).
+The elementary functions apply to certified numbers with `<lever/elementary.hpp>`, in any order
+([`elementary`](../elementary/README.md)): `certified<F>` declares the protocol of enclosures
+(`<lever/core/enclosure.hpp>`, S53), its access kept to the library. The named constants come with this
+header: `lever::numbers::pi_v<certified<double>>`, the tightest enclosure.
 
 ## Design
 

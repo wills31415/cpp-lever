@@ -5,8 +5,8 @@
 // correct roundings at the bounds), points where a theorem makes the value exact, the domains
 // (lever::outside_domain outside, lever::undecidable across an edge or a pole), float, and constant
 // evaluation.
-#include <lever/elementary/certified.hpp>
-#include <lever/elementary.hpp>
+#include <lever/certified.hpp>
+#include <lever/elementary.hpp> // after the type: the order does not matter (S53)
 
 #include "../support/check.hpp"
 #include "../certified/check.hpp"
@@ -115,7 +115,49 @@ void check_inclusion(char const* name, C const& x, Point f, Enclosure f_of, std:
 
 } // namespace
 
+// exact_power (whether a^n is a floating-point number, for pow's exact corners) against exact rational
+// arithmetic, the check it replaced (S53): odd significands times powers of two, every n in [−64, 64],
+// across the exponent range, in binary64 and binary32.
+// The protocol of enclosures (S53): certified numbers declare it; a type with bounds but no access of
+// the library does not, and gets no function.
+struct bounds_only {
+    using lever_enclosure_bounds = double;
+    double lower() const { return 0; }
+    double upper() const { return 1; }
+};
+static_assert(lever::enclosure<lever::certified<double>> && lever::enclosure<lever::certified<float>>);
+template <class X>
+concept has_exp = requires(X const& x) { lever::exp(x); };
+static_assert(!lever::enclosure<bounds_only> && !has_exp<bounds_only> && has_exp<lever::certified<double>>);
+
+template <class F>
+void check_exact_power() {
+    for (std::uint64_t m : {1u, 3u, 5u, 7u, 9u, 15u, 255u, 1023u, 4095u, 94906265u, 2097151u}) {
+        for (int e : {-1074, -1000, -600, -149, -126, -60, -1, 0, 1, 7, 52, 100, 500, 1000}) {
+            F const a = static_cast<F>(static_cast<double>(m) * lever::fpa::detail::two_to<double>(e < -1022 ? -1022 : e) *
+                                       (e < -1022 ? lever::fpa::detail::two_to<double>(e + 1022) : 1.0));
+            if (!(a > F(0)) || !lever::fpa::detail::is_finite(a)) {
+                continue;
+            }
+            for (int n = -64; n <= 64; ++n) {
+                if (n == 0) {
+                    continue;
+                }
+                lever::rational const q = lever::pow(lever::rational(a), n);
+                F const r = static_cast<F>(q);
+                bool const expected = lever::fpa::detail::is_finite(r) && lever::rational(r) == q;
+                if (lever::elementary::detail::exact_power(a, n) != expected) {
+                    std::fprintf(stderr, "exact_power(%a, %d): expected %d\n", static_cast<double>(a), n, expected);
+                    ++lever::test::failures;
+                }
+            }
+        }
+    }
+}
+
 int main() {
+    check_exact_power<double>();
+    check_exact_power<float>();
     double const half_pi = 0x1.921fb54442d18p0;
     for (std::uint64_t i = 0; i < 2000; ++i) {
         double a = uniform(lever::mix(107, 3 * i), -50, 50);

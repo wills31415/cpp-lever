@@ -186,6 +186,10 @@ constexpr rational as_rational(E const& e) {
 template <fpa::binary_format F>
 class certified {
 public:
+    // The protocol of enclosures (<lever/core/enclosure.hpp>, design/decisions.md S53): the functions of
+    // lever/elementary build their results through the library's access, never from a user's bounds.
+    using lever_enclosure_bounds = F;
+    using lever_enclosure_access = detail::certified_access;
     using value_type = F;
 
     // The point 0.
