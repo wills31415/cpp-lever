@@ -2,7 +2,8 @@
 // rounded, against the exact powers of tools/references/complex_functions.py (Python's fractions,
 // rank 1), at run time and on a stride in constant evaluation; exact values and midpoints; the signs
 // of the zero parts on the axes (the limit from the side the zero names); the exceptional values.
-// Over exact parts, the exact power.
+// Over exact parts, the exact power. z^w and z^x with lever::approximate against mpmath: each part
+// within 3 ulps plus 2^−64 (1 + |w log z|) |z^w|; the integer exponents and the axes exact.
 #include <lever/complex.hpp>
 #include <lever/elementary.hpp>
 
@@ -60,6 +61,40 @@ static_assert(!negative(lever::pow(C{0.0, 1.0}, 2).imag()) && negative(lever::po
 template <class Z, class N>
 concept power = requires(Z z, N n) { lever::pow(z, n); };
 static_assert(power<C, int> && power<C, unsigned long long> && power<C, short> && !power<C, bool>);
+static_assert(!power<C, double> && !power<C, C>); // a real or complex exponent: lever::approximate
+
+// The approximate powers: exact on the axes and for the integer exponents.
+using lever::approximate;
+static_assert(lever::pow(C{-4.0, 0.0}, 0.5, approximate) == C{0.0, 2.0} && lever::pow(C{-4.0, -0.0}, 0.5, approximate) == C{0.0, -2.0});
+static_assert(lever::pow(C{2.0, 3.0}, 2.0, approximate) == lever::pow(C{2.0, 3.0}, 2));
+static_assert(lever::pow(C{2.0, 3.0}, C{-3.0, 0.0}, approximate) == lever::pow(C{2.0, 3.0}, -3));
+static_assert(lever::pow(C{9.0, 0.0}, 0.5, approximate) == C{3.0, 0.0} && lever::pow(C{0.0, 0.0}, C{2.5, 1.0}, approximate) == C{0.0, 0.0});
+static_assert(lever::pow(C{0.0, 0.0}, -1.5, approximate).real() == std::numeric_limits<double>::infinity());
+
+double worst_ulps = 0;
+
+void approximate_powers() {
+    int index = 0;
+    for (auto const& c : vectors::approximate_power_cases) {
+        C const r = lever::pow(C{from(c.a), from(c.b)}, C{from(c.c), from(c.d)}, approximate);
+        double const modulus = from(c.modulus), scale = from(c.scale);
+        for (int part = 0; part < 2; ++part) {
+            vectors::value const v = part == 0 ? c.re : c.im;
+            double const x = part == 0 ? r.real() : r.imag(), hi = from(v.hi), lo = from(v.lo);
+            double const unit = lever::fpa::detail::ulp_of(hi);
+            double const error = (x - hi) - lo < 0 ? -((x - hi) - lo) : (x - hi) - lo;
+            double const allowed = 3 * unit + 0x1p-64 * (1 + scale) * modulus;
+            if (error / unit > worst_ulps && (hi < 0 ? -hi : hi) > modulus * 0x1p-20) worst_ulps = error / unit;
+            if (!(error <= allowed)) {
+                std::fprintf(stderr, "case %d: %s part of (%a %+ai)^(%a %+ai) off by %g ulps\n", index, part == 0 ? "real" : "imaginary",
+                             from(c.a), from(c.b), from(c.c), from(c.d), error / unit);
+                ++lever::test::failures;
+            }
+        }
+        ++index;
+    }
+    std::printf("%d approximate powers; worst %.3f ulps\n", index, worst_ulps);
+}
 
 } // namespace
 
@@ -80,6 +115,8 @@ int main() {
     LEVER_TEST_CHECK(lever::pow(C{0.0, 1.0}, std::numeric_limits<long long>::min()) == C{1.0, 0.0});
     LEVER_TEST_CHECK(lever::pow(C{0.0, 0.0}, -2) == C{inf, 0.0} && lever::pow(C{0.0, 0.0}, 3) == C{0.0, 0.0});
     LEVER_TEST_CHECK(lever::pow(C{inf, 0.0}, 2).real() == inf);
+
+    approximate_powers();
 
     // Over exact parts: the exact power.
     using G = lever::complex<lever::integer>;

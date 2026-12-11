@@ -1,9 +1,12 @@
-// Integer powers of complex numbers over double, correctly rounded (design/decisions.md S55):
+// Powers of complex numbers over double (design/decisions.md S55): z^n correctly rounded, z^w and z^x
+// approximate.
 //
 //     lever::complex<double> const z{2.0, 3.0};
 //     lever::pow(z, 2);                    // −5 + 12i exactly
 //     lever::pow(lever::complex<double>{0.0, 1.0}, 2);   // i² = −1 + 0i
 //     lever::pow(z, -3);                   // each part the correct rounding of the part of z⁻³
+//     lever::pow(z, lever::complex<double>{0.5, 1.0}, lever::approximate);   // e^(w log z)
+//     lever::pow(lever::complex<double>{-4.0, 0.0}, 0.5, lever::approximate); // 0 + 2i exactly
 //
 // z^n for a machine integer n: each part is the exact part of z^n rounded to nearest, ties to even
 // (subnormals and overflow included) — the reference, so the call needs no lever::approximate. The
@@ -23,13 +26,26 @@
 // n > 0, 0 for n < 0: (∞ + 0i)² = ∞ + 0i); elsewhere, and for a NaN part, the textbook products of
 // IEEE arithmetic.
 //
+// z^w = e^(w log z) for a complex w, and z^x for a double x, asked for with lever::approximate (the
+// principal value: log z cut along the negative real axis, the side named by the sign of a zero
+// imaginary part, as log): each part within 3 ulps of its exact value plus 2^−64 (1 + |w log z|) |z^w|
+// — the error of the angle w arg z, which matters only for a part far below the modulus (measured: 1.4
+// ulps, and 2^−68.8 (1 + |w log z|) |z^w| beyond 3 ulps near a zero of a part). An integer exponent
+// (x, or w real with an integer value) gives the correctly rounded power of pow(z, n); on an axis with
+// a real exponent, the angle is an exact multiple of π/2 (cos πt, sin πt): (−4 + 0i)^0.5 = 0 + 2i. 0^w
+// = 0 for Re w > 0, +∞ + 0i for a real w < 0, NaN otherwise; infinite and NaN parts follow e^(w log z)
+// in IEEE arithmetic. The untagged calls are refused (S27).
+//
 // For every type of the protocol of complex numbers over double (<lever/core/complex_number.hpp>:
 // lever::complex<double> declares it), without including it: part of <lever/elementary.hpp>.
 #pragma once
 
 #include <lever/bigint/natural.hpp>
+#include <lever/core/approximate.hpp>
 #include <lever/core/complex_number.hpp>
 #include <lever/elementary/detail/primitives.hpp>
+#include <lever/elementary/exponential.hpp>
+#include <lever/elementary/trigonometric.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/fpa/representation.hpp>
 
@@ -399,12 +415,14 @@ constexpr double magnitude_power(double c, std::uint64_t m, bool inverse, std::i
     return real_power(c, m, inverse, extra);
 }
 
-// The textbook powering of IEEE arithmetic: NaN parts, and infinite parts off the axes and diagonals.
-struct textbook_parts {
+// Two parts.
+struct units {
     double re, im;
 };
 
-constexpr textbook_parts textbook(double a, double b, std::uint64_t m, bool inverse) noexcept {
+// The textbook powering of IEEE arithmetic: NaN parts, and infinite parts off the axes and diagonals.
+
+constexpr units textbook(double a, double b, std::uint64_t m, bool inverse) noexcept {
     double xr = 1.0, xi = 0.0, br = a, bi = b;
     for (std::uint64_t k = m; k != 0; k >>= 1) {
         if ((k & 1u) != 0) {
@@ -428,45 +446,189 @@ constexpr textbook_parts textbook(double a, double b, std::uint64_t m, bool inve
 // −1 when odd(k) and negative, else 1: the sign of c^k.
 constexpr double sign_of_power(bool negative, std::uint64_t k) noexcept { return negative && (k & 1u) != 0 ? -1.0 : 1.0; }
 
-struct units {
-    double re, im;
-};
-
 // i^k, k in [0, 3].
 constexpr units unit_power(std::uint64_t k) noexcept {
     constexpr units table[] = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
     return table[k & 3u];
 }
 
+// ---- z^w = e^(w log z), approximate ------------------------------------------------------------------
+//
+// log z = L + iΘ in double-double: L = ½ log(a² + b²) + k ln 2 (the parts scaled by 2^−k, the sum of
+// squares exact to 2^−104, log_accurate: 2^−72 relatively plus 2^−80 absolutely), Θ = arg z (atan_kernel,
+// 2^−66 relatively); u + iv = w log z (products in double-double); e^u (the fast phase of exp, its
+// argument in double-double, the exponent kept apart) and cos v, sin v (the reduction of v_hi, v_lo
+// added to the reduced argument). An absolute error δ on u and v makes a relative error δ on the
+// modulus and an absolute error δ |z^w| on each part.
+
+struct dd_complex {
+    double_double re, im;
+};
+
+// x · 2^k rounded once (into the subnormals, or ±∞ beyond the overflow).
+constexpr double scale_rounded(double x, std::int64_t k) noexcept {
+    if (x == 0 || !fpa::detail::is_finite(x)) {
+        return x;
+    }
+    std::int64_t const target = fpa::detail::exponent_of(x) + k;
+    if (target >= 1024) {
+        return fpa::detail::sign_bit(x) ? -infinity : infinity;
+    }
+    if (target < -1080) {
+        return fpa::detail::sign_bit(x) ? -0.0 : 0.0;
+    }
+    if (target >= -1022) {
+        return scaled(x, k);
+    }
+    int const to_least = -1022 - fpa::detail::exponent_of(x); // x 2^to_least: normal, exponent −1022
+    return fpa::detail::unfused_mul(scaled(x, to_least), fpa::detail::two_to<double>(static_cast<int>(k - to_least)));
+}
+
+// log z in double-double, z finite and nonzero.
+constexpr dd_complex logarithm(double a, double b) noexcept {
+    using namespace elementary::detail;
+    double const ax = absolute(a), ay = absolute(b);
+    double const m = ax > ay ? ax : ay;
+    int const k = fpa::detail::exponent_of(m);
+    double const as = scale_rounded(a, -k), bs = scale_rounded(b, -k); // the larger in [1, 2), exact
+    double_double const s = dd_sum(dd_product(as, 0.0, as, 0.0), dd_product(bs, 0.0, bs, 0.0)); // in [1, 8)
+    auto const [l, l_lo] = log_accurate(bits(s.hi));
+    double_double const half = fast_two_sum(0.5 * l, 0.5 * (l_lo + s.lo / s.hi));
+    auto const [kl, kl_error] = two_product(static_cast<double>(k), ln2_hi);
+    double_double const re = dd_sum(half, fast_two_sum(kl, kl_error + static_cast<double>(k) * ln2_lo));
+    // arg z: the ratio of the smaller part to the larger, atan_kernel, then the quadrant.
+    bool const swap = ay > ax;
+    double_double const q = divide({swap ? ax : ay, 0.0}, {swap ? ay : ax, 0.0});
+    double_double angle = atan_kernel(q.hi, q.lo);
+    if (swap) {
+        angle = subtract_from(pio2_hi, pio2_lo, angle);
+    }
+    if (fpa::detail::sign_bit(a)) {
+        angle = subtract_from(pi_hi, pi_lo, angle);
+    }
+    if (fpa::detail::sign_bit(b)) {
+        angle = {-angle.hi, -angle.lo};
+    }
+    return {re, angle};
+}
+
+// (c + id)(L + iΘ) in double-double.
+constexpr dd_complex times(double c, double d, dd_complex const& l) noexcept {
+    auto const product = [](double x, double_double y) {
+        auto const [p, p_error] = two_product(x, y.hi);
+        return fast_two_sum(p, p_error + x * y.lo);
+    };
+    double_double const cl = product(c, l.re), dt = product(d, l.im), ct = product(c, l.im), dl = product(d, l.re);
+    return {dd_sum(cl, {-dt.hi, -dt.lo}), dd_sum(ct, dl)};
+}
+
+// cos v and sin v, v in double-double (finite).
+constexpr dd_complex cis(double_double v) noexcept {
+    using namespace elementary::detail;
+    bool const negative = v.hi < 0;
+    auto const [quadrant, r_hi, r_lo] = reduce(negative ? -v.hi : v.hi);
+    auto const [rh, rl] = two_sum(r_hi, r_lo + (negative ? -v.lo : v.lo));
+    sincos_point const point = sincos_prepare(rh, rl);
+    double_double const s = sin_of(point), c = cos_of(point);
+    double_double sine{}, cosine{};
+    switch (quadrant & 3) {
+    case 0:
+        sine = s;
+        cosine = c;
+        break;
+    case 1:
+        sine = c;
+        cosine = {-s.hi, -s.lo};
+        break;
+    case 2:
+        sine = {-s.hi, -s.lo};
+        cosine = {-c.hi, -c.lo};
+        break;
+    default:
+        sine = {-c.hi, -c.lo};
+        cosine = s;
+        break;
+    }
+    if (negative) {
+        sine = {-sine.hi, -sine.lo};
+    }
+    return {cosine, sine};
+}
+
+// e^u (cos v + i sin v), w = u + iv in double-double: e^u = (h + l) 2^e (the fast phase of exp on
+// u − e ln 2, u_lo folded into the reduction), each part a double-double product scaled once.
+constexpr units exponential(dd_complex const& w) noexcept {
+    using namespace elementary::detail;
+    double_double const u = w.re;
+    dd_complex const c = cis(w.im);
+    if (u.hi > 1100.0 || u.hi < -1100.0) { // the modulus far beyond the range: ±∞ or ±0, the signs of cis
+        double const m = u.hi > 0 ? infinity : 0.0;
+        return {c.re.hi < 0 ? -m : m, c.im.hi < 0 ? -m : m};
+    }
+    auto const [k, r_hi, r_lo] = reduce_exp(u.hi);
+    auto const [rh, rl] = two_sum(r_hi, r_lo + u.lo);
+    int const e = exp_exponent(k);
+    double h = 0, l = 0;
+    exp_double_double(k - (static_cast<std::int64_t>(e) << exp_table_bits), rh, rl, h, l); // e^(u − e ln 2)
+    auto const part = [&](double_double t) {
+        double_double const p = dd_product(h, l, t.hi, t.lo);
+        return scale_rounded(p.hi + p.lo, e);
+    };
+    return {part(c.re), part(c.im)};
+}
+
+// cos πf and sin πf, f exact (|f| < 2^52): exact at the multiples of 1/2, otherwise from |g| ≤ 1/4 by
+// the symmetries, πg in double-double.
+constexpr units cis_pi(double f) noexcept {
+    using namespace elementary::detail;
+    f -= 2.0 * static_cast<double>(static_cast<std::int64_t>(f * 0.5)); // exact, in (−2, 2)
+    if (f > 1.0) {
+        f -= 2.0;
+    } else if (f < -1.0) {
+        f += 2.0;
+    }
+    double const sign = fpa::detail::sign_bit(f) ? -1.0 : 1.0;
+    double g = absolute(f); // cos π(−g) = cos πg, sin π(−g) = −sin πg
+    double cos_sign = 1.0;
+    if (g > 0.5) { // cos π(1 − g) = −cos πg, sin π(1 − g) = sin πg
+        g = 1.0 - g;
+        cos_sign = -1.0;
+    }
+    if (g == 0) {
+        return {cos_sign, sign * 0.0};
+    }
+    if (g == 0.5) {
+        return {0.0, sign};
+    }
+    bool const swap = g > 0.25; // sin πg = cos π(1/2 − g)
+    if (swap) {
+        g = 0.5 - g;
+    }
+    auto const [p, p_error] = two_product(g, pi_hi);
+    sincos_point const point = sincos_prepare(p, p_error + g * pi_lo);
+    double_double const s = sin_of(point), c = cos_of(point);
+    double const sv = swap ? c.hi + c.lo : s.hi + s.lo, cv = swap ? s.hi + s.lo : c.hi + c.lo;
+    return {cos_sign * cv, sign * sv};
+}
+
 } // namespace detail::complex_powers
 
-// z^n, each part correctly rounded (the guarantee and the exceptional values: the top of this file).
-template <complex_number_over<double> Z, std::integral N>
-    requires(!std::same_as<N, bool>)
-constexpr Z pow(Z const& z, N n) {
-    using namespace detail::complex_powers;
-    fpa::detail::require_subnormals();
-    double const a = z.real(), b = z.imag();
-    if (n == 0) {
+namespace detail::complex_powers {
+
+// The parts of z^±m (m = 0: 1 + 0i), each correctly rounded.
+constexpr units integer_power(double a, double b, bool inverse, std::uint64_t m) {
+    if (m == 0) {
         return {1.0, 0.0};
     }
-    bool inverse = false;
-    if constexpr (std::is_signed_v<N>) {
-        inverse = n < 0;
-    }
-    // |n| without overflow (n may be the least value of its type).
-    std::uint64_t const m = inverse ? std::uint64_t{0} - static_cast<std::uint64_t>(n) : static_cast<std::uint64_t>(n);
     if (fpa::detail::is_nan(a) || fpa::detail::is_nan(b)) {
-        auto const [re, im] = textbook(a, b, m, inverse);
-        return {re, im};
+        return textbook(a, b, m, inverse);
     }
     bool const zero_a = fpa::detail::is_zero(a), zero_b = fpa::detail::is_zero(b);
     if (zero_a && zero_b) {
         if (inverse) {
             return {infinity, 0.0};
         }
-        auto const [re, im] = textbook(a, b, m, false);
-        return {re, im};
+        return textbook(a, b, m, false);
     }
     double const n_sign = inverse ? -1.0 : 1.0;
     std::uint64_t const m_minus_one_parity = inverse ? (m + 1) & 1u : (m - 1) & 1u; // the parity of n − 1
@@ -481,7 +643,7 @@ constexpr Z pow(Z const& z, N n) {
         units const u = unit_power(k), previous = unit_power((k + 3) % 4);
         double const zero_sign = n_sign * (b < 0 && m_minus_one_parity != 0 ? -1.0 : 1.0) * (previous.re + previous.im) *
                                  (fpa::detail::sign_bit(a) ? -1.0 : 1.0);
-        return u.re != 0 ? Z{u.re * magnitude, zero_sign * 0.0} : Z{zero_sign * 0.0, u.im * magnitude};
+        return u.re != 0 ? units{u.re * magnitude, zero_sign * 0.0} : units{zero_sign * 0.0, u.im * magnitude};
     }
     if (absolute(a) == absolute(b)) {
         // z = a (1 + s i): (1 + s i)^m = (2 s i)^q (1 + s i)^r, q = ⌊m/2⌋, r = m mod 2.
@@ -499,16 +661,97 @@ constexpr Z pow(Z const& z, N n) {
         if (inverse) {
             u.im = -u.im; // conj
         }
-        return {u.re * magnitude + 0.0, u.im * magnitude + 0.0}; // the zero parts +0
+        return {u.re != 0 ? u.re * magnitude : 0.0, u.im != 0 ? u.im * magnitude : 0.0}; // the zero parts +0
     }
     if (!fpa::detail::is_finite(a) || !fpa::detail::is_finite(b)) {
-        auto const [re, im] = textbook(a, b, m, inverse);
-        return {re, im};
+        return textbook(a, b, m, inverse);
     }
     double re = 0, im = 0;
     power_parts(a, b, m, inverse, 0, true, true, re, im);
     return {re, im};
 }
+
+// z^w = e^(w log z), w = c + id (the guarantee: the top of this file).
+constexpr units approximate_power(double a, double b, double c, double d) {
+    using elementary::detail::classify_integer;
+    bool const real_exponent = fpa::detail::is_zero(d);
+    if (real_exponent && fpa::detail::is_finite(c) && absolute(c) < 0x1p63 && classify_integer(c).integer) {
+        auto const n = static_cast<std::int64_t>(c); // an integer exponent: the correctly rounded power
+        bool const inverse = n < 0;
+        return integer_power(a, b, inverse, inverse ? std::uint64_t{0} - static_cast<std::uint64_t>(n) : static_cast<std::uint64_t>(n));
+    }
+    bool const finite = fpa::detail::is_finite(a) && fpa::detail::is_finite(b) && fpa::detail::is_finite(c) &&
+                        fpa::detail::is_finite(d);
+    if (finite && fpa::detail::is_zero(a) && fpa::detail::is_zero(b)) {
+        if (c > 0) {
+            return {0.0, 0.0};
+        }
+        if (real_exponent) {
+            return {infinity, 0.0}; // c < 0: the complex infinity
+        }
+        return {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()};
+    }
+    if (!finite) { // the textbook formula in IEEE arithmetic
+        double const l = lever::log(fpa::detail::is_finite(a) && fpa::detail::is_finite(b) ? absolute(a) + absolute(b) : infinity);
+        double const t = lever::atan2(b, a);
+        double const u = c * l - d * t, v = c * t + d * l, e = lever::exp(u);
+        return {e * lever::cos(v), e * lever::sin(v)};
+    }
+    if (real_exponent && (fpa::detail::is_zero(a) || fpa::detail::is_zero(b))) {
+        // On an axis: |z|^x (cos πtx + i sin πtx), t = arg z / π in {0, ±1/2, ±1}, exact.
+        double const r = fpa::detail::is_zero(b) ? absolute(a) : absolute(b);
+        double const magnitude = lever::pow(r, c);
+        if (fpa::detail::is_zero(b) && !fpa::detail::sign_bit(a)) { // a^x ± i x a^(x−1) 0
+            double const zero_sign = (c < 0 ? -1.0 : 1.0) * (fpa::detail::sign_bit(b) ? -1.0 : 1.0);
+            return {magnitude, zero_sign * 0.0};
+        }
+        double const t = fpa::detail::is_zero(b) ? (fpa::detail::sign_bit(b) ? -1.0 : 1.0) : (b < 0 ? -0.5 : 0.5);
+        units const unit = cis_pi(t * c);
+        return {unit.re == 0 ? unit.re : unit.re * magnitude, unit.im == 0 ? unit.im : unit.im * magnitude};
+    }
+    return exponential(times(c, d, logarithm(a, b)));
+}
+
+} // namespace detail::complex_powers
+
+// z^n, each part correctly rounded (the guarantee and the exceptional values: the top of this file).
+template <complex_number_over<double> Z, std::integral N>
+    requires(!std::same_as<N, bool>)
+constexpr Z pow(Z const& z, N n) {
+    fpa::detail::require_subnormals();
+    bool inverse = false;
+    if constexpr (std::is_signed_v<N>) {
+        inverse = n < 0;
+    }
+    // |n| without overflow (n may be the least value of its type).
+    std::uint64_t const m = inverse ? std::uint64_t{0} - static_cast<std::uint64_t>(n) : static_cast<std::uint64_t>(n);
+    auto const [re, im] = detail::complex_powers::integer_power(z.real(), z.imag(), inverse, m);
+    return {re, im};
+}
+
+// z^w and z^x for a real exponent, asked for with lever::approximate (the bound: the top of this file);
+// an integer exponent gives the correctly rounded power, as pow(z, n).
+template <complex_number_over<double> Z>
+constexpr Z pow(Z const& z, Z const& w, approximate_t) {
+    fpa::detail::require_subnormals();
+    auto const [re, im] = detail::complex_powers::approximate_power(z.real(), z.imag(), w.real(), w.imag());
+    return {re, im};
+}
+template <complex_number_over<double> Z>
+constexpr Z pow(Z const& z, double x, approximate_t) {
+    fpa::detail::require_subnormals();
+    auto const [re, im] = detail::complex_powers::approximate_power(z.real(), z.imag(), x, 0.0);
+    return {re, im};
+}
+
+// Without lever::approximate the reference is asked for: refused (design/decisions.md S27); the
+// integer exponents have it, as pow(z, n).
+template <class Z, class complex_powers_with_a_real_or_complex_exponent_ask_for_lever_approximate = void>
+    requires complex_number_over<Z, double>
+Z pow(Z const&, Z const&) = delete;
+template <class Z, class complex_powers_with_a_real_or_complex_exponent_ask_for_lever_approximate = void>
+    requires complex_number_over<Z, double>
+Z pow(Z const&, double) = delete;
 
 } // namespace lever
 

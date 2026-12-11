@@ -63,7 +63,8 @@ found by argument-dependent lookup, and receives every function at once.
   signed zeros and infinities of C's Annex G (`log(−1 ± 0i) = ±πi`, `sqrt(−4 ± 0i) = ±2i`,
   `asin(2 ± 0i) = π/2 ± 1.3169…i`). And `pow(z, n)` for a machine integer n
   (`<lever/elementary/complex_power.hpp>`, S55): each part correctly rounded, untagged — exact values
-  exact (i² = −1 + 0i), midpoints to even.
+  exact (i² = −1 + 0i), midpoints to even; `pow(z, w)` and `pow(z, x)` with `lever::approximate`, each
+  part within 3 ulps plus 2^−64 (1 + |w log z|) |z^w|.
 
 ## Design
 
