@@ -4,6 +4,7 @@
 # the compile budget. Runs locally as in the CI, from the repository root.
 set -euo pipefail
 source ci/engine/steps.sh
+source ci/adapters/cpp/apt.sh
 
 # Each function chains its commands with &&: `set -e` does not apply inside the condition of `step`.
 
@@ -14,14 +15,14 @@ headers() {
 
 double_rule() {
     # Strata, levels and ownership on the include graph (charter §5.1); domains from CMake.
-    { command -v python3 > /dev/null || { apt-get update -qq && apt-get install -y -qq python3 > /dev/null; }; } &&
+    { command -v python3 > /dev/null || apt_install python3; } &&
         python3 ci/project/double_rule.py --domains build/headers/lever-domains.json
 }
 
 compile_budget() {
     # Instructions per probe unit (valgrind, exact), blocking beyond the budget of the level;
     # budgets in ci/project/compile_budget.yml.
-    { command -v valgrind > /dev/null || apt-get install -y -qq --no-install-recommends valgrind > /dev/null; } &&
+    { command -v valgrind > /dev/null || apt_install valgrind; } &&
         python3 ci/project/compile_budget.py --domains build/headers/lever-domains.json
 }
 

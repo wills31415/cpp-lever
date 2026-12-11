@@ -5,9 +5,10 @@
 # and the pinned libclang of ci/project/names.py; Clang 18's built-in headers from the package clang-18.
 set -euo pipefail
 source ci/engine/steps.sh
+source ci/adapters/cpp/apt.sh
 
 builtins() {
-    command -v clang-18 > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq clang-18 > /dev/null; }
+    command -v clang-18 > /dev/null || apt_install clang-18
 }
 
 step "Clang 18's built-in headers" builtins
