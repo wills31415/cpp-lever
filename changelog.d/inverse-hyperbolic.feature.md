@@ -1,1 +1,0 @@
-`lever::asinh`, `lever::acosh` and `lever::atanh` for `float` and `double`, correctly rounded (Annex F's exceptional values: `acosh(x < 1)` and `atanh(|x| > 1)` are NaN, `atanh(±1) = ±∞`), on families pointwise and on enclosures (an enclosure outside the domain throws `lever::outside_domain`, one across its edge `lever::undecidable`), in `<lever/elementary/hyperbolic.hpp>`.

@@ -1,1 +1,0 @@
-`lever::asin` and `lever::acos` for `float` and `double`, correctly rounded (Annex F: NaN beyond [−1, 1], `asin(±1) = ±π/2` and `acos(−1) = π` rounded), on families pointwise and on enclosures (with their domain [−1, 1]), in `<lever/elementary/trigonometric.hpp>`.
