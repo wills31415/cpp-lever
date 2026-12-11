@@ -45,7 +45,7 @@ lever::complex<lever::certified<double>> c;         // a pair of enclosures
 - **Compositions**: `lever::vector<lever::complex<rational>, n>`, `lever::polynomial<lever::complex<K>>`
   (X² + 1 = (X − i)(X + i) over ℚ(i)).
 - **Functions** (in [`elementary`](../elementary/README.md), with `<lever/elementary.hpp>`, in any order):
-  `arg(z)` and `abs(z)` correctly rounded (`abs` also with `lever::approximate`, faster); `exp`, `log`,
+  `arg(z)` and `abs(z)` correctly rounded; `exp`, `log`,
   `sqrt`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` with `lever::approximate`, within published
   bounds, the branch cuts of C's Annex G. `complex<K>` declares the protocol of complex numbers
   (`<lever/core/complex_number.hpp>`, S53): the functions take any type that declares it, by the type

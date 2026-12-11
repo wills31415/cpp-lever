@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/elementary/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/elementary/README.md sha256:4e300318ec78 -->
+<!-- translation-of: docs/elementary/README.md sha256:7691a80742d8 -->
 
 Niveau N3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
 Exemple : [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
@@ -65,11 +65,11 @@ binaires), trouvé par la recherche dépendante des arguments, et reçoit toutes
   tout type du protocole des nombres complexes (`<lever/core/complex_number.hpp>`, S53) —
   `lever::complex<double>` le déclare, `std::complex` non —, avec les en-têtes des deux domaines dans
   n'importe quel ordre : `arg(z)` correctement arrondi (atan2), `abs(z)` correctement arrondi (S57 : une
-  somme de carrés exacte, les milieux comparés exactement ; une hypoténuse pythagoricienne qui est un
+  somme de carrés exacte, les milieux comparés exactement quand la phase rapide ne décide pas ; une hypoténuse pythagoricienne qui est un
   milieu va au pair),
-  et `abs`, `exp`, `log`, `sqrt`, les fonctions trigonométriques et hyperboliques et leurs réciproques
+  et `exp`, `log`, `sqrt`, les fonctions trigonométriques et hyperboliques et leurs réciproques
   (`sin` … `atanh`, tout `<complex>` du C) demandés avec `lever::approximate`, chaque partie dans sa borne
-  mesurée contre mpmath (abs 1,5 ulp, exp 3 — 5 quand e^a déborde —, log 3, sqrt 3 ; sin, cos, sinh,
+  mesurée contre mpmath (exp 3 ulps — 5 quand e^a déborde —, log 3, sqrt 3 ; sin, cos, sinh,
   cosh 3 — 5 au-delà de 709 —, tan, tanh 5, asin, acos, asinh, acosh 5, atan, atanh 3) ; les coupures,
   zéros signés et infinis de l'annexe G du C (`log(−1 ± 0i) = ±πi`, `sqrt(−4 ± 0i) = ±2i`,
   `asin(2 ± 0i) = π/2 ± 1,3169…i`). Et `pow(z, n)` pour un entier machine n

@@ -46,6 +46,6 @@ int main() {
     LEVER_TEST_CHECK(same(ez.real(), eu.real()) && same(ez.imag(), eu.imag()));
     LEVER_TEST_CHECK(same(lz.real(), lu.real()) && same(lz.imag(), lu.imag()));
     LEVER_TEST_CHECK(same(sz.real(), su.real()) && same(sz.imag(), su.imag()));
-    LEVER_TEST_CHECK(same(lever::arg(z), lever::arg(u)) && same(lever::abs(z, lever::approximate), lever::abs(u, lever::approximate)));
+    LEVER_TEST_CHECK(same(lever::arg(z), lever::arg(u)) && same(lever::abs(z), lever::abs(u)));
     return LEVER_TEST_RESULT();
 }

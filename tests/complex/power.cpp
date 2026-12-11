@@ -71,6 +71,20 @@ static_assert(lever::pow(C{2.0, 3.0}, C{-3.0, 0.0}, approximate) == lever::pow(C
 static_assert(lever::pow(C{9.0, 0.0}, 0.5, approximate) == C{3.0, 0.0} && lever::pow(C{0.0, 0.0}, C{2.5, 1.0}, approximate) == C{0.0, 0.0});
 static_assert(lever::pow(C{0.0, 0.0}, -1.5, approximate).real() == std::numeric_limits<double>::infinity());
 
+// The limits where they exist (S55, reviewed): 0^n = +0 + 0i, the complex infinity for Re w < 0, one
+// infinite part by the first-order term, NaN + NaN i for a NaN part.
+static_assert(!negative(lever::pow(C{-0.0, -0.0}, 3).real()) && !negative(lever::pow(C{-0.0, -0.0}, 3).imag()));
+static_assert(lever::pow(C{0.0, 0.0}, C{-1.0, 2.0}, approximate) == C{std::numeric_limits<double>::infinity(), 0.0});
+static_assert(lever::pow(C{std::numeric_limits<double>::infinity(), 1.0}, 3) ==
+              C{std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()});
+static_assert(lever::pow(C{-std::numeric_limits<double>::infinity(), 2.0}, 3) ==
+              C{-std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()});
+static_assert(lever::pow(C{2.0, std::numeric_limits<double>::infinity()}, 2) ==
+              C{-std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()});
+static_assert(lever::pow(C{std::numeric_limits<double>::infinity(), 1.0}, -1) == C{0.0, 0.0});
+static_assert(lever::pow(C{std::numeric_limits<double>::quiet_NaN(), 1.0}, 2).imag() !=
+              lever::pow(C{std::numeric_limits<double>::quiet_NaN(), 1.0}, 2).imag());
+
 double worst_ulps = 0;
 
 void approximate_powers() {

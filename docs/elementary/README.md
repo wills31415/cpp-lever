@@ -56,10 +56,10 @@ found by argument-dependent lookup, and receives every function at once.
   type of the protocol of complex numbers (`<lever/core/complex_number.hpp>`, S53) — `lever::complex<double>`
   declares it, `std::complex` does not —, with the headers of the two domains in any order: `arg(z)`
   correctly rounded (atan2), `abs(z)` correctly rounded (S57: an exact sum of squares, the midpoints
-  compared exactly; a Pythagorean hypotenuse that is a midpoint goes to even), and
-  `abs`, `exp`, `log`, `sqrt`, the trigonometric and hyperbolic functions and their inverses (`sin` …
+  compared exactly when the fast phase does not decide; a Pythagorean hypotenuse that is a midpoint goes
+  to even), and `exp`, `log`, `sqrt`, the trigonometric and hyperbolic functions and their inverses (`sin` …
   `atanh`, the whole of C's `<complex>`) asked for with `lever::approximate`, each part within its bound
-  measured against mpmath (abs 1.5 ulps, exp 3 — 5 when e^a overflows —, log 3, sqrt 3; sin, cos, sinh,
+  measured against mpmath (exp 3 ulps — 5 when e^a overflows —, log 3, sqrt 3; sin, cos, sinh,
   cosh 3 — 5 beyond 709 —, tan, tanh 5, asin, acos, asinh, acosh 5, atan, atanh 3); the branch cuts,
   signed zeros and infinities of C's Annex G (`log(−1 ± 0i) = ±πi`, `sqrt(−4 ± 0i) = ±2i`,
   `asin(2 ± 0i) = π/2 ± 1.3169…i`). And `pow(z, n)` for a machine integer n
