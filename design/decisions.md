@@ -3785,3 +3785,45 @@ the body records the release it counts from (a hidden marker). The reset happens
 that follows the release. Set aside: emptying the table without keeping it (the evidence for dropping
 a configuration accumulates over cycles); a reset triggered by the release job itself (the daily run
 is enough, and the release job stays a release).
+
+## S51 — Matrices and arrays: protocols instead of bridge headers (2026-12-11, with the user)
+
+Issue #106 (S46 kept matrices and arrays two types; the ways between them were missing). Decided with
+the user, one question at a time:
+
+1. **Two forms, each saying what it does.** Array → matrix is a copy into a type that owns its
+   entries: an explicit constructor, `lever::matrix m(x)`, the element type and the static extents
+   deduced. Matrix → array is a look at the same entries: `lever::as_mdarray(a)`, a view (the prefix
+   `as_` says no copy, as `std::as_bytes`; `as_array` set aside: `std::array` and built-in arrays).
+2. **Writable unless const**: the view's constness is the matrix's, as for every view; the nets of
+   aliasing of `mdarray` apply unchanged, the operation sees an ordinary `mdarray_view`.
+3. **No bridge header** (the user's question: can the bridges be included automatically when both
+   sides are?). Detecting both sides with macros was set aside: when the lower domain (`mdarray`, N2)
+   comes second, it would have to include a header of a higher level (N4), against charter §5 and the
+   Architecture job; the higher side alone would make the result depend on the order of the includes;
+   and translation units would differ silently. Instead, **each domain reads a protocol defined below
+   both**:
+   - `matrix` has an explicit constructor from any family of rank 2 with the interface of
+     `std::mdspan` (`rank()`, `static_extent(r)`, `extent(r)`, `x[i, j]`): `lever::mdarray`, a view,
+     `std::mdspan` — defined in `matrix.hpp`, which includes nothing of `mdarray`. Static extents that
+     differ are refused at compile time; a run-time one that differs from a static one throws
+     `lever::shape_mismatch`.
+   - `lever::contiguous_row_major<T>` (`<lever/core/shape.hpp>`, beside `dynamic_extent` and
+     `shape_mismatch`): a type that declares `static constexpr bool lever_row_major = true;` and offers
+     `rank()`, `static_extent(r)`, `extent(r)` and `data()` promises its elements row by row from
+     `data()` — an honest opt-in (charter §4.6). `lever::as_mdarray` (`<lever/mdarray/view.hpp>`) views
+     any such type; `lever::matrix` declares it. A temporary is refused (its elements die with it).
+
+   With the headers of the two domains, in any order, both ways work; a type of the user that adopts
+   the protocol is seen as an array without a change to `mdarray`. Cost: none measurable (`core`
+   72.2 M, `mdarray` 502.6 M, `linear` 363.9 M instructions, GCC 14).
+
+The existing bridge headers (`<lever/elementary/mdarray.hpp>`, `<lever/elementary/complex.hpp>`,
+`<lever/elementary/certified.hpp>`) are examined in the same light separately (issue #116); if
+protocols hold there too, the user considers making "protocols, not bridge headers" a rule of the
+charter.
+
+Tested (`tests/linear/matrix_mdarray.cpp`, the headers of `linear` first on purpose): both ways at
+compile time and at run time, static and run-time extents, `std::mdspan` where the standard library
+has it, writing through the view, the read-only view of a const matrix, the refusals (a temporary,
+static extents that differ, another rank, an implicit conversion).

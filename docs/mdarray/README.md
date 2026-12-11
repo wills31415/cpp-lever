@@ -26,6 +26,18 @@ a[1, 2] = 7.0;                                                  // narrow contra
 Operations between arrays of different shapes: static extents that differ are refused at compile time;
 dynamic ones throw `lever::shape_mismatch` (one comparison per dimension).
 
+**Other families as arrays** (S51): `lever::as_mdarray(x)` is a view, without copy, of any family
+that declares the protocol `lever::contiguous_row_major` of `<lever/core/shape.hpp>` — a
+`lever::matrix`, or a type of the user. Static extents are kept; the view writes into x unless x is
+const; a temporary is refused (its elements die with it). No header beyond the two domains'.
+
+```cpp
+lever::matrix<rational, 2, 2> a{{1, -2}, {-3, 4}};
+lever::mdarray h = lever::as_mdarray(a) * lever::as_mdarray(a);   // the Hadamard product, 2 × 2
+auto v = lever::as_mdarray(a);
+v[i, j] = lever::where(v[i, j] < 0, rational(0), v[i, j]);        // writes into a
+```
+
 ## Whole-array expressions
 
 `a * b + 1` is an **expression**: nothing is computed until something receives it — an array

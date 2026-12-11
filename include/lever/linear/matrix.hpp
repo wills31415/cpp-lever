@@ -80,6 +80,25 @@ constexpr void check(bool fits) {
     }
 }
 
+template <class X>
+inline constexpr bool is_matrix = false;
+template <field K, std::size_t m, std::size_t n>
+inline constexpr bool is_matrix<matrix<K, m, n>> = true;
+
+template <class X>
+X const& element_source() noexcept; // unevaluated: the type of x[i, j]
+
+// A family of rank 2 whose elements convert to K, read through the interface of std::mdspan: rank(),
+// static_extent(r), extent(r), x[i, j] (an array of lever::mdarray, a view, std::mdspan…; design/
+// decisions.md S51). Its static extents fit those of the matrix: a mismatch is refused here.
+template <class X, class K, std::size_t m, std::size_t n>
+concept rank_two_family = !is_matrix<std::remove_cvref_t<X>> && requires(X const& x, std::size_t i) {
+    requires std::remove_cvref_t<X>::rank() == 2;
+    { x.extent(0) } -> std::convertible_to<std::size_t>;
+    { x[i, i] } -> std::convertible_to<K>;
+    requires compatible<m, std::remove_cvref_t<X>::static_extent(0)> && compatible<n, std::remove_cvref_t<X>::static_extent(1)>;
+};
+
 } // namespace detail::matrices
 
 template <field K, std::size_t m, std::size_t n>
@@ -144,6 +163,20 @@ public:
         }
     }
 
+    // The entries of a family of rank 2 (an array, a view, std::mdspan…), copied: explicit, from any
+    // type of the interface of std::mdspan whose elements convert to K (design/decisions.md S51).
+    // Static extents that differ are refused at compile time; a run-time extent that differs from a
+    // static one throws lever::shape_mismatch.
+    template <class X>
+        requires detail::matrices::rank_two_family<X, K, m, n>
+    constexpr explicit matrix(X const& x)
+        : rows_(static_cast<std::size_t>(x.extent(0))), columns_(static_cast<std::size_t>(x.extent(1))), entries_(rows_ * columns_) {
+        detail::matrices::check((m == dynamic_extent || rows_ == m) && (n == dynamic_extent || columns_ == n));
+        for (std::size_t i = 0; i < rows_; ++i) {
+            for (std::size_t j = 0; j < columns_; ++j) entries_.data()[i * columns_ + j] = x[i, j];
+        }
+    }
+
     // The identity of Kⁿˣⁿ.
     static constexpr matrix identity()
         requires(fixed && m == n)
@@ -161,6 +194,16 @@ public:
 
     constexpr std::size_t rows() const noexcept { return rows_; }
     constexpr std::size_t columns() const noexcept { return columns_; }
+
+    // The protocol of families stored row by row (lever::contiguous_row_major, design/decisions.md
+    // S51): lever::as_mdarray(a) sees the entries as an array without copy, and the interface of
+    // std::mdspan lets other families read them.
+    static constexpr bool lever_row_major = true;
+    static constexpr std::size_t rank() noexcept { return 2; }
+    static constexpr std::size_t static_extent(std::size_t r) noexcept { return r == 0 ? m : n; }
+    constexpr std::size_t extent(std::size_t r) const noexcept { return r == 0 ? rows_ : columns_; }
+    constexpr K* data() noexcept { return entries_.data(); }
+    constexpr K const* data() const noexcept { return entries_.data(); }
 
     // The entry of row i and column j (from 0). Narrow contract: i < rows(), j < columns().
     constexpr K& operator[](std::size_t i, std::size_t j) {
@@ -473,5 +516,11 @@ constexpr std::optional<vector<K, n>> solve(matrix<K, m, n> const& a, vector<K, 
     for (std::size_t j = 0; j < n; ++j) r[j] = (*x)[j, 0];
     return r;
 }
+
+// lever::matrix m(x) from a family of rank 2: its element type and its extents, static ones kept.
+template <class X>
+    requires(!detail::matrices::is_matrix<std::remove_cvref_t<X>> && X::rank() == 2)
+matrix(X const&) -> matrix<std::remove_cvref_t<decltype(detail::matrices::element_source<X>()[std::size_t{}, std::size_t{}])>,
+                           X::static_extent(0), X::static_extent(1)>;
 
 } // namespace lever

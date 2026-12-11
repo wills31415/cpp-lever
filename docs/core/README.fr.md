@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/core/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/core/README.md sha256:cc285c8331a7 -->
+<!-- translation-of: docs/core/README.md sha256:44ad58e1b84f -->
 
 Niveau N0 (hors strates). En-tête `<lever/core.hpp>`, cible CMake `lever::core`.
 Exemple : [`examples/core/contracts.cpp`](../../examples/core/contracts.cpp).
@@ -81,6 +81,12 @@ message.
 `lever::dynamic_extent`, une dimension connue seulement à l'exécution (tableaux, matrices), et
 `lever::shape_mismatch`, levée par une opération entre opérandes dont les dimensions connues à
 l'exécution ne s'accordent pas : `a + b` de tableaux, le produit de matrices (charte §4.4, cas 3).
+
+`lever::contiguous_row_major<T>`, le protocole des familles rangées ligne par ligne (S51) : un type qui
+déclare `static constexpr bool lever_row_major = true;` et offre `rank()`, `static_extent(r)`,
+`extent(r)` et `data()` est vu comme un tableau sans copie par `lever::as_mdarray` — `lever::matrix`
+le déclare. Le protocole vit ici, sous les deux domaines, pour qu'aucun n'inclue l'autre et qu'aucun
+en-tête de pont ne soit nécessaire.
 
 ## Réducteurs — `<lever/core/reducers.hpp>`
 

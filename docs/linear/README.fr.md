@@ -2,11 +2,12 @@
 
 > Traduction française de [`docs/linear/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/linear/README.md sha256:f4d50cc7caf6 -->
+<!-- translation-of: docs/linear/README.md sha256:ecbe3b008c7c -->
 
 Niveau N4, strate M3. En-tête `<lever/linear.hpp>`, cible CMake `lever::linear`.
 Exemples : [`examples/linear/vectors.cpp`](../../examples/linear/vectors.cpp),
-[`examples/linear/exact_elimination.cpp`](../../examples/linear/exact_elimination.cpp).
+[`examples/linear/exact_elimination.cpp`](../../examples/linear/exact_elimination.cpp),
+[`examples/linear/matrices_and_arrays.cpp`](../../examples/linear/matrices_and_arrays.cpp).
 
 ## `lever::vector<K, n>` — `<lever/linear/vector.hpp>`
 
@@ -73,11 +74,18 @@ auto const basis = kernel(d);                                   // ses colonnes 
 - **`a * b` est le produit matriciel** : une matrice est une application linéaire. Le `*` de `mdarray`
   est point par point (l'algèbre de Kᴵ) : deux types, deux produits. `matrix(c)` est c fois l'identité,
   explicite : un scalaire n'est pas une matrice.
+- **Matrices et tableaux** (S51), sans en-tête de pont : `lever::matrix m(x)` copie toute famille de
+  rang 2 munie de l'interface de `std::mdspan` (un `lever::mdarray`, une vue, `std::mdspan`),
+  explicitement, son type d'éléments et ses étendues statiques déduits (des étendues statiques
+  différentes : refusées à la compilation ; une étendue d'exécution différente d'une statique :
+  `lever::shape_mismatch`). `lever::as_mdarray(a)` voit les coefficients d'une matrice comme un tableau
+  sans copie — produit de Hadamard, seuils, notation indicielle —, en écriture sauf si la matrice est
+  const : une matrice déclare le protocole `lever::contiguous_row_major` de `<lever/core/shape.hpp>`.
 - **Pas encore** : les matrices sur `double` (élimination approchée avec une borne et une étiquette),
   sur des anneaux qui ne sont pas des corps (déterminant de Bareiss sans fractions sur ℤ, formes de
-  Smith et d'Hermite), la notation indicielle de `mdarray` sur les matrices.
+  Smith et d'Hermite).
 
 ## Conception
 
 [`design/decisions.md`](../../design/decisions.md) : S8 (`linear`), S12 (expressions paresseuses mesurées sur Kⁿ),
-S46 (matrices).
+S51 (matrices et tableaux), S46 (matrices).
