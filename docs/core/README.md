@@ -69,6 +69,14 @@ has its reference answers with it, so generic code asks once.
 number certainly negative. It derives from `std::exception`, as `lever::undecidable` (a result not
 decided) and `lever::shape_mismatch` (operands whose shapes do not fit); `what()` is its message.
 
+## Pointwise — `<lever/core/pointwise.hpp>`
+
+The protocol of families on which a function applies pointwise (S53): a family — an array of
+`mdarray`, a random variable of `probability`, a type of the user — defines `lever_map(f, x…)`, the
+image of the family by the pure functor f, found by argument-dependent lookup at instantiation (the
+order of the includes does not matter). The functions of `elementary` and `special` apply to every
+argument for which it exists; `lever::pointwise<F, X…>` tells whether it does.
+
 ## Shapes — `<lever/core/shape.hpp>`
 
 `lever::dynamic_extent`, an extent known only at run time (arrays, matrices), and

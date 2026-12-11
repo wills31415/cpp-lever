@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/core/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/core/README.md sha256:44ad58e1b84f -->
+<!-- translation-of: docs/core/README.md sha256:e882ea73cb52 -->
 
 Niveau N0 (hors strates). En-tête `<lever/core.hpp>`, cible CMake `lever::core`.
 Exemple : [`examples/core/contracts.cpp`](../../examples/core/contracts.cpp).
@@ -75,6 +75,14 @@ qui a sa référence répond avec elle, si bien que le code générique ne deman
 certainement négatif. Elle dérive de `std::exception`, comme `lever::undecidable` (un résultat non
 tranché) et `lever::shape_mismatch` (des opérandes dont les formes ne s'accordent pas) ; `what()` est son
 message.
+
+## Point par point — `<lever/core/pointwise.hpp>`
+
+Le protocole des familles auxquelles une fonction s'applique point par point (S53) : une famille — un
+tableau de `mdarray`, une variable aléatoire de `probability`, un type de l'utilisateur — définit
+`lever_map(f, x…)`, l'image de la famille par le foncteur pur f, trouvé par la recherche dépendante des
+arguments à l'instanciation (l'ordre des inclusions ne compte pas). Les fonctions d'`elementary` et de
+`special` s'appliquent à tout argument pour lequel il existe ; `lever::pointwise<F, X…>` dit s'il existe.
 
 ## Formes — `<lever/core/shape.hpp>`
 

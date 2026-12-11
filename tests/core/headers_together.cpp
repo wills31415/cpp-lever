@@ -22,6 +22,7 @@
 #include <lever/core/lifetimebound.hpp>
 #include <lever/core/mix.hpp>
 #include <lever/core/outside_domain.hpp>
+#include <lever/core/pointwise.hpp>
 #include <lever/core/reducers.hpp>
 #include <lever/core/shape.hpp>
 #include <lever/core/subnormals.hpp>
@@ -30,7 +31,7 @@
 #include <lever/elementary/complex.hpp>
 #include <lever/elementary/constants.hpp>
 #include <lever/elementary/exponential.hpp>
-#include <lever/elementary/mdarray.hpp>
+#include <lever/elementary/pointwise.hpp>
 #include <lever/elementary/real.hpp>
 #include <lever/elementary/trigonometric.hpp>
 #include <lever/fpa.hpp>
@@ -63,6 +64,7 @@
 #include <lever/mdarray/extents.hpp>
 #include <lever/mdarray/indexed.hpp>
 #include <lever/mdarray/layout.hpp>
+#include <lever/mdarray/map.hpp>
 #include <lever/mdarray/mask.hpp>
 #include <lever/mdarray/mdarray.hpp>
 #include <lever/mdarray/position.hpp>
@@ -127,6 +129,6 @@
 #include <lever/special/error_function.hpp>
 #include <lever/special/gamma.hpp>
 #include <lever/special/incomplete_gamma.hpp>
-#include <lever/special/mdarray.hpp>
+#include <lever/special/pointwise.hpp>
 
 int main() { return 0; }

@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/probability/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/probability/README.md sha256:94b09aa67ac6 -->
+<!-- translation-of: docs/probability/README.md sha256:30cf32a88f06 -->
 
 Niveau N3, strate M6. En-tête `<lever/probability.hpp>`, cible CMake `lever::probability` (elle
 utilise `random`). Espace de noms `lever::probability`. Exemple : [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp).
@@ -86,7 +86,10 @@ double const p = prob::mean(A, g, 100000, lever::approximate);   // P(X > 0), pa
 
 - **Fonctions** : `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sin`, `cos`, `tan`, `atan` ;
   `atan2` et `pow` de deux variables ou avec une constante ; sur des variables à valeurs flottantes,
-  chaque valeur correctement arrondie comme sur les nombres.
+  chaque valeur correctement arrondie comme sur les nombres. Une variable définit le protocole
+  `lever_map` de `<lever/core/pointwise.hpp>` (S53), si bien que toute fonction d'`elementary` s'y
+  applique ; les fonctions spéciales, approchées, sont refusées (leur étiquette ne pourrait pas
+  atteindre l'évaluation).
 - **Événements** : `<`, `<=`, `>`, `>=` donnent des événements, combinés par `&&`, `||`, `!` ; les
   événements {X = Y} et {X ≠ Y} sont nommés, `lever::equal(X, Y)` et `lever::not_equal(X, Y)`, Y une
   variable ou une constante ; `==` reste l'identité de deux variables (la même application, un

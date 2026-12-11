@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/special/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/special/README.md sha256:98f6366c987a -->
+<!-- translation-of: docs/special/README.md sha256:6a50fdf1e09d -->
 
 Niveau N3, strate M4. En-tête `<lever/special.hpp>`, cible CMake `lever::special` (elle utilise
 `elementary`). Exemple : [`examples/special/normal_tail.cpp`](../../examples/special/normal_tail.cpp).
@@ -45,12 +45,14 @@ le message nomme la règle. Le jour où une fonction aura une version correcteme
 - **Qualifier les appels** (`lever::erf`) : avec `using namespace lever`, `erf(2.0)` est ambigu avec
   `::erf` de `<math.h>`.
 
-## Sur des tableaux — `<lever/special/mdarray.hpp>`
+## Sur des familles (`<lever/special/pointwise.hpp>`, dans `<lever/special.hpp>`)
 
-Chaque fonction appliquée point par point à un tableau, une expression ou la notation indicielle, avec
-l'étiquette comme sur les nombres : `lever::erfc(x, lever::approximate)`,
-`r[i] = lever::gamma_p(a[i], x[i], lever::approximate)` (design/decisions.md S35). Un en-tête à part,
-inclus volontairement : il tire [`mdarray`](../mdarray/README.fr.md).
+Chaque fonction appliquée point par point à toute famille qui définit le protocole `lever_map` de
+`<lever/core/pointwise.hpp>` (design/decisions.md S53) — un tableau, une expression ou la notation
+indicielle de [`mdarray`](../mdarray/README.fr.md) — avec l'étiquette comme sur les nombres :
+`lever::erfc(x, lever::approximate)`, `r[i] = lever::gamma_p(a[i], x[i], lever::approximate)` (S35). Avec
+les en-têtes des deux domaines, dans n'importe quel ordre. Les foncteurs sont marqués approchés : une
+variable aléatoire les refuse (son évaluation demande la référence, S48).
 
 ## Conception
 

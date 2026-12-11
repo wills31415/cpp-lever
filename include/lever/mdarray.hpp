@@ -9,6 +9,7 @@
 #include <lever/mdarray/extents.hpp>
 #include <lever/mdarray/indexed.hpp>
 #include <lever/mdarray/layout.hpp>
+#include <lever/mdarray/map.hpp>
 #include <lever/mdarray/mask.hpp>
 #include <lever/mdarray/mdarray.hpp>
 #include <lever/mdarray/position.hpp>

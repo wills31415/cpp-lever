@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/elementary/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/elementary/README.md sha256:7b1761c991ce -->
+<!-- translation-of: docs/elementary/README.md sha256:fb574d6c90f7 -->
 
 Niveau N3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
 Exemple : [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
@@ -29,11 +29,13 @@ noms `lever` :
   `::exp` de `<math.h>`, qui n'est pas correctement arrondi — une erreur de compilation plutôt qu'un
   changement silencieux.
 
-## Sur des tableaux — `<lever/elementary/mdarray.hpp>`
+## Sur des familles — tableaux, variables aléatoires… (`<lever/elementary/pointwise.hpp>`, dans `<lever/elementary.hpp>`)
 
-Chaque fonction appliquée point par point à un tableau, une vue, une expression ou la notation
-indicielle — l'image d'une famille par la fonction, évaluée dans l'unique boucle de l'instruction
-(design/decisions.md S35) :
+Chaque fonction appliquée point par point à toute famille qui définit le protocole `lever_map` de
+`<lever/core/pointwise.hpp>` (design/decisions.md S53) — un tableau, une vue, une expression ou la
+notation indicielle de [`mdarray`](../mdarray/README.fr.md), évalués dans l'unique boucle de
+l'instruction (S35) ; une variable aléatoire de [`probability`](../probability/README.fr.md) (S48) ; un
+type de l'utilisateur. Avec les en-têtes des deux domaines, dans n'importe quel ordre, et aucun autre :
 
 ```cpp
 a = lever::exp(x);    ≡    a[i] = lever::exp(x[i]);    ≡    a[i] = lever::exp(x)[i];
@@ -41,7 +43,8 @@ soft[i] = lever::exp(x[i]) / lever::sum[j](lever::exp(x[j]));
 h[i, j] = lever::exp(-0.5 * (i + j));    // les axes comme valeurs
 ```
 
-Un en-tête à part, inclus volontairement : il tire [`mdarray`](../mdarray/README.fr.md).
+Une famille de l'utilisateur définit `lever_map(f, x)` (et `lever_map(f, x, c)` pour les fonctions
+binaires), trouvé par la recherche dépendante des arguments, et reçoit toutes les fonctions d'un coup.
 
 ## Au-delà des flottants, dans des en-têtes à part
 

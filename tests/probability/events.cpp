@@ -3,6 +3,7 @@
 // as the same operation on the values, bit for bit; the Monte Carlo mean, the same bits in any order;
 // lever::equal and lever::not_equal, the events {X = Y} and {X ≠ Y}; what is refused at compile time.
 #include <lever/probability.hpp>
+#include <lever/special.hpp> // the special functions on families: refused on variables
 
 #include "../support/check.hpp"
 
@@ -24,6 +25,8 @@ template <class A, class B>
 concept has_and = requires(A const& a, B const& b) { a && b; };
 template <class X>
 concept has_less = requires(X const& x) { x < x; };
+template <class X>
+concept has_erf = requires(X const& x) { lever::erf(x, lever::approximate); };
 template <class X>
 concept equals_a_constant = requires(X const& x) { x == 3; }; // {X = 3} is lever::equal(X, 3)
 
@@ -86,6 +89,7 @@ int main() {
     // Refused at compile time: functions on variables of integers, events of different spaces' types,
     // the order of events, == against a constant (== is the equality of two variables, a bool).
     static_assert(has_exp<decltype(X)> && !has_exp<decltype(N)>);
+    static_assert(!has_erf<decltype(X)>); // an approximate functor: its tag could not reach the evaluation (S53)
     static_assert(has_and<decltype(A), decltype(X < U)> && !has_and<decltype(A), decltype(X)>);
     static_assert(has_less<decltype(X)> && std::same_as<typename decltype(A)::value_type, bool>);
     static_assert(!equals_a_constant<decltype(N)> && std::same_as<decltype(N == N), bool>);

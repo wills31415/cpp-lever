@@ -112,8 +112,9 @@ refused — `count`, `all` and `any` say what is meant. `lever::where(c, x, y)` 
 
 ## Functions
 
-The elementary functions apply to arrays and to the index notation with
-`<lever/elementary/mdarray.hpp>` (`lever::exp(x)`, `lever::exp(x[i])`, see [`elementary`](../elementary/README.md));
+The elementary and special functions apply to arrays and to the index notation with the headers of
+the domains alone (`lever::exp(x)`, `lever::exp(x[i])`, see [`elementary`](../elementary/README.md)): every
+family of `mdarray` defines the protocol `lever_map` of `<lever/core/pointwise.hpp>` (S53);
 a function of the user goes through `lever::vectorize(f)`: `soft[i] = f(x[i]) / lever::sum[j](f(x[j]))`.
 
 **Common subexpressions.** A function of the library repeated in a statement on the same values is

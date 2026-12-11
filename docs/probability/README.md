@@ -80,7 +80,9 @@ double const p = prob::mean(A, g, 100000, lever::approximate);   // P(X > 0), by
 
 - **Functions**: `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sin`, `cos`, `tan`, `atan`;
   `atan2` and `pow` of two variables or with a constant; on variables of floating-point values, each
-  value correctly rounded as on numbers.
+  value correctly rounded as on numbers. A variable defines the protocol `lever_map` of
+  `<lever/core/pointwise.hpp>` (S53), so every function of `elementary` applies to it; the special
+  functions, approximate, are refused (their tag could not reach the evaluation).
 - **Events**: `<`, `<=`, `>`, `>=` give events, combined by `&&`, `||`, `!`; the events {X = Y} and
   {X ≠ Y} are named, `lever::equal(X, Y)` and `lever::not_equal(X, Y)`, Y a variable or a constant;
   `==` stays the identity of two variables (the same map, a `bool`), as `==` of two arrays is their
