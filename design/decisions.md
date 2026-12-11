@@ -4009,3 +4009,26 @@ beyond the largest value plus half its gap, +∞. Over float the same, the candi
 binary32. Checked against exact integer square roots (5 000 draws over the whole exponent range,
 subnormals and overflow included) and 400 constructed midpoint hypotenuses.
 
+## S58 — The functions on certified and computable complex numbers: one writing, by the formulas on the parts (2026-12-11, with the user)
+
+Issue #102, last part. The user chose (a), one generic writing by the formulas on the parts, over (b),
+dedicated algorithms per type of parts (tight enclosures for `certified`, kernels on balls for `real`:
+twelve functions times two types, for a gain in the width of enclosures only). Agreed: enclosures found
+too wide can be tightened later, function by function, without changing the interface.
+
+- `<lever/elementary/complex_formulas.hpp>` (in `<lever/elementary.hpp>`): for every type of the protocol
+  of complex numbers whose parts are not floating-point and have exp, log, sin, cos, sinh, cosh, sqrt and
+  atan2 of their own, found by argument-dependent lookup (`lever::real`, `lever::certified<F>`): `abs`,
+  `arg`, `exp`, `log`, `sqrt`, the twelve trigonometric and hyperbolic functions and their inverses,
+  `pow(z, w)` and `pow(z, x)`, untagged — each part carries the parts' guarantee: exact over reals, an
+  enclosure over certified numbers (valid by inclusion, not always the tightest).
+- The forward functions by their real and imaginary parts (tan z = (sin 2a + i sinh 2b)/(cos 2a +
+  cosh 2b)); the inverses by their defining formulas (NIST Digital Library of Mathematical Functions,
+  §4.23(iv), §4.37(iv)); √z the principal root, an exact zero imaginary part by the sign of the real part,
+  otherwise the larger root first (no cancellation).
+- Principal determination (S49: no signed zero on exact parts): Im log z ∈ ]−π, π], on a cut the value
+  the defining formula gives (log(−1 + 0i) = iπ, √(−4 + 0i) = 2i); log 0 and the poles throw
+  `lever::outside_domain`, an argument across a cut or a pole `lever::undecidable` (over reals, when read).
+- Checked: over reals, every part of the twelve functions at 208 reference points (off the axes) reads
+  as mpmath's correct rounding; over certified numbers, every part encloses the exact value.
+

@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/elementary/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/elementary/README.md sha256:3e9632afc9fc -->
+<!-- translation-of: docs/elementary/README.md sha256:4e300318ec78 -->
 
 Niveau N3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
 Exemple : [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
@@ -78,6 +78,10 @@ binaires), trouvé par la recherche dépendante des arguments, et reçoit toutes
   `lever::approximate`, chaque partie à 3 ulps plus 2^−64 (1 + |w log z|) |z^w| près. Sur float (S56),
   les mêmes fonctions, calculées sur double et arrondies une fois : à 1 ulp de float près, `arg` et
   `pow(z, n)` correctement arrondis.
+- Sur les complexes à parties certifiées ou réelles calculables (`<lever/elementary/complex_formulas.hpp>`,
+  dans `<lever/elementary.hpp>`, S58) : chaque fonction sans étiquette, par sa formule sur les parties —
+  exacte sur `lever::real`, un encadrement sur `lever::certified<F>` ; les réciproques par leurs formules
+  de définition (DLMF du NIST, §4.23, §4.37), la détermination principale sur les coupures.
 
 ## Conception
 
