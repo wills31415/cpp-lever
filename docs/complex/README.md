@@ -58,9 +58,12 @@ lever::complex<lever::certified<double>> c;         // a pair of enclosures
 - **Over float** (S56): the same functions on `complex<float>`, computed over double and each part
   rounded once (within 1 ulp of float; measured 0.5), `arg` and `pow(z, n)` correctly rounded in
   binary32 itself.
-- **Not yet**: the functions on certified and
-  computable complex numbers; the Euclidean division of the Gaussian integers
-  (a number theory domain).
+- **Over certified numbers and computable reals** (S58): the same functions untagged, written once by
+  their formulas on the parts (`<lever/elementary/complex_formulas.hpp>`): over `lever::real` each part
+  exact (a read correctly rounded), over `lever::certified<F>` an enclosure (valid, not always the
+  tightest); the principal determination on the cuts (`log(−1 + 0i) = iπ`), an argument across a cut
+  `lever::undecidable`.
+- **Not yet**: the Euclidean division of the Gaussian integers (a number theory domain).
 
 ## Design
 

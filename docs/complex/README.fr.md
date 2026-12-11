@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/complex/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/complex/README.md sha256:f6a19f89bf19 -->
+<!-- translation-of: docs/complex/README.md sha256:a0be41edcc57 -->
 
 Niveau N3, strate M2. En-tête `<lever/complex.hpp>`, cible CMake `lever::complex` (elle utilise
 `integer` et `rational`). Exemple :
@@ -65,9 +65,12 @@ lever::complex<lever::certified<double>> c;         // une paire d'encadrements
 - **Sur float** (S56) : les mêmes fonctions sur `complex<float>`, calculées sur double et chaque partie
   arrondie une fois (à 1 ulp de float près ; mesuré 0,5), `arg` et `pow(z, n)` correctement arrondis en
   binary32 même.
-- **Pas encore** : les fonctions sur les
-  complexes certifiés et calculables ; la division euclidienne des entiers de
-  Gauss (un domaine de théorie des nombres).
+- **Sur les certifiés et les réels calculables** (S58) : les mêmes fonctions sans étiquette, écrites une
+  fois par leurs formules sur les parties (`<lever/elementary/complex_formulas.hpp>`) : sur `lever::real`
+  chaque partie exacte (une lecture correctement arrondie), sur `lever::certified<F>` un encadrement
+  (valide, pas toujours le plus serré) ; la détermination principale sur les coupures
+  (`log(−1 + 0i) = iπ`), un argument à cheval sur une coupure `lever::undecidable`.
+- **Pas encore** : la division euclidienne des entiers de Gauss (un domaine de théorie des nombres).
 
 ## Conception
 

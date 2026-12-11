@@ -67,6 +67,10 @@ found by argument-dependent lookup, and receives every function at once.
   exact (i² = −1 + 0i), midpoints to even; `pow(z, w)` and `pow(z, x)` with `lever::approximate`, each
   part within 3 ulps plus 2^−64 (1 + |w log z|) |z^w|. Over float (S56), the same functions, computed
   over double and rounded once: within 1 ulp of float, `arg` and `pow(z, n)` correctly rounded.
+- On complex numbers over certified numbers and computable reals (`<lever/elementary/complex_formulas.hpp>`,
+  in `<lever/elementary.hpp>`, S58): every function untagged, by its formula on the parts — exact over
+  `lever::real`, an enclosure over `lever::certified<F>`; the inverses by their defining formulas (NIST
+  DLMF §4.23, §4.37), the principal determination on the cuts.
 
 ## Design
 
