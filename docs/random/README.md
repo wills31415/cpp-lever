@@ -20,11 +20,13 @@ specification.
 | `bernoulli_trial(p, g)` | `true` with probability p, a binary64 number of [0, 1] | one word, one more with probability 2⁻⁶⁴ each time U's word equals p's |
 | `shuffle(sequence, g)` | a uniform permutation in place (Fisher–Yates, Durstenfeld's form): a built-in array or a range of random-access iterators (proxies such as `std::vector<bool>`'s refused) | one `uniform_below(i, g)` for i from n down to 2 |
 
-Over the number types, in headers of their own (they pull those types):
+Over exact numbers (S60), with the headers of the two domains, in any order — `<lever/random.hpp>`
+does not include the number types: the draws read the protocols of `<lever/core/exact_number.hpp>`,
+which `lever::integer` and `lever::rational` declare (and a type of the user may):
 
-- `<lever/random/integer.hpp>`: `uniform_below(n, g)` and `uniform_int(a, b, g)` for `lever::integer`
-  without bound (m = ⌈k/64⌉ words per attempt, fewer than 2m on average);
-- `<lever/random/rational.hpp>`: `bernoulli_trial(p, g)` for a `lever::rational` probability.
+- `uniform_below(n, g)` and `uniform_int(a, b, g)` for an unbounded integer (`lever::integer`; m =
+  ⌈k/64⌉ words per attempt, fewer than 2m on average);
+- `bernoulli_trial(p, g)` for an exact fraction (`lever::rational`): true with probability exactly p.
 
 ## Design
 

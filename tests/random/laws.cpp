@@ -4,7 +4,7 @@
 // word for every bound; the rejection over lever::integer, Fisher and Yates' shuffle and the
 // integer offsets are enumerated through their own words or choices.
 #include <lever/random.hpp>
-#include <lever/random/integer.hpp>
+#include <lever/integer.hpp>
 
 #include "../support/check.hpp"
 #include "scripted.hpp"

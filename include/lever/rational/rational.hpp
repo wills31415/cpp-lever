@@ -54,6 +54,8 @@ constexpr rational inverse(rational const& x);
 class rational {
 public:
     using lever_structure = structures::field;
+    // An exact fraction (<lever/core/exact_number.hpp>, S60): numerator and denominator integers.
+    using lever_exact_fraction = integer;
 
     // Zero.
     constexpr rational() = default;

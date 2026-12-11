@@ -2,8 +2,8 @@
 // threads or the consumption of the others), constant evaluation, contracts, the sequences a
 // shuffle accepts, and the edge values.
 #include <lever/random.hpp>
-#include <lever/random/integer.hpp>
-#include <lever/random/rational.hpp>
+#include <lever/integer.hpp>
+#include <lever/rational.hpp>
 
 #include "../support/check.hpp"
 

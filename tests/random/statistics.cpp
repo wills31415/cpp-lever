@@ -5,8 +5,8 @@
 // rejected or not at the session's level. Fixed seeds in pull requests: the verdicts are
 // deterministic and the same everywhere.
 #include <lever/random.hpp>
-#include <lever/random/integer.hpp>
-#include <lever/random/rational.hpp>
+#include <lever/integer.hpp>
+#include <lever/rational.hpp>
 
 #include "../support/statistics.hpp"
 

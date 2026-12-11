@@ -1,5 +1,5 @@
 // Bernoulli trials with an exact parameter: true with probability exactly p (design/decisions.md
-// S16). The parameter of lever::rational is in <lever/random/rational.hpp>.
+// S16). An exact fraction as the parameter (lever::rational): <lever/random/exact.hpp> (S60).
 //
 //   bernoulli_trial(num, den, g)   p = num/den, machine integers
 //   bernoulli_trial(p, g)          p a binary64 number, read digit by digit

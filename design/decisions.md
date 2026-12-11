@@ -4064,3 +4064,25 @@ double rule and the compile budget (`ci/project/compile_budget.yml`), the docume
 headers. The decisions above keep N0 to N5 as they were written: N*k* there is L*k* now. Unrelated:
 "the net N1" of S39 (a safety net of arrays) keeps its name.
 
+## S60 — The draws over exact numbers: protocols instead of bridge headers (2026-12-11, with the user)
+
+`<lever/random/integer.hpp>` and `<lever/random/rational.hpp>` (S16) were bridge headers, kept apart
+so that `<lever/random.hpp>` would not pull `integer` and `rational` (about 1.5 G instructions, five
+times `random`'s cost): to be included by hand, which charter §5.2 item 6 forbids. Found while
+planning the headers without extension. The user chose (b), protocols, over (a) `random` including the
+number types (every user of `random` paying them, the option S53 set aside for `elementary`) and (c)
+the draws in `integer` and `rational` (randomness is not a property of the integers, §5.2 item 4).
+
+- `<lever/core/exact_number.hpp>`: an **unbounded integer** declares the type of its magnitude,
+  `using lever_unbounded_integer = M;` (M builds from its digits in base 2^64, `M::from_words`, gives
+  them back, `words()`, and is ordered), and offers `magnitude()`, `bit_length()`, a construction from
+  an M and from an int, +, − and <; an **exact fraction** declares the type of its numerator and
+  denominator, `using lever_exact_fraction = N;`, and offers `numerator()` and `denominator()` in
+  lowest terms. The protocols name no type: they live in `core`, below every domain.
+- `<lever/random/exact.hpp>` (in `<lever/random.hpp>`): `uniform_below(n, g)`, `uniform_int(a, b, g)`
+  and `bernoulli_trial(p, g)` written once on the protocols, the algorithms and the words consumed
+  unchanged (the reference vectors of `random` pass as they were). `lever::integer` and
+  `lever::rational` declare the protocols; a type of the user may.
+- The two headers removed (a `breaking` change: include `<lever/random.hpp>` with `<lever/integer.hpp>`
+  or `<lever/rational.hpp>`, in any order). `random` costs what it cost.
+

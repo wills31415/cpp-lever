@@ -165,9 +165,9 @@ lever_add_test(random/preconditions.cpp NAME random.precondition.bernoulli_ratio
 lever_add_test(random/preconditions.cpp NAME random.precondition.bernoulli_double SEMANTIC enforce
                DEFINITIONS LEVER_TEST_CASE=4 TERMINATES EXPECT "contract violated: p >= 0 && p <= 1")
 lever_add_test(random/preconditions.cpp NAME random.precondition.uniform_below_integer SEMANTIC enforce
-               DEFINITIONS LEVER_TEST_CASE=5 TERMINATES EXPECT "contract violated: sign\\(n\\) > 0")
+               DEFINITIONS LEVER_TEST_CASE=5 TERMINATES EXPECT "contract violated: I\\(0\\) < n")
 lever_add_test(random/preconditions.cpp NAME random.precondition.bernoulli_rational SEMANTIC enforce
-               DEFINITIONS LEVER_TEST_CASE=6 TERMINATES EXPECT "contract violated: sign\\(p\\) >= 0 && p <= rational\\(1\\)")
+               DEFINITIONS LEVER_TEST_CASE=6 TERMINATES EXPECT "contract violated: .*p\\.denominator\\(\\) < p\\.numerator\\(\\)")
 
 # The narrow contracts of lever::sets and lever::measure_theory, one case each (design/decisions.md S20).
 foreach(case "1:nan_bound:value == value" "2:unbounded_lower:!which\\.infinite" "3:empty_upper:!empty_")

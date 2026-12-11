@@ -1,8 +1,8 @@
 // Every narrow contract of lever::random (charter §4.4): under the enforce semantic, a violation is
 // reported and the program terminates. One case per contract (LEVER_TEST_CASE, tests/CMakeLists.txt).
 #include <lever/random.hpp>
-#include <lever/random/integer.hpp>
-#include <lever/random/rational.hpp>
+#include <lever/integer.hpp>
+#include <lever/rational.hpp>
 
 #include <cstdint>
 
