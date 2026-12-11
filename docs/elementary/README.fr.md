@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/elementary/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/elementary/README.md sha256:11024fbcb7ed -->
+<!-- translation-of: docs/elementary/README.md sha256:53dea08b98d0 -->
 
 Niveau N3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
 Exemple : [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
@@ -48,8 +48,11 @@ binaires), trouvé par la recherche dépendante des arguments, et reçoit toutes
 
 ## Au-delà des flottants, dans des en-têtes à part
 
-- `<lever/elementary/certified.hpp>` : les mêmes fonctions sur les nombres certifiés (encadrements
-  arrondis vers l'extérieur ; il tire `lever::rational`).
+- Sur les encadrements (`<lever/elementary/certified.hpp>`, dans `<lever/elementary.hpp>`) : les mêmes
+  fonctions sur tout type du protocole des encadrements (`<lever/core/enclosure.hpp>`, S53 ;
+  `lever::certified<F>` le déclare), encadrements arrondis vers l'extérieur, avec les en-têtes des deux
+  domaines dans n'importe quel ordre. Le résultat est construit par l'accès propre au type, jamais à
+  partir de bornes de l'utilisateur (S14).
 - `<lever/elementary/real.hpp>` : les mêmes fonctions sur les réels, et les constantes nommées comme
   réels.
 - Les constantes nommées (`lever::numbers::pi_v<T>`…) sont le domaine [`numbers`](../numbers/README.fr.md),

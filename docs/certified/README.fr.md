@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/certified/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/certified/README.md sha256:0a3edbbc5082 -->
+<!-- translation-of: docs/certified/README.md sha256:3c7726dae463 -->
 
 Niveau N3, strate M2. En-tête `<lever/certified.hpp>`, cible CMake `lever::certified` (elle utilise
 `integer` et `rational`). Exemple : [`examples/certified/enclosures.cpp`](../../examples/certified/enclosures.cpp).
@@ -51,8 +51,11 @@ l'extérieur).
 
 `lever::min` et `lever::max` sont les objets de [`core`](../core/README.fr.md), qualifiés (pas trouvés par la recherche dépendante des arguments).
 
-Les fonctions élémentaires sur les nombres certifiés sont dans `<lever/elementary/certified.hpp>`
-([`elementary`](../elementary/README.fr.md)).
+Les fonctions élémentaires s'appliquent aux nombres certifiés avec `<lever/elementary.hpp>`, dans
+n'importe quel ordre ([`elementary`](../elementary/README.fr.md)) : `certified<F>` déclare le protocole
+des encadrements (`<lever/core/enclosure.hpp>`, S53), son accès réservé à la bibliothèque. Les
+constantes nommées viennent avec cet en-tête : `lever::numbers::pi_v<certified<double>>`, l'encadrement
+le plus serré.
 
 ## Conception
 

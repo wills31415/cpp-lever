@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/core/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/core/README.md sha256:35ff6a8d86d8 -->
+<!-- translation-of: docs/core/README.md sha256:dbe475fb6367 -->
 
 Niveau N0 (hors strates). En-tête `<lever/core.hpp>`, cible CMake `lever::core`.
 Exemple : [`examples/core/contracts.cpp`](../../examples/core/contracts.cpp).
@@ -90,6 +90,14 @@ Le protocole des nombres complexes (S53) : un type qui déclare `using lever_com
 `real()` et `imag()` et se construit à partir de deux parties est un nombre complexe sur K pour les
 fonctions d'`elementary` (`lever::complex_number`, `lever::complex_number_over<Z, K>`).
 `lever::complex<K>` le déclare.
+
+## Encadrements — `<lever/core/enclosure.hpp>`
+
+Le protocole des encadrements (S53) : un type qui déclare `lever_enclosure_bounds` (F) et
+`lever_enclosure_access` (son propre accès, dans un espace de noms de détail, avec
+`from_bounds(low, high)`), et offre `lower()` et `upper()`, est un encadrement sur F pour les fonctions
+d'`elementary` (`lever::enclosure`). `lever::certified<F>` le déclare ; l'accès reste celui de la
+bibliothèque (S14).
 
 ## Formes — `<lever/core/shape.hpp>`
 

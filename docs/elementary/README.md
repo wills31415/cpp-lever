@@ -41,8 +41,10 @@ found by argument-dependent lookup, and receives every function at once.
 
 ## Beyond floating point, in headers of their own
 
-- `<lever/elementary/certified.hpp>`: the same functions on certified numbers (enclosures rounded
-  outward; it pulls `lever::rational`).
+- On enclosures (`<lever/elementary/certified.hpp>`, in `<lever/elementary.hpp>`): the same functions
+  on any type of the protocol of enclosures (`<lever/core/enclosure.hpp>`, S53; `lever::certified<F>`
+  declares it), enclosures rounded outward, with the headers of the two domains in any order. The
+  result is built through the type's own access, never from a user's bounds (S14).
 - `<lever/elementary/real.hpp>`: the same functions on real numbers, and the named constants as reals.
 - The named constants (`lever::numbers::pi_v<T>`…) are the domain [`numbers`](../numbers/README.md),
   `<lever/numbers.hpp>`, included by `<lever/elementary.hpp>`: each type of numbers brings its value

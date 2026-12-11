@@ -15,12 +15,13 @@
 // ambiguous with ::exp of <math.h>, which is not correctly rounded. Design: design/decisions.md S13.
 // On families — arrays, random variables, a type of the user that defines the protocol lever_map of
 // <lever/core/pointwise.hpp> — pointwise, with the headers of the two domains (S53).
-// The same functions on certified numbers: <lever/elementary/certified.hpp>, included on purpose
-// (it pulls lever::rational; S14); on real numbers, with the named constants as reals:
+// On enclosures (certified numbers: the protocol of <lever/core/enclosure.hpp>) and complex numbers
+// (<lever/core/complex_number.hpp>), with the headers of the two domains (S53); on real numbers:
 // <lever/elementary/real.hpp> (S17). The named constants (lever::numbers::pi_v…): <lever/numbers.hpp>,
 // included here (S53).
 #pragma once
 
+#include <lever/elementary/certified.hpp>
 #include <lever/elementary/complex.hpp>
 #include <lever/elementary/exponential.hpp>
 #include <lever/elementary/pointwise.hpp>
