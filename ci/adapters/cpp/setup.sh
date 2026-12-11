@@ -8,11 +8,7 @@
 set -euo pipefail
 toolchain=$1 version=$2
 
-apt_install() {
-    export DEBIAN_FRONTEND=noninteractive
-    apt-get update -qq
-    apt-get install -y -qq --no-install-recommends "$@" > /dev/null
-}
+source "$(dirname "$0")/apt.sh"   # apt_install, with retries
 
 case "$toolchain" in
     gcc)        # official gcc:<version> image: the compiler is the image's
