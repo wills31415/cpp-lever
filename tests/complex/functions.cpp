@@ -1,6 +1,6 @@
 // The elementary functions on lever::complex<double> (design/decisions.md S49) against mpmath at 200
 // bits (tools/references/complex_functions.py): each part within its published bound, in units in the
-// last place of the exact value (abs 0.5: correctly rounded, exp 3 or 5, log 3, sqrt 3; sin, cos, sinh, cosh 3 or 5, tan
+// last place of the exact value (abs correctly rounded, bit for bit; exp 3 or 5, log 3, sqrt 3; sin, cos, sinh, cosh 3 or 5, tan
 // and tanh 5, asin, acos, asinh, acosh 5, atan and atanh 3); arg correctly rounded; the branch cuts,
 // signed zeros and infinities of C's Annex G; the untagged calls refused.
 #include <lever/elementary.hpp> // before the type: the order does not matter (S53)
@@ -129,8 +129,9 @@ int main() {
     int index = 0;
     for (auto const& c : vectors::cases) {
         C const z{from(c.a), from(c.b)};
-        check(index, 0, lever::abs(z), c.abs, 0.5, "abs");
-        LEVER_TEST_CHECK(std::bit_cast<std::uint64_t>(lever::abs(z)) == c.abs.hi); // correctly rounded
+        // abs is correctly rounded: compared bit for bit (a measure in ulps, computed by the test outside
+        // a protected region, may be off by one under Clang's -fassociative-math).
+        LEVER_TEST_CHECK(std::bit_cast<std::uint64_t>(lever::abs(z)) == c.abs.hi);
         C const e = lever::exp(z, approximate);
         double const exp_bound = z.real() > 709.0 ? 5.0 : 3.0;
         check(index, 1, e.real(), c.exp_re, exp_bound, "Re exp");
@@ -143,7 +144,7 @@ int main() {
         check(index, 5, r.imag(), c.sqrt_im, 3.0, "Im sqrt");
         ++index;
     }
-    std::printf("%d points; worst errors (ulps): abs %.3f, exp %.3f %.3f, log %.3f, sqrt %.3f %.3f\n", index, worst[0],
+    std::printf("%d points; worst errors (ulps): exp %.3f %.3f, log %.3f, sqrt %.3f %.3f\n", index,
                 worst[1], worst[2], worst[3], worst[4], worst[5]);
 
     // Annex G: branch cuts and signed zeros, exact cases, infinities.
