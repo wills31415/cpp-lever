@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/probability/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/probability/README.md sha256:30cf32a88f06 -->
+<!-- translation-of: docs/probability/README.md sha256:6385e64319a7 -->
 
-Niveau N3, strate M6. En-tête `<lever/probability.hpp>`, cible CMake `lever::probability` (elle
+Niveau L3, strate M6. En-tête `<lever/probability.hpp>`, cible CMake `lever::probability` (elle
 utilise `random`). Espace de noms `lever::probability`. Exemple : [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp).
 
 ## Lois — `lever::probability::laws`

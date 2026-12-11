@@ -1,4 +1,4 @@
-// Measure theory (N4 Constructions, M4 Analysis; design/decisions.md S20).
+// Measure theory (L4 Constructions, M4 Analysis; design/decisions.md S20).
 //
 //   extended_nonnegative<K>            [0, +∞] over an exact ordered ring K: the values of a measure
 //   measure<M>, total_mass(μ)          a measure on the line, given by μ(I) for every interval I

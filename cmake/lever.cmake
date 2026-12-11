@@ -1,7 +1,7 @@
 # Library registration (charter §5.1): every domain declares its technical level and its stratum;
 # the Architecture job checks the double rule on the include graph with these metadata.
 #
-#     lever_add_library(<name> LEVEL <N0..N5> STRATUM <M0..M7|P0..P3|substrate|none>
+#     lever_add_library(<name> LEVEL <L0..L5> STRATUM <M0..M7|P0..P3|substrate|none>
 #                       [DEPENDS <domain>...])
 #
 # creates the interface target lever::<name>; lever::lever aggregates every domain. The domain owns
@@ -28,8 +28,8 @@ function(lever_add_library name)
     if(NOT name MATCHES "^[a-z][a-z0-9_]*$")
         message(FATAL_ERROR "lever_add_library(${name}): the name must match [a-z][a-z0-9_]*")
     endif()
-    if(NOT arg_LEVEL MATCHES "^N[0-5]$")
-        message(FATAL_ERROR "lever_add_library(${name}): LEVEL must be N0..N5, got '${arg_LEVEL}'")
+    if(NOT arg_LEVEL MATCHES "^L[0-5]$")
+        message(FATAL_ERROR "lever_add_library(${name}): LEVEL must be L0..L5, got '${arg_LEVEL}'")
     endif()
     if(NOT arg_STRATUM MATCHES "^(M[0-7]|P[0-3]|substrate|none)$")
         message(FATAL_ERROR "lever_add_library(${name}): unknown STRATUM '${arg_STRATUM}'")

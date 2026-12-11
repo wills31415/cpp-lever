@@ -57,44 +57,44 @@ def includes(*targets, comment=""):
 
 class Strata(Fixture):
     def test_lower_stratum_allowed(self):
-        self.assertEqual(self.rules([domain("order", "N1", "M1"), domain("integer", "N3", "M2")],
+        self.assertEqual(self.rules([domain("order", "L1", "M1"), domain("integer", "L3", "M2")],
                                     {"lever/integer.hpp": includes("lever/order.hpp")}), [])
 
     def test_higher_stratum_refused(self):
-        _, found = self.check([domain("order", "N1", "M1"), domain("integer", "N4", "M2")],
+        _, found = self.check([domain("order", "L1", "M1"), domain("integer", "L4", "M2")],
                               {"lever/order/lattice.hpp": "#pragma once\n\n#include <lever/integer.hpp>\n"})
         self.assertEqual([str(v) for v in found],
                          ["include/lever/order/lattice.hpp:3: rule 1: order (M1) includes integer of the "
                           "higher stratum M2"])
 
     def test_metrology_is_above_every_mathematical_stratum(self):
-        self.assertEqual(self.rules([domain("random", "N4", "M7"), domain("units", "N5", "P0")],
+        self.assertEqual(self.rules([domain("random", "L4", "M7"), domain("units", "L5", "P0")],
                                     {"lever/random.hpp": includes("lever/units.hpp")}), [1])
 
     def test_same_stratum_needs_depends(self):
         headers = {"lever/group.hpp": includes("lever/order.hpp")}
-        self.assertEqual(self.rules([domain("group", "N1", "M1"), domain("order", "N1", "M1")], headers), [1])
-        self.assertEqual(self.rules([domain("group", "N1", "M1", "order"), domain("order", "N1", "M1")], headers), [])
+        self.assertEqual(self.rules([domain("group", "L1", "M1"), domain("order", "L1", "M1")], headers), [1])
+        self.assertEqual(self.rules([domain("group", "L1", "M1", "order"), domain("order", "L1", "M1")], headers), [])
 
     def test_depends_cycle_refused(self):
-        _, found = self.check([domain("group", "N1", "M1", "order"), domain("order", "N1", "M1", "group")], {})
+        _, found = self.check([domain("group", "L1", "M1", "order"), domain("order", "L1", "M1", "group")], {})
         self.assertEqual(len(found), 1)
         self.assertIn("cycle: group → order → group", found[0].message)
         self.assertEqual((found[0].path, found[0].line), ("include/lever/group/CMakeLists.txt", 2))
 
     def test_depends_on_higher_stratum_or_unknown_refused(self):
-        self.assertEqual(self.rules([domain("order", "N1", "M1", "integer"), domain("integer", "N3", "M2")], {}), [1])
-        self.assertEqual(self.rules([domain("order", "N1", "M1", "ghost")], {}), [1])
+        self.assertEqual(self.rules([domain("order", "L1", "M1", "integer"), domain("integer", "L3", "M2")], {}), [1])
+        self.assertEqual(self.rules([domain("order", "L1", "M1", "ghost")], {}), [1])
 
     def test_relative_include_belongs_to_the_included_domain(self):
-        self.assertEqual(self.rules([domain("order", "N1", "M1"), domain("integer", "N4", "M2")],
+        self.assertEqual(self.rules([domain("order", "L1", "M1"), domain("integer", "L4", "M2")],
                                     {"lever/order/a.hpp": '#include "../integer/b.hpp"\n',
                                      "lever/integer/b.hpp": "#pragma once\n"}), [1])
 
 
 class OutsideStrata(Fixture):
-    DOMAINS = [domain("core", "N0", "none"), domain("base", "N0", "none"), domain("fpa", "N2", "substrate"),
-               domain("mdarray", "N2", "substrate"), domain("tensor", "N4", "M3")]
+    DOMAINS = [domain("core", "L0", "none"), domain("base", "L0", "none"), domain("fpa", "L2", "substrate"),
+               domain("mdarray", "L2", "substrate"), domain("tensor", "L4", "M3")]
 
     def test_anyone_includes_core_and_substrate(self):
         self.assertEqual(self.rules(self.DOMAINS, {"lever/tensor.hpp": includes("lever/core.hpp", "lever/fpa.hpp"),
@@ -110,17 +110,17 @@ class OutsideStrata(Fixture):
     def test_same_class_needs_depends(self):
         self.assertEqual(self.rules(self.DOMAINS, {"lever/mdarray.hpp": includes("lever/fpa.hpp")}), [1])
         self.assertEqual(self.rules(self.DOMAINS, {"lever/core.hpp": includes("lever/base.hpp")}), [1])
-        declared = self.DOMAINS[:3] + [domain("mdarray", "N2", "substrate", "fpa")] + self.DOMAINS[4:]
+        declared = self.DOMAINS[:3] + [domain("mdarray", "L2", "substrate", "fpa")] + self.DOMAINS[4:]
         self.assertEqual(self.rules(declared, {"lever/mdarray.hpp": includes("lever/fpa.hpp")}), [])
 
     def test_level_must_match_the_class(self):
-        self.assertEqual(self.rules([domain("core", "N1", "none")], {}), [1])
-        self.assertEqual(self.rules([domain("fpa", "N2", "M2")], {}), [1])
+        self.assertEqual(self.rules([domain("core", "L1", "none")], {}), [1])
+        self.assertEqual(self.rules([domain("fpa", "L2", "M2")], {}), [1])
 
 
 class Levels(Fixture):
-    DOMAINS = [domain("core", "N0", "none"), domain("fpa", "N2", "substrate"), domain("order", "N1", "M1"),
-               domain("real", "N3", "M2"), domain("analysis", "N4", "M4"), domain("ring", "N1", "M3")]
+    DOMAINS = [domain("core", "L0", "none"), domain("fpa", "L2", "substrate"), domain("order", "L1", "M1"),
+               domain("real", "L3", "M2"), domain("analysis", "L4", "M4"), domain("ring", "L1", "M3")]
 
     def test_theories_and_substrate_ignore_each_other(self):
         self.assertEqual(self.rules(self.DOMAINS, {"lever/order.hpp": includes("lever/fpa.hpp")}), [2])
@@ -137,20 +137,20 @@ class Levels(Fixture):
             "lever/analysis/real.hpp": includes("lever/real.hpp", comment="  // lever: specialization")}), [])
 
     def test_specialization_does_not_lift_the_strata(self):
-        self.assertEqual(self.rules([domain("order", "N1", "M1"), domain("real", "N3", "M2")], {
+        self.assertEqual(self.rules([domain("order", "L1", "M1"), domain("real", "L3", "M2")], {
             "lever/order.hpp": includes("lever/real.hpp", comment="  // lever: specialization")}), [1])
 
 
 class Ownership(Fixture):
     def test_unowned_header_refused(self):
-        _, found = self.check([domain("core", "N0", "none")], {"lever/core.hpp": "", "lever/stray/x.hpp": ""})
+        _, found = self.check([domain("core", "L0", "none")], {"lever/core.hpp": "", "lever/stray/x.hpp": ""})
         self.assertEqual([(v.path, v.rule) for v in found], [("include/lever/stray/x.hpp", 4)])
 
     def test_include_of_an_undeclared_domain_refused(self):
-        self.assertEqual(self.rules([domain("core", "N0", "none")], {"lever/core.hpp": includes("lever/ghost.hpp")}), [4])
+        self.assertEqual(self.rules([domain("core", "L0", "none")], {"lever/core.hpp": includes("lever/ghost.hpp")}), [4])
 
     def test_generated_header_belongs_to_its_domain(self):
-        checker, found = self.check([domain("core", "N0", "none")], {"lever/core.hpp": includes("lever/core/version.hpp")},
+        checker, found = self.check([domain("core", "L0", "none")], {"lever/core.hpp": includes("lever/core/version.hpp")},
                                     generated={"lever/core/version.hpp": "#pragma once\n"})
         self.assertEqual(found, [])
         self.assertEqual(sorted(checker.header_graph["lever/core.hpp"]), ["lever/core/version.hpp"])
@@ -163,7 +163,7 @@ class Indicators(Fixture):
         self.assertEqual(depth({}), 0)
 
     def test_header_cycle_is_refused(self):
-        checker, found = self.check([domain("core", "N0", "none")],
+        checker, found = self.check([domain("core", "L0", "none")],
                                     {"lever/core/a.hpp": includes("lever/core/b.hpp"),
                                      "lever/core/b.hpp": includes("lever/core/a.hpp")})
         self.assertEqual([v.rule for v in found], [5])
@@ -173,7 +173,7 @@ class Indicators(Fixture):
         self.assertIn("lever/core/a.hpp → lever/core/b.hpp", rows["Header cycle"])
 
     def test_exit_status(self):
-        domains_file, root = self.tree([domain("order", "N1", "M1"), domain("integer", "N3", "M2")],
+        domains_file, root = self.tree([domain("order", "L1", "M1"), domain("integer", "L3", "M2")],
                                        {"lever/order.hpp": includes("lever/integer.hpp")})
         with contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(main(["--domains", str(domains_file), "--root", str(root)]), 1)

@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/special/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/special/README.md sha256:6a50fdf1e09d -->
+<!-- translation-of: docs/special/README.md sha256:dfa4159e3143 -->
 
-Niveau N3, strate M4. En-tête `<lever/special.hpp>`, cible CMake `lever::special` (elle utilise
+Niveau L3, strate M4. En-tête `<lever/special.hpp>`, cible CMake `lever::special` (elle utilise
 `elementary`). Exemple : [`examples/special/normal_tail.cpp`](../../examples/special/normal_tail.cpp).
 
 Pour `float` et `double`, dans l'espace de noms `lever`, avec les noms de `<cmath>` quand il les a, de

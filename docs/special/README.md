@@ -1,6 +1,6 @@
 # `special` — special functions with published bounds
 
-Level N3, stratum M4. Header `<lever/special.hpp>`, CMake target `lever::special` (it uses
+Level L3, stratum M4. Header `<lever/special.hpp>`, CMake target `lever::special` (it uses
 `elementary`). Example: [`examples/special/normal_tail.cpp`](../../examples/special/normal_tail.cpp).
 
 For `float` and `double`, in namespace `lever`, with the names of `<cmath>` where it has them, of

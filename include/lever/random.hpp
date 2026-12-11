@@ -1,4 +1,4 @@
-// Random draws (N3, M6 Randomness): draws with an exact law from the generators of the substrate,
+// Random draws (L3, M6 Randomness): draws with an exact law from the generators of the substrate,
 // which this header includes (design/decisions.md S16).
 //
 //   random_bits(g)                64 uniform bits

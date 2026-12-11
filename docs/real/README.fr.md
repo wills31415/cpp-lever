@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/real/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/real/README.md sha256:1b8c16eac60d -->
+<!-- translation-of: docs/real/README.md sha256:0fa5f4e0470f -->
 
-Niveau N3, strate M2. En-tête `<lever/real.hpp>`, cible CMake `lever::real` (elle utilise `integer`,
+Niveau L3, strate M2. En-tête `<lever/real.hpp>`, cible CMake `lever::real` (elle utilise `integer`,
 `rational` et `certified`). Exemple : [`examples/real/exact_reals.cpp`](../../examples/real/exact_reals.cpp).
 
 ## `lever::real` — `<lever/real/real.hpp>`

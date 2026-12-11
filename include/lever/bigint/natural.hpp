@@ -1,5 +1,5 @@
 // lever::bigint::natural: the natural numbers without bound, as 64-bit words, least significant
-// first, with no leading zero word (zero has no word). Substrate (charter §5.1, N2): public but
+// first, with no leading zero word (zero has no word). Substrate (charter §5.1, L2): public but
 // without the guarantees of the number types, which are built on it. Everything is constexpr.
 //
 // Contracts: subtraction requires a ≥ b, division a non-zero divisor (narrow contracts, checked

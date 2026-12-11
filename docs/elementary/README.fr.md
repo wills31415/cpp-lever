@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/elementary/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/elementary/README.md sha256:7691a80742d8 -->
+<!-- translation-of: docs/elementary/README.md sha256:ba0c0e144bab -->
 
-Niveau N3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
+Niveau L3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
 Exemple : [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
 
 Les fonctions élémentaires pour `float` et `double`, avec les noms de `<cmath>`, dans l'espace de

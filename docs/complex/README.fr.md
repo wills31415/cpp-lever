@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/complex/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/complex/README.md sha256:f8309a5c16fc -->
+<!-- translation-of: docs/complex/README.md sha256:3c646b5a4761 -->
 
-Niveau N3, strate M2. En-tête `<lever/complex.hpp>`, cible CMake `lever::complex` (elle utilise
+Niveau L3, strate M2. En-tête `<lever/complex.hpp>`, cible CMake `lever::complex` (elle utilise
 `integer` et `rational`). Exemple :
 [`examples/complex/gaussian_and_exact.cpp`](../../examples/complex/gaussian_and_exact.cpp).
 

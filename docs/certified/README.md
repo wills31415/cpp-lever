@@ -1,6 +1,6 @@
 # `certified` — real numbers known by an enclosure
 
-Level N3, stratum M2. Header `<lever/certified.hpp>`, CMake target `lever::certified` (it uses
+Level L3, stratum M2. Header `<lever/certified.hpp>`, CMake target `lever::certified` (it uses
 `integer` and `rational`). Example: [`examples/certified/enclosures.cpp`](../../examples/certified/enclosures.cpp).
 
 ## `lever::certified<F>` — `<lever/certified/certified.hpp>`

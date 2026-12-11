@@ -1,4 +1,4 @@
-// Special functions (N3 Realizations, M4 Analysis), for float and double, in namespace lever, with
+// Special functions (L3 Realizations, M4 Analysis), for float and double, in namespace lever, with
 // the names of <cmath> where it has them, of Boost.Math otherwise:
 //
 //   error function (DLMF 7)                erf, erfc, erf_inv, erfc_inv

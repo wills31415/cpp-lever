@@ -1,6 +1,6 @@
 # `elementary` — correctly rounded elementary functions
 
-Level N3, stratum M4. Header `<lever/elementary.hpp>`, CMake target `lever::elementary`.
+Level L3, stratum M4. Header `<lever/elementary.hpp>`, CMake target `lever::elementary`.
 Example: [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
 
 The elementary functions for `float` and `double`, with the names of `<cmath>`, in namespace `lever`:

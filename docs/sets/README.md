@@ -1,6 +1,6 @@
 # `sets` — intervals with honest membership
 
-Level N1, stratum M0. Header `<lever/sets.hpp>`, CMake target `lever::sets` (it uses `logic`).
+Level L1, stratum M0. Header `<lever/sets.hpp>`, CMake target `lever::sets` (it uses `logic`).
 Namespace `lever::sets`. Example: [`examples/sets/intervals.cpp`](../../examples/sets/intervals.cpp).
 
 ## `lever::sets::interval<T>` — `<lever/sets/interval.hpp>`

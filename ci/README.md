@@ -21,8 +21,8 @@ branch); `.github/workflows/` only wires the layers together.
 `ci/project/double_rule.py` checks the double rule of charter §5.1 on the include graph of
 `include/lever/`, in the Architecture job, blocking: no include from a higher stratum (within a
 stratum, and between two core or two substrate domains, only through `DEPENDS`, without cycle);
-core and substrate include only core (substrate also substrate); N1 and N2 ignore each other; N1,
-N4 and N5 include no N3 header except a named specialization, an include line ending with
+core and substrate include only core (substrate also substrate); L1 and L2 ignore each other; L1,
+L4 and L5 include no L3 header except a named specialization, an include line ending with
 `// lever: specialization`; every header belongs to a declared domain (`lever/<name>.hpp` and
 `lever/<name>/…`); the include graph of the headers has no cycle. The domains come from CMake, the single source: `lever_add_library` records
 level, stratum and `DEPENDS`, and the configure step writes `lever-domains.json` in the build

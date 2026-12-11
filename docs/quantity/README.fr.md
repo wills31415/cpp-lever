@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/quantity/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/quantity/README.md sha256:061e83dfb149 -->
+<!-- translation-of: docs/quantity/README.md sha256:63efa2f83a6b -->
 
-Niveau N5, strate P0. En-tête `<lever/quantity.hpp>`, cible CMake `lever::quantity`.
+Niveau L5, strate P0. En-tête `<lever/quantity.hpp>`, cible CMake `lever::quantity`.
 Exemple : [`examples/quantity/kinetic_energy.cpp`](../../examples/quantity/kinetic_energy.cpp).
 
 Une grandeur est une valeur d'un type de nombres T dans une unité U connue à la compilation — le type

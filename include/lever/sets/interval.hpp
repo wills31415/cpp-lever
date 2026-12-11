@@ -67,7 +67,7 @@ concept interval_bound = std::same_as<T, std::remove_cvref_t<T>> && std::regular
 namespace detail {
 
 // What the interval needs of <limits>, which costs 58 M instructions of compile time (GCC 14), a
-// quarter of the N1 budget: +∞ of a floating-point type (the intrinsic of every compiler of the CI,
+// quarter of the L1 budget: +∞ of a floating-point type (the intrinsic of every compiler of the CI,
 // which their <limits> use), the extremes of an integer type, the rank of a floating-point type.
 template <std::floating_point F>
 constexpr F floating_infinity() noexcept {

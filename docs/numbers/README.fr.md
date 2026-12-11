@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/numbers/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/numbers/README.md sha256:e35ea83dd05c -->
+<!-- translation-of: docs/numbers/README.md sha256:11571dd57543 -->
 
-Niveau N2 (substrat). En-tête `<lever/numbers.hpp>`, cible CMake `lever::numbers` (il n'a besoin de
+Niveau L2 (substrat). En-tête `<lever/numbers.hpp>`, cible CMake `lever::numbers` (il n'a besoin de
 rien d'autre). Espace de noms `lever::numbers`. Exemple :
 [`examples/numbers/constants.cpp`](../../examples/numbers/constants.cpp).
 

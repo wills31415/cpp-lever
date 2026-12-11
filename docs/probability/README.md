@@ -1,6 +1,6 @@
 # `probability` — laws and random variables
 
-Level N3, stratum M6. Header `<lever/probability.hpp>`, CMake target `lever::probability` (it uses
+Level L3, stratum M6. Header `<lever/probability.hpp>`, CMake target `lever::probability` (it uses
 `random`). Namespace `lever::probability`. Example: [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp).
 
 ## Laws — `lever::probability::laws`

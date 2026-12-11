@@ -4040,3 +4040,13 @@ too wide can be tightened later, function by function, without changing the inte
 - Checked: over reals, every part of the twelve functions at 208 reference points (off the axes) reads
   as mpmath's correct rounding; over certified numbers, every part encloses the exact value.
 
+## S59 — The technical levels are written L0 to L5 (2026-12-11, with the user)
+
+The levels of charter §5.1 were written N0 to N5, from the French *niveau*, a trace of the charter's
+first language; the strata M (mathematics) and P (physics) read alike in both. With English everywhere
+in the repository, the user chose L0 to L5 (*level*): the charter (§5.1, a sentence naming the
+letters: L for level, M for mathematics, P for physics), the metadata of `lever_add_library`, the
+double rule and the compile budget (`ci/project/compile_budget.yml`), the documentation and the
+headers. The decisions above keep N0 to N5 as they were written: N*k* there is L*k* now. Unrelated:
+"the net N1" of S39 (a safety net of arrays) keeps its name.
+

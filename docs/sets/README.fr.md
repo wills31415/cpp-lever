@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/sets/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/sets/README.md sha256:25dafbb442ec -->
+<!-- translation-of: docs/sets/README.md sha256:0bb267579479 -->
 
-Niveau N1, strate M0. En-tête `<lever/sets.hpp>`, cible CMake `lever::sets` (elle utilise `logic`).
+Niveau L1, strate M0. En-tête `<lever/sets.hpp>`, cible CMake `lever::sets` (elle utilise `logic`).
 Espace de noms `lever::sets`. Exemple : [`examples/sets/intervals.cpp`](../../examples/sets/intervals.cpp).
 
 ## `lever::sets::interval<T>` — `<lever/sets/interval.hpp>`

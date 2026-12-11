@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:23c142d80021 -->
+<!-- translation-of: docs/README.md sha256:6a3a978d4726 -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls pour
 les mathématiques et la physique. Cette documentation suit les domaines de la bibliothèque : un
@@ -45,34 +45,34 @@ Les en-têtes suivent l'espace de noms : `#include <lever/rational.hpp>` pour un
 
 ## Domaines
 
-Chaque domaine a un niveau technique (N0 noyau à N5 physique) et une strate de contenu (M0 logique
+Chaque domaine a un niveau technique (L0 noyau à L5 physique) et une strate de contenu (M0 logique
 et ensembles à M6 aléa, P0 métrologie), vérifiés sur le graphe des inclusions (charte §5.1).
 
 | Domaine | Niveau, strate | Contenu |
 |---|---|---|
-| [`core`](core/README.fr.md) | N0 | contrats, options du compilateur, mélange par compteur, version |
-| [`logic`](logic/README.fr.md) | N1, M0 | valeurs de vérité à trois valeurs, `undecidable` |
-| [`sets`](sets/README.fr.md) | N1, M0 | intervalles à appartenance honnête |
-| [`algebra`](algebra/README.fr.md) | N1, M1 | structures par adhésion explicite, suites de conformité |
-| [`bigint`](bigint/README.fr.md) | N2, substrat | entiers naturels sur des mots de 64 bits |
-| [`fpa`](fpa/README.fr.md) | N2, substrat | arithmétique flottante : transformations exactes, arrondis, sommes |
-| [`numbers`](numbers/README.fr.md) | N2, substrat | constantes nommées : π, e, ln 2… dans tout type de nombres |
-| [`generators`](generators/README.fr.md) | N2, substrat | générateurs de bits : Philox4x64, SplitMix64, xoshiro256++, PCG64 |
-| [`mdarray`](mdarray/README.fr.md) | N2, substrat | tableaux multidimensionnels, notation indicielle, réductions |
-| [`integer`](integer/README.fr.md) | N3, M2 | ℤ, clos et exact |
-| [`rational`](rational/README.fr.md) | N3, M2 | ℚ, clos et exact ; rationnels de compilation |
-| [`modular`](modular/README.fr.md) | N3, M2 | ℤ/nℤ et les corps premiers ; primalité ; restes chinois |
-| [`complex`](complex/README.fr.md) | N3, M2 | K[i] sur un anneau ; complex<double> correctement arrondi |
-| [`certified`](certified/README.fr.md) | N3, M2 | réels connus par un encadrement |
-| [`real`](real/README.fr.md) | N3, M2 | réels calculables |
-| [`elementary`](elementary/README.fr.md) | N3, M4 | fonctions élémentaires correctement arrondies |
-| [`special`](special/README.fr.md) | N3, M4 | fonctions spéciales à bornes publiées |
-| [`random`](random/README.fr.md) | N3, M6 | tirages de loi exacte |
-| [`probability`](probability/README.fr.md) | N3, M6 | lois comme objets, variables aléatoires |
-| [`linear`](linear/README.fr.md) | N4, M3 | Kⁿ et les matrices sur un corps quelconque ; élimination exacte |
-| [`polynomial`](polynomial/README.fr.md) | N4, M3 | K[X] sur tout anneau ; division et pgcd sur un corps |
-| [`measure_theory`](measure_theory/README.fr.md) | N4, M4 | mesures sur la droite à masses exactes |
-| [`quantity`](quantity/README.fr.md) | N5, P0 | grandeurs physiques : le type de nombres d'abord, l'unité dans le type, conversions exactes ; le SI |
+| [`core`](core/README.fr.md) | L0 | contrats, options du compilateur, mélange par compteur, version |
+| [`logic`](logic/README.fr.md) | L1, M0 | valeurs de vérité à trois valeurs, `undecidable` |
+| [`sets`](sets/README.fr.md) | L1, M0 | intervalles à appartenance honnête |
+| [`algebra`](algebra/README.fr.md) | L1, M1 | structures par adhésion explicite, suites de conformité |
+| [`bigint`](bigint/README.fr.md) | L2, substrat | entiers naturels sur des mots de 64 bits |
+| [`fpa`](fpa/README.fr.md) | L2, substrat | arithmétique flottante : transformations exactes, arrondis, sommes |
+| [`numbers`](numbers/README.fr.md) | L2, substrat | constantes nommées : π, e, ln 2… dans tout type de nombres |
+| [`generators`](generators/README.fr.md) | L2, substrat | générateurs de bits : Philox4x64, SplitMix64, xoshiro256++, PCG64 |
+| [`mdarray`](mdarray/README.fr.md) | L2, substrat | tableaux multidimensionnels, notation indicielle, réductions |
+| [`integer`](integer/README.fr.md) | L3, M2 | ℤ, clos et exact |
+| [`rational`](rational/README.fr.md) | L3, M2 | ℚ, clos et exact ; rationnels de compilation |
+| [`modular`](modular/README.fr.md) | L3, M2 | ℤ/nℤ et les corps premiers ; primalité ; restes chinois |
+| [`complex`](complex/README.fr.md) | L3, M2 | K[i] sur un anneau ; complex<double> correctement arrondi |
+| [`certified`](certified/README.fr.md) | L3, M2 | réels connus par un encadrement |
+| [`real`](real/README.fr.md) | L3, M2 | réels calculables |
+| [`elementary`](elementary/README.fr.md) | L3, M4 | fonctions élémentaires correctement arrondies |
+| [`special`](special/README.fr.md) | L3, M4 | fonctions spéciales à bornes publiées |
+| [`random`](random/README.fr.md) | L3, M6 | tirages de loi exacte |
+| [`probability`](probability/README.fr.md) | L3, M6 | lois comme objets, variables aléatoires |
+| [`linear`](linear/README.fr.md) | L4, M3 | Kⁿ et les matrices sur un corps quelconque ; élimination exacte |
+| [`polynomial`](polynomial/README.fr.md) | L4, M3 | K[X] sur tout anneau ; division et pgcd sur un corps |
+| [`measure_theory`](measure_theory/README.fr.md) | L4, M4 | mesures sur la droite à masses exactes |
+| [`quantity`](quantity/README.fr.md) | L5, P0 | grandeurs physiques : le type de nombres d'abord, l'unité dans le type, conversions exactes ; le SI |
 
 Un domaine sans lien n'est pas encore documenté : ses en-têtes le décrivent en attendant
 (`ci/project/documentation_pending.txt` les liste ; la CI vérifie que chaque domaine a sa

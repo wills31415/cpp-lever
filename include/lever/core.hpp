@@ -1,4 +1,4 @@
-// Core domain (N0).
+// Core domain (L0).
 #pragma once
 
 #include <lever/core/contract.hpp>
