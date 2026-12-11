@@ -4,9 +4,8 @@
 // of charter §2.2, checked by lever::conformance::check_encloses_field (S14): no axiom of a field is
 // ever refuted, its two sides being enclosures of the same real number at every level.
 #include <lever/algebra/conformance.hpp>
-#include <lever/elementary/real.hpp>
-#include <lever/rational.hpp>
 #include <lever/real.hpp>
+#include <lever/rational.hpp>
 
 #include "../support/check.hpp"
 

@@ -4,9 +4,8 @@
 // correctly rounded functions on double (<lever/elementary.hpp>, another algorithm, rank 2) at large
 // arguments; exact values, compositions and domains.
 #include <lever/elementary.hpp>
-#include <lever/elementary/real.hpp>
-#include <lever/rational.hpp>
 #include <lever/real.hpp>
+#include <lever/rational.hpp>
 
 #include "../support/check.hpp"
 #include "check.hpp"

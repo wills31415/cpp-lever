@@ -22,8 +22,9 @@ y == 0;                                      // undecided: equality of reals is 
 
 - **Operations**: `+ − × ÷`, `sqrt`, `abs`, integer powers, three-valued comparisons
   (`lever::tribool`), the correct rounding to `float` and `double`, and the tightest certified
-  enclosure. The elementary functions and the named constants on reals are in
-  `<lever/elementary/real.hpp>`.
+  enclosure. The elementary functions on reals (`lever::exp(x)`…, `<lever/real/functions.hpp>`) and the
+  named constants as reals (`lever::numbers::pi_v<real>`) come with `<lever/real.hpp>` itself (S53):
+  their kernels compute on the balls of `real` and need nothing of `elementary`.
 - **Guarantee "exact"** (charter §2.2): every read is the correct rounding (to nearest, ties to even)
   of the exact value, or `lever::undecidable`; every comparison is true or false only when proven.
 - **Decidability** (Richardson, 1968): equality, and the correct rounding of an exact midpoint, are

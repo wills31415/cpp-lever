@@ -33,7 +33,6 @@
 #include <lever/elementary/complex.hpp>
 #include <lever/elementary/exponential.hpp>
 #include <lever/elementary/pointwise.hpp>
-#include <lever/elementary/real.hpp>
 #include <lever/elementary/trigonometric.hpp>
 #include <lever/fpa.hpp>
 #include <lever/fpa/accumulator.hpp>
@@ -120,6 +119,7 @@
 #include <lever/rational/rational.hpp>
 #include <lever/rational/text.hpp>
 #include <lever/real.hpp>
+#include <lever/real/functions.hpp>
 #include <lever/real/real.hpp>
 #include <lever/sets.hpp>
 #include <lever/sets/conformance.hpp>

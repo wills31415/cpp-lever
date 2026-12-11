@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/real/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/real/README.md sha256:e286a276c96b -->
+<!-- translation-of: docs/real/README.md sha256:957fae239149 -->
 
 Niveau N3, strate M2. En-tête `<lever/real.hpp>`, cible CMake `lever::real` (elle utilise `integer`,
 `rational` et `certified`). Exemple : [`examples/real/exact_reals.cpp`](../../examples/real/exact_reals.cpp).
@@ -26,8 +26,10 @@ y == 0;                                      // indécis : l'égalité des réel
 
 - **Opérations** : `+ − × ÷`, `sqrt`, `abs`, puissances entières, comparaisons à trois valeurs
   (`lever::tribool`), l'arrondi correct vers `float` et `double`, et l'encadrement certifié le plus
-  serré. Les fonctions élémentaires et les constantes nommées sur les réels sont dans
-  `<lever/elementary/real.hpp>`.
+  serré. Les fonctions élémentaires sur les réels (`lever::exp(x)`…, `<lever/real/functions.hpp>`) et
+  les constantes nommées comme réels (`lever::numbers::pi_v<real>`) viennent avec `<lever/real.hpp>`
+  lui-même (S53) : leurs noyaux calculent sur les boules de `real` et n'ont besoin de rien
+  d'`elementary`.
 - **Garantie « exacte »** (charte §2.2) : chaque lecture est l'arrondi correct (au plus proche, à
   égalité vers le pair) de la valeur exacte, ou `lever::undecidable` ; chaque comparaison n'est vraie
   ou fausse que si c'est prouvé.

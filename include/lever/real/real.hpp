@@ -669,7 +669,7 @@ inline real abs(real const& x) { return detail::reals::real_access::unary(detail
 inline real sqrt(real const& x) { return detail::reals::real_access::unary(detail::reals::square_root, x); }
 
 // x^k for a machine integer k (0^0 = 1), any sign of x; k < 0 and x exactly 0: lever::outside_domain
-// when read. A real exponent: lever::pow(x, y) of <lever/elementary/real.hpp> (x ≥ 0).
+// when read. A real exponent: lever::pow(x, y) of <lever/real/functions.hpp> (x ≥ 0).
 template <detail::machine_integer K>
     requires(sizeof(K) <= sizeof(std::uint64_t))
 real pow(real const& x, K k) {
