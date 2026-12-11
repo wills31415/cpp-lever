@@ -55,7 +55,8 @@ found by argument-dependent lookup, and receives every function at once.
 - On complex numbers over double (`<lever/elementary/complex.hpp>`, in `<lever/elementary.hpp>`): any
   type of the protocol of complex numbers (`<lever/core/complex_number.hpp>`, S53) — `lever::complex<double>`
   declares it, `std::complex` does not —, with the headers of the two domains in any order: `arg(z)`
-  correctly rounded (atan2), and
+  correctly rounded (atan2), `abs(z)` correctly rounded (S57: an exact sum of squares, the midpoints
+  compared exactly; a Pythagorean hypotenuse that is a midpoint goes to even), and
   `abs`, `exp`, `log`, `sqrt`, the trigonometric and hyperbolic functions and their inverses (`sin` …
   `atanh`, the whole of C's `<complex>`) asked for with `lever::approximate`, each part within its bound
   measured against mpmath (abs 1.5 ulps, exp 3 — 5 when e^a overflows —, log 3, sqrt 3; sin, cos, sinh,

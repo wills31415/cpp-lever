@@ -1,0 +1,1 @@
+`lever::abs(z)` of a complex number over double or float is correctly rounded (the exact sum of squares, the midpoints compared exactly, ties to even) and so needs no `lever::approximate` any more; `abs(z, lever::approximate)` stays as the faster modulus (design/decisions.md S57).

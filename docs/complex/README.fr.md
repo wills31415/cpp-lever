@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/complex/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/complex/README.md sha256:254590f6035e -->
+<!-- translation-of: docs/complex/README.md sha256:f6a19f89bf19 -->
 
 Niveau N3, strate M2. En-tête `<lever/complex.hpp>`, cible CMake `lever::complex` (elle utilise
 `integer` et `rational`). Exemple :
@@ -52,8 +52,8 @@ lever::complex<lever::certified<double>> c;         // une paire d'encadrements
 - **Compositions** : `lever::vector<lever::complex<rational>, n>`, `lever::polynomial<lever::complex<K>>`
   (X² + 1 = (X − i)(X + i) sur ℚ(i)).
 - **Fonctions** (dans [`elementary`](../elementary/README.fr.md), avec `<lever/elementary.hpp>`, dans
-  n'importe quel ordre) : `arg(z)` correctement arrondi ; `abs`, `exp`, `log`, `sqrt`, `sin`, `cos`,
-  `tan`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` avec
+  n'importe quel ordre) : `arg(z)` et `abs(z)` correctement arrondis (`abs` aussi avec
+  `lever::approximate`, plus rapide) ; `exp`, `log`, `sqrt`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` avec
   `lever::approximate`, dans des bornes publiées, les coupures de l'annexe G du C. `complex<K>` déclare
   le protocole des nombres complexes (`<lever/core/complex_number.hpp>`, S53) : les fonctions prennent
   tout type qui le déclare, selon le type de ses parties, sans qu'`elementary` inclue `complex`.
