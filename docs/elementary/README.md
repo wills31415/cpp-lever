@@ -61,7 +61,9 @@ found by argument-dependent lookup, and receives every function at once.
   measured against mpmath (abs 1.5 ulps, exp 3 — 5 when e^a overflows —, log 3, sqrt 3; sin, cos, sinh,
   cosh 3 — 5 beyond 709 —, tan, tanh 5, asin, acos, asinh, acosh 5, atan, atanh 3); the branch cuts,
   signed zeros and infinities of C's Annex G (`log(−1 ± 0i) = ±πi`, `sqrt(−4 ± 0i) = ±2i`,
-  `asin(2 ± 0i) = π/2 ± 1.3169…i`).
+  `asin(2 ± 0i) = π/2 ± 1.3169…i`). And `pow(z, n)` for a machine integer n
+  (`<lever/elementary/complex_power.hpp>`, S55): each part correctly rounded, untagged — exact values
+  exact (i² = −1 + 0i), midpoints to even.
 
 ## Design
 

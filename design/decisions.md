@@ -3942,3 +3942,35 @@ Set aside: the direct functions only (the inverses waiting for their own issue).
 
 Next in #102: `pow`, `complex<float>`, a correctly rounded `abs`, the certified and computable complex
 numbers, each with its question where a choice is the user's.
+
+## S55 — Powers of complex numbers: the type of the exponent decides (2026-12-11, with the user)
+
+Issue #102, second part. z^w = e^(w log z) carries the error of log z multiplied by |w|, and its angle
+w arg z is never exact: no bound in ulps of each part can hold near the zeros of a part (pow(i, 2) would
+be −1 + 1.2·10⁻³²i), and the exact values would not be exact. For an integer exponent, z^n is a
+polynomial in the parts with integer coefficients: computable exactly. The user chose (d) over (b)
+(e^(w log z) in double-double for every exponent, the integer power only over exact parts) and (c) (an
+integer power beside it, with its own bound):
+
+| call | algorithm | guarantee |
+|---|---|---|
+| `pow(z, n)`, n a machine integer, over double | Ziv: double-double, then exact | each part correctly rounded, untagged |
+| `pow(z, x)`, x a double with an integer value | the same as for n | the same bits as `pow(z, n)` |
+| `pow(z, w)`, `pow(z, x)` otherwise | e^(w log z) in double-double | `lever::approximate`, a published bound |
+| over exact parts (`complex<integer>`, `complex<rational>`…) | binary exponentiation | exact |
+
+- **`pow(z, n)` over double** (`<lever/elementary/complex_power.hpp>`): z^|n| by repeated squaring in
+  double-double complex arithmetic (each product within 2^−99 of the modulus), decided by the rounding
+  test; otherwise the same on (X + iY) 2^e with X, Y bigint naturals of P bits, P doubling until decided
+  — exact while no truncation drops a bit, so exact values and midpoints (ties to even) are decided; a
+  negative n by 1/z^|n|, an integer division. A part is zero only on the axes and the diagonals (z^n real
+  makes z/z̄ a root of unity of ℚ(i)): those are the power of a real, placed. Measured: 12 000 random
+  powers and 900 midpoints against Python's fractions, all exact.
+- **Decided autonomously, to be reviewed**: the sign of a zero part is that of the first-order term of
+  the side the zero names ((a ± 0i)^n = a^n ± i n a^(n−1) 0, as S49's continuity), +0 on a diagonal;
+  0^n = +∞ + 0i for n < 0; an infinite part on an axis or a diagonal follows the structure ((∞ + 0i)² =
+  ∞ + 0i), a NaN part the textbook IEEE products. Over a ring that is not a field (`complex<integer>`), a
+  negative exponent is a narrow contract, as `pow` of `integer` and `polynomial`; over a field, 1/z^|n|
+  (0 then throws `lever::outside_domain`, as `pow` of `rational`).
+- **Next**: `pow(z, w)` and `pow(z, x)` with `lever::approximate`, the integer-valued x through the
+  integer power; on the axes with a real exponent, the angle as an exact multiple of π/2 (cos πt, sin πt).

@@ -31,6 +31,7 @@
 #include <lever/elementary.hpp>
 #include <lever/elementary/certified.hpp>
 #include <lever/elementary/complex.hpp>
+#include <lever/elementary/complex_power.hpp>
 #include <lever/elementary/exponential.hpp>
 #include <lever/elementary/hyperbolic.hpp>
 #include <lever/elementary/pointwise.hpp>

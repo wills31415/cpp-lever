@@ -50,7 +50,10 @@ lever::complex<lever::certified<double>> c;         // a pair of enclosures
   bounds, the branch cuts of C's Annex G. `complex<K>` declares the protocol of complex numbers
   (`<lever/core/complex_number.hpp>`, S53): the functions take any type that declares it, by the type
   of its parts, without `elementary` including `complex`.
-- **Not yet**: `pow` on complex numbers, the functions on certified and
+- **Powers** (S55): `pow(z, n)` for a machine integer n: over double each part correctly
+  rounded (in `elementary`, untagged: i² = −1 + 0i, (2 + 3i)² = −5 + 12i exactly), over exact parts
+  the exact power (a negative n over a field).
+- **Not yet**: `pow(z, w)` for a real or complex exponent, the functions on certified and
   computable complex numbers and on `complex<float>`; the Euclidean division of the Gaussian integers
   (a number theory domain).
 
