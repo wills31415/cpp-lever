@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/elementary/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/elementary/README.md sha256:bb5847d5acd9 -->
+<!-- translation-of: docs/elementary/README.md sha256:8a2acfe2ae26 -->
 
 Niveau N3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
 Exemple : [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
@@ -15,14 +15,14 @@ noms `lever` :
 | exponentielles et logarithmes | `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p` |
 | puissances | `pow` |
 | fonctions trigonométriques | `sin`, `cos`, `tan`, `atan`, `atan2` |
-| fonctions hyperboliques | `sinh`, `cosh`, `tanh` |
+| fonctions hyperboliques | `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` |
 
 - **Garantie** : chaque résultat est la valeur exacte **arrondie au plus proche, à égalité vers le
   pair** (méthode de Ziv : une phase rapide en double-double, une phase précise en virgule fixe
   multiprécision). Il est unique, donc donne les mêmes bits sur tous les compilateurs, toutes les
   plateformes et toutes les options, et à la compilation (charte R3).
 - **Valeurs exceptionnelles** : IEEE 754 et l'annexe F de la norme C (exp(−∞) = +0, log(0) = −∞, le
-  logarithme d'un négatif est NaN, un dépassement donne ±∞…).
+  logarithme d'un négatif est NaN, acosh(x < 1) est NaN, atanh(±1) = ±∞, un dépassement donne ±∞…).
 - **Contrats** : larges, `noexcept`, `constexpr`.
 - **Coût** (Apple Clang, `-O2`, x86-64 sans FMA) : exp 22 ns, log 17 ns, sin 32 ns, atan 30 ns,
   pow 69 ns par appel, contre 4 à 16 ns pour une libm qui n'est pas correctement arrondie.

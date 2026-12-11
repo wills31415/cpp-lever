@@ -27,6 +27,7 @@
 #include <lever/fpa/environment.hpp>
 #include <lever/fpa/fixed_point.hpp>
 #include <lever/fpa/representation.hpp>
+#include <lever/fpa/rounding.hpp>
 
 #include <bit>
 #include <cstdint>
@@ -871,6 +872,155 @@ constexpr decision tanh_at(double x) noexcept {
     return hyperbolic_at<T, hyperbolic::tangent, L>(x);
 }
 
+// ---- Inverse hyperbolic functions -----------------------------------------------------------------
+//
+// asinh a = log(a + √(1 + a²)), acosh x = log(x + √(x² − 1)), atanh a = (log(1 + a) − log(1 − a))/2,
+// with log v = e ln 2 + log m, v = 2^e m, m in [√2/2, √2) (log_positive: exact doublings, at most 15
+// halvings of one unit each, the series of log_of_significand within (F + 10) u, e ln 2 within (|e| + 1)
+// u: ≤ (F + 100) u for the |e| ≤ 60 met here), and √v by Newton's iteration (square_root: within
+// 2 e_v + 2 u for v ≥ 1/16, e_v the error of v). Beyond 3/2 (2 for acosh), with b = 1/a exact to a unit:
+// asinh a = log a + log(1 + √(1 + b²)), acosh x = log x + log(1 + √(1 − b²)), log a from the double
+// (log_of_double: exact reduction, ≤ (F + 1100) u). Near 0 (near 1), relatively: asinh a = a G(a²),
+// acosh(1 + t) = √(2t) G(t/2), atanh a = a Σ a^2n/(2n + 1), each series within (5F/8 + 8) u. Every
+// bound is below 8192 u (F ≤ 1008), the one used.
+
+// √v, v ≥ 1/16 below 2^14: s ← (s + v/s)/2 from the double estimate (53 bits), doubling the bits each
+// step, one step more at the end.
+template <int L>
+constexpr fixed<L> square_root(fixed<L> const& v) noexcept {
+    fixed<L> s = from_double<L>(fpa::detail::sqrt(fpa::detail::approximate(v)));
+    for (int precision = 40; precision < fixed<L>::fraction_bits + 4; precision *= 2) {
+        s = shift_right(add(s, divide(v, s)), 1);
+    }
+    return shift_right(add(s, divide(v, s)), 1);
+}
+
+// log v, v > 0.
+template <int L>
+constexpr fixed<L> log_positive(fixed<L> v) noexcept {
+    fixed<L> const high = from_double<L>(0x1.6a09e667f3bcdp+0), low = from_double<L>(0x1.6a09e667f3bcdp-1);
+    int e = 0;
+    while (compare_magnitude(v, high) >= 0) {
+        v = shift_right(v, 1);
+        ++e;
+    }
+    while (compare_magnitude(v, low) < 0) {
+        v = add(v, v);
+        --e;
+    }
+    fixed<L> value = log_of_significand(v);
+    if (e != 0) {
+        fixed<L> el = multiply(from_integer<L>(e < 0 ? -e : e), ln2<L>());
+        el.negative = e < 0;
+        value = add(el, value);
+    }
+    return value;
+}
+
+// log x, x ≥ 1 a double (any magnitude): x = 2^e m exactly.
+template <int L>
+constexpr fixed<L> log_of_double(double x) noexcept {
+    int const e = log_exponent(x);
+    fixed<L> value = log_of_significand(from_double<L>(scale_exact(x, -e)));
+    if (e != 0) {
+        fixed<L> el = multiply(from_integer<L>(e < 0 ? -e : e), ln2<L>());
+        el.negative = e < 0;
+        value = add(el, value);
+    }
+    return value;
+}
+
+// G(y) = Σ (−1)^n (2n)!/(4^n n!² (2n + 1)) y^n, y small: the ratio of two terms is
+// −y (2n − 1)²/((2n)(2n + 1)).
+template <int L>
+constexpr fixed<L> asinh_ratio(fixed<L> const& y) noexcept {
+    fixed<L> term = from_integer<L>(1), series = term;
+    for (std::int64_t n = 1; !term.is_zero(); ++n) {
+        fixed<L> const odd = from_integer<L>(2 * n - 1);
+        term = divide(multiply(multiply(term, y), odd), static_cast<std::uint64_t>(2 * n));
+        term = fpa::detail::negated(divide(multiply(term, odd), static_cast<std::uint64_t>(2 * n + 1)));
+        series = add(series, term);
+    }
+    return series;
+}
+
+// log(1 + √(1 ± b²)) + log a, a = M 2^(q + 53) ≥ 3/2 (b = 1/a): asinh (plus) and acosh (minus).
+template <int L>
+constexpr fixed<L> inverse_hyperbolic_far(double a, bool plus) noexcept {
+    int q = 0;
+    fixed<L> const M = normalized_significand<L>(a, q);
+    fixed<L> const one = from_integer<L>(1);
+    int const shift = q + 53; // ≥ 1
+    fixed<L> const b = shift < fixed<L>::fraction_bits ? shift_right(divide(one, M), shift) : fixed<L>{};
+    fixed<L> const b2 = multiply(b, b);
+    fixed<L> const root = square_root(plus ? add(one, b2) : subtract(one, b2));
+    return add(log_of_double<L>(a), log_positive(add(one, root)));
+}
+
+template <class T, int L>
+constexpr decision asinh_at(double x) noexcept {
+    bool const negative = x < 0;
+    double const a = negative ? -x : x;
+    if (a < 0x1p-4) {
+        fixed<L> const A = from_double<L>(a);
+        int q = 0;
+        fixed<L> const M = normalized_significand<L>(a, q);
+        return with_sign<T>(decide<T>(multiply(asinh_ratio(multiply(A, A)), M), 8192, q + 53), negative);
+    }
+    fixed<L> value;
+    if (a < 1.5) {
+        fixed<L> const A = from_double<L>(a), one = from_integer<L>(1);
+        value = log_positive(add(A, square_root(add(one, multiply(A, A)))));
+    } else {
+        value = inverse_hyperbolic_far<L>(a, true);
+    }
+    return with_sign<T>(decide<T>(value, 8192, 0), negative);
+}
+
+// x > 1 finite.
+template <class T, int L>
+constexpr decision acosh_at(double x) noexcept {
+    fixed<L> const one = from_integer<L>(1);
+    if (x >= 2.0) {
+        return decide<T>(inverse_hyperbolic_far<L>(x, false), 8192, 0);
+    }
+    double const t = x - 1.0; // exact (Sterbenz)
+    fixed<L> const X = from_double<L>(x), difference = from_double<L>(t);
+    if (t >= 0x1p-4) {
+        return decide<T>(log_positive(add(X, square_root(multiply(difference, add(X, one))))), 8192, 0);
+    }
+    // √(2t) G(t/2), 2t = M 2^p (p = q + 54): √M 2^(p/2) or √(2M) 2^((p − 1)/2).
+    int q = 0;
+    fixed<L> const M = normalized_significand<L>(t, q);
+    int const p = q + 54;
+    bool const odd = (p % 2 + 2) % 2 != 0;
+    fixed<L> const root = square_root(odd ? add(M, M) : M);
+    fixed<L> const ratio = asinh_ratio(from_double<L>(0.5 * t));
+    return decide<T>(multiply(root, ratio), 8192, odd ? (p - 1) / 2 : p / 2);
+}
+
+// 0 < |x| < 1.
+template <class T, int L>
+constexpr decision atanh_at(double x) noexcept {
+    bool const negative = x < 0;
+    double const a = negative ? -x : x;
+    fixed<L> const A = from_double<L>(a);
+    fixed<L> const one = from_integer<L>(1);
+    if (a < 0x1p-4) {
+        fixed<L> const y = multiply(A, A);
+        fixed<L> power = one, h = one;
+        for (std::uint64_t n = 1; !power.is_zero(); ++n) {
+            power = multiply(power, y);
+            h = add(h, divide(power, 2 * n + 1));
+        }
+        int q = 0;
+        fixed<L> const M = normalized_significand<L>(a, q);
+        return with_sign<T>(decide<T>(multiply(h, M), 8192, q + 53), negative);
+    }
+    fixed<L> const value = subtract(log_positive(add(one, A)), log_positive(subtract(one, A)));
+    return with_sign<T>(decide<T>(value, 8192, -1), negative);
+}
+
 // ---- Ziv's loop: the precision raised until the decision -----------------------------------------
 
 // The pattern of f's result in T, by f_at<T, L>(arguments…) for L = 2, 4, 6, 12, 16.
@@ -955,6 +1105,18 @@ constexpr fpa::detail::bits_of<T> cosh(double x) noexcept {
 template <class T>
 constexpr fpa::detail::bits_of<T> tanh(double x) noexcept {
     return ziv<T>([x]<int L>() { return tanh_at<T, L>(x); });
+}
+template <class T>
+constexpr fpa::detail::bits_of<T> asinh(double x) noexcept {
+    return ziv<T>([x]<int L>() { return asinh_at<T, L>(x); });
+}
+template <class T>
+constexpr fpa::detail::bits_of<T> acosh(double x) noexcept {
+    return ziv<T>([x]<int L>() { return acosh_at<T, L>(x); });
+}
+template <class T>
+constexpr fpa::detail::bits_of<T> atanh(double x) noexcept {
+    return ziv<T>([x]<int L>() { return atanh_at<T, L>(x); });
 }
 
 } // namespace lever::elementary::detail::accurate

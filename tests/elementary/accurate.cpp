@@ -53,7 +53,10 @@ void check_unary(std::uint64_t& index, double lo, double hi, bool logarithmic, i
         LEVER_TEST_CHECK(ax == 1 || agree(lever::log10(ax), accurate::log10<double>(ax)));
         LEVER_TEST_CHECK(ax > 700 || (agree(lever::sinh(x), accurate::sinh<double>(x)) && agree(lever::cosh(x), accurate::cosh<double>(x))));
         LEVER_TEST_CHECK(ax > 22 || agree(lever::tanh(x), accurate::tanh<double>(x)));
-        checked += 12;
+        LEVER_TEST_CHECK(agree(lever::asinh(x), accurate::asinh<double>(x)));
+        LEVER_TEST_CHECK(ax <= 1 || agree(lever::acosh(ax), accurate::acosh<double>(ax)));
+        LEVER_TEST_CHECK(ax >= 1 || agree(lever::atanh(x), accurate::atanh<double>(x)));
+        checked += 15;
         if (axf == 0 || axf > 0x1p127f) { // beyond binary32: the accurate phase takes finite nonzero values
             continue;
         }
@@ -62,7 +65,10 @@ void check_unary(std::uint64_t& index, double lo, double hi, bool logarithmic, i
         LEVER_TEST_CHECK(axf == 1 || agree(lever::log(axf), accurate::log<float>(axf)));
         LEVER_TEST_CHECK(axf > 89 || (agree(lever::sinh(xf), accurate::sinh<float>(xf)) && agree(lever::cosh(xf), accurate::cosh<float>(xf))));
         LEVER_TEST_CHECK(axf > 22 || agree(lever::tanh(xf), accurate::tanh<float>(xf)));
-        checked += 8;
+        LEVER_TEST_CHECK(agree(lever::asinh(xf), accurate::asinh<float>(xf)));
+        LEVER_TEST_CHECK(axf <= 1 || agree(lever::acosh(axf), accurate::acosh<float>(axf)));
+        LEVER_TEST_CHECK(axf >= 1 || agree(lever::atanh(xf), accurate::atanh<float>(xf)));
+        checked += 11;
     }
 }
 
@@ -92,7 +98,12 @@ int main() {
         }
         double const y = magnitude(index, -40, 40), z = magnitude(index, -40, 40);
         LEVER_TEST_CHECK(agree(lever::atan2(y, z), accurate::atan2<double>(y, z)));
-        checked += 10;
+        // Near the edges: acosh near 1, atanh near ±1.
+        double const near = 1 + lever::exp2(uniform(index, -52, 0));
+        LEVER_TEST_CHECK(agree(lever::acosh(near), accurate::acosh<double>(near)));
+        double const edge = 1 - lever::exp2(uniform(index, -53, -1));
+        LEVER_TEST_CHECK(agree(lever::atanh(edge), accurate::atanh<double>(edge)));
+        checked += 12;
     }
     LEVER_TEST_CHECK(checked > 150000);
 
