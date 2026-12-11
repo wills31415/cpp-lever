@@ -45,3 +45,4 @@ Status) is in the history: `git show de88255:design/ci-incidents.md`.
 | 2026-12-08 | runner lost during a job, `Release · Apple Clang · macos-x86_64` | closed by hand | [#87](https://github.com/wills31415/cpp-lever/issues/87) |
 | 2026-12-08 | a failed background run is neither reported nor analysed | closed by hand | [#85](https://github.com/wills31415/cpp-lever/issues/85) |
 | 2026-12-08 | green pull request blocked, #93 | [#95](https://github.com/wills31415/cpp-lever/pull/95) | [#94](https://github.com/wills31415/cpp-lever/issues/94) |
+| 2026-12-10 | the matrix report issue has no label | [#113](https://github.com/wills31415/cpp-lever/pull/113) | [#112](https://github.com/wills31415/cpp-lever/issues/112) |
