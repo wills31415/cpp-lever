@@ -3914,3 +3914,31 @@ Done (2026-12-11): pull requests #120 to #124, issue #116 closed; no bridge head
 headers outside the umbrellas of the domains are the internal ones of `core`, which define the
 protocols. The protocols held: the rule enters the charter, §5.2 item 6, its text decided with the
 user.
+
+## S54 — The trigonometric and hyperbolic functions on complex numbers over double (2026-12-11, with the user)
+
+Issue #102, first part. The user chose the whole of C's `<complex>` (Annex G): `sin`, `cos`, `tan`,
+`sinh`, `cosh`, `tanh` and the six inverses `asin`, `acos`, `atan`, `asinh`, `acosh`, `atanh`, rather
+than the six direct functions the issue named, so that a user of `std::complex` finds every function.
+Set aside: the direct functions only (the inverses waiting for their own issue).
+
+- **Guarantee** (S27, S49): asked for with `lever::approximate`, each part within a published bound
+  measured against mpmath (5 000 points, then the reference vectors): sin, cos, sinh, cosh 3 ulps (5
+  beyond 709, where the parts come from e^(|a|/2) twice, as exp), tan and tanh 5, asin, acos, asinh,
+  acosh 5, atan and atanh 3; the untagged calls refused (deleted overloads naming the rule).
+- **Algorithms**: sinh z = sinh a cos b + i cosh a sin b from the correctly rounded real functions;
+  tanh by Kahan's formulation (β = 1 + t², ρ = cosh a), its sums 1 + s² + (ts)² and s + (ts) t exact
+  then rounded once; asin, acos and acosh by Kahan's formulas from the principal square roots of z ± 1
+  and 1 ± z (the square roots carry the cuts and signed zeros), the real and imaginary parts of their
+  products exact then rounded once; atanh = ±¼ log1p(4|a|/((1 − |a|)² + b²)) + i ½ atan2(2b, 1 − a² −
+  b²), the sums exact; sin z = −i sinh(iz), cos z = cosh(iz), tan z = −i tanh(iz), asinh z = −i asin(iz),
+  atan z = −i atanh(iz) (Annex G's own definitions); beyond |z| = 2^500 the asymptotic forms (asin z =
+  atan2(a, |b|) ± i log 2|z|, …) within 2^−1000.
+- **Cuts and signed zeros**: S49's rule (Annex G, each side continuous, the sign of a zero naming the
+  side): asin, acos, atanh along the real axis beyond ±1, acosh below 1, asinh and atan along the
+  imaginary axis beyond ±i; atanh(±1 ± 0i) = ±∞ ± 0i (its poles, Annex G).
+- **Where**: `<lever/elementary/complex.hpp>`, on any type of the protocol of complex numbers over
+  double (S53); the square root on parts is shared inside `elementary` (no `lever::complex` there).
+
+Next in #102: `pow`, `complex<float>`, a correctly rounded `abs`, the certified and computable complex
+numbers, each with its question where a choice is the user's.
