@@ -239,9 +239,13 @@ constexpr double_double subtract_from(double c_hi, double c_lo, double_double a)
 // ---- sin, cos, tan -------------------------------------------------------------------------------
 //
 // The fast phase: reduction (2^−70 relatively), sin_of, cos_of (rests < 2^−74), the division in
-// double-double: below 2^−68 relatively; the bound used is 2^−66. |x| < 2^−27: x (sin, tan) and 1
-// (cos), already correctly rounded.
-inline constexpr double trigonometric_fast_error = 0x1p-66;
+// double-double. The rests are not all: the terms of order 3 (S (cos d − 1), C (sin d − d)) are
+// computed in double, within a few units of 2^−53 of themselves, and near r = 1/128 (i = 1, d close to
+// −1/128) they weigh 2^−13 of a result that S + C d halves by cancellation: measured against mpmath,
+// up to 2^−65.98 relatively (sin), 2^−66.5 (cos), 2^−65.98 (tan); atan_kernel likewise near v = 1/128
+// (atan(1/64) + atan(t), t close to −1/128): up to 2^−66.04. The bound used is 2^−63, eight times the
+// largest measured. |x| < 2^−27: x (sin, tan) and 1 (cos), already correctly rounded.
+inline constexpr double trigonometric_fast_error = 0x1p-63;
 
 constexpr double sin(double x) noexcept {
     if (is_nan(x)) {
@@ -319,8 +323,9 @@ constexpr double tan(double x) noexcept {
 
 // ---- atan, atan2 ---------------------------------------------------------------------------------
 //
-// The fast phase: atan_kernel (rest < 2^−73, a division in double-double), the bound 2^−66; atan2
-// with a tiny ratio (its low part omitted) and the undecided cases: the accurate phase.
+// The fast phase: atan_kernel (rest < 2^−73, a division in double-double, the terms of order 3 in double:
+// the bound of sin above, 2^−63); atan2 with a tiny ratio (its low part omitted) and the undecided
+// cases: the accurate phase.
 
 constexpr double atan(double x) noexcept {
     if (is_nan(x)) {
