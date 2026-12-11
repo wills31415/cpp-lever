@@ -89,25 +89,33 @@ constexpr double scaled(double x, std::int64_t k) noexcept {
     return fpa::detail::unfused_mul(x, fpa::detail::two_to<double>(static_cast<int>(k)));
 }
 
-// ±m · 2^e rounded to nearest, ties to even, in double: subnormals, ±0 below half the least one,
-// ±∞ from the overflow threshold on.
-constexpr double round_dyadic(bool negative, natural const& m, std::int64_t e) {
+// A binary format: binary64 (double) or binary32 (float), whose values are all doubles.
+struct format {
+    int precision, min_exponent, max_exponent;
+};
+inline constexpr format binary64{53, -1022, 1023};
+inline constexpr format binary32{24, -126, 127};
+
+// ±m · 2^e rounded to nearest, ties to even, in the format f (as a double): subnormals, ±0 below half
+// the least one, ±∞ from the overflow threshold on.
+constexpr double round_dyadic(bool negative, natural const& m, std::int64_t e, format f = binary64) {
     double const sign = negative ? -1.0 : 1.0;
     if (m.is_zero()) {
         return sign * 0.0;
     }
     auto const length = static_cast<std::int64_t>(m.bit_length());
     std::int64_t const top = length - 1 + e; // m 2^e in [2^top, 2^(top + 1))
-    if (top >= 1024) {
+    if (top > f.max_exponent) {
         return sign * infinity;
     }
-    std::int64_t const kept = top >= -1022 ? 53 : top + 1075; // the significant bits of the result
+    // The significant bits of the result: p, fewer in the subnormals.
+    std::int64_t const kept = top >= f.min_exponent ? f.precision : top - f.min_exponent + f.precision;
     if (kept < 0) {
-        return sign * 0.0; // below 2^−1075
+        return sign * 0.0; // below half the least subnormal
     }
     std::int64_t const shift = length - kept;
     if (shift <= 0) {
-        return sign * scaled(static_cast<double>(m.words()[0]), e); // exact: at most 53 bits
+        return sign * scaled(static_cast<double>(m.words()[0]), e); // exact: at most p bits
     }
     natural const high = m >> static_cast<std::size_t>(shift);
     std::uint64_t q = high.is_zero() ? 0 : high.words()[0];
@@ -120,8 +128,8 @@ constexpr double round_dyadic(bool negative, natural const& m, std::int64_t e) {
         return sign * 0.0;
     }
     std::int64_t const k = shift + e;
-    if (static_cast<std::int64_t>(std::bit_width(q)) - 1 + k >= 1024) {
-        return sign * infinity; // the rounding carried to 2^1024
+    if (static_cast<std::int64_t>(std::bit_width(q)) - 1 + k > f.max_exponent) {
+        return sign * infinity; // the rounding carried to 2^(emax + 1)
     }
     return sign * scaled(static_cast<double>(q), k);
 }
@@ -275,10 +283,10 @@ constexpr big_value power(double a, double b, std::uint64_t m, bool inverse, std
 }
 
 // The rounding of one part of v · 2^extra, or false when the error bound leaves it undecided.
-constexpr bool decide_part(big_value const& v, signed_natural const& part, std::int64_t extra, double& out) {
+constexpr bool decide_part(big_value const& v, signed_natural const& part, std::int64_t extra, format f, double& out) {
     std::int64_t const e = saturated(v.e + extra);
     if (v.exact) {
-        out = round_dyadic(part.negative, part.m, e);
+        out = round_dyadic(part.negative, part.m, e, f);
         return true;
     }
     // The error of a part is at most error · |exact| ≤ error (|X| + |Y|)(1 + error) < 2^(width + 1 + r)
@@ -288,7 +296,7 @@ constexpr bool decide_part(big_value const& v, signed_natural const& part, std::
     natural const epsilon = units <= 0 ? natural(1) : natural(1) << static_cast<std::size_t>(units);
     signed_natural const low = sum(part, signed_natural{true, epsilon});
     signed_natural const high = sum(part, signed_natural{false, epsilon});
-    double const l = round_dyadic(low.negative, low.m, e), h = round_dyadic(high.negative, high.m, e);
+    double const l = round_dyadic(low.negative, low.m, e, f), h = round_dyadic(high.negative, high.m, e, f);
     if (std::bit_cast<std::uint64_t>(l) != std::bit_cast<std::uint64_t>(h)) {
         return false;
     }
@@ -345,7 +353,7 @@ constexpr small_value dd_multiply(small_value const& u, small_value const& v) no
 // The fast phase: the parts of z^±m, or false when the bound or the range leaves one undecided (the
 // parts known to be zero are not asked for).
 constexpr bool fast_power(double a, double b, std::uint64_t m, bool inverse, std::int64_t extra, bool want_x,
-                          bool want_y, double& re, double& im) noexcept {
+                          bool want_y, format f, double& re, double& im) noexcept {
     small_value result{1.0, 0.0, 0.0, 0.0, 0, 0.0};
     small_value base{a, 0.0, b, 0.0, 0, 0.0};
     normalize(base);
@@ -375,10 +383,25 @@ constexpr bool fast_power(double a, double b, std::uint64_t m, bool inverse, std
         if (top < -1000 || top > 1000) {
             return false; // near the subnormals or the overflow: the exact phase
         }
-        if (!(h + (l - epsilon) == h && h + (l + epsilon) == h)) {
+        if (f.precision == 53) {
+            if (!(h + (l - epsilon) == h && h + (l + epsilon) == h)) {
+                return false;
+            }
+            out = scaled(h, e);
+            return true;
+        }
+        // binary32, the value far inside its range: the bounds in double (a margin of one ulp of double
+        // for their roundings), both rounding to the same float.
+        if (top < -100 || top > 100) {
             return false;
         }
-        out = scaled(h, e);
+        double const margin = epsilon + absolute(h) * 0x1p-52;
+        float const low = elementary::detail::to_float(scaled(h + (l - margin), e));
+        float const high = elementary::detail::to_float(scaled(h + (l + margin), e));
+        if (std::bit_cast<std::uint32_t>(low) != std::bit_cast<std::uint32_t>(high)) {
+            return false;
+        }
+        out = static_cast<double>(low);
         return true;
     };
     return (!want_x || decide(result.xh, result.xl, re)) && (!want_y || decide(result.yh, result.yl, im));
@@ -386,33 +409,33 @@ constexpr bool fast_power(double a, double b, std::uint64_t m, bool inverse, std
 
 // The parts of z^±m · 2^extra (those asked for), correctly rounded: the fast phase, then Ziv's loop.
 constexpr void power_parts(double a, double b, std::uint64_t m, bool inverse, std::int64_t extra, bool want_x, bool want_y,
-                           double& re, double& im) {
-    if (fast_power(a, b, m, inverse, extra, want_x, want_y, re, im)) {
+                           format f, double& re, double& im) {
+    if (fast_power(a, b, m, inverse, extra, want_x, want_y, f, re, im)) {
         return;
     }
     // A part that is not exact is never a midpoint nor zero here (the axes and diagonals are placed by
     // the caller), so the loop ends; exact values are decided once P holds them.
     for (std::size_t precision = 160;; precision *= 2) {
         big_value const v = power(a, b, m, inverse, precision);
-        if ((!want_x || decide_part(v, v.x, extra, re)) && (!want_y || decide_part(v, v.y, extra, im))) {
+        if ((!want_x || decide_part(v, v.x, extra, f, re)) && (!want_y || decide_part(v, v.y, extra, f, im))) {
             return;
         }
     }
 }
 
 // |c|^±m · 2^extra, correctly rounded (c ≠ 0 finite).
-constexpr double real_power(double c, std::uint64_t m, bool inverse, std::int64_t extra) {
+constexpr double real_power(double c, std::uint64_t m, bool inverse, std::int64_t extra, format f) {
     double re = 0, im = 0;
-    power_parts(absolute(c), 0.0, m, inverse, extra, true, false, re, im);
+    power_parts(absolute(c), 0.0, m, inverse, extra, true, false, f, re, im);
     return re;
 }
 
 // |c|^±m · 2^extra for c ≠ 0, ∞ included (∞ and 0).
-constexpr double magnitude_power(double c, std::uint64_t m, bool inverse, std::int64_t extra) {
+constexpr double magnitude_power(double c, std::uint64_t m, bool inverse, std::int64_t extra, format f) {
     if (!fpa::detail::is_finite(c)) {
         return inverse ? 0.0 : infinity;
     }
-    return real_power(c, m, inverse, extra);
+    return real_power(c, m, inverse, extra, f);
 }
 
 // Two parts.
@@ -616,7 +639,7 @@ constexpr units cis_pi(double f) noexcept {
 namespace detail::complex_powers {
 
 // The parts of z^±m (m = 0: 1 + 0i), each correctly rounded.
-constexpr units integer_power(double a, double b, bool inverse, std::uint64_t m) {
+constexpr units integer_power(double a, double b, bool inverse, std::uint64_t m, format f) {
     if (m == 0) {
         return {1.0, 0.0};
     }
@@ -633,13 +656,13 @@ constexpr units integer_power(double a, double b, bool inverse, std::uint64_t m)
     double const n_sign = inverse ? -1.0 : 1.0;
     std::uint64_t const m_minus_one_parity = inverse ? (m + 1) & 1u : (m - 1) & 1u; // the parity of n − 1
     if (zero_b) { // a^n ± i n a^(n−1) 0
-        double const re = sign_of_power(a < 0, m) * magnitude_power(a, m, inverse, 0);
+        double const re = sign_of_power(a < 0, m) * magnitude_power(a, m, inverse, 0, f);
         double const im_sign = n_sign * (a < 0 && m_minus_one_parity != 0 ? -1.0 : 1.0) * (fpa::detail::sign_bit(b) ? -1.0 : 1.0);
         return {re, im_sign * 0.0};
     }
     if (zero_a) { // (ib)^n = b^n i^n, the zero part from n (ib)^(n−1) (±0)
         std::uint64_t const k = inverse ? (4 - m % 4) % 4 : m % 4;
-        double const magnitude = sign_of_power(b < 0, m) * magnitude_power(b, m, inverse, 0);
+        double const magnitude = sign_of_power(b < 0, m) * magnitude_power(b, m, inverse, 0, f);
         units const u = unit_power(k), previous = unit_power((k + 3) % 4);
         double const zero_sign = n_sign * (b < 0 && m_minus_one_parity != 0 ? -1.0 : 1.0) * (previous.re + previous.im) *
                                  (fpa::detail::sign_bit(a) ? -1.0 : 1.0);
@@ -657,7 +680,7 @@ constexpr units integer_power(double a, double b, bool inverse, std::uint64_t m)
         }
         bool const both = u.re != 0 && u.im != 0;
         std::int64_t const extra = inverse ? -static_cast<std::int64_t>(q) - (both ? 1 : 0) : static_cast<std::int64_t>(q);
-        double const magnitude = sign_of_power(a < 0, m) * magnitude_power(a, m, inverse, extra);
+        double const magnitude = sign_of_power(a < 0, m) * magnitude_power(a, m, inverse, extra, f);
         if (inverse) {
             u.im = -u.im; // conj
         }
@@ -667,18 +690,18 @@ constexpr units integer_power(double a, double b, bool inverse, std::uint64_t m)
         return textbook(a, b, m, inverse);
     }
     double re = 0, im = 0;
-    power_parts(a, b, m, inverse, 0, true, true, re, im);
+    power_parts(a, b, m, inverse, 0, true, true, f, re, im);
     return {re, im};
 }
 
 // z^w = e^(w log z), w = c + id (the guarantee: the top of this file).
-constexpr units approximate_power(double a, double b, double c, double d) {
+constexpr units approximate_power(double a, double b, double c, double d, format f) {
     using elementary::detail::classify_integer;
     bool const real_exponent = fpa::detail::is_zero(d);
     if (real_exponent && fpa::detail::is_finite(c) && absolute(c) < 0x1p63 && classify_integer(c).integer) {
         auto const n = static_cast<std::int64_t>(c); // an integer exponent: the correctly rounded power
         bool const inverse = n < 0;
-        return integer_power(a, b, inverse, inverse ? std::uint64_t{0} - static_cast<std::uint64_t>(n) : static_cast<std::uint64_t>(n));
+        return integer_power(a, b, inverse, inverse ? std::uint64_t{0} - static_cast<std::uint64_t>(n) : static_cast<std::uint64_t>(n), f);
     }
     bool const finite = fpa::detail::is_finite(a) && fpa::detail::is_finite(b) && fpa::detail::is_finite(c) &&
                         fpa::detail::is_finite(d);
@@ -714,10 +737,12 @@ constexpr units approximate_power(double a, double b, double c, double d) {
 
 } // namespace detail::complex_powers
 
-// z^n, each part correctly rounded (the guarantee and the exceptional values: the top of this file).
-template <complex_number_over<double> Z, std::integral N>
-    requires(!std::same_as<N, bool>)
+// z^n, each part correctly rounded (the guarantee and the exceptional values: the top of this file), over
+// double and over float (decided in binary32 itself, not rounded twice).
+template <class Z, std::integral N>
+    requires((complex_number_over<Z, double> || complex_number_over<Z, float>) && !std::same_as<N, bool>)
 constexpr Z pow(Z const& z, N n) {
+    using K = complex_parts_t<Z>;
     fpa::detail::require_subnormals();
     bool inverse = false;
     if constexpr (std::is_signed_v<N>) {
@@ -725,8 +750,13 @@ constexpr Z pow(Z const& z, N n) {
     }
     // |n| without overflow (n may be the least value of its type).
     std::uint64_t const m = inverse ? std::uint64_t{0} - static_cast<std::uint64_t>(n) : static_cast<std::uint64_t>(n);
-    auto const [re, im] = detail::complex_powers::integer_power(z.real(), z.imag(), inverse, m);
-    return {re, im};
+    constexpr auto f = std::is_same_v<K, double> ? detail::complex_powers::binary64 : detail::complex_powers::binary32;
+    auto const [re, im] = detail::complex_powers::integer_power(static_cast<double>(z.real()), static_cast<double>(z.imag()), inverse, m, f);
+    if constexpr (std::is_same_v<K, float>) {
+        return Z(elementary::detail::to_float(re), elementary::detail::to_float(im)); // exact but for the textbook cases
+    } else {
+        return Z(re, im);
+    }
 }
 
 // z^w and z^x for a real exponent, asked for with lever::approximate (the bound: the top of this file);
@@ -734,24 +764,37 @@ constexpr Z pow(Z const& z, N n) {
 template <complex_number_over<double> Z>
 constexpr Z pow(Z const& z, Z const& w, approximate_t) {
     fpa::detail::require_subnormals();
-    auto const [re, im] = detail::complex_powers::approximate_power(z.real(), z.imag(), w.real(), w.imag());
+    auto const [re, im] = detail::complex_powers::approximate_power(z.real(), z.imag(), w.real(), w.imag(), detail::complex_powers::binary64);
     return {re, im};
 }
 template <complex_number_over<double> Z>
 constexpr Z pow(Z const& z, double x, approximate_t) {
     fpa::detail::require_subnormals();
-    auto const [re, im] = detail::complex_powers::approximate_power(z.real(), z.imag(), x, 0.0);
+    auto const [re, im] = detail::complex_powers::approximate_power(z.real(), z.imag(), x, 0.0, detail::complex_powers::binary64);
     return {re, im};
+}
+// Over float: computed over double, each part rounded once (an integer exponent decided in binary32).
+template <complex_number_over<float> Z>
+constexpr Z pow(Z const& z, Z const& w, approximate_t) {
+    fpa::detail::require_subnormals();
+    auto const [re, im] = detail::complex_powers::approximate_power(z.real(), z.imag(), w.real(), w.imag(), detail::complex_powers::binary32);
+    return Z(elementary::detail::to_float(re), elementary::detail::to_float(im));
+}
+template <complex_number_over<float> Z>
+constexpr Z pow(Z const& z, float x, approximate_t) {
+    fpa::detail::require_subnormals();
+    auto const [re, im] = detail::complex_powers::approximate_power(z.real(), z.imag(), x, 0.0, detail::complex_powers::binary32);
+    return Z(elementary::detail::to_float(re), elementary::detail::to_float(im));
 }
 
 // Without lever::approximate the reference is asked for: refused (design/decisions.md S27); the
 // integer exponents have it, as pow(z, n).
 template <class Z, class complex_powers_with_a_real_or_complex_exponent_ask_for_lever_approximate = void>
-    requires complex_number_over<Z, double>
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
 Z pow(Z const&, Z const&) = delete;
 template <class Z, class complex_powers_with_a_real_or_complex_exponent_ask_for_lever_approximate = void>
-    requires complex_number_over<Z, double>
-Z pow(Z const&, double) = delete;
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
+Z pow(Z const&, complex_parts_t<Z>) = delete;
 
 } // namespace lever
 

@@ -406,55 +406,115 @@ constexpr Z atanh(Z const& z, approximate_t) {
     return {re, im};
 }
 
+// ---- Over float ------------------------------------------------------------------------------------
+//
+// The same functions on complex numbers over float (S56): computed over double, each part rounded once
+// to float, so within 0.5 ulp of float plus the bound over double, measured in units of 2^−29 of an
+// ulp of float — 1 ulp of float for every function, the angle term of pow included. arg is atan2 over
+// float, correctly rounded.
+
+namespace detail::complex_functions {
+
+// A complex number over double of the protocol, for the computations of the overloads over float.
+struct wide {
+    using lever_complex_parts = double;
+    constexpr wide(double r, double i) noexcept : re(r), im(i) {}
+    constexpr double real() const noexcept { return re; }
+    constexpr double imag() const noexcept { return im; }
+    double re, im;
+};
+
+template <class Z>
+constexpr wide widened(Z const& z) noexcept {
+    return {static_cast<double>(z.real()), static_cast<double>(z.imag())};
+}
+
+template <class Z>
+constexpr Z narrowed(wide const& w) noexcept {
+    return Z(elementary::detail::to_float(w.re), elementary::detail::to_float(w.im));
+}
+
+} // namespace detail::complex_functions
+
+template <complex_number_over<float> Z>
+constexpr float arg(Z const& z) { return lever::atan2(z.imag(), z.real()); }
+
+template <complex_number_over<float> Z>
+constexpr float abs(Z const& z, approximate_t) {
+    return elementary::detail::to_float(lever::abs(detail::complex_functions::widened(z), approximate));
+}
+
+#define LEVER_COMPLEX_OVER_FLOAT(name)                                                                       \
+    template <complex_number_over<float> Z>                                                                \
+    constexpr Z name(Z const& z, approximate_t) {                                                          \
+        return detail::complex_functions::narrowed<Z>(lever::name(detail::complex_functions::widened(z), approximate)); \
+    }
+LEVER_COMPLEX_OVER_FLOAT(exp)
+LEVER_COMPLEX_OVER_FLOAT(log)
+LEVER_COMPLEX_OVER_FLOAT(sqrt)
+LEVER_COMPLEX_OVER_FLOAT(sin)
+LEVER_COMPLEX_OVER_FLOAT(cos)
+LEVER_COMPLEX_OVER_FLOAT(tan)
+LEVER_COMPLEX_OVER_FLOAT(asin)
+LEVER_COMPLEX_OVER_FLOAT(acos)
+LEVER_COMPLEX_OVER_FLOAT(atan)
+LEVER_COMPLEX_OVER_FLOAT(sinh)
+LEVER_COMPLEX_OVER_FLOAT(cosh)
+LEVER_COMPLEX_OVER_FLOAT(tanh)
+LEVER_COMPLEX_OVER_FLOAT(asinh)
+LEVER_COMPLEX_OVER_FLOAT(acosh)
+LEVER_COMPLEX_OVER_FLOAT(atanh)
+#undef LEVER_COMPLEX_OVER_FLOAT
+
 // Without lever::approximate the reference is asked for, and none exists yet: refused, by a deleted
 // overload whose parameter names the rule (design/decisions.md S27).
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires complex_number_over<Z, double>
-double abs(Z const&) = delete;
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
+complex_parts_t<Z> abs(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires complex_number_over<Z, double>
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
 Z exp(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires complex_number_over<Z, double>
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
 Z log(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires complex_number_over<Z, double>
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
 Z sqrt(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires complex_number_over<Z, double>
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
 Z sin(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires complex_number_over<Z, double>
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
 Z cos(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires complex_number_over<Z, double>
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
 Z tan(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires complex_number_over<Z, double>
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
 Z asin(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires complex_number_over<Z, double>
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
 Z acos(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires complex_number_over<Z, double>
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
 Z atan(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires complex_number_over<Z, double>
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
 Z sinh(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires complex_number_over<Z, double>
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
 Z cosh(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires complex_number_over<Z, double>
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
 Z tanh(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires complex_number_over<Z, double>
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
 Z asinh(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires complex_number_over<Z, double>
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
 Z acosh(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires complex_number_over<Z, double>
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
 Z atanh(Z const&) = delete;
 
 } // namespace lever

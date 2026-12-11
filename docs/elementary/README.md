@@ -64,7 +64,8 @@ found by argument-dependent lookup, and receives every function at once.
   `asin(2 ± 0i) = π/2 ± 1.3169…i`). And `pow(z, n)` for a machine integer n
   (`<lever/elementary/complex_power.hpp>`, S55): each part correctly rounded, untagged — exact values
   exact (i² = −1 + 0i), midpoints to even; `pow(z, w)` and `pow(z, x)` with `lever::approximate`, each
-  part within 3 ulps plus 2^−64 (1 + |w log z|) |z^w|.
+  part within 3 ulps plus 2^−64 (1 + |w log z|) |z^w|. Over float (S56), the same functions, computed
+  over double and rounded once: within 1 ulp of float, `arg` and `pow(z, n)` correctly rounded.
 
 ## Design
 
