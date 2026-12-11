@@ -3909,3 +3909,8 @@ functions on double would compile almost the whole library, from 0.8 to about 2 
 
 Implemented in five pull requests, each removing its bridge headers (labelled `breaking`). If the
 protocols hold, the user considers a rule of the charter: protocols, not bridge headers.
+
+Done (2026-12-11): pull requests #120 to #124, issue #116 closed; no bridge header remains, the only
+headers outside the umbrellas of the domains are the internal ones of `core`, which define the
+protocols. The protocols held: the rule enters the charter, §5.2 item 6, its text decided with the
+user.
