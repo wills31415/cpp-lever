@@ -3981,3 +3981,18 @@ integer power beside it, with its own bound):
   is an exact multiple of π/2 (cos πt, sin πt: (−4 ± 0i)^0.5 = 0 ± 2i). Decided autonomously, to be
   reviewed: 0^w = 0 for Re w > 0, +∞ + 0i for a real w < 0, NaN otherwise; non-finite parts follow
   e^(w log z) in IEEE arithmetic.
+
+## S56 — The functions on complex numbers over float (2026-12-11, decided autonomously; to be reviewed)
+
+Issue #102, third part. As the real functions over float (S13: the correct rounding in binary64,
+then to binary32, the midpoints of binary32 decided apart), the functions on `complex<float>` are
+computed over double and each part rounded once to float: the bounds over double (3 to 5 ulps of
+double) become at most 0.5 ulp of float plus 5 · 2^−29: published 1 ulp of float for every function
+(`abs`, `exp`, `log`, `sqrt`, the twelve trigonometric and hyperbolic functions, `pow(z, w)` and
+`pow(z, x)` with its angle term), measured 0.5 on 250 points and 3 000 draws. `arg` is `atan2` over
+float, correctly rounded. `pow(z, n)` is correctly rounded in binary32 itself: the same Ziv's method
+with the format as a parameter (the fast phase tests the rounding to float with a margin of one ulp of
+double; the exact phase rounds the dyadic to binary32), never rounded twice; 3 000 draws and 250
+reference vectors against Python's fractions. Set aside: separate algorithms over float (no gain in
+accuracy, twice the code).
+

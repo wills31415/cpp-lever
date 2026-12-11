@@ -55,8 +55,11 @@ lever::complex<lever::certified<double>> c;         // a pair of enclosures
   the exact power (a negative n over a field); `pow(z, w)` and `pow(z, x)` with `lever::approximate`,
   each part within 3 ulps plus 2^−64 (1 + |w log z|) |z^w|, exact for an integer exponent and on the
   axes ((−4 + 0i)^0.5 = 0 + 2i).
+- **Over float** (S56): the same functions on `complex<float>`, computed over double and each part
+  rounded once (within 1 ulp of float; measured 0.5), `arg` and `pow(z, n)` correctly rounded in
+  binary32 itself.
 - **Not yet**: the functions on certified and
-  computable complex numbers and on `complex<float>`; the Euclidean division of the Gaussian integers
+  computable complex numbers; the Euclidean division of the Gaussian integers
   (a number theory domain).
 
 ## Design
