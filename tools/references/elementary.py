@@ -22,7 +22,8 @@ the stated number of bits; pairs (hi, lo) are double-double values, hi + lo with
 value; the fixed-point constants of the accurate phase are truncated at 2^-1024 (2^-2560 for 2/π).
 
 Vectors: x and the correctly rounded f(x), in binary64 and binary32, for exp, exp2, expm1, log,
-log2, log10, log1p, sin, cos, tan, atan, atan2, pow, sinh, cosh, tanh, asinh, acosh and atanh. The correct rounding is decided as in
+log2, log10, log1p, sin, cos, tan, atan, atan2, pow, sinh, cosh, tanh, asinh, acosh, atanh, asin and
+acos. The correct rounding is decided as in
 Ziv's method: f is evaluated at a precision P and at 2P; the result is kept when both round alike
 and the value at 2P is farther than 2^(24 − 2P) relatively from a midpoint of the format; otherwise
 P doubles. Exact values (exp2 of an integer, log2 of a power of two, log10 of a power of ten, pow
@@ -469,6 +470,14 @@ def special_unary(name: str, x: float):
         if abs(x) > 1:
             return NAN
         return math.copysign(INF, x) if abs(x) == 1 else x if x == 0 else None
+    if name == "asin":
+        if abs(x) > 1:
+            return NAN
+        return ("pi", mpf(1) / 2, neg(x)) if abs(x) == 1 else x if x == 0 else None
+    if name == "acos":
+        if abs(x) > 1:
+            return NAN
+        return 0.0 if x == 1 else ("pi", mpf(1), False) if x == -1 else None
     raise ValueError(name)
 
 
@@ -568,6 +577,8 @@ UNARY = {
     "asinh": mp.asinh,
     "acosh": mp.acosh,
     "atanh": mp.atanh,
+    "asin": mp.asin,
+    "acos": mp.acos,
 }
 
 
@@ -753,6 +764,13 @@ def spread(name: str, f: Format, s: Stream) -> list:
         for edge in (2.0 ** -27, 2.0 ** -4, 0.5):
             xs += neighbours(f, edge) + neighbours(f, -edge)
         xs += neighbours(f, 1.0) + neighbours(f, -1.0) + [2.0, -3.0]
+    elif name in ("asin", "acos"):
+        xs += [s.log_uniform(-40 if double else -20, 0) for _ in range(count(200))]
+        xs += [s.sign() * (1 - abs(s.log_uniform(-53 if double else -24, -1))) for _ in range(count(160))]
+        xs += [s.uniform(-1, 1) for _ in range(count(100))]
+        for edge in (2.0 ** -27, 2.0 ** -26, 2.0 ** -4, 0.5, math.sqrt(0.5)):   # the edges of the ways
+            xs += neighbours(f, edge) + neighbours(f, -edge)
+        xs += neighbours(f, 1.0) + neighbours(f, -1.0) + [2.0, -3.0]
     else:
         raise ValueError(name)
     return xs + specials(f)
@@ -830,6 +848,8 @@ def hard_cases(name: str, f: Format, s: Stream, draws: int, keep: int) -> list[f
             return 1 + abs(s.log_uniform(-52, 0)) if s.word() & 1 else abs(s.log_uniform(1, 1000 if double else 120))
         if name == "atanh":
             return s.log_uniform(-27, -0.01) if s.word() & 1 else s.sign() * (1 - abs(s.log_uniform(-53 if double else -24, -1)))
+        if name in ("asin", "acos"):
+            return s.log_uniform(-27, -0.01) if s.word() & 1 else s.sign() * (1 - abs(s.log_uniform(-53 if double else -24, -1)))
         raise ValueError(name)
     xs = [f.narrow(sample()) for _ in range(draws)]
     scored = sorted((midpoint_distance(f, UNARY[name], x), i) for i, x in enumerate(xs) if math.isfinite(x))
@@ -837,11 +857,11 @@ def hard_cases(name: str, f: Format, s: Stream, draws: int, keep: int) -> list[f
 
 
 UNARY_NAMES = ("exp", "exp2", "expm1", "log", "log2", "log10", "log1p", "sin", "cos", "tan", "atan", "sinh", "cosh",
-               "tanh", "asinh", "acosh", "atanh")
+               "tanh", "asinh", "acosh", "atanh", "asin", "acos")
 BINARY_NAMES = ("atan2", "pow")
 # The order of the streams: each function keeps its number when another is added (at the end).
 NAMES = ("exp", "exp2", "expm1", "log", "log2", "log10", "log1p", "sin", "cos", "tan", "atan", "atan2", "pow", "sinh",
-         "cosh", "tanh", "asinh", "acosh", "atanh")
+         "cosh", "tanh", "asinh", "acosh", "atanh", "asin", "acos")
 HARD = {BINARY64: (100000, 60), BINARY32: (4000, 40)}   # (draws, kept): the kept binary64 ones lie
 # within about 2^-11 ulp of a midpoint, where the fast phase (2^-64 relatively) leaves the decision
 # to the accurate phase.

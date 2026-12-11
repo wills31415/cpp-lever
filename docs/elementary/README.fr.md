@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/elementary/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/elementary/README.md sha256:8a2acfe2ae26 -->
+<!-- translation-of: docs/elementary/README.md sha256:753e0f150b6f -->
 
 Niveau N3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
 Exemple : [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
@@ -14,7 +14,7 @@ noms `lever` :
 |---|---|
 | exponentielles et logarithmes | `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p` |
 | puissances | `pow` |
-| fonctions trigonométriques | `sin`, `cos`, `tan`, `atan`, `atan2` |
+| fonctions trigonométriques | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2` |
 | fonctions hyperboliques | `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` |
 
 - **Garantie** : chaque résultat est la valeur exacte **arrondie au plus proche, à égalité vers le
@@ -22,7 +22,8 @@ noms `lever` :
   multiprécision). Il est unique, donc donne les mêmes bits sur tous les compilateurs, toutes les
   plateformes et toutes les options, et à la compilation (charte R3).
 - **Valeurs exceptionnelles** : IEEE 754 et l'annexe F de la norme C (exp(−∞) = +0, log(0) = −∞, le
-  logarithme d'un négatif est NaN, acosh(x < 1) est NaN, atanh(±1) = ±∞, un dépassement donne ±∞…).
+  logarithme d'un négatif est NaN, asin et acos hors de [−1, 1] et acosh(x < 1) sont NaN,
+  atanh(±1) = ±∞, un dépassement donne ±∞…).
 - **Contrats** : larges, `noexcept`, `constexpr`.
 - **Coût** (Apple Clang, `-O2`, x86-64 sans FMA) : exp 22 ns, log 17 ns, sin 32 ns, atan 30 ns,
   pow 69 ns par appel, contre 4 à 16 ns pour une libm qui n'est pas correctement arrondie.
@@ -56,7 +57,7 @@ binaires), trouvé par la recherche dépendante des arguments, et reçoit toutes
   partir de bornes de l'utilisateur (S14).
 - Sur les réels : les mêmes fonctions viennent avec [`real`](../real/README.fr.md) lui-même
   (`<lever/real.hpp>`, S53) : leurs noyaux calculent sur ses boules et n'ont besoin de rien
-  d'`elementary`.
+  d'`elementary`. Les fonctions hyperboliques et `asin`, `acos` y restent à venir (ticket #128).
 - Les constantes nommées (`lever::numbers::pi_v<T>`…) sont le domaine [`numbers`](../numbers/README.fr.md),
   `<lever/numbers.hpp>`, inclus par `<lever/elementary.hpp>` : chaque type de nombres apporte sa valeur
   (S53).

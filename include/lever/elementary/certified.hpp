@@ -1,7 +1,7 @@
 // The elementary functions on certified numbers (design/decisions.md S14, S53): lever::exp(x) encloses
 // the exponential of the number that x encloses, and likewise exp2, expm1, log, log2, log10, log1p,
-// pow, sin, cos, tan, atan, atan2, sinh, cosh, tanh, asinh, acosh and atanh, with the names of
-// <lever/elementary.hpp>.
+// pow, sin, cos, tan, asin, acos, atan, atan2, sinh, cosh, tanh, asinh, acosh and atanh, with the
+// names of <lever/elementary.hpp>.
 //
 //     lever::certified<double> const x = 2;
 //     lever::exp(x); lever::log(x); lever::sin(x); lever::atan2(x, x); lever::pow(x, x);
@@ -12,7 +12,7 @@
 // between the neighbours of r, so each bound lies within one ulp of the tightest enclosure, and is r
 // itself where a theorem makes the value a floating-point number (exp(0) = 1, log(1) = 0,
 // exp2(n) = 2^n, log2(2^n) = n, log10(10^n) = n, sin(0) = 0, cos(0) = 1, sinh(0) = tanh(0) = 0,
-// cosh(0) = 1, asinh(0) = atanh(0) = acosh(1) = 0, pow(x, 1) = x, pow(x, n)
+// cosh(0) = 1, asinh(0) = atanh(0) = acosh(1) = 0, asin(0) = acos(1) = 0, pow(x, 1) = x, pow(x, n)
 // for an integer |n| ≤ 64 when x^n is a floating-point number, …; by
 // Lindemann–Weierstrass, exp, log, sin, cos, tan and atan take no other floating-point value at a
 // floating-point argument): the image of such a point is a point. Elsewhere (pow at a non-integer
@@ -21,9 +21,9 @@
 // and cos also locate the quarter periods), as <lever/elementary.hpp>.
 //
 // Domains (charter §4.4 case 3 and §2.1): an enclosure entirely outside the domain throws
-// lever::outside_domain (log of [−2, 0], acosh of [0, 0.5], atanh of [1, 2], atan2 of the point (0, 0));
-// one that straddles its edge throws lever::undecidable (log of [−1, 2], acosh of [0, 2], atanh of
-// [0, 1], tan of an enclosure that contains a pole, atan2 of a box that contains the origin or meets
+// lever::outside_domain (log of [−2, 0], acosh of [0, 0.5], atanh of [1, 2], asin of [2, 3], atan2 of
+// the point (0, 0)); one that straddles its edge throws lever::undecidable (log of [−1, 2], acosh of
+// [0, 2], atanh of [0, 1], acos of [0, 2], tan of an enclosure that contains a pole, atan2 of a box that contains the origin or meets
 // the cut y = 0, x < 0). pow(x, y) has a real exponent: x ≥ 0, and
 // x > 0 unless y > 0 (charter §5.5); integer and rational exponents of certified numbers, which
 // accept a negative base, are to come.
@@ -131,14 +131,14 @@ constexpr void require_between(X const& x, enclosure_bounds_t<X> low, enclosure_
     }
 }
 
-// The closed domain [edge, +∞) (acosh: [1, +∞)): entirely below, lever::outside_domain; across the
-// edge, lever::undecidable.
+// The closed domain [low, high] (acosh: [1, +∞), asin and acos: [−1, 1]): entirely outside,
+// lever::outside_domain; across an edge, lever::undecidable.
 template <class X>
-constexpr void require_at_least(X const& x, enclosure_bounds_t<X> edge, char const* outside) {
-    if (x.upper() < edge) {
+constexpr void require_within(X const& x, enclosure_bounds_t<X> low, enclosure_bounds_t<X> high, char const* outside) {
+    if (x.upper() < low || high < x.lower()) {
         throw lever::outside_domain(outside);
     }
-    if (x.lower() < edge) {
+    if (x.lower() < low || high < x.upper()) {
         throw undecidable();
     }
 }
@@ -388,7 +388,7 @@ template <enclosure X>
 constexpr X acosh(X const& x) {
     using F = enclosure_bounds_t<X>;
     using namespace elementary::detail;
-    require_at_least(x, F(1), "lever::acosh: the inverse hyperbolic cosine of a number below 1");
+    require_within(x, F(1), std::numeric_limits<F>::infinity(), "lever::acosh: the inverse hyperbolic cosine of a number below 1");
     auto const r = increasing(x, [](F t) { return lever::acosh(t); },
                               [](F t, F v) { return t == F(1) || exact_limit(t, v); });
     return enclose<X>(at_least(r.lower(), F(0)), r.upper());
@@ -400,6 +400,26 @@ constexpr X atanh(X const& x) {
     using namespace elementary::detail;
     require_between(x, F(-1), F(1), "lever::atanh: the inverse hyperbolic tangent of a number outside (−1, 1)");
     return increasing(x, [](F t) { return lever::atanh(t); }, [](F t, F) { return fpa::detail::is_zero(t); });
+}
+
+// asin: increasing on its domain [−1, 1], exact at 0; acos: decreasing there, exact at 1 (their values
+// at ±1, ±π/2 and π, are not floating-point numbers).
+template <enclosure X>
+constexpr X asin(X const& x) {
+    using F = enclosure_bounds_t<X>;
+    using namespace elementary::detail;
+    require_within(x, F(-1), F(1), "lever::asin: the inverse sine of a number outside [−1, 1]");
+    return increasing(x, [](F t) { return lever::asin(t); }, [](F t, F) { return fpa::detail::is_zero(t); });
+}
+
+template <enclosure X>
+constexpr X acos(X const& x) {
+    using F = enclosure_bounds_t<X>;
+    using namespace elementary::detail;
+    require_within(x, F(-1), F(1), "lever::acos: the inverse cosine of a number outside [−1, 1]");
+    F const at_upper = lever::acos(x.upper());
+    F const at_lower = lever::acos(x.lower());
+    return enclose<X>(at_least(down_from(at_upper, x.upper() == F(1)), F(0)), up_from(at_lower, x.lower() == F(1)));
 }
 
 // atan: increasing on ℝ, exact at 0 only (its limits ±π/2 are not floating-point numbers).

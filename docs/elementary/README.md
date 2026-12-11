@@ -9,14 +9,15 @@ The elementary functions for `float` and `double`, with the names of `<cmath>`, 
 |---|---|
 | exponentials and logarithms | `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p` |
 | powers | `pow` |
-| trigonometric functions | `sin`, `cos`, `tan`, `atan`, `atan2` |
+| trigonometric functions | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2` |
 | hyperbolic functions | `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` |
 
 - **Guarantee**: each result is the exact value **rounded to nearest, ties to even** (Ziv's method: a
   fast phase in double-double, an accurate phase in multiprecision fixed point). It is unique, hence
   the same bits on every compiler, platform and option set, and in constant evaluation (charter R3).
 - **Exceptional values**: IEEE 754 and Annex F of the C standard (exp(−∞) = +0, log(0) = −∞, log of a
-  negative number is NaN, acosh(x < 1) is NaN, atanh(±1) = ±∞, overflow gives ±∞…).
+  negative number is NaN, asin and acos beyond [−1, 1] and acosh(x < 1) are NaN, atanh(±1) = ±∞,
+  overflow gives ±∞…).
 - **Contracts**: wide, `noexcept`, `constexpr`.
 - **Cost** (Apple Clang, `-O2`, x86-64 without FMA): exp 22 ns, log 17 ns, sin 32 ns, atan 30 ns,
   pow 69 ns per call, against 4 to 16 ns for a libm that is not correctly rounded.
@@ -47,7 +48,8 @@ found by argument-dependent lookup, and receives every function at once.
   declares it), enclosures rounded outward, with the headers of the two domains in any order. The
   result is built through the type's own access, never from a user's bounds (S14).
 - On real numbers: the same functions come with [`real`](../real/README.md) itself (`<lever/real.hpp>`,
-  S53): their kernels compute on its balls and need nothing of `elementary`.
+  S53): their kernels compute on its balls and need nothing of `elementary`. The hyperbolic functions
+  and `asin`, `acos` are still to come there (issue #128).
 - The named constants (`lever::numbers::pi_v<T>`…) are the domain [`numbers`](../numbers/README.md),
   `<lever/numbers.hpp>`, included by `<lever/elementary.hpp>`: each type of numbers brings its value
   (S53).
