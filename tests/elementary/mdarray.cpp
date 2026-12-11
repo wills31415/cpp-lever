@@ -1,6 +1,7 @@
 // The elementary functions on arrays and in the index notation (design/decisions.md S26, point 4; S35):
 // the three writings of an image of a family give the same bits, the functions' own.
-#include <lever/elementary/mdarray.hpp>
+#include <lever/elementary.hpp>
+#include <lever/mdarray.hpp> // after the functions: the order does not matter (S53)
 
 #include "../support/check.hpp"
 

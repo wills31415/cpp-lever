@@ -1,34 +1,32 @@
-// The special functions on arrays and in the index notation (design/decisions.md S26, point 4; S35):
-// each function of <lever/special.hpp> applied pointwise, asked for with lever::approximate as on
-// numbers (S27).
+// The special functions on families (design/decisions.md S26, S35, S53): each function of
+// <lever/special.hpp> applied pointwise to any family that defines the protocol lever_map
+// (<lever/core/pointwise.hpp>), asked for with lever::approximate as on numbers (S27).
 //
 //     p = lever::erfc(x, lever::approximate);          ≡   p[i] = lever::erfc(x[i], lever::approximate);
 //     g[i] = lever::gamma_p(a[i], x[i], lever::approximate);
 //
-// A header of its own, included on purpose: it pulls the arrays. Each result is the function's on
-// every element, within its published bound, evaluated in the one loop of the statement.
+// Each result is the function's on every point, within its published bound. The functors are pure
+// (S37) and marked approximate (lever_approximate): a family whose evaluation carries the request of
+// the reference — a random variable, S48 — refuses them until the tag can reach its evaluation.
 #pragma once
 
 #include <lever/core/approximate.hpp>
-#include <lever/mdarray.hpp>
-#include <lever/special.hpp>
+#include <lever/core/pointwise.hpp>
+#include <lever/special/bessel.hpp>
+#include <lever/special/beta.hpp>
+#include <lever/special/error_function.hpp>
+#include <lever/special/gamma.hpp>
+#include <lever/special/incomplete_gamma.hpp>
 
 namespace lever {
 
-namespace detail::special_arrays {
-
-template <class T>
-concept family = md::array_like<T> || md::expression<T> || md::indexed<T> || md::axis_like<T>;
-
-} // namespace detail::special_arrays
-
-// Each function is a pure functor (lever_pure): an occurrence repeated in a statement, reading the
-// same values, is computed once per element (design/decisions.md S37).
 #define LEVER_SPECIAL_POINTWISE_FUNCTOR(name)                                                                   \
-    namespace detail::special_arrays {                                                                          \
+    namespace detail::special_functions {                                                                       \
     struct name##_function {                                                                                    \
         using lever_pure = void;                                                                                \
+        using lever_approximate = void;                                                                         \
         template <class... X>                                                                                   \
+            requires requires(X const&... x) { lever::name(x..., lever::approximate); }                         \
         constexpr auto operator()(X const&... x) const {                                                        \
             return lever::name(x..., lever::approximate);                                                       \
         }                                                                                                       \
@@ -38,28 +36,27 @@ concept family = md::array_like<T> || md::expression<T> || md::indexed<T> || md:
 #define LEVER_SPECIAL_POINTWISE_UNARY(name)                                                                     \
     LEVER_SPECIAL_POINTWISE_FUNCTOR(name)                                                                       \
     template <class A>                                                                                          \
-        requires detail::special_arrays::family<A>                                                              \
+        requires pointwise<detail::special_functions::name##_function, A>                                       \
     constexpr auto name(A&& a, approximate_t) {                                                                 \
-        return lever::vectorize(detail::special_arrays::name##_function{})(detail::md::forward<A>(a));          \
+        return detail::pointwise::map(detail::special_functions::name##_function{}, static_cast<A&&>(a));       \
     }
 
 #define LEVER_SPECIAL_POINTWISE_BINARY(name)                                                                    \
     LEVER_SPECIAL_POINTWISE_FUNCTOR(name)                                                                       \
     template <class A, class B>                                                                                 \
-        requires(detail::special_arrays::family<A> || detail::special_arrays::family<B>)                        \
+        requires pointwise<detail::special_functions::name##_function, A, B>                                    \
     constexpr auto name(A&& a, B&& b, approximate_t) {                                                          \
-        return lever::vectorize(detail::special_arrays::name##_function{})(detail::md::forward<A>(a),           \
-                                                                           detail::md::forward<B>(b));          \
+        return detail::pointwise::map(detail::special_functions::name##_function{}, static_cast<A&&>(a),        \
+                                      static_cast<B&&>(b));                                                     \
     }
 
 #define LEVER_SPECIAL_POINTWISE_TERNARY(name)                                                                   \
     LEVER_SPECIAL_POINTWISE_FUNCTOR(name)                                                                       \
     template <class A, class B, class C>                                                                        \
-        requires(detail::special_arrays::family<A> || detail::special_arrays::family<B> ||                      \
-                 detail::special_arrays::family<C>)                                                             \
+        requires pointwise<detail::special_functions::name##_function, A, B, C>                                 \
     constexpr auto name(A&& a, B&& b, C&& c, approximate_t) {                                                   \
-        return lever::vectorize(detail::special_arrays::name##_function{})(                                     \
-            detail::md::forward<A>(a), detail::md::forward<B>(b), detail::md::forward<C>(c));                   \
+        return detail::pointwise::map(detail::special_functions::name##_function{}, static_cast<A&&>(a),        \
+                                      static_cast<B&&>(b), static_cast<C&&>(c));                                \
     }
 
 LEVER_SPECIAL_POINTWISE_UNARY(erf)

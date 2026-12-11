@@ -1,6 +1,7 @@
 // The special functions on arrays and in the index notation (design/decisions.md S35): the same values
 // as on the elements, with the tag lever::approximate.
-#include <lever/special/mdarray.hpp>
+#include <lever/mdarray.hpp> // before the functions: the order does not matter (S53)
+#include <lever/special.hpp>
 
 #include "../support/check.hpp"
 

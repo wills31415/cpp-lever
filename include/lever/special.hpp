@@ -28,3 +28,4 @@
 #include <lever/special/error_function.hpp>
 #include <lever/special/gamma.hpp>
 #include <lever/special/incomplete_gamma.hpp>
+#include <lever/special/pointwise.hpp>

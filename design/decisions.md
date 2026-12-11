@@ -3859,3 +3859,53 @@ A local that hides a type is legal and silent on every compiler of the CI (MSVC 
 case, a local `sum` in `lever::probability::mean` that hides the reducer `lever::sum` (renamed
 `total`); reintroducing the past breakages — the local `all`, `lever::one` at the namespace's scope,
 a free `real(z)` — each fails the job, the second with the thirteen locals it would hide.
+
+## S53 — No bridge header: functions on families, complex numbers, enclosures, reals and constants (2026-12-11, with the user)
+
+Issue #116, after S51. Six headers had to be included on purpose beside two domains:
+`<lever/elementary/mdarray.hpp>`, `<lever/special/mdarray.hpp>` (the functions on arrays),
+`<lever/elementary/complex.hpp>`, `<lever/elementary/certified.hpp>`, `<lever/elementary/real.hpp>`
+and `<lever/elementary/constants.hpp>` — even `lever::numbers::pi_v<double>` needed the last, which
+pulled `certified` for everyone. And `<lever/probability/functions.hpp>` defined the same functions
+again, one by one, for random variables. Decided with the user, one question at a time; the
+principle: each thing lives where everything it needs is, and two domains that must read each other
+do so through a protocol defined below both, never through a bridge header.
+
+1. **Functions on families: the protocol `lever_map`** (`<lever/core/pointwise.hpp>`). A family — an
+   array, a view, an expression, an axis of `mdarray`; a random variable — defines `lever_map(f, x…)`,
+   found by argument-dependent lookup at instantiation (so the order of the includes does not matter):
+   the image of the family by the pure functor f (S37), evaluated the family's way. `elementary` and
+   `special` give each of their functions one generic overload, for any argument with which
+   `lever_map` applies; their functors are the existing ones, those of `special` marked as approximate
+   (a random variable refuses them until the tag can reach its evaluation, S48). One definition per
+   function for every family; a type of the user that defines `lever_map` receives every function of
+   the library.
+2. **Functions on complex numbers: a protocol** in `core`. `complex<K>` declares that it is a complex
+   number (its parts, `real()`, `imag()`, construction from two parts); `elementary` defines its
+   functions for any type that declares it, by the type of its parts, without including
+   `complex.hpp` (`complex` is M2, `elementary` M4; including it in `elementary` would make every user
+   of `lever::exp(double)` compile `rational`). Ready for the rest of #102 (`complex<float>`,
+   enclosures, reals). `std::complex` declares nothing: not included unless decided one day.
+3. **Functions on enclosures: a protocol** in `core`. They use only the bounds of `certified<F>`
+   (`lower()`, `upper()`) and the functions of `elementary` on `F` rounded both ways: `elementary`
+   defines them for any type that declares the protocol of enclosures.
+4. **Functions on reals: in `real`**. Their kernels compute on the balls of `real` and use nothing of
+   `elementary` (series in arbitrary precision): they move to the domain `real`, and
+   `<lever/real.hpp>` gives `lever::exp(x)` for a real x by itself, as `std::complex` comes with its
+   `exp`. A protocol would have made `elementary` include the arithmetic of balls (about 1 G
+   instructions more for every user).
+5. **Constants: `<lever/numbers.hpp>`**, a small domain of the substrate (N2): the catalogue
+   (`pi_v`, `e_v`, `ln2_v`…, the names of `<numbers>`) with the values in `float` and `double` (a
+   table of correct roundings, which needs nothing else). Each other type brings its own: `pi_v` of
+   `certified<F>` is specialized in `certified`, of `real` in `real`. `lever::numbers::pi_v<T>` works
+   for every T as soon as T is declared; `elementary`, `certified` and `real` include
+   `<lever/numbers.hpp>`.
+
+Set aside: detecting both sides of a bridge to include it (S51: a lower level would include a higher
+one, or the order of the includes would matter); bridge headers better named (still to be included by
+hand); `<lever/elementary.hpp>` including `certified`, `real` and `complex` (every user of the
+functions on double would compile almost the whole library, from 0.8 to about 2 G instructions, and
+`pi_v<double>` would still need it).
+
+Implemented in five pull requests, each removing its bridge headers (labelled `breaking`). If the
+protocols hold, the user considers a rule of the charter: protocols, not bridge headers.

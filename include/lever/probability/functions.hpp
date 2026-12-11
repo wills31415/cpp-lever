@@ -13,12 +13,13 @@
 //     double const p = prob::mean(A, g, 100000, lever::approximate);   // P(X > 0), estimated
 //
 // The elementary functions (<lever/elementary.hpp>: exp, exp2, expm1, log, log2, log10, log1p, sin,
-// cos, tan, atan; atan2 and pow of two variables, or of a variable and a constant) on variables of
-// floating-point values: X(ω) ↦ f(X(ω)), correctly rounded as on numbers. Evaluated at an outcome as
-// every expression of variables; a variable that occurs twice has the same value (R2).
+// cos, tan, atan; atan2 and pow of two variables, or of a variable and a constant) apply to variables
+// through the protocol lever_map (S53): X(ω) ↦ f(X(ω)), correctly rounded as on numbers. Evaluated at
+// an outcome as every expression of variables; a variable that occurs twice has the same value (R2).
 #pragma once
 
-#include <lever/elementary.hpp>
+#include <lever/core/pointwise.hpp>
+#include <lever/elementary.hpp> // lever::exp(X) with <lever/probability.hpp> alone: probability depends on elementary
 #include <lever/probability/variable.hpp>
 
 #include <concepts>
@@ -29,10 +30,6 @@ LEVER_FPA_PROTECTED_BEGIN
 namespace lever {
 
 namespace detail::variable_functions {
-
-template <class X>
-concept floating_variable = probability::detail::random_variable<X> &&
-                            std::floating_point<typename std::remove_cvref_t<X>::value_type>;
 
 // A constant of the value type T, held as a variable that does not depend on ω.
 template <class T, class C>
@@ -92,66 +89,54 @@ constexpr auto operand(V const& v) {
 template <class A, class X, class Y>
 struct probability::detail::is_random_variable<lever::detail::variable_functions::choice<A, X, Y>> : std::true_type {};
 
-#define LEVER_VARIABLE_UNARY(name)                                                                          \
-    namespace detail::variable_functions {                                                                  \
-    struct name##_function {                                                                                \
-        using lever_pure = void;                                                                            \
-        template <class V>                                                                                  \
-        constexpr auto operator()(V v) const {                                                              \
-            return lever::name(v);                                                                          \
-        }                                                                                                   \
-    };                                                                                                      \
-    }                                                                                                       \
-    template <class X>                                                                                      \
-        requires detail::variable_functions::floating_variable<X>                                           \
-    constexpr auto name(X const& x) {                                                                       \
-        return probability::detail::expression<                                                             \
-            probability::detail::op_call<detail::variable_functions::name##_function>, X>(x, x.of());       \
-    }
-LEVER_VARIABLE_UNARY(exp)
-LEVER_VARIABLE_UNARY(exp2)
-LEVER_VARIABLE_UNARY(expm1)
-LEVER_VARIABLE_UNARY(log)
-LEVER_VARIABLE_UNARY(log2)
-LEVER_VARIABLE_UNARY(log10)
-LEVER_VARIABLE_UNARY(log1p)
-LEVER_VARIABLE_UNARY(sin)
-LEVER_VARIABLE_UNARY(cos)
-LEVER_VARIABLE_UNARY(tan)
-LEVER_VARIABLE_UNARY(atan)
-#undef LEVER_VARIABLE_UNARY
+// Random variables under the protocol lever_map (<lever/core/pointwise.hpp>, design/decisions.md S53):
+// the image of a variable by a pure functor f is the variable ω ↦ f(X(ω)), a node of its expression,
+// evaluated at an outcome as every expression of variables; with two variables of one space, or a
+// variable and a constant of its value type. So every function of lever/elementary applies to
+// variables (S48); an approximate functor (lever_approximate: the special functions) is refused, its
+// tag could not reach the evaluation.
+namespace probability::detail {
 
-#define LEVER_VARIABLE_BINARY(name)                                                                         \
-    namespace detail::variable_functions {                                                                  \
-    struct name##_function {                                                                                \
-        using lever_pure = void;                                                                            \
-        template <class V>                                                                                  \
-        constexpr auto operator()(V a, V b) const {                                                         \
-            return lever::name(a, b);                                                                       \
-        }                                                                                                   \
-    };                                                                                                      \
-    }                                                                                                       \
-    template <class X, class Y>                                                                             \
-        requires probability::detail::same_values<X, Y> && detail::variable_functions::floating_variable<X> \
-    constexpr auto name(X const& x, Y const& y) {                                                           \
-        return probability::detail::combine<                                                                \
-            probability::detail::op_call<detail::variable_functions::name##_function>>(x, y);               \
-    }                                                                                                       \
-    template <class X, class C>                                                                             \
-        requires probability::detail::constant_for<X, C> && detail::variable_functions::floating_variable<X> \
-    constexpr auto name(X const& x, C c) {                                                                  \
-        return probability::detail::with_constant<                                                          \
-            probability::detail::op_call<detail::variable_functions::name##_function>>(x, c);               \
-    }                                                                                                       \
-    template <class C, class X>                                                                             \
-        requires probability::detail::constant_for<X, C> && detail::variable_functions::floating_variable<X> \
-    constexpr auto name(C c, X const& x) {                                                                  \
-        return probability::detail::constant_with<                                                          \
-            probability::detail::op_call<detail::variable_functions::name##_function>>(c, x);               \
-    }
-LEVER_VARIABLE_BINARY(atan2)
-LEVER_VARIABLE_BINARY(pow)
-#undef LEVER_VARIABLE_BINARY
+template <class F, class... V>
+concept variable_function = !requires { typename F::lever_approximate; } && requires(F const& f, V... v) { f(v...); };
+
+template <class F, class X>
+    requires random_variable<X> && variable_function<F, typename std::remove_cvref_t<X>::value_type>
+constexpr auto lever_map(F const&, X const& x) {
+    return expression<op_call<F>, std::remove_cvref_t<X>>(x, x.of());
+}
+
+template <class F, class X, class Y>
+    requires same_values<X, Y> && variable_function<F, typename std::remove_cvref_t<X>::value_type,
+                                                    typename std::remove_cvref_t<X>::value_type>
+constexpr auto lever_map(F const&, X const& x, Y const& y) {
+    return combine<op_call<F>>(x, y);
+}
+
+template <class F, class X, class C>
+    requires constant_for<X, C> && variable_function<F, typename std::remove_cvref_t<X>::value_type,
+                                                     typename std::remove_cvref_t<X>::value_type>
+constexpr auto lever_map(F const&, X const& x, C c) {
+    return with_constant<op_call<F>>(x, c);
+}
+
+template <class F, class C, class X>
+    requires constant_for<X, C> && variable_function<F, typename std::remove_cvref_t<X>::value_type,
+                                                     typename std::remove_cvref_t<X>::value_type>
+constexpr auto lever_map(F const&, C c, X const& x) {
+    return constant_with<op_call<F>>(c, x);
+}
+
+} // namespace probability::detail
+
+// The variables themselves live in lever::probability, where(…) in lever::detail::variable_functions:
+// the protocol is found from each.
+namespace probability {
+using detail::lever_map;
+}
+namespace detail::variable_functions {
+using probability::detail::lever_map;
+}
 
 // The events {X = Y} and {X ≠ Y}, Y a variable or a constant: lever::equal(N, 3) is {ω : N(ω) = 3}.
 // `==` stays the equality of two variables, a bool (design/decisions.md S22, S48): N == 3 is refused.

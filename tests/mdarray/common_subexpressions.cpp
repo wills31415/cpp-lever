@@ -1,7 +1,8 @@
 // Common subexpressions (design/decisions.md S37): a pure function's occurrence repeated in a
 // statement, reading the same values, is computed once per element; anything else is computed as
 // written. The values are the same bits either way.
-#include <lever/elementary/mdarray.hpp>
+#include <lever/elementary.hpp>
+#include <lever/mdarray.hpp>
 
 #include "../support/check.hpp"
 
