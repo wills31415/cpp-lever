@@ -1,0 +1,1 @@
+`lever::sinh`, `lever::cosh` and `lever::tanh` for `float` and `double`, correctly rounded like the other elementary functions (the exceptional values of Annex F), on families pointwise and on enclosures (`lever::certified<F>`), in `<lever/elementary.hpp>` (the new header `<lever/elementary/hyperbolic.hpp>`).

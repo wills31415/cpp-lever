@@ -32,6 +32,7 @@
 #include <lever/elementary/certified.hpp>
 #include <lever/elementary/complex.hpp>
 #include <lever/elementary/exponential.hpp>
+#include <lever/elementary/hyperbolic.hpp>
 #include <lever/elementary/pointwise.hpp>
 #include <lever/elementary/trigonometric.hpp>
 #include <lever/fpa.hpp>

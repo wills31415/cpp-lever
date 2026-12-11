@@ -301,7 +301,7 @@ def vectors() -> str:
         out.append(f"    {{0x{bits64(x):016x}u, 0x{bits64(y):016x}u, {{{r64}}}, {{{r32}}}}},\n")
     out.append("};\n\n")
     number = 10
-    for name in ef.UNARY:
+    for name in UNARY_DOMAINS:  # the functions of real, in the order of their streams
         out.append(f"inline constexpr unary_case {name}[] = {{\n")
         out += [f"    {{0x{x:016x}u, 0x{r:016x}u}},\n" for x, r in function_cases(name, number)]
         out.append("};\n\n")

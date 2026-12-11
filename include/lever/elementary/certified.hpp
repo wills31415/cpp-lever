@@ -1,6 +1,6 @@
 // The elementary functions on certified numbers (design/decisions.md S14, S53): lever::exp(x) encloses
 // the exponential of the number that x encloses, and likewise exp2, expm1, log, log2, log10, log1p,
-// pow, sin, cos, tan, atan and atan2, with the names of <lever/elementary.hpp>.
+// pow, sin, cos, tan, atan, atan2, sinh, cosh and tanh, with the names of <lever/elementary.hpp>.
 //
 //     lever::certified<double> const x = 2;
 //     lever::exp(x); lever::log(x); lever::sin(x); lever::atan2(x, x); lever::pow(x, x);
@@ -10,12 +10,13 @@
 // function at a bound of the argument (<lever/elementary.hpp>, proven): the exact value lies
 // between the neighbours of r, so each bound lies within one ulp of the tightest enclosure, and is r
 // itself where a theorem makes the value a floating-point number (exp(0) = 1, log(1) = 0,
-// exp2(n) = 2^n, log2(2^n) = n, log10(10^n) = n, sin(0) = 0, cos(0) = 1, pow(x, 1) = x, pow(x, n)
+// exp2(n) = 2^n, log2(2^n) = n, log10(10^n) = n, sin(0) = 0, cos(0) = 1, sinh(0) = tanh(0) = 0,
+// cosh(0) = 1, pow(x, 1) = x, pow(x, n)
 // for an integer |n| ≤ 64 when x^n is a floating-point number, …; by
 // Lindemann–Weierstrass, exp, log, sin, cos, tan and atan take no other floating-point value at a
 // floating-point argument): the image of such a point is a point. Elsewhere (pow at a non-integer
 // exponent, say) the bound is the neighbour, even when the value happens to be exact. Ranges are kept: exp ≥ 0,
-// expm1 ≥ −1, sin and cos in [−1, 1]. Cost: one or two evaluations of the function per bound (sin
+// expm1 ≥ −1, sin and cos in [−1, 1], cosh ≥ 1, tanh in [−1, 1]. Cost: one or two evaluations of the function per bound (sin
 // and cos also locate the quarter periods), as <lever/elementary.hpp>.
 //
 // Domains (charter §4.4 case 3 and §2.1): an enclosure entirely outside the domain throws
@@ -33,6 +34,7 @@
 #include <lever/core/enclosure.hpp>
 #include <lever/core/outside_domain.hpp>
 #include <lever/elementary/exponential.hpp>
+#include <lever/elementary/hyperbolic.hpp>
 #include <lever/elementary/trigonometric.hpp>
 #include <lever/fpa/environment.hpp>
 #include <lever/fpa/representation.hpp>
@@ -306,6 +308,44 @@ constexpr X log1p(X const& x) {
     require_above(x, F(-1), "lever::log1p: the logarithm of a number that is not greater than −1");
     return increasing(x, [](F t) { return lever::log1p(t); },
                       [](F t, F v) { return fpa::detail::is_zero(t) || exact_limit(t, v); });
+}
+
+// sinh and tanh: increasing on ℝ, exact at 0; at an infinite bound, the limits ±∞ and ±1 (valid bounds:
+// the number itself is finite). cosh: decreasing then increasing, its minimum 1 at 0.
+template <enclosure X>
+constexpr X sinh(X const& x) {
+    using F = enclosure_bounds_t<X>;
+    using namespace elementary::detail;
+    return increasing(x, [](F t) { return lever::sinh(t); },
+                      [](F t, F v) { return fpa::detail::is_zero(t) || exact_limit(t, v); });
+}
+
+template <enclosure X>
+constexpr X tanh(X const& x) {
+    using F = enclosure_bounds_t<X>;
+    using namespace elementary::detail;
+    auto const r = increasing(x, [](F t) { return lever::tanh(t); },
+                              [](F t, F) { return fpa::detail::is_zero(t) || !fpa::detail::is_finite(t); });
+    return enclose<X>(at_least(r.lower(), F(-1)), at_most(r.upper(), F(1)));
+}
+
+template <enclosure X>
+constexpr X cosh(X const& x) {
+    using F = enclosure_bounds_t<X>;
+    using namespace elementary::detail;
+    auto const exact = [](F t, F v) { return fpa::detail::is_zero(t) || exact_limit(t, v); };
+    F const at_lower = lever::cosh(x.lower());
+    F const at_upper = lever::cosh(x.upper());
+    F const up_lower = up_from(at_lower, exact(x.lower(), at_lower));
+    F const up_upper = up_from(at_upper, exact(x.upper(), at_upper));
+    F const high = up_lower < up_upper ? up_upper : up_lower;
+    F low(1);
+    if (F(0) < x.lower()) {
+        low = down_from(at_lower, exact(x.lower(), at_lower));
+    } else if (x.upper() < F(0)) {
+        low = down_from(at_upper, exact(x.upper(), at_upper));
+    }
+    return enclose<X>(at_least(low, F(1)), high);
 }
 
 // atan: increasing on ℝ, exact at 0 only (its limits ±π/2 are not floating-point numbers).

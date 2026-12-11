@@ -4,6 +4,7 @@
 //   exponentials and logarithms   exp, exp2, expm1, log, log2, log10, log1p
 //   powers                        pow
 //   trigonometric functions       sin, cos, tan, atan, atan2
+//   hyperbolic functions          sinh, cosh, tanh
 //
 //   double y = lever::exp(1.0);        // e, correctly rounded: the same bits everywhere
 //   float  z = lever::atan2(1.0f, -1.0f);
@@ -24,6 +25,7 @@
 #include <lever/elementary/certified.hpp>
 #include <lever/elementary/complex.hpp>
 #include <lever/elementary/exponential.hpp>
+#include <lever/elementary/hyperbolic.hpp>
 #include <lever/elementary/pointwise.hpp>
 #include <lever/elementary/trigonometric.hpp>
 #include <lever/numbers.hpp>

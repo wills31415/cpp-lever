@@ -22,7 +22,7 @@ the stated number of bits; pairs (hi, lo) are double-double values, hi + lo with
 value; the fixed-point constants of the accurate phase are truncated at 2^-1024 (2^-2560 for 2/π).
 
 Vectors: x and the correctly rounded f(x), in binary64 and binary32, for exp, exp2, expm1, log,
-log2, log10, log1p, sin, cos, tan, atan, atan2 and pow. The correct rounding is decided as in
+log2, log10, log1p, sin, cos, tan, atan, atan2, pow, sinh, cosh and tanh. The correct rounding is decided as in
 Ziv's method: f is evaluated at a precision P and at 2P; the result is kept when both round alike
 and the value at 2P is farther than 2^(24 − 2P) relatively from a midpoint of the format; otherwise
 P doubles. Exact values (exp2 of an integer, log2 of a power of two, log10 of a power of ten, pow
@@ -454,6 +454,13 @@ def special_unary(name: str, x: float):
         if math.isinf(x):
             return ("pi", mpf(1) / 2, neg(x))
         return x if x == 0 else None
+    # Beyond ±1000, sinh and cosh overflow and tanh rounds to ±1, by far.
+    if name == "sinh":
+        return x if x == 0 else math.copysign(INF, x) if abs(x) > 1000 else None
+    if name == "cosh":
+        return 1.0 if x == 0 else INF if abs(x) > 1000 else None
+    if name == "tanh":
+        return x if x == 0 else math.copysign(1.0, x) if abs(x) > 1000 else None
     raise ValueError(name)
 
 
@@ -547,6 +554,9 @@ UNARY = {
     "cos": mp.cos,
     "tan": mp.tan,
     "atan": mp.atan,
+    "sinh": mp.sinh,
+    "cosh": mp.cosh,
+    "tanh": mp.tanh,
 }
 
 
@@ -696,6 +706,19 @@ def spread(name: str, f: Format, s: Stream) -> list:
         xs += [2.0 ** 60, 2.0 ** 61, 1e300 if double else 1e30]
         for i in range(0, 65, 9):                                  # boundaries of the table
             xs += neighbours(f, (i + 0.5) / 64)
+    elif name in ("sinh", "cosh", "tanh"):
+        top = {"sinh": 710.48 if double else 89.42, "cosh": 710.48 if double else 89.42, "tanh": 23.0 if double else 10.0}[name]
+        xs += [s.sign() * s.uniform(0, top) for _ in range(count(240))]
+        xs += [s.log_uniform(-40 if double else -20, 3) for _ in range(count(160))]
+        xs += [s.uniform(-1, 1) for _ in range(count(60))]
+        xs += [random_finite(f, s) for _ in range(count(40))]
+        # The edges of the ways of the fast phase (2^−27, 2^−26, 2^−4, 22, 40) and of the overflow.
+        for edge in (2.0 ** -27, 2.0 ** -26, 2.0 ** -4, 19.06, 22.0, 40.0):
+            xs += neighbours(f, edge) + neighbours(f, -edge)
+        if double:
+            xs += neighbours(f, float.fromhex("0x1.633ce8fb9f87dp+9")) + neighbours(f, 710.0) + [709.78, -710.4]
+        else:
+            xs += neighbours(f, float.fromhex("0x1.65a9f8p+6")) + [88.72, -89.0]
     else:
         raise ValueError(name)
     return xs + specials(f)
@@ -763,14 +786,22 @@ def hard_cases(name: str, f: Format, s: Stream, draws: int, keep: int) -> list[f
             return s.uniform(-2.0 ** 20, 2.0 ** 20) if s.word() % 10 < 7 else s.sign() * s.uniform(1, 2) * 2.0 ** s.integer(-20, 1000 if double else 120)
         if name == "atan":
             return s.log_uniform(-27, 60) if double else s.log_uniform(-12, 30)
+        if name in ("sinh", "cosh"):
+            return s.log_uniform(-26, 9.47) if double else s.log_uniform(-12, 6.48)
+        if name == "tanh":
+            return s.log_uniform(-27, 4.4) if double else s.log_uniform(-12, 3.3)
         raise ValueError(name)
     xs = [f.narrow(sample()) for _ in range(draws)]
     scored = sorted((midpoint_distance(f, UNARY[name], x), i) for i, x in enumerate(xs) if math.isfinite(x))
     return [xs[i] for _, i in scored[:keep]]
 
 
-UNARY_NAMES = ("exp", "exp2", "expm1", "log", "log2", "log10", "log1p", "sin", "cos", "tan", "atan")
+UNARY_NAMES = ("exp", "exp2", "expm1", "log", "log2", "log10", "log1p", "sin", "cos", "tan", "atan", "sinh", "cosh",
+               "tanh")
 BINARY_NAMES = ("atan2", "pow")
+# The order of the streams: each function keeps its number when another is added (at the end).
+NAMES = ("exp", "exp2", "expm1", "log", "log2", "log10", "log1p", "sin", "cos", "tan", "atan", "atan2", "pow", "sinh",
+         "cosh", "tanh")
 HARD = {BINARY64: (100000, 60), BINARY32: (4000, 40)}   # (draws, kept): the kept binary64 ones lie
 # within about 2^-11 ulp of a midpoint, where the fast phase (2^-64 relatively) leaves the decision
 # to the accurate phase.
@@ -817,7 +848,7 @@ def vectors() -> str:
            "template <class U>\nstruct unary_case { U x, result; };\n",
            "template <class U>\nstruct binary_case { U first, second, result; };\n\n"]
     number = 1
-    for name in UNARY_NAMES + BINARY_NAMES:
+    for name in NAMES:
         for f in FORMATS:
             suffix = "64" if f is BINARY64 else "32"
             if name in UNARY_NAMES:
