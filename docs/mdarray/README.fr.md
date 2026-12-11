@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/mdarray/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/mdarray/README.md sha256:0bb090fece47 -->
+<!-- translation-of: docs/mdarray/README.md sha256:248fe8551b4e -->
 
 Niveau N2 (substrat). En-tête `<lever/mdarray.hpp>`, cible CMake `lever::mdarray`.
 Exemple : [`examples/mdarray/index_notation.cpp`](../../examples/mdarray/index_notation.cpp).
@@ -30,6 +30,19 @@ a[1, 2] = 7.0;                                                  // contrat étro
 
 Opérations entre tableaux de formes différentes : des étendues statiques différentes sont refusées à la
 compilation ; des dynamiques lèvent `lever::shape_mismatch` (une comparaison par dimension).
+
+**D'autres familles comme tableaux** (S51) : `lever::as_mdarray(x)` est une vue, sans copie, de toute
+famille qui déclare le protocole `lever::contiguous_row_major` de `<lever/core/shape.hpp>` — une
+`lever::matrix`, ou un type de l'utilisateur. Les étendues statiques sont gardées ; la vue écrit dans x
+sauf si x est const ; un temporaire est refusé (ses éléments meurent avec lui). Aucun en-tête au-delà
+de ceux des deux domaines.
+
+```cpp
+lever::matrix<rational, 2, 2> a{{1, -2}, {-3, 4}};
+lever::mdarray h = lever::as_mdarray(a) * lever::as_mdarray(a);   // le produit de Hadamard, 2 × 2
+auto v = lever::as_mdarray(a);
+v[i, j] = lever::where(v[i, j] < 0, rational(0), v[i, j]);        // écrit dans a
+```
 
 ## Expressions sur tableaux entiers
 

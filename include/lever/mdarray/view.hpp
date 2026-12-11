@@ -7,12 +7,14 @@
 //     lever::mdarray_view<double, lever::extents<std::size_t, 2, 3>> v(buffer);
 //     v[1, 2] = 7;                                                    // buffer[5]
 //     lever::mdarray_view<double, lever::dims<2>, lever::layout_left> t(buffer, 3, 2);  // its transpose
+//     auto const a = lever::as_mdarray(m);    // a lever::matrix (or any type of the protocol), as a view
 //
 // Element access has a narrow contract (the position lies in the index set) and returns a
 // reference even from a const view (the constness of a view is that of the reference).
 #pragma once
 
 #include <lever/core/contract.hpp>
+#include <lever/core/shape.hpp>
 #include <lever/mdarray/detail/base.hpp>
 #include <lever/mdarray/detail/indexed_fwd.hpp>
 #include <lever/mdarray/extents.hpp>
@@ -141,6 +143,39 @@ mdarray_view(ElementType*, extents<IndexType, Extents...> const&)
 template <class ElementType, class Mapping>
 mdarray_view(ElementType*, Mapping const&)
     -> mdarray_view<ElementType, typename Mapping::extents_type, typename Mapping::layout_type>;
+
+namespace detail::md {
+
+template <std::size_t... r>
+struct ranks {};
+template <std::size_t n, std::size_t... r>
+struct make_ranks : make_ranks<n - 1, n - 1, r...> {};
+template <std::size_t... r>
+struct make_ranks<0, r...> {
+    using type = ranks<r...>;
+};
+
+template <class X, std::size_t... r>
+constexpr auto protocol_view(X& x, ranks<r...>) {
+    using R = std::remove_cvref_t<X>;
+    using E = extents<std::size_t, R::static_extent(r)...>;
+    std::size_t const sizes[] = {static_cast<std::size_t>(x.extent(r))...};
+    return mdarray_view<std::remove_pointer_t<decltype(x.data())>, E, layout_right>(x.data(), E(sizes));
+}
+
+} // namespace detail::md
+
+// A family stored row by row, seen as an array without copy (design/decisions.md S51): any type that
+// declares the protocol lever::contiguous_row_major (<lever/core/shape.hpp>) — lever::matrix among
+// them, without this header knowing it. The extents keep their static values; the view writes into
+// the family when it is not const. A temporary is refused: its elements die with it.
+template <contiguous_row_major X>
+constexpr auto as_mdarray(X& x) {
+    return detail::md::protocol_view(x, typename detail::md::make_ranks<std::remove_cvref_t<X>::rank()>::type{});
+}
+template <contiguous_row_major X, class a_temporary_takes_its_elements_with_it_view_a_named_object = void>
+    requires(!std::is_lvalue_reference_v<X>)
+void as_mdarray(X&&) = delete;
 
 namespace detail::md {
 

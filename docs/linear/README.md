@@ -2,7 +2,8 @@
 
 Level N4, stratum M3. Header `<lever/linear.hpp>`, CMake target `lever::linear`.
 Examples: [`examples/linear/vectors.cpp`](../../examples/linear/vectors.cpp),
-[`examples/linear/exact_elimination.cpp`](../../examples/linear/exact_elimination.cpp).
+[`examples/linear/exact_elimination.cpp`](../../examples/linear/exact_elimination.cpp),
+[`examples/linear/matrices_and_arrays.cpp`](../../examples/linear/matrices_and_arrays.cpp).
 
 ## `lever::vector<K, n>` — `<lever/linear/vector.hpp>`
 
@@ -67,11 +68,17 @@ auto const basis = kernel(d);                                   // its columns: 
 - **`a * b` is the matrix product**: a matrix is a linear map. `mdarray`'s `*` is pointwise (the
   algebra of Kᴵ): two types, two products. `matrix(c)` is c times the identity, explicit: a scalar is
   no matrix.
+- **Matrices and arrays** (S51), with no bridge header: `lever::matrix m(x)` copies any family of rank
+  2 with the interface of `std::mdspan` (a `lever::mdarray`, a view, `std::mdspan`), explicitly, its
+  element type and static extents deduced (static extents that differ: refused at compile time; a
+  run-time one that differs from a static one: `lever::shape_mismatch`). `lever::as_mdarray(a)` sees
+  the entries of a matrix as an array without copy — the Hadamard product, thresholds, the index
+  notation — writable unless the matrix is const: a matrix declares the protocol
+  `lever::contiguous_row_major` of `<lever/core/shape.hpp>`.
 - **Not yet**: matrices over `double` (approximate elimination with a bound and a tag), over rings that
-  are not fields (Bareiss's fraction-free determinant over ℤ, Smith and Hermite forms), the index
-  notation of `mdarray` on matrices.
+  are not fields (Bareiss's fraction-free determinant over ℤ, Smith and Hermite forms).
 
 ## Design
 
-[`design/decisions.md`](../../design/decisions.md): S8 (`linear`), S12 (lazy expressions measured on Kⁿ), S46
+[`design/decisions.md`](../../design/decisions.md): S8 (`linear`), S12 (lazy expressions measured on Kⁿ), S51 (matrices and arrays), S46
 (matrices).

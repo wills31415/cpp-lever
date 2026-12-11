@@ -75,6 +75,12 @@ decided) and `lever::shape_mismatch` (operands whose shapes do not fit); `what()
 `lever::shape_mismatch`, thrown by an operation between operands whose run-time extents do not fit:
 `a + b` of arrays, the product of matrices (charter §4.4, case 3).
 
+`lever::contiguous_row_major<T>`, the protocol of families stored row by row (S51): a type that
+declares `static constexpr bool lever_row_major = true;` and offers `rank()`, `static_extent(r)`,
+`extent(r)` and `data()` is seen as an array without copy by `lever::as_mdarray` — `lever::matrix`
+declares it. The protocol lives here, below both domains, so that neither includes the other and no
+bridge header is needed.
+
 ## Reducers — `<lever/core/reducers.hpp>`
 
 The objects `lever::sum`, `prod`, `min`, `max`, `all`, `any`, `count`, `argmin` and `argmax`, one per
