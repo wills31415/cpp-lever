@@ -1,8 +1,8 @@
 // The elementary functions on real numbers (design/decisions.md S17, S53): lever::exp(x) is the real
 // number e^x, kept as a node of x's graph and evaluated at the precision a read asks for; likewise
-// exp2, expm1, log, log2, log10, log1p, pow, sin, cos, tan, atan and atan2, with the names of
-// <lever/elementary.hpp>. And the named constants of <lever/numbers.hpp> as reals:
-// lever::numbers::pi_v<lever::real>, e_v, ln2_v…
+// exp2, expm1, log, log2, log10, log1p, pow, sin, cos, tan, asin, acos, atan, atan2, sinh, cosh,
+// tanh, asinh, acosh and atanh, with the names of <lever/elementary.hpp>. And the named constants of
+// <lever/numbers.hpp> as reals: lever::numbers::pi_v<lever::real>, e_v, ln2_v…
 //
 //     using lever::real;
 //     real const x = 2;
@@ -23,6 +23,10 @@
 // argument whose balls keep straddling the edge of the domain up to the ceiling makes the read
 // lever::undecidable. pow(x, y) has a real exponent: x ≥ 0, and x > 0 unless y > 0 (charter §5.5);
 // pow(x, k) with a machine integer k (any sign of x) is in <lever/real.hpp>. tan(x) = sin(x)/cos(x).
+// asin and acos of |x| certainly > 1, acosh of x certainly < 1, atanh of x certainly outside (−1, 1)
+// (±1 included) throw lever::outside_domain; asin, acos and the hyperbolic functions are their
+// definitions through exp, log, sqrt and atan2 (sinh, tanh, asinh, atanh and asin of 0, cosh of 0 and
+// acosh of 1 are exact balls; acos(1) = π/2 − asin(1) reads 0, its comparison with 0 undecided).
 //
 // Costs: a node per call; a read evaluates the series at each level it needs: about p/log p terms
 // of p-bit products at p bits. exp is unbounded beyond |x| = 2^60, sin and cos beyond 2^1100 (the
@@ -90,6 +94,23 @@ inline real atan(real const& x) { return detail::reals::unary(detail::reals::ker
 inline real atan2(real const& y, real const& x) {
     return ::lever::detail::reals::real_access::binary(detail::reals::kernels::atan2, y, x);
 }
+
+// asin x = atan2(x, √(1 − x²)) and acos x = π/2 − asin x: |x| certainly > 1 throws
+// lever::outside_domain when read (the square root of a negative number).
+inline real asin(real const& x) { return atan2(x, sqrt(1 - x * x)); }
+inline real acos(real const& x) {
+    return detail::reals::constant_real(detail::reals::kernels::pi_node) / 2 - asin(x);
+}
+
+// The hyperbolic functions and their inverses, by their definitions, exactly (as expm1): the read
+// decides at the precision it needs, the cancellations included (sinh near 0, asinh far below 0).
+// acosh: x certainly < 1, atanh: x certainly outside (−1, 1), throw lever::outside_domain when read.
+inline real sinh(real const& x) { return (exp(x) - exp(-x)) / 2; }
+inline real cosh(real const& x) { return (exp(x) + exp(-x)) / 2; }
+inline real tanh(real const& x) { return sinh(x) / cosh(x); }
+inline real asinh(real const& x) { return log(x + sqrt(x * x + 1)); }
+inline real acosh(real const& x) { return log(x + sqrt(x * x - 1)); }
+inline real atanh(real const& x) { return (log(1 + x) - log(1 - x)) / 2; }
 
 // The named constants as reals: immortal nodes, constant-initialized (no dynamic initialization),
 // whose balls are computed once per level for the whole program.
