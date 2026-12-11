@@ -1,1 +1,0 @@
-`lever::real` has every function of `<lever/elementary.hpp>`: `asin`, `acos`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh` and `atanh` of a real are their definitions through `exp`, `log`, `sqrt` and `atan2`, exact (each read correctly rounded), with their domains (`lever::outside_domain` beyond, `lever::undecidable` across an edge).

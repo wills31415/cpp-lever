@@ -1,1 +1,0 @@
-`lever::abs(z)` of a complex number over double or float is correctly rounded (Ziv's method: a fast phase in double-double, the midpoints compared exactly when it does not decide, ties to even) and so needs no `lever::approximate` (design/decisions.md S57).

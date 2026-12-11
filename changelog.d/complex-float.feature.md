@@ -1,1 +1,0 @@
-The functions on `lever::complex<float>`: `abs`, `exp`, `log`, `sqrt`, the trigonometric and hyperbolic functions and their inverses, `pow(z, w)` and `pow(z, x)` with `lever::approximate`, computed over double and each part rounded once (within 1 ulp of float); `arg` and `pow(z, n)` correctly rounded in binary32 (design/decisions.md S56).
