@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:6a3a978d4726 -->
+<!-- translation-of: docs/README.md sha256:28ed2c1bbf10 -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls pour
 les mathématiques et la physique. Cette documentation suit les domaines de la bibliothèque : un
@@ -43,10 +43,47 @@ Les en-têtes suivent l'espace de noms : `#include <lever/rational.hpp>` pour un
   mis à zéro sont refusés à l'exécution.
 - **`constexpr`** partout où le standard le permet.
 
+## Niveaux et strates
+
+Chaque domaine a deux coordonnées (charte §5.1). Les lettres : L pour level, M pour mathematics, P
+pour physics.
+
+- **Le niveau technique** dit de quelle nature est le code d'un domaine : **L0** Noyau (contrats,
+  options du compilateur, les protocoles) ; **L1** Théories (concepts et axiomes : logique, ensembles,
+  structures algébriques) ; **L2** Substrat (la machinerie sur laquelle les autres sont bâtis : grands
+  entiers, arithmétique flottante, tableaux, générateurs, constantes) ; **L3** Réalisations (les types
+  de nombres et les fonctions sur eux) ; **L4** Constructions (génériques sur les théories : vecteurs
+  et matrices, polynômes, mesures) ; **L5** Physique.
+- **La strate de contenu** dit où se place la notion du domaine dans l'ordre des mathématiques :
+  **M0** Logique et ensembles ; **M1** Structures mères (ordre, algèbre générale, noyau de la
+  topologie) ; **M2** Nombres ; **M3** Structures composées ; **M4** Analyse ; **M5** Géométrie ;
+  **M6** Aléa ; **M7** Branches indépendantes ; puis **P0** Métrologie, **P1** Espace-temps, **P2**
+  Théories, **P3** Domaines indépendants. Le substrat (L2) et le noyau (L0) sont hors strate.
+
+**La double règle**, vérifiée sur le graphe des inclusions par le job Architecture de la CI à chaque
+pull request :
+
+1. Un domaine n'inclut jamais un domaine d'une strate plus haute : `complex` (M2) ne peut pas
+   inclure `elementary` (M4), quoi qu'il y gagne ; dans une strate, les inclusions sont déclarées et
+   sans cycle.
+2. Les théories (L1) et le substrat (L2) s'ignorent.
+3. Les théories (L1), les constructions (L4) et la physique (L5) n'incluent aucun type de nombres
+   concret (L3), sauf par une spécialisation nommée.
+
+**Ce que cela change pour l'utilisateur.** Inclure un domaine n'apporte que ce qui est en dessous :
+un en-tête coûte ce dont sa notion a besoin. Et quand deux domaines doivent travailler ensemble — les
+fonctions d'`elementary` sur les complexes de `complex`, sur les tableaux de `mdarray`, sur les
+encadrements de `certified` —, chacun lit un protocole défini en dessous des deux (dans `core`),
+trouvé par la recherche dépendante des arguments ou déclaré par le type : avec les en-têtes des deux
+domaines, dans n'importe quel ordre, `lever::exp(z, lever::approximate)` marche sur un
+`lever::complex<double>`, sans jamais demander un troisième en-tête à inclure à la main (charte §5.2).
+
+Chaque domaine déclare ses coordonnées là où il est construit, `lever_add_library(<nom> LEVEL L3
+STRATUM M2)` dans `include/lever/<nom>/CMakeLists.txt`, la source unique des vérifications.
+
 ## Domaines
 
-Chaque domaine a un niveau technique (L0 noyau à L5 physique) et une strate de contenu (M0 logique
-et ensembles à M6 aléa, P0 métrologie), vérifiés sur le graphe des inclusions (charte §5.1).
+Chaque domaine avec ses coordonnées ; la règle ci-dessus est vérifiée sur le graphe des inclusions.
 
 | Domaine | Niveau, strate | Contenu |
 |---|---|---|
