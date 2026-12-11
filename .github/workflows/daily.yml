@@ -8,7 +8,8 @@
 #   (Converge) missed is caught; idempotent (markers).
 # - matrix-report (charter §7.3): failures unique to one configuration, counted on the history and
 #   kept in one issue: the evidence on which a configuration may leave "every PR" (the user's
-#   decision).
+#   decision). Kept up to date by events (report.yml: after each CI run, at each release); here, a
+#   full recount, the fallback for an event missed.
 # - identity: the circuit's app (ci/engine/circuit/README.md) still has every permission the
 #   circuit asks for (the token is refused otherwise) and reaches this repository only. Writes
 #   nothing.
@@ -121,10 +122,12 @@ jobs:
     timeout-minutes: 15
     permissions:
       actions: read             # read the runs and jobs of the CI
+      checks: read              # the annotations of a job (its time limit)
       contents: read
       issues: write             # keep the report in its issue, its label, the closed cycles as comments
     concurrency:
-      group: daily-matrix-report
+      group: matrix-report             # shared with report.yml: one update at a time
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
         with:
