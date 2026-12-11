@@ -424,6 +424,9 @@ class complex {
 public:
     using lever_structure = decltype(detail::complex_numbers::structure<K>());
     using value_type = K;
+    // The protocol of complex numbers (<lever/core/complex_number.hpp>, design/decisions.md S53): the
+    // functions of lever/elementary apply to it, by the type of its parts.
+    using lever_complex_parts = K;
 
     // Zero.
     constexpr complex() : re_(0), im_(0) {}

@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/complex/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/complex/README.md sha256:4690e4d611db -->
+<!-- translation-of: docs/complex/README.md sha256:81f9d6ec2cae -->
 
 Niveau N3, strate M2. En-tête `<lever/complex.hpp>`, cible CMake `lever::complex` (elle utilise
 `integer` et `rational`). Exemple :
@@ -51,9 +51,11 @@ lever::complex<lever::certified<double>> c;         // une paire d'encadrements
   ℤ[i]), `complex<vector<…>>` (pas de produit de deux vecteurs), les grandeurs.
 - **Compositions** : `lever::vector<lever::complex<rational>, n>`, `lever::polynomial<lever::complex<K>>`
   (X² + 1 = (X − i)(X + i) sur ℚ(i)).
-- **Fonctions** (`<lever/elementary/complex.hpp>`, dans [`elementary`](../elementary/README.fr.md)) :
-  `arg(z)` correctement arrondi ; `abs`, `exp`, `log`, `sqrt` avec `lever::approximate`, dans des bornes
-  publiées, les coupures de l'annexe G du C.
+- **Fonctions** (dans [`elementary`](../elementary/README.fr.md), avec `<lever/elementary.hpp>`, dans
+  n'importe quel ordre) : `arg(z)` correctement arrondi ; `abs`, `exp`, `log`, `sqrt` avec
+  `lever::approximate`, dans des bornes publiées, les coupures de l'annexe G du C. `complex<K>` déclare
+  le protocole des nombres complexes (`<lever/core/complex_number.hpp>`, S53) : les fonctions prennent
+  tout type qui le déclare, selon le type de ses parties, sans qu'`elementary` inclue `complex`.
 - **Pas encore** : les fonctions trigonométriques et `pow` sur les complexes, les fonctions sur les
   complexes certifiés et calculables et sur `complex<float>` ; la division euclidienne des entiers de
   Gauss (un domaine de théorie des nombres).

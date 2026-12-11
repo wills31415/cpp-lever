@@ -1,4 +1,4 @@
-// The elementary functions on complex numbers over double (design/decisions.md S45, S49): the argument,
+// The elementary functions on complex numbers over double (design/decisions.md S45, S49, S53): the argument,
 // correctly rounded; the modulus, the exponential, the logarithm and the square root, asked for with
 // lever::approximate, each part within its bound measured against mpmath.
 //
@@ -7,7 +7,7 @@
 //     lever::abs(z, lever::approximate);          // √2
 //     lever::exp(z, lever::approximate);          // e · (cos 1 + i sin 1)
 //     lever::log(z, lever::approximate);          // ½ log 2 + i π/4
-//     lever::sqrt(lever::complex<double>{-4.0, 0.0}, lever::approximate);   // 2i
+//     lever::sqrt(lever::Z{-4.0, 0.0}, lever::approximate);   // 2i
 //
 // Bounds (each part, in units in the last place of the exact value, measured against mpmath on the
 // reference vectors, tests/complex/functions.cpp): abs 1.5, exp 3 (5 when e^a overflows but the parts
@@ -21,13 +21,15 @@
 // exp and sqrt (sqrt(x ± i∞) = +∞ ± i∞, even for a NaN x), the textbook formulas in IEEE arithmetic
 // otherwise (NaN propagates).
 //
-// Not included by <lever/elementary.hpp>: this header includes <lever/complex.hpp>, hence
-// lever::rational, which the functions on float and double do not need (S4).
+// For every type of the protocol of complex numbers over double (<lever/core/complex_number.hpp>:
+// lever::complex<double> declares it), without including it: part of <lever/elementary.hpp>, and
+// lever::exp(z, lever::approximate) works with the headers of the two domains, in any order (S53).
 #pragma once
 
-#include <lever/complex.hpp>
 #include <lever/core/approximate.hpp>
-#include <lever/elementary.hpp>
+#include <lever/core/complex_number.hpp>
+#include <lever/elementary/exponential.hpp>
+#include <lever/elementary/trigonometric.hpp>
 #include <lever/fpa/accumulator.hpp>
 #include <lever/fpa/representation.hpp>
 #include <lever/fpa/rounding.hpp>
@@ -81,10 +83,12 @@ constexpr double modulus(double a, double b) noexcept {
 } // namespace detail::complex_functions
 
 // arg z ∈ [−π, π], correctly rounded: atan2(b, a) (Annex F for the zeros and infinities).
-constexpr double arg(complex<double> const& z) { return lever::atan2(z.imag(), z.real()); }
+template <complex_number_over<double> Z>
+constexpr double arg(Z const& z) { return lever::atan2(z.imag(), z.real()); }
 
 // |z|, within 1.5 ulps; +∞ when a part is infinite (even with a NaN), NaN when a part is NaN.
-constexpr double abs(complex<double> const& z, approximate_t) {
+template <complex_number_over<double> Z>
+constexpr double abs(Z const& z, approximate_t) {
     using namespace detail::complex_functions;
     double const a = z.real(), b = z.imag();
     if (is_infinite(a) || is_infinite(b)) {
@@ -97,7 +101,8 @@ constexpr double abs(complex<double> const& z, approximate_t) {
 }
 
 // e^z = e^a (cos b + i sin b), each part within 3 ulps (5 when e^a overflows and the parts do not).
-constexpr complex<double> exp(complex<double> const& z, approximate_t) {
+template <complex_number_over<double> Z>
+constexpr Z exp(Z const& z, approximate_t) {
     using namespace detail::complex_functions;
     double const a = z.real(), b = z.imag();
     if (is_zero(b) && !is_nan(a)) {
@@ -121,7 +126,8 @@ constexpr complex<double> exp(complex<double> const& z, approximate_t) {
 
 // log z = log |z| + i arg z, the real part within 3 ulps, the imaginary part correctly rounded.
 // log(0) = −∞ + i arg 0; |z| = ∞ gives +∞.
-constexpr complex<double> log(complex<double> const& z, approximate_t) {
+template <complex_number_over<double> Z>
+constexpr Z log(Z const& z, approximate_t) {
     using namespace detail::complex_functions;
     double const a = z.real(), b = z.imag();
     double const imaginary = lever::atan2(b, a);
@@ -151,7 +157,8 @@ constexpr complex<double> log(complex<double> const& z, approximate_t) {
 
 // √z, the root of non-negative real part (the principal one), each part within 3 ulps; Kahan's
 // formulation of the Annex G algorithm: t = √((|z| + |a|)/2), then b/(2t).
-constexpr complex<double> sqrt(complex<double> const& z, approximate_t) {
+template <complex_number_over<double> Z>
+constexpr Z sqrt(Z const& z, approximate_t) {
     using namespace detail::complex_functions;
     double const a = z.real(), b = z.imag();
     if (is_infinite(b)) {
@@ -163,10 +170,10 @@ constexpr complex<double> sqrt(complex<double> const& z, approximate_t) {
         return {a + b, a + b};
     }
     if (is_infinite(a)) {
-        return a > 0 ? complex<double>{a, copysign(0.0, b)} : complex<double>{0.0, copysign(infinity, b)};
+        return a > 0 ? Z{a, copysign(0.0, b)} : Z{0.0, copysign(infinity, b)};
     }
     if (is_zero(b)) {
-        return a >= 0 ? complex<double>{fpa::sqrt(a), b} : complex<double>{0.0, copysign(fpa::sqrt(-a), b)};
+        return a >= 0 ? Z{fpa::sqrt(a), b} : Z{0.0, copysign(fpa::sqrt(-a), b)};
     }
     // Scaled by 4^±j so that |z| + |a| neither overflows nor loses its last bits to the subnormals:
     // √(4^j z) = 2^j √z, each scaling exact.
@@ -186,16 +193,16 @@ constexpr complex<double> sqrt(complex<double> const& z, approximate_t) {
 // Without lever::approximate the reference is asked for, and none exists yet: refused, by a deleted
 // overload whose parameter names the rule (design/decisions.md S27).
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires std::same_as<Z, complex<double>>
+    requires complex_number_over<Z, double>
 double abs(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires std::same_as<Z, complex<double>>
+    requires complex_number_over<Z, double>
 Z exp(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires std::same_as<Z, complex<double>>
+    requires complex_number_over<Z, double>
 Z log(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires std::same_as<Z, complex<double>>
+    requires complex_number_over<Z, double>
 Z sqrt(Z const&) = delete;
 
 } // namespace lever
