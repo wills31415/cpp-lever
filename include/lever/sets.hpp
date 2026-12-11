@@ -1,4 +1,4 @@
-// Sets (N1 Theories, M0 Logic and sets; design/decisions.md S20).
+// Sets (L1 Theories, M0 Logic and sets; design/decisions.md S20).
 //
 //   lever::sets::interval<T>          an interval of the line: bounds included, excluded
 //                                     (sets::open(a)) or infinite (±sets::infinity); membership

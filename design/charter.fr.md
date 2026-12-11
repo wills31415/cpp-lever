@@ -2,7 +2,7 @@
 
 > Traduction française de [`design/charter.md`](charter.md), qui est la source et fait référence.
 
-<!-- translation-of: design/charter.md sha256:722a5230e11e -->
+<!-- translation-of: design/charter.md sha256:42a19647248f -->
 
 Statut : charte confrontée à une recherche documentaire,
 décisions 1 à 30 tranchées avec l'utilisateur. À figer après le squelette vertical, qui doit
@@ -228,18 +228,20 @@ sa sémantique des valeurs exceptionnelles. Une politique de stabilité de l'int
 
 ### 5.1 Deux coordonnées
 
-- **Niveau technique** (nature du code), en losange : N0 Noyau ; N1 Théories (concepts, axiomes) ;
-  N2 Substrat (`fpa`, grands entiers, mdarray, générateurs, couche d'exécution) ; N3 Réalisations
-  (types de nombres, réaliseurs de ef et sf) ; N4 Constructions (génériques sur les théories) ; N5
+- **Niveau technique** (nature du code), en losange : L0 Noyau ; L1 Théories (concepts, axiomes) ;
+  L2 Substrat (`fpa`, grands entiers, mdarray, générateurs, couche d'exécution) ; L3 Réalisations
+  (types de nombres, réaliseurs de ef et sf) ; L4 Constructions (génériques sur les théories) ; L5
   Physique.
 - **Strate de contenu** (ordre mathématique) : M0 Logique et ensembles ; M1 Structures mères (ordre,
   algèbre générale, noyau de topologie, catégories comme vocabulaire) ; M2 Nombres ; M3 Structures
   composées ; M4 Analyse ; M5 Géométrie ; M6 Aléa ; M7 Branches indépendantes ; P0 Métrologie ; P1
   Espace-temps ; P2 Théories ; P3 Domaines indépendants. Le substrat est hors strate.
 
+Les lettres : L pour level, M pour mathematics, P pour physics.
+
 **Double règle**, vérifiée par le graphe d'inclusion : jamais d'inclusion d'une strate plus haute
-(dans une strate, inclusions déclarées et sans cycle) ; N1 et N2 s'ignorent ; N1, N4, N5 n'incluent
-aucun type concret de N3 sauf spécialisation nommée. Niveau et strate sont des métadonnées de
+(dans une strate, inclusions déclarées et sans cycle) ; L1 et L2 s'ignorent ; L1, L4, L5 n'incluent
+aucun type concret de L3 sauf spécialisation nommée. Niveau et strate sont des métadonnées de
 `lever_add_library`. Indicateurs en CI : profondeur du graphe, taux d'utilisation des inclusions,
 composantes fortement connexes. Repli si impraticable : niveaux seuls.
 

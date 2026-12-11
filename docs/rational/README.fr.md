@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/rational/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/rational/README.md sha256:35e88eef99eb -->
+<!-- translation-of: docs/rational/README.md sha256:910272c6f810 -->
 
-Niveau N3, strate M2. En-tête `<lever/rational.hpp>`, cible CMake `lever::rational` (elle utilise
+Niveau L3, strate M2. En-tête `<lever/rational.hpp>`, cible CMake `lever::rational` (elle utilise
 `integer`). Exemple : [`examples/rational/exact_fractions.cpp`](../../examples/rational/exact_fractions.cpp).
 
 ## `lever::rational` — `<lever/rational/rational.hpp>`

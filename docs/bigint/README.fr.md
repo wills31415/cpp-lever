@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/bigint/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/bigint/README.md sha256:fd946cc9bb74 -->
+<!-- translation-of: docs/bigint/README.md sha256:bb9e8b931ab3 -->
 
-Niveau N2 (substrat). En-tête `<lever/bigint.hpp>`, cible CMake `lever::bigint`. Espace de noms
+Niveau L2 (substrat). En-tête `<lever/bigint.hpp>`, cible CMake `lever::bigint`. Espace de noms
 `lever::bigint`. Exemple : [`examples/bigint/naturals.cpp`](../../examples/bigint/naturals.cpp).
 
 Le support des types de nombres (`integer`, `rational`, `real`) : public, mais sans leurs garanties de

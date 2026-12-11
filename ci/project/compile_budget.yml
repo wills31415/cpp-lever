@@ -17,79 +17,79 @@ arch: x86_64
 # Budgets, in instructions. How they were chosen (2026-12-06, pinned gcc:14.4.0 container): about
 # twice today's probe of the level, rounded, so that growth is free until it doubles the cost.
 #   baseline (no LEVER header)   19.2 M
-#   core (N0)                   129.7 M  (library cost: 110.5 M)
-#   bigint (N2)                 942.4 M  (library cost: 923.1 M; <vector> alone: 769.7 M)
-#   fpa (N2)                    309.0 M  (2026-12-06, library cost: 289.8 M; design/decisions.md S10; N2 kept: 16 % of it)
-#   integer (N3)               1433.7 M  (library cost: 1414.5 M; <stdexcept>, for std::domain_error: 413 M; S6)
-#   algebra (N1)                112.1 M  (2026-12-06, without the conformance suites: see design/decisions.md S4;
+#   core (L0)                   129.7 M  (library cost: 110.5 M)
+#   bigint (L2)                 942.4 M  (library cost: 923.1 M; <vector> alone: 769.7 M)
+#   fpa (L2)                    309.0 M  (2026-12-06, library cost: 289.8 M; design/decisions.md S10; L2 kept: 16 % of it)
+#   integer (L3)               1433.7 M  (library cost: 1414.5 M; <stdexcept>, for std::domain_error: 413 M; S6)
+#   algebra (L1)                112.1 M  (2026-12-06, without the conformance suites: see design/decisions.md S4;
 #                                         112.6 M with the vector space structure)
-#   rational (N3)              1479.5 M  (2026-12-06, ratio and lever::rational over integer, design/decisions.md S7;
-#                                         123.2 M with the compile-time ratio only, S7a; N3 kept: 51 % of it)
-#   linear (N4)                 168.9 M  (2026-12-06, built-in array: 420.8 M with <array>, design/decisions.md S8)
-#   quantity (N5)               158.9 M  (2026-12-06, dimensions, quantity, SI units, design/decisions.md S9)
+#   rational (L3)              1479.5 M  (2026-12-06, ratio and lever::rational over integer, design/decisions.md S7;
+#                                         123.2 M with the compile-time ratio only, S7a; L3 kept: 51 % of it)
+#   linear (L4)                 168.9 M  (2026-12-06, built-in array: 420.8 M with <array>, design/decisions.md S8)
+#   quantity (L5)               158.9 M  (2026-12-06, dimensions, quantity, SI units, design/decisions.md S9)
 #   2026-12-08 (design/decisions.md S32): big integers without <vector>, lever::outside_domain without
 #   <stdexcept>: integer 1434.7 M → 431.8 M, rational 1479.6 M → 468.7 M (GCC 14); quantity with
-#   rational 506.4 M, above N5's budget: `3 * si::metre` waits for the user's decision on N5 (S27).
-#   elementary (N3)             811.1 M  (2026-12-06, library cost: 791.8 M; correctly rounded exp, log, sin…,
-#                                         design/decisions.md S13; N3 kept: 28 % of it)
-#   logic (N1)                  153.0 M  (2026-12-06, tribool and undecidable, library cost: 133.8 M;
+#   rational 506.4 M, above L5's budget: `3 * si::metre` waits for the user's decision on L5 (S27).
+#   elementary (L3)             811.1 M  (2026-12-06, library cost: 791.8 M; correctly rounded exp, log, sin…,
+#                                         design/decisions.md S13; L3 kept: 28 % of it)
+#   logic (L1)                  153.0 M  (2026-12-06, tribool and undecidable, library cost: 133.8 M;
 #                                         <exception>: about 40 M over algebra; design/decisions.md S14;
-#                                         N1 kept: 70 % of it)
-#   certified (N3)             1542.4 M  (2026-12-06, library cost: 1523.1 M, over rational's 1479.5 M; S14;
+#                                         L1 kept: 70 % of it)
+#   certified (L3)             1542.4 M  (2026-12-06, library cost: 1523.1 M, over rational's 1479.5 M; S14;
 #                                         <lever/elementary/certified.hpp>, outside the domain probes: 2109.0 M,
-#                                         73 % of N3; N3 kept)
-#   special (N3)               1071.6 M  (2026-12-06, library cost: 1052.3 M, elementary's included; erf, lgamma…
+#                                         73 % of L3; L3 kept)
+#   special (L3)               1071.6 M  (2026-12-06, library cost: 1052.3 M, elementary's included; erf, lgamma…
 #                                         with published bounds, S15: 942.8 M; with the incomplete gamma and beta
-#                                         functions and I_ν, design/decisions.md S18: +128.8 M; N3 kept: 37 % of it)
-#   generators (N2)             227.7 M  (2026-12-06, library cost: 208.4 M; Philox, SplitMix64, xoshiro256++, PCG64,
-#                                         design/decisions.md S16; N2 kept: 12 % of it)
-#   random (N3)                 293.6 M  (2026-12-06, library cost: 274.3 M; the draws over machine types and the
-#                                         generators; S16; N3 kept: 10 % of it)
-#   real (N3)                  1861.3 M  (2026-12-06, library cost: 1842.0 M, over certified's 1542.0 M, of which
+#                                         functions and I_ν, design/decisions.md S18: +128.8 M; L3 kept: 37 % of it)
+#   generators (L2)             227.7 M  (2026-12-06, library cost: 208.4 M; Philox, SplitMix64, xoshiro256++, PCG64,
+#                                         design/decisions.md S16; L2 kept: 12 % of it)
+#   random (L3)                 293.6 M  (2026-12-06, library cost: 274.3 M; the draws over machine types and the
+#                                         generators; S16; L3 kept: 10 % of it)
+#   real (L3)                  1861.3 M  (2026-12-06, library cost: 1842.0 M, over certified's 1542.0 M, of which
 #                                         <atomic> about 230 M; <memory> would add 2.18 G, <mutex> 166 M: not
 #                                         used, S17; <lever/elementary/real.hpp>, outside the domain probes:
-#                                         1917.1 M, <lever/elementary/constants.hpp> 1545.3 M; N3 kept: 64 %)
-#   mdarray (N2)                250.5 M  (2026-12-06, library cost: 231.2 M; extents, layouts, views, arrays,
+#                                         1917.1 M, <lever/elementary/constants.hpp> 1545.3 M; L3 kept: 64 %)
+#   mdarray (L2)                250.5 M  (2026-12-06, library cost: 231.2 M; extents, layouts, views, arrays,
 #                                         expressions, reductions without <vector>, <memory>, <array>, <utility>;
-#                                         design/decisions.md S19; N2 kept: 13 % of it)
+#                                         design/decisions.md S19; L2 kept: 13 % of it)
 #                               375.9 M  (2026-12-06, library cost: 356.6 M; positions, axes, the index notation,
-#                                         reductions along axes, <compare> added; S21; N2 kept: 20 % of it)
+#                                         reductions along axes, <compare> added; S21; L2 kept: 20 % of it)
 #                               402.9 M  (2026-12-06, library cost: 383.6 M; comparisons and masks in both worlds,
-#                                         (a + b)[i, j]; no standard header added; S22; N2 kept: 21 % of it)
-#   sets (N1)                   206.8 M  (2026-12-06, library cost: 187.5 M; intervals, tribool membership: logic's
+#                                         (a + b)[i, j]; no standard header added; S22; L2 kept: 21 % of it)
+#   sets (L1)                   206.8 M  (2026-12-06, library cost: 187.5 M; intervals, tribool membership: logic's
 #                                         153.0 M, the core's contracts about 43 M; <limits> would add 58 M,
-#                                         beyond N1: not used; design/decisions.md S20; N1 kept: 94 % of it)
-#   measure_theory (N4)         218.3 M  (2026-12-06, library cost: 199.1 M; sets and algebra's structures;
-#                                         design/decisions.md S20; N4 kept: 64 % of it)
-#   probability (N3)           2012.3 M  (2026-12-06, library cost: 1993.1 M; special's 1071.6 M, bigint's natural
+#                                         beyond L1: not used; design/decisions.md S20; L1 kept: 94 % of it)
+#   measure_theory (L4)         218.3 M  (2026-12-06, library cost: 199.1 M; sets and algebra's structures;
+#                                         design/decisions.md S20; L4 kept: 64 % of it)
+#   probability (L3)           2012.3 M  (2026-12-06, library cost: 1993.1 M; special's 1071.6 M, bigint's natural
 #                                         numbers (<vector>, about 770 M) for the lazy reals and the exact moments,
 #                                         measure_theory, random; lever::rational not included; design/decisions.md
-#                                         S23; N3 kept: 69 % of it)
+#                                         S23; L3 kept: 69 % of it)
 #                              2079.1 M  (2026-12-06, library cost: 2059.9 M; the gamma family — gamma, χ², beta,
 #                                         Student, Fisher — over special's incomplete functions, no new standard
-#                                         header: +66.8 M; design/decisions.md S24; N3 kept: 72 % of it)
-#   2026-12-09 (design/decisions.md S43–S46): modular (N3) 558.2 M (integer's 432.0 M, 19 % of N3);
-#                                         polynomial (N4) 265.9 M (78 % of N4); complex (N3) 524.0 M
-#                                         (rational's 469.3 M, 18 %); linear (N4) with matrices 231.8 M,
+#                                         header: +66.8 M; design/decisions.md S24; L3 kept: 72 % of it)
+#   2026-12-09 (design/decisions.md S43–S46): modular (L3) 558.2 M (integer's 432.0 M, 19 % of L3);
+#                                         polynomial (L4) 265.9 M (78 % of L4); complex (L3) 524.0 M
+#                                         (rational's 469.3 M, 18 %); linear (L4) with matrices 231.8 M,
 #                                         without <optional> (279 M alone) and <utility> (200 M alone):
-#                                         410.0 M with them, over N4's budget; 68 % of N4.
-#   2026-12-09 (design/decisions.md S47): quantity (N5) with units in the type, magnitudes and the SI's
-#                                         tables 2, 4, 7, 8: 224.2 M (70 % of N5); 447.4 M with <compare>
+#                                         410.0 M with them, over L4's budget; 68 % of L4.
+#   2026-12-09 (design/decisions.md S47): quantity (L5) with units in the type, magnitudes and the SI's
+#                                         tables 2, 4, 7, 8: 224.2 M (70 % of L5); 447.4 M with <compare>
 #                                         (146 M alone), <limits> (86 M alone) and derived units written as
 #                                         products of units (190 M of template instantiations).
-#   2026-12-09 (design/decisions.md S48): probability (N3) with the operations of arrays on variables
-#                                         (functions, events, where, cast, mean): 1509.1 M, 52 % of N3.
+#   2026-12-09 (design/decisions.md S48): probability (L3) with the operations of arrays on variables
+#                                         (functions, events, where, cast, mean): 1509.1 M, 52 % of L3.
 #   2026-12-10 (design/decisions.md S43, the review): the compile budget never bends a public interface.
-#                                         linear (N4) with solve returning std::optional: 361.4 M, over N4's
-#                                         340 M: N4 raised to 720 M, twice the probe by the rule above;
-#                                         polynomial (N4) 265.9 M. quantity (N5) with <=> (<compare>) and
-#                                         quantity_of: 257.7 M, 81 % of N5. polynomial (N4) with
-#                                         polynomial_degree: 271.1 M, 38 % of N4.
+#                                         linear (L4) with solve returning std::optional: 361.4 M, over L4's
+#                                         340 M: L4 raised to 720 M, twice the probe by the rule above;
+#                                         polynomial (L4) 265.9 M. quantity (L5) with <=> (<compare>) and
+#                                         quantity_of: 257.7 M, 81 % of L5. polynomial (L4) with
+#                                         polynomial_degree: 271.1 M, 38 % of L4.
 # A level without a budget has no domain yet: the check fails for a domain of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
-N0: 260_000_000
-N1: 220_000_000
-N2: 1_900_000_000
-N3: 2_900_000_000
-N4: 720_000_000
-N5: 320_000_000
+L0: 260_000_000
+L1: 220_000_000
+L2: 1_900_000_000
+L3: 2_900_000_000
+L4: 720_000_000
+L5: 320_000_000

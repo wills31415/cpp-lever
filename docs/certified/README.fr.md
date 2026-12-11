@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/certified/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/certified/README.md sha256:3c7726dae463 -->
+<!-- translation-of: docs/certified/README.md sha256:8f32f58a1eff -->
 
-Niveau N3, strate M2. En-tête `<lever/certified.hpp>`, cible CMake `lever::certified` (elle utilise
+Niveau L3, strate M2. En-tête `<lever/certified.hpp>`, cible CMake `lever::certified` (elle utilise
 `integer` et `rational`). Exemple : [`examples/certified/enclosures.cpp`](../../examples/certified/enclosures.cpp).
 
 ## `lever::certified<F>` — `<lever/certified/certified.hpp>`

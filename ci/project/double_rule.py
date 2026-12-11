@@ -3,7 +3,7 @@
 
     double_rule.py --domains <build>/lever-domains.json [--root .]
 
-The domains' metadata (name, level N0..N5, stratum, DEPENDS) come from CMake, the single source:
+The domains' metadata (name, level L0..L5, stratum, DEPENDS) come from CMake, the single source:
 lever_finalize() writes lever-domains.json at configure time. Rules, for an include from a header
 of domain A into a header of domain B ≠ A:
 
@@ -12,8 +12,8 @@ of domain A into a header of domain B ≠ A:
    (`none`, the core, and `substrate`) may be included by anyone; they include only `none` domains,
    and `substrate` ones too for a `substrate` domain; between two domains of the same class
    (`none` or `substrate`), B is in the DEPENDS of A, as within a stratum.
-2. N1 and N2 ignore each other.
-3. N1, N4 and N5 include no N3 header, except a named specialization: the include line carries the
+2. L1 and L2 ignore each other.
+3. L1, L4 and L5 include no L3 header, except a named specialization: the include line carries the
    comment `// lever: specialization`.
 4. Every header belongs to exactly one declared domain: include/lever/<name>.hpp and everything
    under include/lever/<name>/ belong to <name> (generated headers likewise).
@@ -38,7 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "adapters" / "cpp")
 from select_tests import include_directives, resolve  # noqa: E402
 
 STRATA = [f"M{i}" for i in range(8)] + [f"P{i}" for i in range(4)]
-OUTSIDE = {"none": "N0", "substrate": "N2"}   # stratum outside the strata → its level
+OUTSIDE = {"none": "L0", "substrate": "L2"}   # stratum outside the strata → its level
 SPECIALIZATION = re.compile(r"//\s*lever:\s*specialization\b")
 
 
@@ -87,16 +87,16 @@ def stratum_rule(a: Domain, b: Domain) -> str | None:
 
 
 def levels_rule(a: Domain, b: Domain) -> str | None:
-    """Rule 2: N1 and N2 ignore each other."""
-    if {a.level, b.level} == {"N1", "N2"}:
-        return f"{a.name} ({a.level}) includes {b.name} ({b.level}): N1 and N2 ignore each other"
+    """Rule 2: L1 and L2 ignore each other."""
+    if {a.level, b.level} == {"L1", "L2"}:
+        return f"{a.name} ({a.level}) includes {b.name} ({b.level}): L1 and L2 ignore each other"
     return None
 
 
 def realization_rule(a: Domain, b: Domain, line: str) -> str | None:
-    """Rule 3: N1, N4, N5 include no N3 header except through a named specialization."""
-    if a.level in ("N1", "N4", "N5") and b.level == "N3" and not SPECIALIZATION.search(line):
-        return (f"{a.name} ({a.level}) includes {b.name} (N3) outside a named specialization "
+    """Rule 3: L1, L4, L5 include no L3 header except through a named specialization."""
+    if a.level in ("L1", "L4", "L5") and b.level == "L3" and not SPECIALIZATION.search(line):
+        return (f"{a.name} ({a.level}) includes {b.name} (L3) outside a named specialization "
                 f"(mark the line `// lever: specialization`)")
     return None
 

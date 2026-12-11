@@ -1,6 +1,6 @@
 # `measure_theory` — measures on the line with exact masses
 
-Level N4, stratum M4. Header `<lever/measure_theory.hpp>`, CMake target `lever::measure_theory`.
+Level L4, stratum M4. Header `<lever/measure_theory.hpp>`, CMake target `lever::measure_theory`.
 Namespace `lever::measure_theory`.
 Example: [`examples/measure_theory/measures.cpp`](../../examples/measure_theory/measures.cpp).
 

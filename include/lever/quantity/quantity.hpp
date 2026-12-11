@@ -89,7 +89,7 @@ concept scalar = integral<T> || floating<T> || field<T>;
 // type whose significand holds it; a floating-point type into one that holds all its values), and for
 // any other type an implicit conversion that braces accept.
 // The significant bits of a machine number, and its sign (without <limits>: 86 M instructions of
-// compile time, a quarter of N5's budget).
+// compile time, a quarter of L5's budget).
 template <class T>
 consteval int digits() {
     if constexpr (std::same_as<T, float>) {

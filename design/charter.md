@@ -224,18 +224,20 @@ semantic versioning) will be set before v1.
 
 ### 5.1 Two coordinates
 
-- **Technical level** (nature of the code), forming a diamond: N0 Core; N1 Theories (concepts,
-  axioms); N2 Substrate (`fpa`, big integers, mdarray, generators, execution layer); N3
-  Realizations (number types, realizers of ef and sf); N4 Constructions (generic over the
-  theories); N5 Physics.
+- **Technical level** (nature of the code), forming a diamond: L0 Core; L1 Theories (concepts,
+  axioms); L2 Substrate (`fpa`, big integers, mdarray, generators, execution layer); L3
+  Realizations (number types, realizers of ef and sf); L4 Constructions (generic over the
+  theories); L5 Physics.
 - **Content stratum** (mathematical order): M0 Logic and sets; M1 Mother structures (order,
   general algebra, core of topology, categories as vocabulary); M2 Numbers; M3 Composite
   structures; M4 Analysis; M5 Geometry; M6 Randomness; M7 Independent branches; P0 Metrology; P1
   Spacetime; P2 Theories; P3 Independent domains. The substrate is outside the strata.
 
+The letters: L for level, M for mathematics, P for physics.
+
 **Double rule**, checked on the include graph: never an include from a higher stratum (within a
-stratum, includes are declared and acyclic); N1 and N2 ignore each other; N1, N4, N5 include no
-concrete type from N3 except through a named specialization. Level and stratum are metadata of
+stratum, includes are declared and acyclic); L1 and L2 ignore each other; L1, L4, L5 include no
+concrete type from L3 except through a named specialization. Level and stratum are metadata of
 `lever_add_library`. Indicators in CI: depth of the graph, include utilization rate, strongly
 connected components. Fallback if impractical: levels only.
 

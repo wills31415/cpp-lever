@@ -1,4 +1,4 @@
-// Multidimensional arrays (N2 Substrate): index sets, layouts, views, the owning array,
+// Multidimensional arrays (L2 Substrate): index sets, layouts, views, the owning array,
 // elementwise expressions and reductions in a fixed order (design/decisions.md S19); positions
 // and displacements (S21); comparisons and masks (S22).
 #pragma once

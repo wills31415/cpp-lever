@@ -1,6 +1,6 @@
 # `real` — computable real numbers
 
-Level N3, stratum M2. Header `<lever/real.hpp>`, CMake target `lever::real` (it uses `integer`,
+Level L3, stratum M2. Header `<lever/real.hpp>`, CMake target `lever::real` (it uses `integer`,
 `rational` and `certified`). Example: [`examples/real/exact_reals.cpp`](../../examples/real/exact_reals.cpp).
 
 ## `lever::real` — `<lever/real/real.hpp>`

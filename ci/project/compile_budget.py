@@ -32,7 +32,7 @@ from pathlib import Path
 
 FLAGS = ("-std=c++23", "-fsyntax-only")
 COLLECTED = re.compile(r"^==\d+==\s+Collected\s*:\s*(\d+)\s*$", re.MULTILINE)
-LEVEL = re.compile(r"^N[0-5]$")
+LEVEL = re.compile(r"^L[0-5]$")
 CONFIGURATION = ("toolchain", "version", "arch")
 BASELINE = "(baseline)"
 
@@ -44,7 +44,7 @@ class BudgetError(Exception):
 @dataclass(frozen=True)
 class Budgets:
     configuration: dict[str, str]     # toolchain, version, arch the numbers were measured with
-    levels: dict[str, int]            # level N0..N5 → budget in instructions
+    levels: dict[str, int]            # level L0..L5 → budget in instructions
 
 
 @dataclass(frozen=True)
@@ -56,7 +56,7 @@ class Probe:
 
 def parse_budgets(text: str, source: str = "compile_budget.yml") -> Budgets:
     """The budget file: flat `key: value` lines (a YAML subset, no YAML library needed), `#`
-    comments. Keys: toolchain, version, arch, and N0..N5 with an integer (`_` separators allowed)."""
+    comments. Keys: toolchain, version, arch, and L0..L5 with an integer (`_` separators allowed)."""
     configuration: dict[str, str] = {}
     levels: dict[str, int] = {}
     for number, raw in enumerate(text.splitlines(), 1):
@@ -77,7 +77,7 @@ def parse_budgets(text: str, source: str = "compile_budget.yml") -> Budgets:
                 raise BudgetError(f"{where}: the budget of {key} must be a positive integer, got {value!r}")
             levels[key] = int(value.replace("_", ""))
         else:
-            raise BudgetError(f"{where}: unknown key {key} (expected {', '.join(CONFIGURATION)} or N0..N5)")
+            raise BudgetError(f"{where}: unknown key {key} (expected {', '.join(CONFIGURATION)} or L0..L5)")
     missing = [key for key in CONFIGURATION if key not in configuration]
     if missing:
         raise BudgetError(f"{source}: missing {', '.join(missing)} (the configuration the budgets were measured with)")

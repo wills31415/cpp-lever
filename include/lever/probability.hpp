@@ -1,4 +1,4 @@
-// Probability (N3 Realizations, M6 Randomness; design/decisions.md S23): the laws of probability as
+// Probability (L3 Realizations, M6 Randomness; design/decisions.md S23): the laws of probability as
 // objects, and the random variables that are drawn from them.
 //
 //   probability_law<L>, discrete_law<L>,   what a law is (<lever/probability/law.hpp>): a probability

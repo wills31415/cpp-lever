@@ -1,6 +1,6 @@
 # `core` — what every domain relies on
 
-Level N0 (outside the strata). Header `<lever/core.hpp>`, CMake target `lever::core`.
+Level L0 (outside the strata). Header `<lever/core.hpp>`, CMake target `lever::core`.
 Example: [`examples/core/contracts.cpp`](../../examples/core/contracts.cpp).
 
 ## Narrow contracts — `<lever/core/contract.hpp>`

@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/polynomial/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/polynomial/README.md sha256:4908bb71795a -->
+<!-- translation-of: docs/polynomial/README.md sha256:67f7a897bafc -->
 
-Niveau N4, strate M3. En-tête `<lever/polynomial.hpp>`, cible CMake `lever::polynomial` (générique :
+Niveau L4, strate M3. En-tête `<lever/polynomial.hpp>`, cible CMake `lever::polynomial` (générique :
 elle ne nomme aucun type de nombre). Exemple :
 [`examples/polynomial/roots_and_gcd.cpp`](../../examples/polynomial/roots_and_gcd.cpp).
 

@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/measure_theory/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/measure_theory/README.md sha256:d4d97bb027a8 -->
+<!-- translation-of: docs/measure_theory/README.md sha256:5d1eec7ccd09 -->
 
-Niveau N4, strate M4. En-tête `<lever/measure_theory.hpp>`, cible CMake `lever::measure_theory`.
+Niveau L4, strate M4. En-tête `<lever/measure_theory.hpp>`, cible CMake `lever::measure_theory`.
 Espace de noms `lever::measure_theory`.
 Exemple : [`examples/measure_theory/measures.cpp`](../../examples/measure_theory/measures.cpp).
 

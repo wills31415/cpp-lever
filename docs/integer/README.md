@@ -1,6 +1,6 @@
 # `integer` — ℤ, closed and exact
 
-Level N3, stratum M2. Header `<lever/integer.hpp>`, CMake target `lever::integer`.
+Level L3, stratum M2. Header `<lever/integer.hpp>`, CMake target `lever::integer`.
 Example: [`examples/integer/factorial.cpp`](../../examples/integer/factorial.cpp).
 
 ## `lever::integer` — `<lever/integer/integer.hpp>`

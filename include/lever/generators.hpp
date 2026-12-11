@@ -1,4 +1,4 @@
-// Generators (N2, substrate): the sources of random bits, entirely specified, hence the same words
+// Generators (L2, substrate): the sources of random bits, entirely specified, hence the same words
 // on every platform, compiler and option set, and in constant evaluation (design/decisions.md S16).
 //
 //   philox4x64     counter-based (Philox4x64-10): seek in O(1), substreams indexed by the identity

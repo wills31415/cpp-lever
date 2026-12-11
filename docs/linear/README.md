@@ -1,6 +1,6 @@
 # `linear` — Kⁿ and the matrices over any field
 
-Level N4, stratum M3. Header `<lever/linear.hpp>`, CMake target `lever::linear`.
+Level L4, stratum M3. Header `<lever/linear.hpp>`, CMake target `lever::linear`.
 Examples: [`examples/linear/vectors.cpp`](../../examples/linear/vectors.cpp),
 [`examples/linear/exact_elimination.cpp`](../../examples/linear/exact_elimination.cpp),
 [`examples/linear/matrices_and_arrays.cpp`](../../examples/linear/matrices_and_arrays.cpp).

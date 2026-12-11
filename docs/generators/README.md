@@ -1,6 +1,6 @@
 # `generators` — sources of random bits
 
-Level N2 (substrate). Header `<lever/generators.hpp>`, CMake target `lever::generators` (it uses
+Level L2 (substrate). Header `<lever/generators.hpp>`, CMake target `lever::generators` (it uses
 `bigint`). Namespace `lever::generators`.
 Example: [`examples/generators/substreams.cpp`](../../examples/generators/substreams.cpp).
 

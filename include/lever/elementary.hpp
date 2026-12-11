@@ -1,4 +1,4 @@
-// Elementary functions (N3 Realizations, M4 Analysis), correctly rounded for float and double, in
+// Elementary functions (L3 Realizations, M4 Analysis), correctly rounded for float and double, in
 // namespace lever, with the names of <cmath>:
 //
 //   exponentials and logarithms   exp, exp2, expm1, log, log2, log10, log1p

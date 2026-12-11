@@ -1,4 +1,4 @@
-// Floating-point arithmetic (N2, substrate): the theory of binary floating-point numbers (Muller et
+// Floating-point arithmetic (L2, substrate): the theory of binary floating-point numbers (Muller et
 // al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018) for float (binary32) and double
 // (binary64), with its names, in namespace lever::fpa:
 //

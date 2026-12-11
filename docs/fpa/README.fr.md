@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/fpa/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/fpa/README.md sha256:4f7091e65f55 -->
+<!-- translation-of: docs/fpa/README.md sha256:389f4db580b1 -->
 
-Niveau N2 (substrat). En-tête `<lever/fpa.hpp>`, cible CMake `lever::fpa` (elle utilise `bigint`).
+Niveau L2 (substrat). En-tête `<lever/fpa.hpp>`, cible CMake `lever::fpa` (elle utilise `bigint`).
 Espace de noms `lever::fpa`. Exemple : [`examples/fpa/exact_sums.cpp`](../../examples/fpa/exact_sums.cpp).
 
 La théorie des nombres flottants binaires (Muller et al., *Handbook of Floating-Point Arithmetic*,

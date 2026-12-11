@@ -1,6 +1,6 @@
 # `rational` — ℚ, closed and exact
 
-Level N3, stratum M2. Header `<lever/rational.hpp>`, CMake target `lever::rational` (it uses
+Level L3, stratum M2. Header `<lever/rational.hpp>`, CMake target `lever::rational` (it uses
 `integer`). Example: [`examples/rational/exact_fractions.cpp`](../../examples/rational/exact_fractions.cpp).
 
 ## `lever::rational` — `<lever/rational/rational.hpp>`

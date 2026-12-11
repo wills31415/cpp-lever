@@ -1,4 +1,4 @@
-// Logic (N1 Theories, M0 Logic and sets): the vocabulary of results that may not be decided
+// Logic (L1 Theories, M0 Logic and sets): the vocabulary of results that may not be decided
 // (charter §1, §2.1; design/decisions.md S14).
 //
 //   lever::tribool        true, false or lever::undecided, with the strong Kleene connectives
