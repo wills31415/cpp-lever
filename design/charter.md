@@ -248,6 +248,13 @@ connected components. Fallback if impractical: levels only.
 5. All of metrology in P0, several unit systems (SI, natural, Gaussian) as dated and versioned
    content; theories use quantities without defining them; physics parameterized by the number
    type.
+6. **No bridge header.** Each thing lives where everything it needs is. When two domains must work
+   together — the functions of one on the objects of another — each reads a protocol defined below
+   both (in `core`, or in the lowest domain both include) that the other adopts: found by
+   argument-dependent lookup (`lever_map`) or declared by the type (`lever_row_major`,
+   `lever_complex_parts`, `lever_enclosure_access`: an honest opt-in, §4.6). The headers of the two
+   domains, in any order, are always enough: never a third header to include by hand, never a
+   result that depends on the order of the includes (S51, S53).
 
 ### 5.3 Symbolic level
 

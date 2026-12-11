@@ -2,7 +2,7 @@
 
 > Traduction française de [`design/charter.md`](charter.md), qui est la source et fait référence.
 
-<!-- translation-of: design/charter.md sha256:69e347adba18 -->
+<!-- translation-of: design/charter.md sha256:722a5230e11e -->
 
 Statut : charte confrontée à une recherche documentaire,
 décisions 1 à 30 tranchées avec l'utilisateur. À figer après le squelette vertical, qui doit
@@ -252,6 +252,14 @@ composantes fortement connexes. Repli si impraticable : niveaux seuls.
 5. Toute la métrologie en P0, plusieurs systèmes d'unités (SI, naturelles, gaussiennes) comme
    contenu daté et versionné ; les théories utilisent les grandeurs sans les définir ; physique
    paramétrée par le type de nombre.
+6. **Pas d'en-tête de pont.** Chaque chose vit là où se trouve tout ce dont elle a besoin. Quand
+   deux domaines doivent travailler ensemble — les fonctions de l'un sur les objets de l'autre —
+   chacun lit un protocole défini en dessous des deux (dans `core`, ou dans le plus bas domaine que
+   tous deux incluent) que l'autre adopte : trouvé par la recherche dépendante des arguments
+   (`lever_map`) ou déclaré par le type (`lever_row_major`, `lever_complex_parts`,
+   `lever_enclosure_access` : une adhésion honnête, §4.6). Les en-têtes des deux domaines, dans
+   n'importe quel ordre, suffisent toujours : jamais un troisième en-tête à inclure à la main,
+   jamais un résultat qui dépend de l'ordre des inclusions (S51, S53).
 
 ### 5.3 Niveau symbolique
 
