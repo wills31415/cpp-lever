@@ -44,9 +44,11 @@ lever::complex<lever::certified<double>> c;         // a pair of enclosures
   `complex<vector<…>>` (no product of two vectors), quantities.
 - **Compositions**: `lever::vector<lever::complex<rational>, n>`, `lever::polynomial<lever::complex<K>>`
   (X² + 1 = (X − i)(X + i) over ℚ(i)).
-- **Functions** (`<lever/elementary/complex.hpp>`, in [`elementary`](../elementary/README.md)): `arg(z)`
-  correctly rounded; `abs`, `exp`, `log`, `sqrt` with `lever::approximate`, within published bounds,
-  the branch cuts of C's Annex G.
+- **Functions** (in [`elementary`](../elementary/README.md), with `<lever/elementary.hpp>`, in any order):
+  `arg(z)` correctly rounded; `abs`, `exp`, `log`, `sqrt` with `lever::approximate`, within published
+  bounds, the branch cuts of C's Annex G. `complex<K>` declares the protocol of complex numbers
+  (`<lever/core/complex_number.hpp>`, S53): the functions take any type that declares it, by the type
+  of its parts, without `elementary` including `complex`.
 - **Not yet**: the trigonometric functions and `pow` on complex numbers, the functions on certified and
   computable complex numbers and on `complex<float>`; the Euclidean division of the Gaussian integers
   (a number theory domain).

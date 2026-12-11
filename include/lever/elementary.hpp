@@ -21,6 +21,7 @@
 // <lever/elementary/constants.hpp>.
 #pragma once
 
+#include <lever/elementary/complex.hpp>
 #include <lever/elementary/exponential.hpp>
 #include <lever/elementary/pointwise.hpp>
 #include <lever/elementary/trigonometric.hpp>

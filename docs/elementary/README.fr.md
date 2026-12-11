@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/elementary/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/elementary/README.md sha256:fb574d6c90f7 -->
+<!-- translation-of: docs/elementary/README.md sha256:c449cea473a2 -->
 
 Niveau N3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
 Exemple : [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
@@ -56,11 +56,13 @@ binaires), trouvé par la recherche dépendante des arguments, et reçoit toutes
   dans `lever::numbers` (`pi_v<double>`, `e_v<float>`… : e, log2e, log10e, pi, inv_pi, inv_sqrtpi,
   ln2, ln10, sqrt2, sqrt3, inv_sqrt3, phi), correctement arrondies en `float` et `double`,
   l'encadrement le plus serré en nombres certifiés, la valeur exacte en réels.
-- `<lever/elementary/complex.hpp>` : sur `lever::complex<double>`, `arg(z)` correctement arrondi (atan2),
+- Sur les nombres complexes sur double (`<lever/elementary/complex.hpp>`, dans `<lever/elementary.hpp>`) :
+  tout type du protocole des nombres complexes (`<lever/core/complex_number.hpp>`, S53) —
+  `lever::complex<double>` le déclare, `std::complex` non —, avec les en-têtes des deux domaines dans
+  n'importe quel ordre : `arg(z)` correctement arrondi (atan2),
   et `abs`, `exp`, `log`, `sqrt` demandés avec `lever::approximate`, chaque partie dans sa borne mesurée
   contre mpmath (abs 1,5 ulp, exp 3 — 5 quand e^a déborde —, log 3, sqrt 3) ; les coupures, zéros signés
-  et infinis de l'annexe G du C (`log(−1 ± 0i) = ±πi`, `sqrt(−4 ± 0i) = ±2i`). Il tire `lever::rational`
-  par `complex`.
+  et infinis de l'annexe G du C (`log(−1 ± 0i) = ±πi`, `sqrt(−4 ± 0i) = ±2i`).
 
 ## Conception
 

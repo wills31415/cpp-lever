@@ -2,7 +2,8 @@
 // bits (tools/references/complex_functions.py): each part within its published bound, in units in the
 // last place of the exact value (abs 1.5, exp 3 or 5, log 3, sqrt 3); arg correctly rounded; the
 // branch cuts, signed zeros and infinities of C's Annex G; the untagged calls refused.
-#include <lever/elementary/complex.hpp>
+#include <lever/elementary.hpp> // before the type: the order does not matter (S53)
+#include <lever/complex.hpp>
 
 #include "../support/check.hpp"
 #include "function_vectors.hpp"

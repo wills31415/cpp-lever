@@ -77,6 +77,13 @@ image of the family by the pure functor f, found by argument-dependent lookup at
 order of the includes does not matter). The functions of `elementary` and `special` apply to every
 argument for which it exists; `lever::pointwise<F, X…>` tells whether it does.
 
+## Complex numbers — `<lever/core/complex_number.hpp>`
+
+The protocol of complex numbers (S53): a type that declares `using lever_complex_parts = K;`, offers
+`real()` and `imag()` and is built from two parts is a complex number over K for the functions of
+`elementary` (`lever::complex_number`, `lever::complex_number_over<Z, K>`). `lever::complex<K>`
+declares it.
+
 ## Shapes — `<lever/core/shape.hpp>`
 
 `lever::dynamic_extent`, an extent known only at run time (arrays, matrices), and

@@ -16,6 +16,7 @@
 #include <lever/core.hpp>
 #include <lever/core/approximate.hpp>
 #include <lever/core/buffer.hpp>
+#include <lever/core/complex_number.hpp>
 #include <lever/core/conformance.hpp>
 #include <lever/core/contract.hpp>
 #include <lever/core/floating.hpp>
