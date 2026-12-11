@@ -1,0 +1,1 @@
+`lever::pow(z, w)` and `lever::pow(z, x)` for a complex or real exponent, asked for with `lever::approximate`: e^(w log z) in double-double, each part within 3 ulps plus 2^−64 (1 + |w log z|) |z^w|; an integer exponent gives the correctly rounded `pow(z, n)`, and on an axis the angle is exact ((−4 + 0i)^0.5 = 0 + 2i) (design/decisions.md S55).

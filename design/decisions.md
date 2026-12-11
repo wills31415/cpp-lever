@@ -3972,5 +3972,12 @@ integer power beside it, with its own bound):
   ∞ + 0i), a NaN part the textbook IEEE products. Over a ring that is not a field (`complex<integer>`), a
   negative exponent is a narrow contract, as `pow` of `integer` and `polynomial`; over a field, 1/z^|n|
   (0 then throws `lever::outside_domain`, as `pow` of `rational`).
-- **Next**: `pow(z, w)` and `pow(z, x)` with `lever::approximate`, the integer-valued x through the
-  integer power; on the axes with a real exponent, the angle as an exact multiple of π/2 (cos πt, sin πt).
+- **`pow(z, w)` and `pow(z, x)`** with `lever::approximate`: e^(w log z) in double-double (log |z| and
+  arg z from the fast phases of log and atan, the products, e^u with its exponent apart, cos v and sin v
+  of a double-double argument). An absolute error on w log z is a relative error on the modulus and an
+  absolute one on each part: the published bound is 3 ulps of each part plus 2^−64 (1 + |w log z|) |z^w|
+  (measured: 1.4 ulps; 2^−68.8 (1 + |w log z|) |z^w| beyond 3 ulps, near the zeros of a part). An
+  integer exponent goes to the integer power (the same bits); on an axis with a real exponent, the angle
+  is an exact multiple of π/2 (cos πt, sin πt: (−4 ± 0i)^0.5 = 0 ± 2i). Decided autonomously, to be
+  reviewed: 0^w = 0 for Re w > 0, +∞ + 0i for a real w < 0, NaN otherwise; non-finite parts follow
+  e^(w log z) in IEEE arithmetic.

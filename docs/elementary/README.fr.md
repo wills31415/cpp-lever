@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/elementary/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/elementary/README.md sha256:823296ecb0db -->
+<!-- translation-of: docs/elementary/README.md sha256:92a1afcdf331 -->
 
 Niveau N3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
 Exemple : [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
@@ -72,7 +72,8 @@ binaires), trouvé par la recherche dépendante des arguments, et reçoit toutes
   zéros signés et infinis de l'annexe G du C (`log(−1 ± 0i) = ±πi`, `sqrt(−4 ± 0i) = ±2i`,
   `asin(2 ± 0i) = π/2 ± 1,3169…i`). Et `pow(z, n)` pour un entier machine n
   (`<lever/elementary/complex_power.hpp>`, S55) : chaque partie correctement arrondie, sans étiquette —
-  les valeurs exactes exactes (i² = −1 + 0i), les milieux au pair.
+  les valeurs exactes exactes (i² = −1 + 0i), les milieux au pair ; `pow(z, w)` et `pow(z, x)` avec
+  `lever::approximate`, chaque partie à 3 ulps plus 2^−64 (1 + |w log z|) |z^w| près.
 
 ## Conception
 

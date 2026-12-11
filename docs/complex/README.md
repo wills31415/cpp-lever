@@ -52,8 +52,10 @@ lever::complex<lever::certified<double>> c;         // a pair of enclosures
   of its parts, without `elementary` including `complex`.
 - **Powers** (S55): `pow(z, n)` for a machine integer n: over double each part correctly
   rounded (in `elementary`, untagged: i² = −1 + 0i, (2 + 3i)² = −5 + 12i exactly), over exact parts
-  the exact power (a negative n over a field).
-- **Not yet**: `pow(z, w)` for a real or complex exponent, the functions on certified and
+  the exact power (a negative n over a field); `pow(z, w)` and `pow(z, x)` with `lever::approximate`,
+  each part within 3 ulps plus 2^−64 (1 + |w log z|) |z^w|, exact for an integer exponent and on the
+  axes ((−4 + 0i)^0.5 = 0 + 2i).
+- **Not yet**: the functions on certified and
   computable complex numbers and on `complex<float>`; the Euclidean division of the Gaussian integers
   (a number theory domain).
 

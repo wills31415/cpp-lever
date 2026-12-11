@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/complex/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/complex/README.md sha256:88d00595604d -->
+<!-- translation-of: docs/complex/README.md sha256:29520aee8b7b -->
 
 Niveau N3, strate M2. En-tête `<lever/complex.hpp>`, cible CMake `lever::complex` (elle utilise
 `integer` et `rational`). Exemple :
@@ -59,8 +59,10 @@ lever::complex<lever::certified<double>> c;         // une paire d'encadrements
   tout type qui le déclare, selon le type de ses parties, sans qu'`elementary` inclue `complex`.
 - **Puissances** (S55) : `pow(z, n)` pour un entier machine n : sur double chaque partie correctement
   arrondie (dans `elementary`, sans étiquette : i² = −1 + 0i, (2 + 3i)² = −5 + 12i exactement), sur des
-  parties exactes la puissance exacte (un n négatif sur un corps).
-- **Pas encore** : `pow(z, w)` pour un exposant réel ou complexe, les fonctions sur les
+  parties exactes la puissance exacte (un n négatif sur un corps) ; `pow(z, w)` et `pow(z, x)` avec
+  `lever::approximate`, chaque partie à 3 ulps plus 2^−64 (1 + |w log z|) |z^w| près, exactes pour un
+  exposant entier et sur les axes ((−4 + 0i)^0,5 = 0 + 2i).
+- **Pas encore** : les fonctions sur les
   complexes certifiés et calculables et sur `complex<float>` ; la division euclidienne des entiers de
   Gauss (un domaine de théorie des nombres).
 
