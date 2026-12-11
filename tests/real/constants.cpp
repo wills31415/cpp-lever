@@ -4,9 +4,8 @@
 // roundings, its certified enclosure the same bounds, and its comparisons with the convergents of
 // its continued fraction (close rationals, up to 2^−124 apart) are decided.
 #include <lever/numbers.hpp>
-#include <lever/elementary/real.hpp>
-#include <lever/rational.hpp>
 #include <lever/real.hpp>
+#include <lever/rational.hpp>
 
 #include "../support/check.hpp"
 #include "check.hpp"

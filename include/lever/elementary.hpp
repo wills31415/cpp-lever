@@ -17,7 +17,7 @@
 // <lever/core/pointwise.hpp> — pointwise, with the headers of the two domains (S53).
 // On enclosures (certified numbers: the protocol of <lever/core/enclosure.hpp>) and complex numbers
 // (<lever/core/complex_number.hpp>), with the headers of the two domains (S53); on real numbers:
-// <lever/elementary/real.hpp> (S17). The named constants (lever::numbers::pi_v…): <lever/numbers.hpp>,
+// with <lever/real.hpp> itself (S17, S53). The named constants (lever::numbers::pi_v…): <lever/numbers.hpp>,
 // included here (S53).
 #pragma once
 

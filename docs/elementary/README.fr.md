@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/elementary/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/elementary/README.md sha256:53dea08b98d0 -->
+<!-- translation-of: docs/elementary/README.md sha256:437d3aa1d70f -->
 
 Niveau N3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
 Exemple : [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
@@ -46,15 +46,16 @@ h[i, j] = lever::exp(-0.5 * (i + j));    // les axes comme valeurs
 Une famille de l'utilisateur définit `lever_map(f, x)` (et `lever_map(f, x, c)` pour les fonctions
 binaires), trouvé par la recherche dépendante des arguments, et reçoit toutes les fonctions d'un coup.
 
-## Au-delà des flottants, dans des en-têtes à part
+## Au-delà des flottants
 
 - Sur les encadrements (`<lever/elementary/certified.hpp>`, dans `<lever/elementary.hpp>`) : les mêmes
   fonctions sur tout type du protocole des encadrements (`<lever/core/enclosure.hpp>`, S53 ;
   `lever::certified<F>` le déclare), encadrements arrondis vers l'extérieur, avec les en-têtes des deux
   domaines dans n'importe quel ordre. Le résultat est construit par l'accès propre au type, jamais à
   partir de bornes de l'utilisateur (S14).
-- `<lever/elementary/real.hpp>` : les mêmes fonctions sur les réels, et les constantes nommées comme
-  réels.
+- Sur les réels : les mêmes fonctions viennent avec [`real`](../real/README.fr.md) lui-même
+  (`<lever/real.hpp>`, S53) : leurs noyaux calculent sur ses boules et n'ont besoin de rien
+  d'`elementary`.
 - Les constantes nommées (`lever::numbers::pi_v<T>`…) sont le domaine [`numbers`](../numbers/README.fr.md),
   `<lever/numbers.hpp>`, inclus par `<lever/elementary.hpp>` : chaque type de nombres apporte sa valeur
   (S53).

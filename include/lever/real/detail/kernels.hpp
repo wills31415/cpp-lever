@@ -1,4 +1,5 @@
-// Elementary functions and constants in arbitrary precision, on the balls of lever::real
+// Elementary functions and constants in arbitrary precision, on the balls of lever::real (in the domain real
+// since design/decisions.md S53: they need nothing of lever/elementary)
 // (design/decisions.md S17): each result contains the exact value for every point of the argument's
 // ball; the remainders of the truncated series are bounded separately and added to the radius. The
 // number of terms and every reduction are chosen with integer arithmetic only, so that the balls are
@@ -26,7 +27,7 @@
 
 #include <cstdint>
 
-namespace lever::elementary::detail::balls {
+namespace lever::detail::reals::kernels {
 
 using ::lever::detail::reals::add;
 using ::lever::detail::reals::ball;
@@ -452,4 +453,4 @@ inline constinit constant_node const sqrt3_node{&sqrt3_kernel};
 inline constinit constant_node const inv_sqrt3_node{&inv_sqrt3_kernel};
 inline constinit constant_node const phi_node{&phi_kernel};
 
-} // namespace lever::elementary::detail::balls
+} // namespace lever::detail::reals::kernels

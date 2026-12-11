@@ -39,13 +39,14 @@ h[i, j] = lever::exp(-0.5 * (i + j));    // axes as values
 A family of the user defines `lever_map(f, x)` (and `lever_map(f, x, c)` for the binary functions),
 found by argument-dependent lookup, and receives every function at once.
 
-## Beyond floating point, in headers of their own
+## Beyond floating point
 
 - On enclosures (`<lever/elementary/certified.hpp>`, in `<lever/elementary.hpp>`): the same functions
   on any type of the protocol of enclosures (`<lever/core/enclosure.hpp>`, S53; `lever::certified<F>`
   declares it), enclosures rounded outward, with the headers of the two domains in any order. The
   result is built through the type's own access, never from a user's bounds (S14).
-- `<lever/elementary/real.hpp>`: the same functions on real numbers, and the named constants as reals.
+- On real numbers: the same functions come with [`real`](../real/README.md) itself (`<lever/real.hpp>`,
+  S53): their kernels compute on its balls and need nothing of `elementary`.
 - The named constants (`lever::numbers::pi_v<T>`…) are the domain [`numbers`](../numbers/README.md),
   `<lever/numbers.hpp>`, included by `<lever/elementary.hpp>`: each type of numbers brings its value
   (S53).

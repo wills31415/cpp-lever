@@ -1,0 +1,1 @@
+The elementary functions on `lever::real` (`exp`, `log`, `sin`… and `pow`, `atan2`) and the named constants as reals come with `<lever/real.hpp>` itself: their kernels, which compute on the balls of `real` and need nothing of `elementary`, move to the domain `real`. `<lever/elementary/real.hpp>` is gone (design/decisions.md S53).
