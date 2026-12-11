@@ -447,7 +447,7 @@ change to the promise shows the added or removed jobs in the diff.
 CI displays the computed inventory, the order of the jobs and the peak of simultaneous demand,
 compared with the capacity of the pools (Platform level); beyond it, CI warns. Reducing the
 inventory means changing the promise (Project file), never the CI. Current choices, validated:
-25 jobs, peak of 21 to 23 (a few short jobs wait; the critical path remains macOS).
+26 jobs, peak of 21 to 23 (a few short jobs wait; the critical path remains macOS).
 
 Deliberately not covered: compilation without optimization (`-O0`), close to Verification
 (`-O1`).
