@@ -1,0 +1,1 @@
+`lever::pow(z, n)` for a complex number and a machine integer: over double each part correctly rounded (Ziv's method, an exact phase on big integers: i² = −1 + 0i and (2 + 3i)² = −5 + 12i exactly, midpoints to even), untagged; over exact parts (`complex<integer>`, `complex<rational>`…) the exact power, a negative exponent over a field (design/decisions.md S55).

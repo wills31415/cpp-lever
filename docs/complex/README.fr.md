@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/complex/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/complex/README.md sha256:f56540dafcd4 -->
+<!-- translation-of: docs/complex/README.md sha256:88d00595604d -->
 
 Niveau N3, strate M2. En-tête `<lever/complex.hpp>`, cible CMake `lever::complex` (elle utilise
 `integer` et `rational`). Exemple :
@@ -57,7 +57,10 @@ lever::complex<lever::certified<double>> c;         // une paire d'encadrements
   `lever::approximate`, dans des bornes publiées, les coupures de l'annexe G du C. `complex<K>` déclare
   le protocole des nombres complexes (`<lever/core/complex_number.hpp>`, S53) : les fonctions prennent
   tout type qui le déclare, selon le type de ses parties, sans qu'`elementary` inclue `complex`.
-- **Pas encore** : `pow` sur les complexes, les fonctions sur les
+- **Puissances** (S55) : `pow(z, n)` pour un entier machine n : sur double chaque partie correctement
+  arrondie (dans `elementary`, sans étiquette : i² = −1 + 0i, (2 + 3i)² = −5 + 12i exactement), sur des
+  parties exactes la puissance exacte (un n négatif sur un corps).
+- **Pas encore** : `pow(z, w)` pour un exposant réel ou complexe, les fonctions sur les
   complexes certifiés et calculables et sur `complex<float>` ; la division euclidienne des entiers de
   Gauss (un domaine de théorie des nombres).
 

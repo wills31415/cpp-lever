@@ -35,6 +35,7 @@
 #pragma once
 
 #include <lever/algebra/structures.hpp>
+#include <lever/core/contract.hpp>
 #include <lever/fpa/error_free.hpp>
 #include <lever/fpa/representation.hpp>
 #include <lever/fpa/sum.hpp>
@@ -528,6 +529,41 @@ private:
 
 template <class K>
 complex(K, K) -> complex<K>;
+
+// z^n by binary exponentiation, with the operations of complex<K> (design/decisions.md S55): exact over
+// exact parts (ℤ[i], ℚ(i), 𝔽ₚ[i]…), enclosed over certified parts, exact over computable ones. z^0 = 1
+// (0^0 included). n < 0 when complex<K> divides (a field, or a number type that is not a ring):
+// 1/z^|n|, the division of K deciding z = 0 (lever::outside_domain over ℚ); over a ring that is not a
+// field, a narrow contract: n ≥ 0. Over float and double: lever::pow of <lever/elementary.hpp>, each
+// part correctly rounded.
+template <class K, std::integral N>
+    requires(!std::same_as<std::remove_cv_t<N>, bool> && !detail::complex_numbers::floating<K>)
+constexpr complex<K> pow(complex<K> const& z, N n) {
+    bool negative = false;
+    if constexpr (std::is_signed_v<N>) {
+        negative = n < 0;
+    }
+    if constexpr (!detail::complex_numbers::divisible<K>) {
+        LEVER_PRE(!negative);
+    }
+    using U = std::make_unsigned_t<N>;
+    auto e = static_cast<std::uint64_t>(negative ? static_cast<U>(U(0) - static_cast<U>(n)) : static_cast<U>(n));
+    complex<K> result(K(1), K(0)), base(z);
+    for (; e != 0; e >>= 1) {
+        if ((e & 1) != 0) {
+            result *= base;
+        }
+        if (e > 1) {
+            base *= base;
+        }
+    }
+    if constexpr (detail::complex_numbers::divisible<K>) {
+        if (negative) {
+            return complex<K>(K(1), K(0)) / result;
+        }
+    }
+    return result;
+}
 
 } // namespace lever
 
