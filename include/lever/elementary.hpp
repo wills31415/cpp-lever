@@ -4,7 +4,7 @@
 //   exponentials and logarithms   exp, exp2, expm1, log, log2, log10, log1p
 //   powers                        pow
 //   trigonometric functions       sin, cos, tan, atan, atan2
-//   hyperbolic functions          sinh, cosh, tanh
+//   hyperbolic functions          sinh, cosh, tanh, asinh, acosh, atanh
 //
 //   double y = lever::exp(1.0);        // e, correctly rounded: the same bits everywhere
 //   float  z = lever::atan2(1.0f, -1.0f);

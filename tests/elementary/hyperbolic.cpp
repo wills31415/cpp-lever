@@ -1,6 +1,7 @@
-// sinh, cosh and tanh, correctly rounded in binary64 and binary32: against the reference vectors
-// (mpmath, rank 1) at run time and, on a stride of them, in constant evaluation; the exceptional
-// values of Annex F, the signs of zero, the overflow threshold and the symmetries (rank 3).
+// sinh, cosh, tanh and their inverses asinh, acosh, atanh, correctly rounded in binary64 and binary32:
+// against the reference vectors (mpmath, rank 1) at run time and, on a stride of them, in constant
+// evaluation; the exceptional values of Annex F, the signs of zero, the overflow threshold, the
+// domains and the symmetries (rank 3).
 #include <lever/elementary.hpp>
 
 #include "../support/check.hpp"
@@ -37,7 +38,18 @@ static_assert(same(lever::sinh(nan), nan) && same(lever::cosh(nan), nan) && same
 static_assert(same(lever::sinh(-0.0f), -0.0f) && lever::cosh(-inf_f) == inf_f && lever::tanh(-inf_f) == -1.0f);
 static_assert(lever::sinh(5e-324) == 5e-324 && lever::tanh(-5e-324) == -5e-324);
 
-static_assert(noexcept(lever::sinh(1.0)) && noexcept(lever::tanh(1.0f)));
+// The inverse functions: values, the edges of their domains, Annex F.
+static_assert(lever::asinh(1.0) == 0x1.c34366179d427p-1 && lever::acosh(2.0) == 0x1.5124271980435p+0);
+static_assert(lever::atanh(0.5) == 0x1.193ea7aad030bp-1 && lever::asinh(0x1.fffffffffffffp+1023) == 0x1.633ce8fb9f87ep+9);
+static_assert(lever::acosh(1 + 0x1p-52) == 0x1.6a09e667f3bccp-26 && lever::atanh(1 - 0x1p-53) == 0x1.2b708872320e2p+4);
+static_assert(same(lever::asinh(-0.0), -0.0) && lever::asinh(-inf) == -inf && same(lever::asinh(nan), nan));
+static_assert(same(lever::acosh(1.0), 0.0) && lever::acosh(inf) == inf && same(lever::acosh(0x1.fffffffffffffp-1), nan));
+static_assert(same(lever::acosh(-inf), nan) && same(lever::acosh(0.0), nan) && same(lever::acosh(nan), nan));
+static_assert(same(lever::atanh(-0.0), -0.0) && lever::atanh(1.0) == inf && lever::atanh(-1.0) == -inf);
+static_assert(same(lever::atanh(1 + 0x1p-52), nan) && same(lever::atanh(-inf), nan) && same(lever::atanh(nan), nan));
+static_assert(lever::acosh(1.0f) == 0.0f && lever::atanh(-1.0f) == -inf_f && same(lever::asinh(-0.0f), -0.0f));
+
+static_assert(noexcept(lever::sinh(1.0)) && noexcept(lever::tanh(1.0f)) && noexcept(lever::acosh(2.0)));
 template <class... A>
 concept sinh_accepts = requires(A... a) { lever::sinh(a...); };
 static_assert(sinh_accepts<double> && sinh_accepts<float> && !sinh_accepts<int> && !sinh_accepts<long double>);
@@ -54,6 +66,12 @@ static_assert(unary_stride<stride, vectors::cosh64, static_cast<unary<double>>(l
 static_assert(unary_stride<stride, vectors::cosh32, static_cast<unary<float>>(lever::cosh)>(strided(vectors::cosh32)));
 static_assert(unary_stride<stride, vectors::tanh64, static_cast<unary<double>>(lever::tanh)>(strided(vectors::tanh64)));
 static_assert(unary_stride<stride, vectors::tanh32, static_cast<unary<float>>(lever::tanh)>(strided(vectors::tanh32)));
+static_assert(unary_stride<stride, vectors::asinh64, static_cast<unary<double>>(lever::asinh)>(strided(vectors::asinh64)));
+static_assert(unary_stride<stride, vectors::asinh32, static_cast<unary<float>>(lever::asinh)>(strided(vectors::asinh32)));
+static_assert(unary_stride<stride, vectors::acosh64, static_cast<unary<double>>(lever::acosh)>(strided(vectors::acosh64)));
+static_assert(unary_stride<stride, vectors::acosh32, static_cast<unary<float>>(lever::acosh)>(strided(vectors::acosh32)));
+static_assert(unary_stride<stride, vectors::atanh64, static_cast<unary<double>>(lever::atanh)>(strided(vectors::atanh64)));
+static_assert(unary_stride<stride, vectors::atanh32, static_cast<unary<float>>(lever::atanh)>(strided(vectors::atanh32)));
 
 } // namespace
 
@@ -66,13 +84,27 @@ int main() {
     failures += unary_failures("cosh", vectors::cosh32, static_cast<unary<float>>(lever::cosh));
     failures += unary_failures("tanh", vectors::tanh64, static_cast<unary<double>>(lever::tanh));
     failures += unary_failures("tanh", vectors::tanh32, static_cast<unary<float>>(lever::tanh));
+    failures += unary_failures("asinh", vectors::asinh64, static_cast<unary<double>>(lever::asinh));
+    failures += unary_failures("asinh", vectors::asinh32, static_cast<unary<float>>(lever::asinh));
+    failures += unary_failures("acosh", vectors::acosh64, static_cast<unary<double>>(lever::acosh));
+    failures += unary_failures("acosh", vectors::acosh32, static_cast<unary<float>>(lever::acosh));
+    failures += unary_failures("atanh", vectors::atanh64, static_cast<unary<double>>(lever::atanh));
+    failures += unary_failures("atanh", vectors::atanh32, static_cast<unary<float>>(lever::atanh));
     LEVER_TEST_CHECK(failures == 0);
 
-    // Symmetries: sinh and tanh are odd, cosh is even.
+    // Symmetries: sinh, tanh, asinh and atanh are odd, cosh is even.
     for (auto const& c : vectors::sinh64) {
         double const x = lever::test::from_bits(c.x);
         LEVER_TEST_CHECK(same(lever::sinh(-x), -lever::sinh(x)) && same(lever::cosh(-x), lever::cosh(x)));
         LEVER_TEST_CHECK(same(lever::tanh(-x), -lever::tanh(x)));
+    }
+    for (auto const& c : vectors::asinh64) {
+        double const x = lever::test::from_bits(c.x);
+        LEVER_TEST_CHECK(same(lever::asinh(-x), -lever::asinh(x)));
+    }
+    for (auto const& c : vectors::atanh64) {
+        double const x = lever::test::from_bits(c.x);
+        LEVER_TEST_CHECK(same(lever::atanh(-x), -lever::atanh(x)));
     }
     return LEVER_TEST_RESULT();
 }

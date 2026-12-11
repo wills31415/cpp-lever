@@ -29,5 +29,6 @@ int main() {
     failures += lever::exp(-infinity) != 0.0;
     failures += lever::log(0.0) != -infinity;
     failures += lever::tanh(infinity) != 1.0;
+    failures += lever::acosh(1.0) != 0.0 || lever::atanh(-1.0) != -infinity;
     return failures;
 }
