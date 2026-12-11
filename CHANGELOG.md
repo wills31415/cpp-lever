@@ -2,6 +2,12 @@
 
 Assembled at each release from the fragments in `changelog.d/`.
 
+## [0.3.1] — 2026-12-11
+
+### Fixes
+
+- The product, quotient and norm of `lever::complex<double>` keep their correctly rounded bits and lose most of their cost: a fast path in double-double arithmetic with a test of the rounding, the exact computation only when it cannot decide — `z * w` about 55 ns instead of 690 ns, `z / w` about 115 ns instead of 20 µs (design/decisions.md S45).
+
 ## [0.3.0] — 2026-12-10
 
 ### Breaking changes
