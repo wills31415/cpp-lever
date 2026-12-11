@@ -561,16 +561,16 @@ template <class X, class G>
                                              std::integral<typename X::value_type>)
 double mean(X const& x, G const& g, std::uint64_t n, approximate_t) {
     LEVER_PRE(n > 0);
-    fpa::detail::long_accumulator sum;
+    fpa::detail::long_accumulator total;
     for (std::uint64_t i = 0; i < n; ++i) {
         auto stream = g.substream(i);
         if constexpr (requires { x(stream); }) {
-            sum.add(static_cast<double>(x(stream)));
+            total.add(static_cast<double>(x(stream)));
         } else {
-            sum.add(static_cast<double>(x(stream, approximate)));
+            total.add(static_cast<double>(x(stream, approximate)));
         }
     }
-    return sum.rounded() / static_cast<double>(n);
+    return total.rounded() / static_cast<double>(n);
 }
 
 } // namespace lever::probability

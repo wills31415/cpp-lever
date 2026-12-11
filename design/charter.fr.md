@@ -2,7 +2,7 @@
 
 > Traduction française de [`design/charter.md`](charter.md), qui est la source et fait référence.
 
-<!-- translation-of: design/charter.md sha256:e4d2fe8c2fdf -->
+<!-- translation-of: design/charter.md sha256:69e347adba18 -->
 
 Statut : charte confrontée à une recherche documentaire,
 décisions 1 à 30 tranchées avec l'utilisateur. À figer après le squelette vertical, qui doit
@@ -449,7 +449,7 @@ toute modification de la promesse montre dans le diff les jobs ajoutés ou retir
 
 La CI affiche l'inventaire calculé, l'ordre des jobs et le pic de demande simultanée, comparé à la
 capacité des réserves (niveau Plateforme) ; au-delà, elle avertit. Réduire l'inventaire, c'est
-modifier la promesse (fichier Projet), jamais la CI. Choix actuels, validés : 25 jobs, pic de 21 à 23
+modifier la promesse (fichier Projet), jamais la CI. Choix actuels, validés : 26 jobs, pic de 21 à 23
 (quelques jobs courts attendent ; le chemin critique reste macOS).
 
 Non couvert, sciemment : la compilation sans optimisation (`-O0`), proche de Vérification (`-O1`).

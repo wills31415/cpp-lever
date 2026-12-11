@@ -5,5 +5,6 @@
 #   selective: does nothing when the change concerns no test, default false.
 architecture: {display: Architecture, requires: [], run: ci/project/jobs/architecture.sh}
 references: {display: References, requires: [], run: ci/project/jobs/references.sh, host: true}
+names: {display: Names, requires: [], run: ci/project/jobs/names.sh, host: true}
 concurrency: {display: Concurrency, requires: [thread], run: ci/adapters/cpp/jobs/concurrency.sh, selective: true}
 package: {display: Package, requires: [], run: ci/adapters/cpp/package.sh}

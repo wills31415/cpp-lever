@@ -189,10 +189,10 @@ class Repository(unittest.TestCase):
     def setUp(self):
         self.result = inv.compute(inv.load(REPO))
 
-    def test_25_jobs(self):
+    def test_26_jobs(self):
         self.assertEqual(len(self.result.configs), 20)
-        self.assertEqual(len(self.result.unique), 4)
-        self.assertEqual(self.result.total, 25)
+        self.assertEqual(len(self.result.unique), 5)
+        self.assertEqual(self.result.total, 26)
         per_platform = Counter(j["platform"] for j in self.result.configs)
         self.assertEqual(list(per_platform.values()), [8, 6, 3, 3])
 
