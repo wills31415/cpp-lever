@@ -84,6 +84,15 @@ The protocol of complex numbers (S53): a type that declares `using lever_complex
 `elementary` (`lever::complex_number`, `lever::complex_number_over<Z, K>`). `lever::complex<K>`
 declares it.
 
+## Exact numbers — `<lever/core/exact_number.hpp>`
+
+The protocols of exact numbers (S60), for the draws of `random`: an unbounded integer declares the
+type of its magnitude, `using lever_unbounded_integer = M;`, and offers `magnitude()`, `bit_length()`,
+a construction from an M and +, − and < (`lever::unbounded_integer`); an exact fraction declares the
+type of its numerator and denominator, `using lever_exact_fraction = N;`, and offers `numerator()` and
+`denominator()` in lowest terms (`lever::exact_fraction`). `lever::integer` and `lever::rational`
+declare them.
+
 ## Enclosures — `<lever/core/enclosure.hpp>`
 
 The protocol of enclosures (S53): a type that declares `lever_enclosure_bounds` (F) and

@@ -62,6 +62,8 @@ concept ieee_binary = (std::same_as<F, float> || std::same_as<F, double>) && std
 class integer {
 public:
     using lever_structure = structures::commutative_ring; // a Euclidean domain, once declared (S6)
+    // An unbounded integer (<lever/core/exact_number.hpp>, S60): its magnitude a natural.
+    using lever_unbounded_integer = bigint::natural;
     using natural = bigint::natural;
 
     // Zero.

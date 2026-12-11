@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/core/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/core/README.md sha256:33e46d10c671 -->
+<!-- translation-of: docs/core/README.md sha256:91f7e4182729 -->
 
 Niveau L0 (hors strates). En-tête `<lever/core.hpp>`, cible CMake `lever::core`.
 Exemple : [`examples/core/contracts.cpp`](../../examples/core/contracts.cpp).
@@ -90,6 +90,15 @@ Le protocole des nombres complexes (S53) : un type qui déclare `using lever_com
 `real()` et `imag()` et se construit à partir de deux parties est un nombre complexe sur K pour les
 fonctions d'`elementary` (`lever::complex_number`, `lever::complex_number_over<Z, K>`).
 `lever::complex<K>` le déclare.
+
+## Nombres exacts — `<lever/core/exact_number.hpp>`
+
+Les protocoles des nombres exacts (S60), pour les tirages de `random` : un entier non borné déclare le
+type de sa magnitude, `using lever_unbounded_integer = M;`, et offre `magnitude()`, `bit_length()`,
+une construction depuis un M et +, − et < (`lever::unbounded_integer`) ; une fraction exacte déclare le
+type de son numérateur et de son dénominateur, `using lever_exact_fraction = N;`, et offre
+`numerator()` et `denominator()` en fraction irréductible (`lever::exact_fraction`). `lever::integer`
+et `lever::rational` les déclarent.
 
 ## Encadrements — `<lever/core/enclosure.hpp>`
 

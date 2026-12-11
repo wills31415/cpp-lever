@@ -10,8 +10,10 @@
 //   bernoulli_trial(p, g)         true with probability p, a binary64 number
 //   shuffle(sequence, g)          a uniform permutation in place
 //
-// Draws over lever::integer and lever::rational: <lever/random/integer.hpp> and
-// <lever/random/rational.hpp>, included on purpose (they pull the number types).
+// Draws over exact numbers — lever::integer, lever::rational, every type of the protocols of
+// <lever/core/exact_number.hpp> — with the headers of the two domains, in any order (S60):
+// uniform_below(n, g) and uniform_int(a, b, g) for an unbounded integer, bernoulli_trial(p, g) for an
+// exact fraction.
 //
 //   namespace rnd = lever::random;
 //   lever::generators::philox4x64 g(2026);
@@ -21,5 +23,6 @@
 
 #include <lever/generators.hpp>
 #include <lever/random/bernoulli.hpp>
+#include <lever/random/exact.hpp>
 #include <lever/random/shuffle.hpp>
 #include <lever/random/uniform.hpp>

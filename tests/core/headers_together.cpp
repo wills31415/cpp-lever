@@ -20,6 +20,7 @@
 #include <lever/core/conformance.hpp>
 #include <lever/core/contract.hpp>
 #include <lever/core/enclosure.hpp>
+#include <lever/core/exact_number.hpp>
 #include <lever/core/floating.hpp>
 #include <lever/core/lifetimebound.hpp>
 #include <lever/core/mix.hpp>
@@ -113,8 +114,7 @@
 #include <lever/quantity/unit.hpp>
 #include <lever/random.hpp>
 #include <lever/random/bernoulli.hpp>
-#include <lever/random/integer.hpp>
-#include <lever/random/rational.hpp>
+#include <lever/random/exact.hpp>
 #include <lever/random/shuffle.hpp>
 #include <lever/random/uniform.hpp>
 #include <lever/rational.hpp>

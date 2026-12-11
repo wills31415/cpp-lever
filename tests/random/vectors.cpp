@@ -3,7 +3,7 @@
 // §4.9), at run time and, for a sample, in constant evaluation.
 #include <lever/bigint/text.hpp>
 #include <lever/random.hpp>
-#include <lever/random/integer.hpp>
+#include <lever/integer.hpp>
 
 #include "../support/check.hpp"
 #include "scripted.hpp"
