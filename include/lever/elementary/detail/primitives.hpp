@@ -48,6 +48,15 @@ constexpr double_double two_product(double a, double b) noexcept {
     return {p, e};
 }
 
+// n / d in double-double: q = n_hi / d_hi, then the remainder n − q d (an exact product) divided by d;
+// within about 2^−104 relatively, plus the relative errors of n and d.
+constexpr double_double divide(double_double n, double_double d) noexcept {
+    double const q = n.hi / d.hi;
+    auto const [p, p_error] = two_product(q, d.hi);
+    double const q_lo = (((n.hi - p) - p_error) + (n.lo - q * d.lo)) / d.hi;
+    return fast_two_sum(q, q_lo);
+}
+
 constexpr std::uint64_t bits(double x) noexcept {
     return std::bit_cast<std::uint64_t>(x);
 }

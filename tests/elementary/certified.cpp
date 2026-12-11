@@ -35,6 +35,7 @@ static_assert(same_bounds(lever::log2(C(0x1p-1074)), -1074.0, -1074.0) && same_b
 static_assert(same_bounds(lever::sin(C(0)), 0.0, 0.0) && same_bounds(lever::cos(C(0)), 1.0, 1.0));
 static_assert(same_bounds(lever::tan(C(0)), 0.0, 0.0) && same_bounds(lever::atan(C(0)), 0.0, 0.0));
 static_assert(same_bounds(lever::expm1(C(0)), 0.0, 0.0) && same_bounds(lever::log1p(C(0)), 0.0, 0.0));
+static_assert(same_bounds(lever::sinh(C(0)), 0.0, 0.0) && same_bounds(lever::cosh(C(0)), 1.0, 1.0) && same_bounds(lever::tanh(C(0)), 0.0, 0.0));
 static_assert(same_bounds(lever::pow(C(2), C(10)), 1024.0, 1024.0) && same_bounds(lever::pow(C(3), C(-1)), 0x1.5555555555554p-2, 0x1.5555555555556p-2));
 static_assert(same_bounds(lever::pow(C(0.5), C(3)), 0.125, 0.125) && same_bounds(lever::pow(C(7), C(1)), 7.0, 7.0));
 static_assert(same_bounds(lever::atan2(C(0), C(2)), 0.0, 0.0));
@@ -181,6 +182,11 @@ int main() {
         check_inclusion("log1p", x, [](double t) { return lever::log1p(t); }, [](C const& u) { return lever::log1p(u); });
         check_inclusion("atan", x, [](double t) { return lever::atan(t); }, [](C const& u) { return lever::atan(u); });
         check_inclusion("tan", x, [](double t) { return lever::tan(t); }, [](C const& u) { return lever::tan(u); });
+        check_inclusion("sinh", x, [](double t) { return lever::sinh(t); }, [](C const& u) { return lever::sinh(u); });
+        check_inclusion("cosh", x, [](double t) { return lever::cosh(t); }, [](C const& u) { return lever::cosh(u); },
+                        {0.0, -0x1p-30, 0x1p-30}, 1.0);
+        check_inclusion("tanh", x, [](double t) { return lever::tanh(t); }, [](C const& u) { return lever::tanh(u); }, {}, -1.0,
+                        1.0);
         // sin and cos: also the doubles around the extrema k·π/2 near the enclosure.
         double const k = static_cast<double>(static_cast<long long>(a / half_pi)) - 1;
         std::initializer_list<double> const near = {
@@ -211,6 +217,8 @@ int main() {
                    "exp tight", x);
             expect(same_bounds(lever::atan(x), lever::fpa::predecessor(lever::atan(a)), lever::fpa::successor(lever::atan(b))),
                    "atan tight", x);
+            expect(same_bounds(lever::sinh(x), lever::fpa::predecessor(lever::sinh(a)), lever::fpa::successor(lever::sinh(b))),
+                   "sinh tight", x);
         }
     }
 
@@ -218,6 +226,9 @@ int main() {
     LEVER_TEST_CHECK(same_bounds(lever::exp(enclosure(-inf, 0.0)), 0.0, 1.0) && same_bounds(lever::expm1(enclosure(-inf, 0.0)), -1.0, 0.0));
     LEVER_TEST_CHECK(lever::exp(C(-1000)).lower() == 0 && lever::exp(C(1000)).upper() == inf);
     LEVER_TEST_CHECK(same_bounds(lever::sin(enclosure(-inf, 0.0)), -1.0, 1.0) && same_bounds(lever::cos(enclosure(0.0, 0x1p60)), -1.0, 1.0));
+    LEVER_TEST_CHECK(same_bounds(lever::tanh(enclosure(-inf, inf)), -1.0, 1.0) && same_bounds(lever::sinh(enclosure(-inf, 0.0)), -inf, 0.0));
+    LEVER_TEST_CHECK(same_bounds(lever::cosh(enclosure(-inf, 0.0)), 1.0, inf) && lever::cosh(enclosure(-2.0, 1.0)).lower() == 1.0);
+    LEVER_TEST_CHECK(lever::cosh(enclosure(-2.0, 1.0)).upper() == lever::fpa::successor(lever::cosh(2.0)));
 
     // Domains: outside, lever::outside_domain; across the edge, lever::undecidable.
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return lever::log(enclosure(-1.0, 1.0)); }));

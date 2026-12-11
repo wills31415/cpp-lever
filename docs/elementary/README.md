@@ -10,6 +10,7 @@ The elementary functions for `float` and `double`, with the names of `<cmath>`, 
 | exponentials and logarithms | `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p` |
 | powers | `pow` |
 | trigonometric functions | `sin`, `cos`, `tan`, `atan`, `atan2` |
+| hyperbolic functions | `sinh`, `cosh`, `tanh` |
 
 - **Guarantee**: each result is the exact value **rounded to nearest, ties to even** (Ziv's method: a
   fast phase in double-double, an accurate phase in multiprecision fixed point). It is unique, hence

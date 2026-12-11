@@ -51,14 +51,18 @@ void check_unary(std::uint64_t& index, double lo, double hi, bool logarithmic, i
         LEVER_TEST_CHECK(ax == 1 || agree(lever::log(ax), accurate::log<double>(ax)));
         LEVER_TEST_CHECK(ax == 1 || agree(lever::log2(ax), accurate::log2<double>(ax)));
         LEVER_TEST_CHECK(ax == 1 || agree(lever::log10(ax), accurate::log10<double>(ax)));
-        checked += 9;
+        LEVER_TEST_CHECK(ax > 700 || (agree(lever::sinh(x), accurate::sinh<double>(x)) && agree(lever::cosh(x), accurate::cosh<double>(x))));
+        LEVER_TEST_CHECK(ax > 22 || agree(lever::tanh(x), accurate::tanh<double>(x)));
+        checked += 12;
         if (axf == 0 || axf > 0x1p127f) { // beyond binary32: the accurate phase takes finite nonzero values
             continue;
         }
         LEVER_TEST_CHECK(agree(lever::sin(xf), accurate::sin<float>(xf)) && agree(lever::cos(xf), accurate::cos<float>(xf)));
         LEVER_TEST_CHECK(agree(lever::tan(xf), accurate::tan<float>(xf)) && agree(lever::atan(xf), accurate::atan<float>(xf)));
         LEVER_TEST_CHECK(axf == 1 || agree(lever::log(axf), accurate::log<float>(axf)));
-        checked += 5;
+        LEVER_TEST_CHECK(axf > 89 || (agree(lever::sinh(xf), accurate::sinh<float>(xf)) && agree(lever::cosh(xf), accurate::cosh<float>(xf))));
+        LEVER_TEST_CHECK(axf > 22 || agree(lever::tanh(xf), accurate::tanh<float>(xf)));
+        checked += 8;
     }
 }
 

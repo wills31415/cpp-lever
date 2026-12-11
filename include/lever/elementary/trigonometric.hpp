@@ -202,14 +202,6 @@ constexpr double_double cos_of(sincos_point const& u) noexcept {
     return fast_two_sum(c0, tail);
 }
 
-// n / d in double-double.
-constexpr double_double divide(double_double n, double_double d) noexcept {
-    double const q = n.hi / d.hi;
-    auto const [p, p_error] = two_product(q, d.hi);
-    double const q_lo = (((n.hi - p) - p_error) + (n.lo - q * d.lo)) / d.hi;
-    return fast_two_sum(q, q_lo);
-}
-
 // ---- atan(v), v = v_hi + v_lo in [0, 1], in double-double ---------------------------------------
 //
 // c = i/64 nearest to v, t = (v − c)/(1 + v c) in double-double, |t| ≤ 1/128, and atan(v) = atan(c)

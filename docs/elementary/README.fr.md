@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/elementary/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/elementary/README.md sha256:437d3aa1d70f -->
+<!-- translation-of: docs/elementary/README.md sha256:bb5847d5acd9 -->
 
 Niveau N3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
 Exemple : [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
@@ -15,6 +15,7 @@ noms `lever` :
 | exponentielles et logarithmes | `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p` |
 | puissances | `pow` |
 | fonctions trigonométriques | `sin`, `cos`, `tan`, `atan`, `atan2` |
+| fonctions hyperboliques | `sinh`, `cosh`, `tanh` |
 
 - **Garantie** : chaque résultat est la valeur exacte **arrondie au plus proche, à égalité vers le
   pair** (méthode de Ziv : une phase rapide en double-double, une phase précise en virgule fixe

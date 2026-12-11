@@ -802,6 +802,75 @@ constexpr decision atan2_at(double y, double x) noexcept {
     return with_sign<T>(decide<T>(angle, 8192, 0), y_negative);
 }
 
+// ---- Hyperbolic functions -------------------------------------------------------------------------
+//
+// a = |x| > 0. e^a = 2^k Y, k = floor(a / ln 2), Y = exp_kernel(r) in [1, 2) within E_Y = 2^19 u (the
+// bound of exp_at); e^−a = 2^k W, W = 2^−2k / Y, within E_Y + 2 u (1/Y within E_Y/Y² + u, then a
+// shift), or 0 within u when 2k ≥ F. Then sinh a = 2^(k−1) (Y − W), cosh a = 2^(k−1) (Y + W), tanh a =
+// (Y − W)/(Y + W): Y ± W within 2 E_Y + 2 u. Y − W ≥ 2 sinh(2^−4) > 1/8 beyond 2^−4; below,
+// relatively: sinh a = a Σ a^2n/(2n+1)!, tanh a = sinh a / cosh a with cosh a = Σ a^2n/(2n)!, each
+// series within (F/2 + 8) u (two truncations per term, at most F/8 terms), 8192 u used as for sin.
+
+// Σ a^2n/(2n+1)! (odd: sinh a / a) or Σ a^2n/(2n)! (cosh a), a small.
+template <int L>
+constexpr fixed<L> hyperbolic_series(fixed<L> const& a, bool odd) noexcept {
+    fixed<L> const a2 = multiply(a, a);
+    fixed<L> term = from_integer<L>(1), series = term;
+    for (std::uint64_t n = 1; !term.is_zero(); ++n) {
+        term = divide(multiply(term, a2), odd ? (2 * n) * (2 * n + 1) : (2 * n - 1) * (2 * n));
+        series = add(series, term);
+    }
+    return series;
+}
+
+// Y and W above, and k.
+template <int L>
+constexpr void exponential_pair(double a, fixed<L>& Y, fixed<L>& W, std::int64_t& k) noexcept {
+    Y = exp_kernel(reduce<L>(from_double<L>(a), a * 1.4426950408889634, k));
+    W = 2 * k < fixed<L>::fraction_bits ? shift_right(divide(from_integer<L>(1), Y), static_cast<int>(2 * k)) : fixed<L>{};
+}
+
+inline constexpr std::uint64_t hyperbolic_error_units = 2 * error_units + 4;
+
+enum class hyperbolic { sine, cosine, tangent };
+
+template <class T, hyperbolic Function, int L>
+constexpr decision hyperbolic_at(double x) noexcept {
+    bool const negative = Function != hyperbolic::cosine && x < 0;
+    double const a = x < 0 ? -x : x;
+    if (Function != hyperbolic::cosine && a < 0x1p-4) {
+        fixed<L> const A = from_double<L>(a);
+        int q = 0;
+        fixed<L> value = multiply(hyperbolic_series(A, true), normalized_significand<L>(a, q)); // / 2^(q + 53)
+        if constexpr (Function == hyperbolic::tangent) {
+            value = divide(value, hyperbolic_series(A, false));
+        }
+        return with_sign<T>(decide<T>(value, 8192, q + 53), negative);
+    }
+    fixed<L> Y, W;
+    std::int64_t k = 0;
+    exponential_pair<L>(a, Y, W, k);
+    if constexpr (Function == hyperbolic::tangent) {
+        return with_sign<T>(decide_quotient<T>(subtract(Y, W), add(Y, W), hyperbolic_error_units), negative);
+    } else {
+        fixed<L> const v = Function == hyperbolic::sine ? subtract(Y, W) : add(Y, W);
+        return with_sign<T>(decide<T>(v, hyperbolic_error_units, static_cast<int>(k) - 1), negative);
+    }
+}
+
+template <class T, int L>
+constexpr decision sinh_at(double x) noexcept {
+    return hyperbolic_at<T, hyperbolic::sine, L>(x);
+}
+template <class T, int L>
+constexpr decision cosh_at(double x) noexcept {
+    return hyperbolic_at<T, hyperbolic::cosine, L>(x);
+}
+template <class T, int L>
+constexpr decision tanh_at(double x) noexcept {
+    return hyperbolic_at<T, hyperbolic::tangent, L>(x);
+}
+
 // ---- Ziv's loop: the precision raised until the decision -----------------------------------------
 
 // The pattern of f's result in T, by f_at<T, L>(arguments…) for L = 2, 4, 6, 12, 16.
@@ -874,6 +943,18 @@ constexpr fpa::detail::bits_of<T> atan(double x) noexcept {
 template <class T>
 constexpr fpa::detail::bits_of<T> atan2(double y, double x) noexcept {
     return ziv<T>([x, y]<int L>() { return atan2_at<T, L>(y, x); });
+}
+template <class T>
+constexpr fpa::detail::bits_of<T> sinh(double x) noexcept {
+    return ziv<T>([x]<int L>() { return sinh_at<T, L>(x); });
+}
+template <class T>
+constexpr fpa::detail::bits_of<T> cosh(double x) noexcept {
+    return ziv<T>([x]<int L>() { return cosh_at<T, L>(x); });
+}
+template <class T>
+constexpr fpa::detail::bits_of<T> tanh(double x) noexcept {
+    return ziv<T>([x]<int L>() { return tanh_at<T, L>(x); });
 }
 
 } // namespace lever::elementary::detail::accurate

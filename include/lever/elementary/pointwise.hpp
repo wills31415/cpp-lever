@@ -14,6 +14,7 @@
 
 #include <lever/core/pointwise.hpp>
 #include <lever/elementary/exponential.hpp>
+#include <lever/elementary/hyperbolic.hpp>
 #include <lever/elementary/trigonometric.hpp>
 
 namespace lever {
@@ -64,6 +65,9 @@ LEVER_ELEMENTARY_POINTWISE_UNARY(sin)
 LEVER_ELEMENTARY_POINTWISE_UNARY(cos)
 LEVER_ELEMENTARY_POINTWISE_UNARY(tan)
 LEVER_ELEMENTARY_POINTWISE_UNARY(atan)
+LEVER_ELEMENTARY_POINTWISE_UNARY(sinh)
+LEVER_ELEMENTARY_POINTWISE_UNARY(cosh)
+LEVER_ELEMENTARY_POINTWISE_UNARY(tanh)
 LEVER_ELEMENTARY_POINTWISE_BINARY(pow)
 LEVER_ELEMENTARY_POINTWISE_BINARY(atan2)
 

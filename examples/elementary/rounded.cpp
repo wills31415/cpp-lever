@@ -20,6 +20,7 @@ int main() {
     failures += lever::log(y) != x; // log(exp(0.5)) rounds back to 0.5 here
 
     failures += lever::sin(0.0) != 0.0 || lever::cos(0.0) != 1.0;
+    failures += lever::sinh(1.0) != 0x1.2cd9fc44eb982p+0;      // (e − 1/e)/2, correctly rounded
     failures += lever::pow(2.0, 10.0) != 1024.0;
     failures += lever::atan2(1.0, 1.0) != 0x1.921fb54442d18p-1; // π/4, correctly rounded
 
@@ -27,5 +28,6 @@ int main() {
     double const infinity = std::numeric_limits<double>::infinity();
     failures += lever::exp(-infinity) != 0.0;
     failures += lever::log(0.0) != -infinity;
+    failures += lever::tanh(infinity) != 1.0;
     return failures;
 }

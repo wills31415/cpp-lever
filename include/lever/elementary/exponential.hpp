@@ -115,6 +115,26 @@ constexpr void horner_step(double y, double c_hi, double c_lo, double& s_hi, dou
     s_lo = v_lo;
 }
 
+// 1/n! in double-double (hi + lo within 2^−106 relatively), n = 0 … 15: the coefficients of the series
+// of expm1, sinh and cosh.
+inline constexpr double factorial_inverses[16][2] = {
+    {0x1.0000000000000p+0, 0.0},
+    {0x1.0000000000000p+0, 0.0},
+    {0x1.0000000000000p-1, 0.0},
+    {0x1.5555555555555p-3, 0x1.5555555555555p-57},
+    {0x1.5555555555555p-5, 0x1.5555555555555p-59},
+    {0x1.1111111111111p-7, 0x1.1111111111111p-63},
+    {0x1.6c16c16c16c17p-10, -0x1.f49f49f49f49fp-65},
+    {0x1.a01a01a01a01ap-13, 0x1.a01a01a01a01ap-73},
+    {0x1.a01a01a01a01ap-16, 0x1.a01a01a01a01ap-76},
+    {0x1.71de3a556c734p-19, -0x1.c154f8ddc6c00p-73},
+    {0x1.27e4fb7789f5cp-22, 0x1.cbbc05b4fa99ap-76},
+    {0x1.ae64567f544e4p-26, -0x1.c062e06d1f209p-80},
+    {0x1.1eed8eff8d898p-29, -0x1.2aec959e14c06p-83},
+    {0x1.6124613a86d09p-33, 0x1.f28e0cc748ebep-87},
+    {0x1.93974a8c07c9dp-37, 0x1.05d6f8a2efd1fp-92},
+    {0x1.ae7f3e733b81fp-41, 0x1.1d8656b0ee8cbp-97}};
+
 // ---- exp, exp2, expm1 ----------------------------------------------------------------------------
 
 constexpr double exp(double x) noexcept {
@@ -184,28 +204,15 @@ constexpr double expm1(double x) noexcept {
         // double (Horner), the others in double (error < 2^−80). |x| < 2^−8: n ≤ 2 in double-double,
         // 3 ≤ n ≤ 9 in double (rest < 2^−105); otherwise n ≤ 4, then 5 ≤ n ≤ 13 (rest < 2^−96).
         // Double-double steps < 2^−100: ε ≤ 2^−79, 2^−76 used.
-        constexpr double c[][2] = {{0x1.0000000000000p+0, 0.0},
-                                   {0x1.0000000000000p-1, 0.0},
-                                   {0x1.5555555555555p-3, 0x1.5555555555555p-57},
-                                   {0x1.5555555555555p-5, 0x1.5555555555555p-59},
-                                   {0x1.1111111111111p-7, 0x1.1111111111111p-63},
-                                   {0x1.6c16c16c16c17p-10, -0x1.f49f49f49f49fp-65},
-                                   {0x1.a01a01a01a01ap-13, 0x1.a01a01a01a01ap-73},
-                                   {0x1.a01a01a01a01ap-16, 0x1.a01a01a01a01ap-76},
-                                   {0x1.71de3a556c734p-19, -0x1.c154f8ddc6c00p-73},
-                                   {0x1.27e4fb7789f5cp-22, 0x1.cbbc05b4fa99ap-76},
-                                   {0x1.ae64567f544e4p-26, -0x1.c062e06d1f209p-80},
-                                   {0x1.1eed8eff8d898p-29, -0x1.2aec959e14c06p-83},
-                                   {0x1.6124613a86d09p-33, 0x1.f28e0cc748ebep-87},
-                                   {0x1.93974a8c07c9dp-37, 0x1.05d6f8a2efd1fp-92}};
+        auto const& c = factorial_inverses; // the coefficient of x^n is c[n + 1]
         int const head = a < 0x1p-8 ? 3 : 5, last = a < 0x1p-8 ? 9 : 13;
-        double t = c[last][0];
+        double t = c[last + 1][0];
         for (int n = last - 1; n >= head; --n) {
-            t = c[n][0] + x * t;
+            t = c[n + 1][0] + x * t;
         }
         double s_hi = t, s_lo = 0.0;
         for (int n = head - 1; n >= 0; --n) {
-            horner_step(x, c[n][0], c[n][1], s_hi, s_lo);
+            horner_step(x, c[n + 1][0], c[n + 1][1], s_hi, s_lo);
         }
         auto const [p, p_error] = two_product(x, s_hi); // |x| ≥ 2^−54: exact
         auto const [hh, ll] = fast_two_sum(p, p_error + x * s_lo);
