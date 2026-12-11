@@ -176,12 +176,14 @@ def fetch_run(repo: str, run_id: int) -> dict[str, list[dict]]:
 
 def fetch(repo: str, workflow: str, cap: int, release: dict | None) -> dict[str, list[dict]]:
     """The attempts of the completed runs since the release (all pages), or of the last ones; at most cap runs."""
-    query = f"repos/{repo}/actions/workflows/{workflow}/runs?status=completed"
+    # The status is filtered here, not by the API: its `status=completed` lags behind (a run completed
+    # minutes ago is left out, #143).
+    query = f"repos/{repo}/actions/workflows/{workflow}/runs?"
+    completed = '.workflow_runs[] | select(.status == "completed") | .id'
     if release is None:
-        out = gh("api", f"{query}&per_page={min(cap, 100)}", "--jq", ".workflow_runs[] | .id")
+        out = gh("api", f"{query}per_page=100", "--jq", completed)
     else:  # created >= the publication, ">=" percent-encoded
-        out = gh("api", "--paginate", f"{query}&per_page=100&created=%3E%3D{release['published_at']}",
-                 "--jq", ".workflow_runs[] | .id")
+        out = gh("api", "--paginate", f"{query}per_page=100&created=%3E%3D{release['published_at']}", "--jq", completed)
     result: dict[str, list[dict]] = {}
     for run_id in out.split()[:cap]:
         result.update(fetch_run(repo, int(run_id)))

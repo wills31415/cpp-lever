@@ -3796,7 +3796,8 @@ cycle; the Daily recounts everything, a fallback. Two defects of the count fixed
 attempt counts (the latest attempt alone hid the failure a re-run followed) and a job stopped at its
 time limit counts as a failure (the provider reports it `cancelled`; the annotation of the anomaly
 detector tells it apart from a run superseded); the copies of the jobs a re-run did not run again are
-left out.
+left out. A third, found on the first update: the API's filter `status=completed` lags behind (a run
+completed minutes earlier was left out); the status is filtered by the script.
 
 
 ## S51 — Matrices and arrays: protocols instead of bridge headers (2026-12-11, with the user)
