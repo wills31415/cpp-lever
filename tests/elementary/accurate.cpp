@@ -56,7 +56,9 @@ void check_unary(std::uint64_t& index, double lo, double hi, bool logarithmic, i
         LEVER_TEST_CHECK(agree(lever::asinh(x), accurate::asinh<double>(x)));
         LEVER_TEST_CHECK(ax <= 1 || agree(lever::acosh(ax), accurate::acosh<double>(ax)));
         LEVER_TEST_CHECK(ax >= 1 || agree(lever::atanh(x), accurate::atanh<double>(x)));
-        checked += 15;
+        LEVER_TEST_CHECK(ax >= 1 || ax < 0x1p-26 || agree(lever::asin(x), accurate::asin<double>(x)));
+        LEVER_TEST_CHECK(ax >= 1 || agree(lever::acos(x), accurate::acos<double>(x)));
+        checked += 17;
         if (axf == 0 || axf > 0x1p127f) { // beyond binary32: the accurate phase takes finite nonzero values
             continue;
         }
@@ -103,7 +105,8 @@ int main() {
         LEVER_TEST_CHECK(agree(lever::acosh(near), accurate::acosh<double>(near)));
         double const edge = 1 - lever::exp2(uniform(index, -53, -1));
         LEVER_TEST_CHECK(agree(lever::atanh(edge), accurate::atanh<double>(edge)));
-        checked += 12;
+        LEVER_TEST_CHECK(agree(lever::asin(edge), accurate::asin<double>(edge)) && agree(lever::acos(-edge), accurate::acos<double>(-edge)));
+        checked += 14;
     }
     LEVER_TEST_CHECK(checked > 150000);
 

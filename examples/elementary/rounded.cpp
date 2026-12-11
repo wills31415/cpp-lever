@@ -23,6 +23,7 @@ int main() {
     failures += lever::sinh(1.0) != 0x1.2cd9fc44eb982p+0;      // (e − 1/e)/2, correctly rounded
     failures += lever::pow(2.0, 10.0) != 1024.0;
     failures += lever::atan2(1.0, 1.0) != 0x1.921fb54442d18p-1; // π/4, correctly rounded
+    failures += lever::asin(0.5) != 0x1.0c152382d7366p-1;          // π/6, correctly rounded
 
     // Exceptional values follow IEEE 754: exp(−∞) = +0, log(0) = −∞.
     double const infinity = std::numeric_limits<double>::infinity();

@@ -1021,6 +1021,77 @@ constexpr decision atanh_at(double x) noexcept {
     return with_sign<T>(decide<T>(value, 8192, -1), negative);
 }
 
+// ---- asin, acos -----------------------------------------------------------------------------------
+//
+// a = |x| in [2^−4, 1) (asin near 0 relatively: a G(−a²), the series of asinh with the signs of
+// asin). The sides of the angle: a and s = √(1 − a²), s from (1 − a)(1 + a) within 4 u below a = 1/2;
+// beyond, 1 − a = M 2^p exactly (Sterbenz) and s = √(M (1 + a)) 2^(p/2) (√(2 M (1 + a)) 2^((p − 1)/2)
+// for an odd p), the root R within 4 u and the scale exact. The ratio of the smaller side to the
+// larger, z in [0, 1], within 8 u (a division by a side ≥ 1/√2 doubles the error of the other, one
+// more unit, the shift one more), and atan_fixed(z) within (2F/5 + 10) u more; then π/2 − or π − it:
+// every bound below 8192 u.
+
+// The ratio z in [0, 1] of the smaller side to the larger of the point (s, a), s = √(1 − a²), and
+// whether a is the larger (the angle is then π/2 − atan z).
+template <int L>
+constexpr fixed<L> side_ratio(double a, bool& a_larger) noexcept {
+    fixed<L> const one = from_integer<L>(1), A = from_double<L>(a);
+    fixed<L> root;     // s = root 2^−h
+    int h = 0;
+    if (a <= 0.5) {
+        root = square_root(multiply(subtract(one, A), add(one, A)));
+    } else {
+        int q = 0;
+        fixed<L> const M = normalized_significand<L>(1.0 - a, q); // 1 − a exact: M 2^(q + 53)
+        int const p = q + 53;
+        fixed<L> const w = multiply(M, add(one, A));
+        bool const odd = (p % 2 + 2) % 2 != 0;
+        root = square_root(odd ? add(w, w) : w);
+        h = odd ? (1 - p) / 2 : -p / 2;
+    }
+    a_larger = a > 0x1.6a09e667f3bccp-1; // a > s
+    if (a_larger) {
+        fixed<L> const z = divide(root, A);
+        return h < fixed<L>::fraction_bits ? shift_right(z, h) : fixed<L>{};
+    }
+    return divide(A, h == 0 ? root : shift_right(root, h));
+}
+
+template <class T, int L>
+constexpr decision asin_at(double x) noexcept {
+    bool const negative = x < 0;
+    double const a = negative ? -x : x;
+    if (a < 0x1p-4) {
+        fixed<L> const A = from_double<L>(a);
+        int q = 0;
+        fixed<L> const M = normalized_significand<L>(a, q);
+        fixed<L> const ratio = asinh_ratio(fpa::detail::negated(multiply(A, A)));
+        return with_sign<T>(decide<T>(multiply(ratio, M), 8192, q + 53), negative);
+    }
+    bool a_larger = false;
+    fixed<L> const angle = atan_fixed(side_ratio<L>(a, a_larger));
+    return with_sign<T>(decide<T>(a_larger ? subtract(half_pi<L>(), angle) : angle, 8192, 0), negative);
+}
+
+// −1 < x < 1.
+template <class T, int L>
+constexpr decision acos_at(double x) noexcept {
+    double const a = x < 0 ? -x : x;
+    fixed<L> angle;
+    if (a < 0x1p-4) { // π/2 − asin x, asin x = x G(−x²)
+        fixed<L> const X = from_double<L>(x);
+        fixed<L> const arcsine = multiply(X, asinh_ratio(fpa::detail::negated(multiply(X, X))));
+        return decide<T>(subtract(half_pi<L>(), arcsine), 8192, 0);
+    }
+    bool a_larger = false;
+    fixed<L> const t = atan_fixed(side_ratio<L>(a, a_larger));
+    angle = a_larger ? t : subtract(half_pi<L>(), t); // acos a
+    if (x < 0) {
+        angle = subtract(add(half_pi<L>(), half_pi<L>()), angle);
+    }
+    return decide<T>(angle, 8192, 0);
+}
+
 // ---- Ziv's loop: the precision raised until the decision -----------------------------------------
 
 // The pattern of f's result in T, by f_at<T, L>(arguments…) for L = 2, 4, 6, 12, 16.
@@ -1117,6 +1188,14 @@ constexpr fpa::detail::bits_of<T> acosh(double x) noexcept {
 template <class T>
 constexpr fpa::detail::bits_of<T> atanh(double x) noexcept {
     return ziv<T>([x]<int L>() { return atanh_at<T, L>(x); });
+}
+template <class T>
+constexpr fpa::detail::bits_of<T> asin(double x) noexcept {
+    return ziv<T>([x]<int L>() { return asin_at<T, L>(x); });
+}
+template <class T>
+constexpr fpa::detail::bits_of<T> acos(double x) noexcept {
+    return ziv<T>([x]<int L>() { return acos_at<T, L>(x); });
 }
 
 } // namespace lever::elementary::detail::accurate

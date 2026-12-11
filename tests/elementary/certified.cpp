@@ -37,6 +37,7 @@ static_assert(same_bounds(lever::tan(C(0)), 0.0, 0.0) && same_bounds(lever::atan
 static_assert(same_bounds(lever::expm1(C(0)), 0.0, 0.0) && same_bounds(lever::log1p(C(0)), 0.0, 0.0));
 static_assert(same_bounds(lever::sinh(C(0)), 0.0, 0.0) && same_bounds(lever::cosh(C(0)), 1.0, 1.0) && same_bounds(lever::tanh(C(0)), 0.0, 0.0));
 static_assert(same_bounds(lever::asinh(C(0)), 0.0, 0.0) && same_bounds(lever::acosh(C(1)), 0.0, 0.0) && same_bounds(lever::atanh(C(0)), 0.0, 0.0));
+static_assert(same_bounds(lever::asin(C(0)), 0.0, 0.0) && same_bounds(lever::acos(C(1)), 0.0, 0.0));
 static_assert(same_bounds(lever::pow(C(2), C(10)), 1024.0, 1024.0) && same_bounds(lever::pow(C(3), C(-1)), 0x1.5555555555554p-2, 0x1.5555555555556p-2));
 static_assert(same_bounds(lever::pow(C(0.5), C(3)), 0.125, 0.125) && same_bounds(lever::pow(C(7), C(1)), 7.0, 7.0));
 static_assert(same_bounds(lever::atan2(C(0), C(2)), 0.0, 0.0));
@@ -194,6 +195,8 @@ int main() {
                         0.0);
         C const inside = enclosure(a / 51, b / 51);
         check_inclusion("atanh", inside, [](double t) { return lever::atanh(t); }, [](C const& u) { return lever::atanh(u); });
+        check_inclusion("asin", inside, [](double t) { return lever::asin(t); }, [](C const& u) { return lever::asin(u); });
+        check_inclusion("acos", inside, [](double t) { return lever::acos(t); }, [](C const& u) { return lever::acos(u); }, {}, 0.0);
         // sin and cos: also the doubles around the extrema k·π/2 near the enclosure.
         double const k = static_cast<double>(static_cast<long long>(a / half_pi)) - 1;
         std::initializer_list<double> const near = {
@@ -251,6 +254,10 @@ int main() {
     LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return lever::atanh(enclosure(1.0, 2.0)); }));
     LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return lever::atanh(C(-1)); }));
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return lever::atanh(enclosure(0.0, 1.0)); }));
+    LEVER_TEST_CHECK(throws<lever::outside_domain>([] { return lever::asin(enclosure(2.0, 3.0)); }));
+    LEVER_TEST_CHECK(throws<lever::undecidable>([] { return lever::acos(enclosure(0.0, 2.0)); }));
+    LEVER_TEST_CHECK(same_bounds(lever::acos(enclosure(-1.0, 1.0)), 0.0, lever::fpa::successor(0x1.921fb54442d18p1)));
+    LEVER_TEST_CHECK(lever::asin(enclosure(-1.0, 1.0)).upper() == lever::fpa::successor(0x1.921fb54442d18p0));
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return lever::tan(enclosure(-inf, 0.0)); }));
     LEVER_TEST_CHECK(lever::tan(enclosure(-1.0, 1.0)).upper() < 2 && lever::tan(C(half_pi)).lower() > 1e16);
     LEVER_TEST_CHECK(throws<lever::undecidable>([] { return lever::pow(enclosure(0.0, 2.0), enclosure(-1.0, 1.0)); }));

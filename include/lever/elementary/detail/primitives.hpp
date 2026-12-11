@@ -13,6 +13,7 @@
 #include <lever/fpa/environment.hpp>
 #include <lever/fpa/error_free.hpp>
 #include <lever/fpa/representation.hpp>
+#include <lever/fpa/rounding.hpp>
 
 #include <bit>
 #include <cstdint>
@@ -55,6 +56,14 @@ constexpr double_double divide(double_double n, double_double d) noexcept {
     auto const [p, p_error] = two_product(q, d.hi);
     double const q_lo = (((n.hi - p) - p_error) + (n.lo - q * d.lo)) / d.hi;
     return fast_two_sum(q, q_lo);
+}
+
+// √(v_hi + v_lo) in double-double, v normal: r = √v_hi correctly rounded, then Newton's correction
+// (v − r²)/(2r), r² exact and v_hi − r² exact (Sterbenz): within about 2^−104 relatively.
+constexpr double_double square_root(double_double v) noexcept {
+    double const r = fpa::detail::sqrt(v.hi);
+    auto const [p, p_error] = two_product(r, r);
+    return fast_two_sum(r, (((v.hi - p) - p_error) + v.lo) / (2 * r));
 }
 
 constexpr std::uint64_t bits(double x) noexcept {

@@ -22,7 +22,6 @@
 #include <lever/elementary/detail/primitives.hpp>
 #include <lever/elementary/exponential.hpp>
 #include <lever/fpa/environment.hpp>
-#include <lever/fpa/rounding.hpp>
 
 #include <cstdint>
 
@@ -235,14 +234,6 @@ inline constexpr double atanh_coefficients[13][2] = {
 
 constexpr double_double asinh_ratio(double y_hi, double y_lo) noexcept {
     return polynomial<12, 4>(y_hi, y_lo, [](int n) -> double const* { return asinh_coefficients[n]; });
-}
-
-// √(v_hi + v_lo) in double-double, v normal: r = √v_hi correctly rounded, then Newton's correction
-// (v − r²)/(2r), r² exact and v_hi − r² exact (Sterbenz): within about 2^−104 relatively.
-constexpr double_double square_root(double_double v) noexcept {
-    double const r = fpa::detail::sqrt(v.hi);
-    auto const [p, p_error] = two_product(r, r);
-    return fast_two_sum(r, (((v.hi - p) - p_error) + v.lo) / (2 * r));
 }
 
 // log(w_hi + w_lo), w ≥ 1 normal.

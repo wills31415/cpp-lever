@@ -1,6 +1,7 @@
-// Trigonometric functions, correctly rounded (design/decisions.md S13):
+// Trigonometric functions and their inverses, correctly rounded (design/decisions.md S13):
 //
-//   lever::sin(x)   lever::cos(x)   lever::tan(x)   lever::atan(x)   lever::atan2(y, x)
+//   lever::sin(x)   lever::cos(x)   lever::tan(x)
+//   lever::asin(x)  lever::acos(x)  lever::atan(x)   lever::atan2(y, x)
 //
 // Angles in radians. For float and double (binary32 and binary64), each returns f(x) rounded to
 // nearest, ties to even: the correct rounding of IEEE 754-2019 §9.2, unique, hence the same bits on
@@ -9,6 +10,8 @@
 // Hanek beyond). Other argument types are refused (no overload). Exceptional values follow IEEE 754
 // §9.2.1 and Annex F of the C standard, and a NaN argument gives a NaN:
 //   sin(±0) = ±0, tan(±0) = ±0, cos(±0) = 1; sin, cos and tan of ±∞ are NaN;
+//   asin(±0) = ±0, asin(±1) = ±π/2 (rounded), acos(1) = +0, acos(−1) = π (rounded), asin and acos
+//   of |x| > 1 are NaN (±∞ included);
 //   atan(±0) = ±0, atan(±∞) = ±π/2 (rounded);
 //   atan2(y, x) in [−π, π], the angle of the point (x, y): atan2(±0, −0) = ±π, atan2(±0, +0) = ±0,
 //   atan2(±0, x < 0) = ±π, atan2(±0, x > 0) = ±0, atan2(y ≠ 0, ±0) = ±π/2, atan2(±y, −∞) = ±π,
@@ -414,6 +417,94 @@ constexpr double atan2(double y, double x) noexcept {
     return from_bits(accurate::atan2<double>(y, x));
 }
 
+// ---- asin, acos ----------------------------------------------------------------------------------
+//
+// The angle of the point (√(1 − a²), a): 1 − a² in double-double (a² exact, then an exact sum: within
+// 2^−104 relatively even near a = 1), its square root (2^−104), the ratio of the smaller side to the
+// larger in [0, 1] (2^−104), atan_kernel, and π/2 or π minus it without cancellation (the angles
+// subtracted are at most π/4 from the side chosen, π/2 below a = 0 for acos): the bound of atan,
+// 2^−63 (measured: 2^−65.9). asin a = a (1 + a²/6 + …) rounds to a below 2^−26; acos x = π/2 − x − x³/6 … within
+// 2^−80 below 2^−27, decided like the others.
+
+// √(1 − a²) in double-double, 2^−27 ≤ a < 1.
+constexpr double_double complement_root(double a) noexcept {
+    auto const [p, p_error] = two_product(a, a); // exact: a² ≥ 2^−54
+    auto const [v, v_error] = two_sum(1.0, -p);
+    return square_root(fast_two_sum(v, v_error - p_error)); // 1 − a² ≥ 2^−53
+}
+
+// The largest double below 1/√2: a ≤ this, a ≤ √(1 − a²), the ratio a/√(1 − a²) ≤ 1.
+inline constexpr double below_half_sqrt2 = 0x1.6a09e667f3bccp-1;
+
+// asin a in double-double, 2^−26 ≤ a < 1.
+constexpr double_double asin_positive(double a) noexcept {
+    double_double const s = complement_root(a);
+    if (a <= below_half_sqrt2) {
+        auto const [r, r_lo] = divide({a, 0.0}, s);
+        return atan_kernel(r, r_lo);
+    }
+    auto const [r, r_lo] = divide(s, {a, 0.0});
+    return subtract_from(pio2_hi, pio2_lo, atan_kernel(r, r_lo));
+}
+
+constexpr double asin(double x) noexcept {
+    if (is_nan(x)) {
+        return propagate(x);
+    }
+    double const a = x < 0 ? -x : x;
+    double const sign = x < 0 ? -1.0 : 1.0;
+    if (a > 1.0) {
+        return quiet_nan; // ±∞ included
+    }
+    if (a == 1.0) {
+        return sign * pio2_hi;
+    }
+    if (a < 0x1p-26) {
+        return x; // x (1 + x²/6), x²/6 < 2^−54.5: rounds to x (±0 and subnormals included)
+    }
+    auto const [h, l] = asin_positive(a);
+    if (rounding_decided(sign * h, sign * l, trigonometric_fast_error)) {
+        return sign * h;
+    }
+    return from_bits(accurate::asin<double>(x));
+}
+
+constexpr double acos(double x) noexcept {
+    if (is_nan(x)) {
+        return propagate(x);
+    }
+    double const a = x < 0 ? -x : x;
+    if (a > 1.0) {
+        return quiet_nan; // ±∞ included
+    }
+    if (x == 1.0) {
+        return 0.0;
+    }
+    if (x == -1.0) {
+        return pi_hi;
+    }
+    double_double angle{};
+    if (a < 0x1p-27) {
+        angle = subtract_from(pio2_hi, pio2_lo, {x, 0.0}); // ±0 included: π/2
+    } else {
+        double_double const s = complement_root(a);
+        if (a <= below_half_sqrt2) { // π/2 − asin a
+            auto const [r, r_lo] = divide({a, 0.0}, s);
+            angle = subtract_from(pio2_hi, pio2_lo, atan_kernel(r, r_lo));
+        } else { // the angle of (a, √(1 − a²))
+            auto const [r, r_lo] = divide(s, {a, 0.0});
+            angle = atan_kernel(r, r_lo);
+        }
+        if (x < 0) {
+            angle = subtract_from(pi_hi, pi_lo, angle);
+        }
+    }
+    if (rounding_decided(angle.hi, angle.lo, trigonometric_fast_error)) {
+        return angle.hi;
+    }
+    return from_bits(accurate::acos<double>(x));
+}
+
 // binary32, two arguments: as narrowed (primitives.hpp).
 constexpr float atan2(float y, float x) noexcept {
     double const d = atan2(static_cast<double>(y), static_cast<double>(x));
@@ -473,6 +564,32 @@ constexpr float atan(float x) noexcept {
     return elementary::detail::narrowed(
         x, [](double v) { return elementary::detail::atan(v); },
         [](double v) { return elementary::detail::accurate::atan<float>(v); });
+}
+
+// asin x in [−π/2, π/2], the inverse of sin, correctly rounded; domain −1 ≤ x ≤ 1 (NaN beyond),
+// asin(±1) = ±π/2 (rounded), asin(±0) = ±0.
+constexpr double asin(double x) noexcept {
+    fpa::detail::require_subnormals();
+    return elementary::detail::asin(x);
+}
+constexpr float asin(float x) noexcept {
+    fpa::detail::require_subnormals();
+    return elementary::detail::narrowed(
+        x, [](double v) { return elementary::detail::asin(v); },
+        [](double v) { return elementary::detail::accurate::asin<float>(v); });
+}
+
+// acos x in [0, π], the inverse of cos, correctly rounded; domain −1 ≤ x ≤ 1 (NaN beyond),
+// acos(1) = +0, acos(−1) = π (rounded).
+constexpr double acos(double x) noexcept {
+    fpa::detail::require_subnormals();
+    return elementary::detail::acos(x);
+}
+constexpr float acos(float x) noexcept {
+    fpa::detail::require_subnormals();
+    return elementary::detail::narrowed(
+        x, [](double v) { return elementary::detail::acos(v); },
+        [](double v) { return elementary::detail::accurate::acos<float>(v); });
 }
 
 // The angle of the point (x, y) in [−π, π], correctly rounded (note the order: y first).
