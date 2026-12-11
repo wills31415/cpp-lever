@@ -159,8 +159,8 @@ template <class X, std::size_t... r>
 constexpr auto protocol_view(X& x, ranks<r...>) {
     using R = std::remove_cvref_t<X>;
     using E = extents<std::size_t, R::static_extent(r)...>;
-    std::size_t const all[] = {static_cast<std::size_t>(x.extent(r))...};
-    return mdarray_view<std::remove_pointer_t<decltype(x.data())>, E, layout_right>(x.data(), E(all));
+    std::size_t const sizes[] = {static_cast<std::size_t>(x.extent(r))...};
+    return mdarray_view<std::remove_pointer_t<decltype(x.data())>, E, layout_right>(x.data(), E(sizes));
 }
 
 } // namespace detail::md
