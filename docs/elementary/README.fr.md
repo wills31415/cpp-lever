@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/elementary/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/elementary/README.md sha256:c449cea473a2 -->
+<!-- translation-of: docs/elementary/README.md sha256:11024fbcb7ed -->
 
 Niveau N3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
 Exemple : [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
@@ -52,10 +52,9 @@ binaires), trouvé par la recherche dépendante des arguments, et reçoit toutes
   arrondis vers l'extérieur ; il tire `lever::rational`).
 - `<lever/elementary/real.hpp>` : les mêmes fonctions sur les réels, et les constantes nommées comme
   réels.
-- `<lever/elementary/constants.hpp>` : les constantes nommées de `<numbers>` sous les mêmes noms,
-  dans `lever::numbers` (`pi_v<double>`, `e_v<float>`… : e, log2e, log10e, pi, inv_pi, inv_sqrtpi,
-  ln2, ln10, sqrt2, sqrt3, inv_sqrt3, phi), correctement arrondies en `float` et `double`,
-  l'encadrement le plus serré en nombres certifiés, la valeur exacte en réels.
+- Les constantes nommées (`lever::numbers::pi_v<T>`…) sont le domaine [`numbers`](../numbers/README.fr.md),
+  `<lever/numbers.hpp>`, inclus par `<lever/elementary.hpp>` : chaque type de nombres apporte sa valeur
+  (S53).
 - Sur les nombres complexes sur double (`<lever/elementary/complex.hpp>`, dans `<lever/elementary.hpp>`) :
   tout type du protocole des nombres complexes (`<lever/core/complex_number.hpp>`, S53) —
   `lever::complex<double>` le déclare, `std::complex` non —, avec les en-têtes des deux domaines dans

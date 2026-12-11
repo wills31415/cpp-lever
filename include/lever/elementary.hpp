@@ -17,11 +17,12 @@
 // <lever/core/pointwise.hpp> — pointwise, with the headers of the two domains (S53).
 // The same functions on certified numbers: <lever/elementary/certified.hpp>, included on purpose
 // (it pulls lever::rational; S14); on real numbers, with the named constants as reals:
-// <lever/elementary/real.hpp> (S17); the named constants in float, double and certified numbers:
-// <lever/elementary/constants.hpp>.
+// <lever/elementary/real.hpp> (S17). The named constants (lever::numbers::pi_v…): <lever/numbers.hpp>,
+// included here (S53).
 #pragma once
 
 #include <lever/elementary/complex.hpp>
 #include <lever/elementary/exponential.hpp>
 #include <lever/elementary/pointwise.hpp>
 #include <lever/elementary/trigonometric.hpp>
+#include <lever/numbers.hpp>

@@ -44,10 +44,9 @@ found by argument-dependent lookup, and receives every function at once.
 - `<lever/elementary/certified.hpp>`: the same functions on certified numbers (enclosures rounded
   outward; it pulls `lever::rational`).
 - `<lever/elementary/real.hpp>`: the same functions on real numbers, and the named constants as reals.
-- `<lever/elementary/constants.hpp>`: the named constants of `<numbers>` under the same names, in
-  `lever::numbers` (`pi_v<double>`, `e_v<float>`…: e, log2e, log10e, pi, inv_pi, inv_sqrtpi, ln2, ln10,
-  sqrt2, sqrt3, inv_sqrt3, phi), correctly rounded in `float` and `double`, the tightest enclosure in
-  certified numbers, the exact value as reals.
+- The named constants (`lever::numbers::pi_v<T>`…) are the domain [`numbers`](../numbers/README.md),
+  `<lever/numbers.hpp>`, included by `<lever/elementary.hpp>`: each type of numbers brings its value
+  (S53).
 - On complex numbers over double (`<lever/elementary/complex.hpp>`, in `<lever/elementary.hpp>`): any
   type of the protocol of complex numbers (`<lever/core/complex_number.hpp>`, S53) — `lever::complex<double>`
   declares it, `std::complex` does not —, with the headers of the two domains in any order: `arg(z)`
