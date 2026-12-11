@@ -1,7 +1,7 @@
 // The elementary functions on real numbers (design/decisions.md S17): lever::exp(x) is the real
 // number e^x, kept as a node of x's graph and evaluated at the precision a read asks for; likewise
 // exp2, expm1, log, log2, log10, log1p, pow, sin, cos, tan, atan and atan2, with the names of
-// <lever/elementary.hpp>. And the named constants of <lever/elementary/constants.hpp> as reals:
+// <lever/elementary.hpp>. And the named constants of <lever/numbers.hpp> as reals:
 // lever::numbers::pi_v<lever::real>, e_v, ln2_v…
 //
 //     using lever::real;
@@ -32,7 +32,7 @@
 // integer, which the functions on float and double do not need.
 #pragma once
 
-#include <lever/elementary/constants.hpp>
+#include <lever/numbers/constants.hpp>
 #include <lever/elementary/detail/balls.hpp>
 #include <lever/real/real.hpp>
 

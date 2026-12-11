@@ -30,7 +30,6 @@
 #include <lever/elementary.hpp>
 #include <lever/elementary/certified.hpp>
 #include <lever/elementary/complex.hpp>
-#include <lever/elementary/constants.hpp>
 #include <lever/elementary/exponential.hpp>
 #include <lever/elementary/pointwise.hpp>
 #include <lever/elementary/real.hpp>
@@ -82,6 +81,8 @@
 #include <lever/modular/crt.hpp>
 #include <lever/modular/modular.hpp>
 #include <lever/modular/prime.hpp>
+#include <lever/numbers.hpp>
+#include <lever/numbers/constants.hpp>
 #include <lever/polynomial.hpp>
 #include <lever/polynomial/degree.hpp>
 #include <lever/polynomial/polynomial.hpp>

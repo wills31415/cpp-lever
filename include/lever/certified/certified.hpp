@@ -66,6 +66,7 @@
 #include <lever/integer/integer.hpp>
 #include <lever/logic/tribool.hpp>
 #include <lever/logic/undecidable.hpp>
+#include <lever/numbers/constants.hpp>
 #include <lever/rational/ratio.hpp>
 #include <lever/rational/rational.hpp>
 
@@ -583,5 +584,49 @@ constexpr certified<F> lever_reduce(Kind kind, E const& e, certified<F> const& x
 
 } // namespace lever::detail::reducers
 
+
+// The named constants in certified numbers (lever::numbers, <lever/numbers.hpp>; design/decisions.md
+// S53): the tightest enclosure, the correct rounding and its neighbour on the side of the exact value
+// (irrational: never a floating-point number). Here, so that pi_v<certified<F>> works wherever the
+// type is declared.
+namespace lever::numbers::detail {
+
+template <class F>
+constexpr certified<F> enclosure(table::entry const& c) {
+    F r = 0;
+    bool below = false; // r < the value
+    if constexpr (std::same_as<F, double>) {
+        r = c.binary64;
+        below = c.binary64_below;
+    } else {
+        r = c.binary32;
+        below = c.binary32_below;
+    }
+    return ::lever::detail::certified_access::from_bounds(below ? r : fpa::detail::next_down(r),
+                                                          below ? fpa::detail::next_up(r) : r);
+}
+
+} // namespace lever::numbers::detail
+
+namespace lever::numbers {
+
+#define LEVER_CERTIFIED_CONSTANT(name)                                                                         \
+    template <fpa::binary_format F>                                                                          \
+    inline constexpr certified<F> name##_v<certified<F>> = detail::enclosure<F>(detail::table::name);
+LEVER_CERTIFIED_CONSTANT(e)
+LEVER_CERTIFIED_CONSTANT(log2e)
+LEVER_CERTIFIED_CONSTANT(log10e)
+LEVER_CERTIFIED_CONSTANT(pi)
+LEVER_CERTIFIED_CONSTANT(inv_pi)
+LEVER_CERTIFIED_CONSTANT(inv_sqrtpi)
+LEVER_CERTIFIED_CONSTANT(ln2)
+LEVER_CERTIFIED_CONSTANT(ln10)
+LEVER_CERTIFIED_CONSTANT(sqrt2)
+LEVER_CERTIFIED_CONSTANT(sqrt3)
+LEVER_CERTIFIED_CONSTANT(inv_sqrt3)
+LEVER_CERTIFIED_CONSTANT(phi)
+#undef LEVER_CERTIFIED_CONSTANT
+
+} // namespace lever::numbers
 
 LEVER_FPA_PROTECTED_END

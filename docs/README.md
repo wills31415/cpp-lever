@@ -51,6 +51,7 @@ to M6 randomness, P0 metrology), checked on the include graph (charter §5.1).
 | [`algebra`](algebra/README.md) | N1, M1 | structures by explicit opt-in, conformance suites |
 | [`bigint`](bigint/README.md) | N2, substrate | natural numbers on 64-bit words |
 | [`fpa`](fpa/README.md) | N2, substrate | floating-point arithmetic: error-free transformations, rounding, sums |
+| [`numbers`](numbers/README.md) | N2, substrate | named constants: π, e, ln 2… in every type of numbers |
 | [`generators`](generators/README.md) | N2, substrate | bit generators: Philox4x64, SplitMix64, xoshiro256++, PCG64 |
 | [`mdarray`](mdarray/README.md) | N2, substrate | multidimensional arrays, the index notation, reductions |
 | [`integer`](integer/README.md) | N3, M2 | ℤ, closed and exact |

@@ -18,7 +18,7 @@ struct arithmetic_case {
 struct unary_case { std::uint64_t x, result; };
 struct binary_case { std::uint64_t first, second, result; };
 
-// A named constant (its index in the order of <lever/elementary/constants.hpp>), a convergent
+// A named constant (its index in the order of <lever/numbers.hpp>), a convergent
 // p/q of its continued fraction, and whether the constant is less than p/q.
 struct comparison_case { int constant; std::int64_t p, q; bool less; };
 
