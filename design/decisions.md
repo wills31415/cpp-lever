@@ -3786,6 +3786,19 @@ that follows the release. Set aside: emptying the table without keeping it (the 
 a configuration accumulates over cycles); a reset triggered by the release job itself (the daily run
 is enough, and the release job stays a release).
 
+Revised on 2026-12-11, with the user (#143): the report waited for the Daily, whose schedule GitHub
+ran 13 to 15 hours late, then not at all on 2026-12-11; the issue still counted from v0.3.0 after
+v0.4.0, and missed the timeout of #140. Now kept up to date by events (`.github/workflows/report.yml`):
+at the end of each CI run that run is added to counts kept in the issue (a hidden data marker, an
+idempotent increment: one or two API calls, where a full recount after each run would cost up to 300
+and approach the token's hourly limit), at each published release a full recount starts the new
+cycle; the Daily recounts everything, a fallback. Two defects of the count fixed on the way: every
+attempt counts (the latest attempt alone hid the failure a re-run followed) and a job stopped at its
+time limit counts as a failure (the provider reports it `cancelled`; the annotation of the anomaly
+detector tells it apart from a run superseded); the copies of the jobs a re-run did not run again are
+left out.
+
+
 ## S51 — Matrices and arrays: protocols instead of bridge headers (2026-12-11, with the user)
 
 Issue #106 (S46 kept matrices and arrays two types; the ways between them were missing). Decided with

@@ -1,0 +1,46 @@
+# Report: the matrix report (charter §7.3, design/decisions.md S50; ci/engine/matrix_report.py) kept up
+# to date by events rather than by the clock:
+# - at the end of each run of the CI, that run is added to the counts the issue keeps (every attempt;
+#   a job stopped at its time limit counts as a failure);
+# - at each published release, a new cycle: the closed one kept as a comment, the count from the
+#   release.
+# The Daily recounts everything, a fallback for an event missed. One update at a time (the group
+# `matrix-report`, shared with the Daily): the counts are read and written by each.
+name: Report
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  matrix-report:
+    name: Matrix report
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read             # read the runs, jobs and annotations of the CI
+      checks: read              # the annotations of a job (its time limit)
+      contents: read
+      issues: write             # keep the report in its issue, its label, the closed cycles as comments
+    concurrency:
+      group: matrix-report
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/uv
+        with:
+          python-version: '3.12'
+      - name: Report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || '' }}
+        run: |
+          uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/matrix_report.py --issue ${RUN:+--run "$RUN"}

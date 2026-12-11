@@ -161,13 +161,15 @@ title names one of them is reported once in the issue "Platform watch: announcem
 
 ## Matrix report
 
-Every day, the job `matrix-report` of `daily.yml` counts, over the CI runs since the latest release
-(at most the 300 most recent), the failures unique to one job (it was the only one to fail in its
-run) and keeps the table in one issue, labelled `report` (a standing measurement, not a task): a
-configuration that never fails alone catches nothing the others miss. It leaves "every PR" only on
-this evidence and by the user's decision (charter §7.3). The count starts afresh at each release:
-the first report after a release keeps the closed cycle's table as a comment of the issue, then
-counts from the release.
+The workflow `report.yml` counts, over the CI runs since the latest release (at most the 300 most
+recent), the failures unique to one job (it was the only one to fail in its run attempt) and keeps
+the table in one issue, labelled `report` (a standing measurement, not a task): a configuration that
+never fails alone catches nothing the others miss. It leaves "every PR" only on this evidence and by
+the user's decision (charter §7.3). Every attempt counts (a re-run does not hide the failure it
+followed), a job stopped at its time limit counts as a failure. Kept up to date by events: at the end
+of each CI run, that run is added to the counts the issue keeps (a hidden data marker, idempotent);
+at each published release, the count starts afresh, the closed cycle's table kept as a comment. The
+Daily's job `matrix-report` recounts everything, a fallback for an event missed.
 
 ## Summary
 
