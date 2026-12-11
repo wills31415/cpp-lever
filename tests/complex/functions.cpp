@@ -46,10 +46,16 @@ void check(int index, int which, double x, vectors::value v, double bound, char 
 
 template <class Z>
 concept untagged = requires(Z z) { lever::exp(z); } || requires(Z z) { lever::log(z); } ||
-                   requires(Z z) { lever::sqrt(z); } || requires(Z z) { lever::abs(z); } ||
+                   requires(Z z) { lever::sqrt(z); } ||
                    requires(Z z) { lever::sin(z); } || requires(Z z) { lever::acos(z); } ||
                    requires(Z z) { lever::tanh(z); } || requires(Z z) { lever::atanh(z); };
 static_assert(!untagged<C>);
+
+// |z| correctly rounded, untagged (S57): exact hypotenuses, a midpoint (ties to even), the extremes.
+static_assert(lever::abs(C{3.0, 4.0}) == 5.0 && lever::abs(C{-0.0, 0.0}) == 0.0);
+static_assert(lever::abs(C{0x1.97c0bf3a322b9p+52, 0x1.97c0d34b5fbe0p+52}) == 0x1.205330ae25a5cp+53); // 10144532729738425
+static_assert(lever::abs(C{0x1.fffffffffffffp+1023, 0x1.fffffffffffffp+1023}) == std::numeric_limits<double>::infinity());
+static_assert(lever::abs(C{0x1p-1074, 0x1p-1074}) == 0x1p-1074 && lever::abs(C{0x1p-1074, 0x1p-1073}) == 0x1p-1073);
 
 // The twelve trigonometric and hyperbolic functions, in the order of the vectors.
 C function(int f, C const& z) {
@@ -124,6 +130,7 @@ int main() {
     for (auto const& c : vectors::cases) {
         C const z{from(c.a), from(c.b)};
         check(index, 0, lever::abs(z, approximate), c.abs, 1.5, "abs");
+        LEVER_TEST_CHECK(std::bit_cast<std::uint64_t>(lever::abs(z)) == c.abs.hi); // correctly rounded
         C const e = lever::exp(z, approximate);
         double const exp_bound = z.real() > 709.0 ? 5.0 : 3.0;
         check(index, 1, e.real(), c.exp_re, exp_bound, "Re exp");

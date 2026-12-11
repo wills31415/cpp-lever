@@ -1,21 +1,22 @@
-// The elementary functions on complex numbers over double (design/decisions.md S45, S49, S53, S54): the
-// argument, correctly rounded; the modulus, the exponential, the logarithm, the square root, the
-// trigonometric and hyperbolic functions and their inverses (C's <complex> in full), asked for with
-// lever::approximate, each part within its bound measured against mpmath.
+// The elementary functions on complex numbers over double and float (design/decisions.md S45, S49, S53,
+// S54, S56, S57): the argument and the modulus, correctly rounded; the exponential, the logarithm, the
+// square root, the trigonometric and hyperbolic functions and their inverses (C's <complex> in full),
+// asked for with lever::approximate, each part within its bound measured against mpmath.
 //
 //     lever::complex<double> const z{1.0, 1.0};
 //     lever::arg(z);                              // π/4, correctly rounded (atan2)
-//     lever::abs(z, lever::approximate);          // √2
+//     lever::abs(z);                              // √2, correctly rounded
 //     lever::exp(z, lever::approximate);          // e · (cos 1 + i sin 1)
 //     lever::log(z, lever::approximate);          // ½ log 2 + i π/4
 //     lever::sqrt(lever::Z{-4.0, 0.0}, lever::approximate);   // 2i
 //
 // Bounds (each part, in units in the last place of the exact value, measured against mpmath on the
-// reference vectors, tests/complex/functions.cpp): abs 1.5, exp 3 (5 when e^a overflows but the parts
-// do not), log 3, sqrt 3; sin, cos, sinh, cosh 3 (5 beyond 709, as exp), tan and tanh 5, asin, acos,
+// reference vectors, tests/complex/functions.cpp): abs with lever::approximate (faster) 1.5, exp 3 (5
+// when e^a overflows but the parts do not), log 3, sqrt 3; sin, cos, sinh, cosh 3 (5 beyond 709, as exp), tan and tanh 5, asin, acos,
 // asinh and acosh 5, atan and atanh 3 (measured on 5 000 points: 1.8, 1.8, 1.8, 1.8 — 2.8 beyond 709 —,
-// 3.1, 3.6, 2.9, 2.6, 3.3, 2.6, 1.8, 1.8). The untagged calls ask for the reference (correct rounding), which does not
-// exist yet: refused at compile time, by a deleted overload whose parameter names the rule (S27).
+// 3.1, 3.6, 2.9, 2.6, 3.3, 2.6, 1.8, 1.8). The untagged calls ask for the reference (correct rounding):
+// arg and abs have it; for the others it does not exist yet, they are refused at compile time, by a
+// deleted overload whose parameter names the rule (S27).
 //
 // Branch cuts and signed zeros: those of C's Annex G (G.6). log and sqrt are cut along the negative
 // real axis, continuous with the side the sign of the imaginary zero names: log(−1 ± 0i) = ±πi,
@@ -42,6 +43,7 @@
 
 #include <bit>
 #include <concepts>
+#include <limits>
 #include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
@@ -123,13 +125,99 @@ constexpr parts square_root(double a, double b) noexcept {
     return {unfused_mul(other, back), copysign(unfused_mul(t, back), b)};
 }
 
+// The sign of (2q + d)² − 4(a² + b²), exactly (the long accumulator: every term a product of doubles):
+// the position of the square of the point q + d/2 against a² + b².
+constexpr int compare_square(double q, double d, double a, double b) noexcept {
+    fpa::detail::long_accumulator t;
+    for (int i = 0; i < 4; ++i) { // 4q² + 4qd + d² − 4a² − 4b², without forming 4q (no overflow)
+        t.add_product(q, q);
+        t.add_product(q, d);
+        t.add_product(-a, a);
+        t.add_product(-b, b);
+    }
+    t.add_product(d, d);
+    return t.sign();
+}
+
+// √(a² + b²) correctly rounded in T (double or float), a and b finite (T values): a candidate within
+// two ulps (the modulus of 1.5 ulps), then the midpoints q ± (gap)/2 compared exactly with a² + b²; a
+// tie goes to the even neighbour (a Pythagorean hypotenuse may be a midpoint); beyond the largest
+// finite value plus half its gap, +∞.
+template <class T>
+constexpr T correct_modulus(double a, double b) noexcept {
+    if (is_zero(a) && is_zero(b)) {
+        return T(0);
+    }
+    constexpr T largest = std::numeric_limits<T>::max(), least = std::numeric_limits<T>::denorm_min();
+    // The candidate √s 2^k (s the scaled sum of squares), held within [least, largest]: no overflow.
+    auto const [squares, k] = square_of_modulus(a, b);
+    double const root = fpa::sqrt(squares);
+    double estimate = 0;
+    if (fpa::detail::exponent_of(root) + k > 1023) {
+        estimate = std::numeric_limits<double>::max();
+    } else {
+        estimate = unfused_mul(root, two_to<double>(k));
+    }
+    T q = std::is_same_v<T, float> ? elementary::detail::to_float(estimate) : static_cast<T>(estimate);
+    if (!(q <= largest)) {
+        q = largest;
+    }
+    if (q < least) {
+        q = least;
+    }
+    for (;;) {
+        T const up = fpa::detail::next_up(q), down = fpa::detail::next_down(q);
+        // The gap above the largest value is its own ulp (the overflow threshold is largest + ulp/2).
+        double const gap_up = q == largest ? static_cast<double>(q) - static_cast<double>(down) : static_cast<double>(up) - static_cast<double>(q);
+        double const gap_down = static_cast<double>(q) - static_cast<double>(down);
+        int const above = compare_square(static_cast<double>(q), gap_up, a, b);    // (q + gap_up/2)² − s
+        int const below = compare_square(static_cast<double>(q), -gap_down, a, b); // (q − gap_down/2)² − s
+        if (above > 0 && below < 0) {
+            return q;
+        }
+        bool const even = (std::bit_cast<std::conditional_t<std::is_same_v<T, float>, std::uint32_t, std::uint64_t>>(q) & 1u) == 0;
+        if (above == 0) { // s is the square of the midpoint above: ties to even
+            return q == largest ? std::numeric_limits<T>::infinity() : (even ? q : up);
+        }
+        if (below == 0) {
+            return even ? q : down;
+        }
+        if (above < 0) {
+            if (q == largest) {
+                return std::numeric_limits<T>::infinity();
+            }
+            q = up;
+        } else {
+            q = down;
+        }
+    }
+}
+
 } // namespace detail::complex_functions
 
 // arg z ∈ [−π, π], correctly rounded: atan2(b, a) (Annex F for the zeros and infinities).
 template <complex_number_over<double> Z>
 constexpr double arg(Z const& z) { return lever::atan2(z.imag(), z.real()); }
 
-// |z|, within 1.5 ulps; +∞ when a part is infinite (even with a NaN), NaN when a part is NaN.
+// |z| = √(a² + b²), correctly rounded (the reference, untagged; S57): +∞ when a part is infinite (even
+// with a NaN), NaN when a part is NaN; over double and over float.
+template <class Z>
+    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
+constexpr complex_parts_t<Z> abs(Z const& z) {
+    using namespace detail::complex_functions;
+    using T = complex_parts_t<Z>;
+    fpa::detail::require_subnormals();
+    double const a = static_cast<double>(z.real()), b = static_cast<double>(z.imag());
+    if (is_infinite(a) || is_infinite(b)) {
+        return std::numeric_limits<T>::infinity();
+    }
+    if (is_nan(a) || is_nan(b)) {
+        return static_cast<T>(z.real() + z.imag());
+    }
+    return correct_modulus<T>(a, b);
+}
+
+// |z| within 1.5 ulps: the faster modulus (the exact sum of squares rounded once, its square root).
 template <complex_number_over<double> Z>
 constexpr double abs(Z const& z, approximate_t) {
     using namespace detail::complex_functions;
@@ -468,9 +556,6 @@ LEVER_COMPLEX_OVER_FLOAT(atanh)
 
 // Without lever::approximate the reference is asked for, and none exists yet: refused, by a deleted
 // overload whose parameter names the rule (design/decisions.md S27).
-template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
-    requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
-complex_parts_t<Z> abs(Z const&) = delete;
 template <class Z, class complex_functions_have_no_correctly_rounded_version_yet_ask_for_lever_approximate = void>
     requires(complex_number_over<Z, double> || complex_number_over<Z, float>)
 Z exp(Z const&) = delete;

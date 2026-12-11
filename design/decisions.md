@@ -3996,3 +3996,16 @@ double; the exact phase rounds the dyadic to binary32), never rounded twice; 3 0
 reference vectors against Python's fractions. Set aside: separate algorithms over float (no gain in
 accuracy, twice the code).
 
+## S57 — The modulus of a complex number, correctly rounded (2026-12-11, decided autonomously; to be reviewed)
+
+Issue #102, fourth part. |z| = √(a² + b²) over double and float is now correctly rounded, so the
+untagged `abs(z)` is the reference (S27); `abs(z, lever::approximate)` stays, the faster modulus (the
+exact sum of squares rounded once, its square root: 1.5 ulps). The method: a candidate q from that
+modulus (within two ulps), then the squares of the midpoints q ± gap/2 compared exactly with a² + b²
+in fpa's long accumulator ((2q ± gap)² − 4(a² + b²), every term a product of doubles, no overflow), q
+moved until both comparisons bracket the sum; an equality is a midpoint, rounded to even (a
+Pythagorean hypotenuse may be one: 10144532729738425 = |0x1.97c0bf3a322b9p+52 + 0x1.97c0d34b5fbe0p+52 i|);
+beyond the largest value plus half its gap, +∞. Over float the same, the candidate and the gaps in
+binary32. Checked against exact integer square roots (5 000 draws over the whole exponent range,
+subnormals and overflow included) and 400 constructed midpoint hypotenuses.
+

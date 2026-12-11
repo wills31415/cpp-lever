@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/elementary/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/elementary/README.md sha256:19efa743face -->
+<!-- translation-of: docs/elementary/README.md sha256:3e9632afc9fc -->
 
 Niveau N3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
 Exemple : [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
@@ -64,7 +64,9 @@ binaires), trouvé par la recherche dépendante des arguments, et reçoit toutes
 - Sur les nombres complexes sur double (`<lever/elementary/complex.hpp>`, dans `<lever/elementary.hpp>`) :
   tout type du protocole des nombres complexes (`<lever/core/complex_number.hpp>`, S53) —
   `lever::complex<double>` le déclare, `std::complex` non —, avec les en-têtes des deux domaines dans
-  n'importe quel ordre : `arg(z)` correctement arrondi (atan2),
+  n'importe quel ordre : `arg(z)` correctement arrondi (atan2), `abs(z)` correctement arrondi (S57 : une
+  somme de carrés exacte, les milieux comparés exactement ; une hypoténuse pythagoricienne qui est un
+  milieu va au pair),
   et `abs`, `exp`, `log`, `sqrt`, les fonctions trigonométriques et hyperboliques et leurs réciproques
   (`sin` … `atanh`, tout `<complex>` du C) demandés avec `lever::approximate`, chaque partie dans sa borne
   mesurée contre mpmath (abs 1,5 ulp, exp 3 — 5 quand e^a déborde —, log 3, sqrt 3 ; sin, cos, sinh,

@@ -46,7 +46,7 @@ void check(int index, char const* name, float x, double reference) {
 
 template <class Z>
 concept untagged = requires(Z z) { lever::exp(z); } || requires(Z z) { lever::sin(z); } ||
-                   requires(Z z) { lever::abs(z); } || requires(Z z, float x) { lever::pow(z, x); };
+                   requires(Z z, float x) { lever::pow(z, x); };
 static_assert(!untagged<C>);
 static_assert(lever::pow(C{2.0f, 3.0f}, 2) == C{-5.0f, 12.0f} && lever::pow(C{0.0f, 1.0f}, 2) == C{-1.0f, 0.0f});
 static_assert(lever::pow(C{-4.0f, 0.0f}, 0.5f, approximate) == C{0.0f, 2.0f});
@@ -60,6 +60,7 @@ int main() {
     for (auto const& c : vectors::float_cases) {
         C const z{from32(c.a), from32(c.b)};
         check(index, "abs", lever::abs(z, approximate), from64(c.values[0]));
+        LEVER_TEST_CHECK(lever::abs(z) == lever::elementary::detail::to_float(from64(c.values[0]))); // correctly rounded
         LEVER_TEST_CHECK(lever::arg(z) == lever::atan2(z.imag(), z.real()));
         C const results[] = {lever::exp(z, approximate),  lever::log(z, approximate),   lever::sqrt(z, approximate),
                              lever::sin(z, approximate),  lever::cos(z, approximate),   lever::tan(z, approximate),
