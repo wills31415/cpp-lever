@@ -3,8 +3,9 @@
 # requires-python = ">=3.11"
 # dependencies = ["mpmath==1.4.1"]
 # ///
-"""Reference vectors of the elementary functions on lever::complex<double> (abs, exp, log, sqrt),
-computed with mpmath at 200 bits, an independent arbitrary-precision implementation (charter §2.2).
+"""Reference vectors of the elementary functions on lever::complex<double> (abs, exp, log, sqrt; sin,
+cos, tan, asin, acos, atan and their hyperbolic counterparts), computed with mpmath at 200 bits more
+than the parts need, an independent arbitrary-precision implementation (charter §2.2).
 
     uv run tools/references/complex_functions.py           write tests/complex/function_vectors.hpp
     uv run tools/references/complex_functions.py --check   regenerate in memory and compare with the
@@ -15,7 +16,10 @@ Each exact value is written as a double-double (hi, lo): hi the value rounded to
 rounded, so that a test measures the error of a result in units in the last place of the exact value.
 Points: the axes and the diagonals, |z| near 1 (the cancellation of log), large and tiny parts
 (scaling), parts near the overflow of e^a, and draws over the exponent range; finite points only (the
-special cases are written in the tests). Deterministic (charter R1): SplitMix64 of a fixed seed.
+special cases are written in the tests). The trigonometric and hyperbolic functions and their inverses
+have points of their own: near ±1 and ±i (the ends of the cuts), on the axes with signed zeros (a zero
+part stands for the limit from its side, evaluated at ±2^−3000), near the overflow of sinh and cosh,
+large and tiny parts. Deterministic (charter R1): SplitMix64 of a fixed seed.
 """
 
 from __future__ import annotations
@@ -97,6 +101,69 @@ def row(a: float, b: float) -> str:
     return "    {" + ", ".join(cells) + "},"
 
 
+TRIGONOMETRIC = ("sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh")
+TINY = mpf(2) ** -3000
+
+
+def trigonometric_points() -> list[tuple[float, float]]:
+    s = Stream(43)
+    # ±1 ± 0i, the poles of atanh (Annex G: ±∞ ± 0i), are checked by the tests themselves.
+    result = [(0.5, 0.25), (2.0, 0.0), (2.0, -0.0), (-2.0, 0.0), (-2.0, -0.0), (0.0, 2.0), (-0.0, 2.0), (0.0, -2.0),
+              (-0.0, -2.0), (0.0, 1e-300), (1e-300, -0.0), (0.5, -0.0), (-0.0, 0.5),
+              (1e300, 1e300), (-1e300, 2.0), (3.0, -1e-200), (710.0, 1.0), (-710.4, 0.5), (0.5, 710.4), (1.0, 1.0)]
+    while len(result) < 400:
+        shape = s.below(7)
+        sign = lambda: s.pick([1.0, -1.0])
+        def magnitude(low: int, high: int) -> float:
+            return math.ldexp(1 + s.below(1 << 52) / 2**52, low + s.below(high - low))
+        if shape == 0:                               # moderate values
+            result.append(((s.below(1 << 30) - (1 << 29)) / (1 << 26), (s.below(1 << 30) - (1 << 29)) / (1 << 26)))
+        elif shape == 1:                             # near ±1 (the ends of the cuts of asin, acos, atanh)
+            result.append((sign() * (1 + sign() * magnitude(-45, -2)), sign() * magnitude(-60, -2)))
+        elif shape == 2:                             # near ±i (atan, asinh)
+            result.append((sign() * magnitude(-60, -2), sign() * (1 + sign() * magnitude(-45, -2))))
+        elif shape == 3:                             # the axes, signed zeros
+            zero = s.pick([0.0, -0.0])
+            value = sign() * magnitude(-30, 6)
+            result.append((value, zero) if s.below(2) else (zero, value))
+        elif shape == 4:                             # anywhere in the exponent range
+            result.append((sign() * magnitude(-1000, 1000), sign() * magnitude(-1000, 1000)))
+        elif shape == 5:                             # sinh, cosh near their overflow (sin, cos likewise)
+            near = sign() * (700 + s.below(11000) / 1000)
+            other = (s.below(1 << 20) - (1 << 19)) / 1e5
+            result.append((near, other) if s.below(2) else (other, near))
+        else:                                        # small parts
+            result.append((sign() * magnitude(-60, -3), sign() * magnitude(-60, -3)))
+    return result
+
+
+def limit(x: float) -> mpf:
+    """A signed zero as the limit from its side."""
+    if x == 0:
+        return TINY if math.copysign(1.0, x) > 0 else -TINY
+    return mpf(x)
+
+
+def trigonometric_row(a: float, b: float) -> str:
+    small = min([abs(x) for x in (a, b) if x != 0] or [1.0])
+    extra = 3100 + 2 * max(0, -math.frexp(small)[1])   # the parts' own scale, and the tiny of the zeros
+    big = max(abs(a), abs(b))
+    cells = [bits(a), bits(b)]
+    with mpmath.workprec(200 + extra + (2 * math.frexp(big)[1] if big > 2**60 else 0)):
+        z = mpc(limit(a), limit(b))
+        for name in TRIGONOMETRIC:
+            if name in ("sin", "cos", "tan") and abs(b) > 720 or name in ("sinh", "cosh", "tanh") and abs(a) > 720:
+                v = mpc(mpmath.nan, mpmath.nan)       # beyond the range: not measured
+            elif name in ("sin", "cos", "sinh", "cosh") and big > 720:
+                v = mpc(mpmath.nan, mpmath.nan)
+            else:
+                v = getattr(mpmath, name)(z)
+            for part in (v.real, v.imag):
+                hi, lo = split(part) if not mpmath.isnan(part) else (math.nan, 0.0)
+                cells += [f"{{{bits(hi)}, {bits(lo)}}}"]
+    return "    {" + ", ".join(cells[:2]) + ", {" + ", ".join(cells[2:]) + "}},"
+
+
 def generate() -> str:
     header = """\
 // Reference vectors of the elementary functions on lever::complex<double>, generated by
@@ -121,7 +188,16 @@ inline constexpr case_ cases[] = {
         r = row(a, b)
         cells = r.strip().strip("{},").split(", ")
         rows.append("    {" + ", ".join(cells[:2] + [f"{{{cells[i]}, {cells[i + 1]}}}" for i in range(2, 14, 2)]) + "},")
-    return header + "\n".join(rows) + "\n};\n\n} // namespace lever::test::complex_function_vectors\n"
+    trigonometric = """
+// z = a + bi: Re and Im of sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, asinh, acosh, atanh z (a
+// zero part is the limit from its side; NaN: not measured, beyond the range of the parts).
+struct trigonometric_case { std::uint64_t a, b; value parts[24]; };
+
+inline constexpr trigonometric_case trigonometric_cases[] = {
+"""
+    rows2 = [trigonometric_row(a, b) for a, b in trigonometric_points()]
+    return (header + "\n".join(rows) + "\n};\n" + trigonometric + "\n".join(rows2) +
+            "\n};\n\n} // namespace lever::test::complex_function_vectors\n")
 
 
 def main(argv: list[str] | None = None) -> int:
