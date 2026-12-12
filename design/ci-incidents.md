@@ -46,3 +46,10 @@ Status) is in the history: `git show de88255:design/ci-incidents.md`.
 | 2026-12-08 | a failed background run is neither reported nor analysed | closed by hand | [#85](https://github.com/wills31415/cpp-lever/issues/85) |
 | 2026-12-08 | green pull request blocked, #93 | [#95](https://github.com/wills31415/cpp-lever/pull/95) | [#94](https://github.com/wills31415/cpp-lever/issues/94) |
 | 2026-12-10 | the matrix report issue has no label | [#113](https://github.com/wills31415/cpp-lever/pull/113) | [#112](https://github.com/wills31415/cpp-lever/issues/112) |
+| 2026-12-11 | job stopped at its time limit, `FMA · Apple Clang · macos-x86_64` | closed by hand | [#140](https://github.com/wills31415/cpp-lever/issues/140) |
+| 2026-12-11 | run re-run after a failure, #139 | closed by hand | [#141](https://github.com/wills31415/cpp-lever/issues/141) |
+| 2026-12-11 | the Daily runs late or not at all, and the matrix report waits for it | closed by hand | [#143](https://github.com/wills31415/cpp-lever/issues/143) |
+| 2026-12-11 | apt index of the Ubuntu mirror refused during a sync, #146 | closed by hand | [#147](https://github.com/wills31415/cpp-lever/issues/147) |
+| 2026-12-11 | run re-run after a failure, #146 | closed by hand | [#148](https://github.com/wills31415/cpp-lever/issues/148) |
+| 2026-12-11 | unstable verdict, `Release · Clang 18 · linux-x86_64` | closed by hand | [#149](https://github.com/wills31415/cpp-lever/issues/149) |
+| 2026-12-11 | unstable verdict, `Verification · Clang 23 · linux-x86_64` | closed by hand | [#150](https://github.com/wills31415/cpp-lever/issues/150) |
