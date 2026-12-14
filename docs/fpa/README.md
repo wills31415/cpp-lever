@@ -1,6 +1,6 @@
 # `fpa` — floating-point arithmetic
 
-Level L2 (substrate). Header `<lever/fpa>`, CMake target `lever::fpa` (it uses `bigint`).
+Substrate. Header `<lever/fpa>`, CMake target `lever::fpa` (it uses `bigint`).
 Namespace `lever::fpa`. Example: [`examples/fpa/exact_sums.cpp`](../../examples/fpa/exact_sums.cpp).
 
 The theory of binary floating-point numbers (Muller et al., *Handbook of Floating-Point Arithmetic*,

@@ -1,6 +1,6 @@
 # `modular` — ℤ/nℤ and the prime fields
 
-Level L3, stratum M2. Header `<lever/modular>`, CMake target `lever::modular` (it uses
+Stratum M2. Header `<lever/modular>`, CMake target `lever::modular` (it uses
 `integer`). Example: [`examples/modular/congruences.cpp`](../../examples/modular/congruences.cpp).
 
 ## `lever::modular<n>` — `notions/modular/modular.hpp`

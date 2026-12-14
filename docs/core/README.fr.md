@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/core/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/core/README.md sha256:3ffee02eef70 -->
+<!-- translation-of: docs/core/README.md sha256:522f9246ee95 -->
 
-Niveau L0 (hors strates). En-tête `<lever/core>`, cible CMake `lever::core`.
+Hors strates. En-tête `<lever/core>`, cible CMake `lever::core`.
 Exemple : [`examples/core/contracts.cpp`](../../examples/core/contracts.cpp).
 
 ## Contrats étroits — `notions/core/contract.hpp`

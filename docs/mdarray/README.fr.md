@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/mdarray/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/mdarray/README.md sha256:a0996186ea2b -->
+<!-- translation-of: docs/mdarray/README.md sha256:f3e12e05e0a1 -->
 
-Niveau L2 (substrat). En-tête `<lever/mdarray>`, cible CMake `lever::mdarray`.
+Substrat. En-tête `<lever/mdarray>`, cible CMake `lever::mdarray`.
 Exemple : [`examples/mdarray/index_notation.cpp`](../../examples/mdarray/index_notation.cpp).
 
 Un tableau est une **famille indexée**, une fonction I → T sur un produit d'ensembles finis : chaque

@@ -1,6 +1,6 @@
 # `logic` — truth that may not be decided
 
-Level L1, stratum M0. Header `<lever/logic>`, CMake target `lever::logic`.
+Stratum M0, generic. Header `<lever/logic>`, CMake target `lever::logic`.
 Example: [`examples/logic/three_valued.cpp`](../../examples/logic/three_valued.cpp).
 
 A comparison that cannot be decided says so (charter §2.1). Two enclosures [1, 3] and [2, 4] of real

@@ -1,5 +1,5 @@
 // -*- C++ -*-
-// The version of C++ LEVER (L0; design/decisions.md S62), as <version> is to the standard library:
+// The version of C++ LEVER (outside the strata; design/decisions.md S62), as <version> is to the standard library:
 //
 //   LEVER_VERSION_MAJOR, LEVER_VERSION_MINOR, LEVER_VERSION_PATCH    integers, for the preprocessor
 //   LEVER_VERSION_STRING                                             "major.minor.patch"

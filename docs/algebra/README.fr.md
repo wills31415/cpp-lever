@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/algebra/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/algebra/README.md sha256:e8bbf5673dd1 -->
+<!-- translation-of: docs/algebra/README.md sha256:36ce473473d4 -->
 
-Niveau L1, strate M1. En-tête `<lever/algebra>`, cible CMake `lever::algebra`.
+Strate M1, générique. En-tête `<lever/algebra>`, cible CMake `lever::algebra`.
 Exemple : [`examples/algebra/finite_field.cpp`](../../examples/algebra/finite_field.cpp).
 
 ## Déclarer une structure — `notions/algebra/structures.hpp`

@@ -1,6 +1,6 @@
 # `numbers` — named mathematical constants
 
-Level L2 (substrate). Header `<lever/numbers>`, CMake target `lever::numbers` (it needs nothing
+Substrate. Header `<lever/numbers>`, CMake target `lever::numbers` (it needs nothing
 else). Namespace `lever::numbers`. Example:
 [`examples/numbers/constants.cpp`](../../examples/numbers/constants.cpp).
 

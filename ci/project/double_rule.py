@@ -3,17 +3,19 @@
 
     double_rule.py --libraries <build>/lever-libraries.json [--root .] [--write]
 
-The libraries' metadata (name, level L0..L5, stratum, DEPENDS) come from CMake, the single source:
-lever_finalize() writes lever-libraries.json at configure time. Rules, for an include from a header
-of library A into a header of library B ≠ A:
+The libraries' metadata (name, stratum, the GENERIC mark, DEPENDS) come from CMake, the single
+source: lever_finalize() writes lever-libraries.json at configure time. Rules, for an include from a
+header of library A into a header of library B ≠ A:
 
 1. Strata M0 < … < M5 < P0 < … < P3: B is never of a higher stratum than A (M5 holds the branches,
    with no order among them: design/decisions.md S65). Libraries outside the
    strata (`none`, the core, and `substrate`) may be included by anyone; they include only `none`
    libraries, and `substrate` ones too for a `substrate` library.
-2. L1 and L2 ignore each other.
-3. L1, L4 and L5 include no L3 header, except a named specialization: the include line carries the
-   comment `// lever: specialization`.
+2. The theories (the strata M0 and M1) include no library of the substrate: axioms do not depend on
+   the machine, and what a theory includes nearly every library pays.
+3. A GENERIC library names no concrete type of numbers: it includes no library of the strata that
+   is not GENERIC, except a named specialization — the include line carries the comment
+   `// lever: specialization`. The mark is for the libraries of the strata (design/decisions.md S66).
 4. Every header belongs to exactly one declared library: its public header include/lever/<name>
    (without extension) and its notions, everything under include/lever/notions/<name>/.
 5. The include graph of the headers has no cycle (charter §7.3: "double rule and cycles", blocking).
@@ -55,7 +57,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "adapters" / "cpp")
 from select_tests import include_directives, resolve  # noqa: E402
 
 STRATA = [f"M{i}" for i in range(6)] + [f"P{i}" for i in range(4)]
-OUTSIDE = {"none": "L0", "substrate": "L2"}   # stratum outside the strata → its level
+OUTSIDE = ("none", "substrate")               # outside the strata: the core, then the substrate
+THEORIES = ("M0", "M1")
 SPECIALIZATION = re.compile(r"//\s*lever:\s*specialization\b")
 IMPLICIT = "core"   # every library may include it; none declares it (rule 10)
 WIDTH = 100         # of the lines that --write writes
@@ -64,7 +67,7 @@ WIDTH = 100         # of the lines that --write writes
 @dataclass(frozen=True)
 class Library:
     name: str
-    level: str
+    generic: bool
     stratum: str
     depends: tuple[str, ...]
     declared: str
@@ -120,17 +123,18 @@ def declared_rule(a: Library, b: Library) -> str | None:
     return f"{a.name} includes {b.name} without declaring it in DEPENDS (double_rule.py --write writes it)"
 
 
-def levels_rule(a: Library, b: Library) -> str | None:
-    """Rule 2: L1 and L2 ignore each other."""
-    if {a.level, b.level} == {"L1", "L2"}:
-        return f"{a.name} ({a.level}) includes {b.name} ({b.level}): L1 and L2 ignore each other"
+def theories_rule(a: Library, b: Library) -> str | None:
+    """Rule 2: the theories include no library of the substrate."""
+    if a.stratum in THEORIES and b.stratum == "substrate":
+        return f"{a.name} ({a.stratum}, a theory) includes {b.name} of the substrate"
     return None
 
 
-def realization_rule(a: Library, b: Library, line: str) -> str | None:
-    """Rule 3: L1, L4, L5 include no L3 header except through a named specialization."""
-    if a.level in ("L1", "L4", "L5") and b.level == "L3" and not SPECIALIZATION.search(line):
-        return (f"{a.name} ({a.level}) includes {b.name} (L3) outside a named specialization "
+def generic_rule(a: Library, b: Library, line: str) -> str | None:
+    """Rule 3: a generic library includes no concrete library of the strata except through a named
+    specialization."""
+    if a.generic and not b.generic and b.stratum not in OUTSIDE and not SPECIALIZATION.search(line):
+        return (f"{a.name} (generic) includes {b.name}, which is not, outside a named specialization "
                 f"(mark the line `// lever: specialization`)")
     return None
 
@@ -198,7 +202,7 @@ class Checker:
     def __init__(self, libraries_file: Path, root: Path):
         self.root = root.resolve()
         data = json.loads(libraries_file.read_text(encoding="utf-8"))
-        self.libraries = {d["name"]: Library(d["name"], d["level"], d["stratum"], tuple(d["depends"]),
+        self.libraries = {d["name"]: Library(d["name"], bool(d["generic"]), d["stratum"], tuple(d["depends"]),
                                           d["declared"]) for d in data["libraries"]}
         self.include_dirs = (self.root / "include",)
         self.violations: list[Violation] = []
@@ -230,13 +234,9 @@ class Checker:
             if library.name in RESERVED:
                 self.report(path, line, 8, f"{library.name} cannot name a library: `notions` is the directory of "
                                            f"the notions, and Windows reserves the others as file names")
-            expected = OUTSIDE.get(library.stratum)
-            if expected and library.level != expected:
-                self.report(path, line, 1, f"{library.name}: stratum {library.stratum} requires level {expected}, "
-                                           f"not {library.level}")
-            if not expected and library.level in OUTSIDE.values():
-                self.report(path, line, 1, f"{library.name}: level {library.level} is outside the strata, "
-                                           f"not in stratum {library.stratum}")
+            if library.generic and library.stratum in OUTSIDE:
+                self.report(path, line, 3, f"{library.name} is outside the strata ({library.stratum}): GENERIC marks "
+                                           f"a library of the strata")
             for name in library.depends:
                 target = self.libraries.get(name)
                 if target is None:
@@ -246,7 +246,7 @@ class Checker:
                     self.report(path, line, 10, f"{library.name} declares {IMPLICIT} in DEPENDS: every library may "
                                                 f"include it, none declares it")
                     continue
-                for rule, message in ((1, stratum_rule(library, target)), (2, levels_rule(library, target))):
+                for rule, message in ((1, stratum_rule(library, target)), (2, theories_rule(library, target))):
                     if message and name != library.name:
                         self.report(path, line, rule, f"DEPENDS: {message}")
         graph = {d.name: {n for n in d.depends if n in self.libraries} for d in self.libraries.values()}
@@ -293,8 +293,8 @@ class Checker:
                 if source is None or source.name == target.name:
                     continue
                 self.library_graph[source.name].add(target.name)
-                for rule, message in ((1, stratum_rule(source, target)), (2, levels_rule(source, target)),
-                                      (3, realization_rule(source, target, directive.text)),
+                for rule, message in ((1, stratum_rule(source, target)), (2, theories_rule(source, target)),
+                                      (3, generic_rule(source, target, directive.text)),
                                       (10, declared_rule(source, target))):
                     if message:
                         self.report(*where, rule, message)

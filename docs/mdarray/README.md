@@ -1,6 +1,6 @@
 # `mdarray` — multidimensional arrays and the index notation
 
-Level L2 (substrate). Header `<lever/mdarray>`, CMake target `lever::mdarray`.
+Substrate. Header `<lever/mdarray>`, CMake target `lever::mdarray`.
 Example: [`examples/mdarray/index_notation.cpp`](../../examples/mdarray/index_notation.cpp).
 
 An array is an **indexed family**, a function I → T on a product of finite sets: every operation acts

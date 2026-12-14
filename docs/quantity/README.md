@@ -1,6 +1,6 @@
 # `quantity` — physical quantities
 
-Level L5, stratum P0. Header `<lever/quantity>`, CMake target `lever::quantity`.
+Stratum P0, generic. Header `<lever/quantity>`, CMake target `lever::quantity`.
 Example: [`examples/quantity/kinetic_energy.cpp`](../../examples/quantity/kinetic_energy.cpp).
 
 A quantity is a value of a number type T in a unit U known at compile time — the number type first,

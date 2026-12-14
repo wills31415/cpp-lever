@@ -1,6 +1,6 @@
 # `bigint` — natural numbers without bound
 
-Level L2 (substrate). Header `<lever/bigint>`, CMake target `lever::bigint`. Namespace
+Substrate. Header `<lever/bigint>`, CMake target `lever::bigint`. Namespace
 `lever::bigint`. Example: [`examples/bigint/naturals.cpp`](../../examples/bigint/naturals.cpp).
 
 The support of the number types (`integer`, `rational`, `real`): public, but without their

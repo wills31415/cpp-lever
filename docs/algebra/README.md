@@ -1,6 +1,6 @@
 # `algebra` — structures by explicit opt-in
 
-Level L1, stratum M1. Header `<lever/algebra>`, CMake target `lever::algebra`.
+Stratum M1, generic. Header `<lever/algebra>`, CMake target `lever::algebra`.
 Example: [`examples/algebra/finite_field.cpp`](../../examples/algebra/finite_field.cpp).
 
 ## Declaring a structure — `notions/algebra/structures.hpp`

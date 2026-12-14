@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/logic/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/logic/README.md sha256:62d9776cb69e -->
+<!-- translation-of: docs/logic/README.md sha256:71fb2bb372f5 -->
 
-Niveau L1, strate M0. En-tête `<lever/logic>`, cible CMake `lever::logic`.
+Strate M0, générique. En-tête `<lever/logic>`, cible CMake `lever::logic`.
 Exemple : [`examples/logic/three_valued.cpp`](../../examples/logic/three_valued.cpp).
 
 Une comparaison qu'on ne peut trancher le dit (charte §2.1). Deux encadrements [1, 3] et [2, 4] de

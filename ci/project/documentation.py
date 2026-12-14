@@ -22,7 +22,7 @@ examples/ that names no library.
 And the index by domain (design/decisions.md S61): each library names its domain, lever_add_library(
 <name> DOMAIN <identifier> …), one of ci/project/domains.yml. The block of docs/README.md and of
 docs/README.fr.md between <!-- index: begin --> and <!-- index: end --> is written from these
-declarations: one table per domain, each library with its level, its stratum and the title of its
+declarations: one table per domain, each library with its stratum, the generic mark and the title of its
 page (the first line of docs/<library>/README.md, `# `<library>` — <what it gives>`).
 
     documentation.py --write-index     writes the two blocks; without it, a block that differs fails
@@ -103,9 +103,9 @@ def check(root: Path) -> list[str]:
 
 DOMAINS = Path("ci/project/domains.yml")
 INDEX_BEGIN, INDEX_END = "<!-- index: begin -->", "<!-- index: end -->"
-STRATA = ["none", "substrate"] + [f"M{i}" for i in range(8)] + [f"P{i}" for i in range(4)]
-INDEX_WORDS = {False: ("Library", "Level, stratum", "What it gives", "substrate", "README.md"),
-               True: ("Bibliothèque", "Niveau, strate", "Ce qu'elle apporte", "substrat", "README.fr.md")}
+STRATA = ["none", "substrate"] + [f"M{i}" for i in range(6)] + [f"P{i}" for i in range(4)]
+INDEX_WORDS = {False: ("Library", "Stratum", "What it gives", "substrate", "README.md", "generic"),
+               True: ("Bibliothèque", "Strate", "Ce qu'elle apporte", "substrat", "README.fr.md", "générique")}
 
 
 def domains(root: Path) -> list[tuple[str, str, str]]:
@@ -122,11 +122,13 @@ def domains(root: Path) -> list[tuple[str, str, str]]:
 
 
 def declared(root: Path, library: str) -> dict[str, str]:
-    """The DOMAIN, LEVEL and STRATUM of a library, from its lever_add_library(…)."""
+    """The DOMAIN and the STRATUM of a library, and `generic` when it bears the mark, from its
+    lever_add_library(…)."""
     path = root / "include" / "lever" / "notions" / library / "CMakeLists.txt"
     call = re.search(rf"lever_add_library\(\s*{re.escape(library)}\b([^)]*)\)", path.read_text(encoding="utf-8"))
     words = call.group(1).split() if call else []
-    return {key.lower(): words[i + 1] for i, key in enumerate(words[:-1]) if key in ("DOMAIN", "LEVEL", "STRATUM")}
+    data = {key.lower(): words[i + 1] for i, key in enumerate(words[:-1]) if key in ("DOMAIN", "STRATUM")}
+    return data | ({"generic": "yes"} if "GENERIC" in words else {})
 
 
 def title(root: Path, library: str, french: bool) -> str | None:
@@ -141,7 +143,7 @@ def title(root: Path, library: str, french: bool) -> str | None:
 
 def index(root: Path, french: bool) -> tuple[list[str], list[str]]:
     """The index by domain, as lines, and what prevents writing it."""
-    name, coordinates, gives, substrate, readme = INDEX_WORDS[french]
+    name, coordinates, gives, substrate, readme, generic = INDEX_WORDS[french]
     known, errors, by_domain = dict.fromkeys(d[0] for d in domains(root)), [], {}
     for library in libraries(root):
         data = declared(root, library)
@@ -156,13 +158,14 @@ def index(root: Path, french: bool) -> tuple[list[str], list[str]]:
             continue
         lines += [f"### {french_title if french else english}", "", f"| {name} | {coordinates} | {gives} |", "|---|---|---|"]
         for library, data in rows:
-            stratum = {"none": "", "substrate": f", {substrate}"}.get(data.get("stratum", "none"), f", {data.get('stratum')}")
+            stratum = {"none": "—", "substrate": substrate}.get(data.get("stratum", "none"), data.get("stratum"))
+            stratum += f", {generic}" if "generic" in data else ""
             what = title(root, library, french)
             documented = (root / "docs" / library / readme).is_file()
             if documented and what is None:
                 errors.append(f"docs/{library}/{readme}: the first heading must be `# `{library}` — <what it gives>`")
             link = f"[`{library}`]({library}/{readme})" if documented else f"`{library}`"
-            lines.append(f"| {link} | {data.get('level', '')}{stratum} | {what or '—'} |")
+            lines.append(f"| {link} | {stratum} | {what or '—'} |")
         lines.append("")
     return lines[:-1] if lines else lines, errors
 

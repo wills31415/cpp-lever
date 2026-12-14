@@ -54,30 +54,34 @@ Three words (design/decisions.md S61, S62; charter §5):
 - A **notion** is a header inside a library: a type, or a family of functions. A user includes
   libraries, never a notion; the libraries include one another's notions.
 
-## Levels and strata
+## Strata and the generic mark
 
-Each library has two coordinates (charter §5.1). The letters: L for level, M for mathematics, P for
-physics.
+Each library has a stratum, and may bear the generic mark (charter §5.1). The letters: M for
+mathematics, P for physics.
 
-- **The technical level** says what kind of code a library is: **L0** Core (contracts, compiler
-  options, the protocols); **L1** Theories (concepts and axioms: logic, sets, algebraic structures);
-  **L2** Substrate (the machinery the others are built on: big integers, floating-point arithmetic,
-  arrays, generators, constants); **L3** Realizations (the number types and the functions on them);
-  **L4** Constructions (generic over the theories: vectors and matrices, polynomials, measures);
-  **L5** Physics.
 - **The content stratum** says where the library's notions stand in the order of mathematics: **M0**
   Logic and sets; **M1** Mother structures (order, general algebra, the core of topology); **M2**
   Numbers; **M3** Composite structures; **M4** Analysis; **M5** Branches (what requires, beyond
   analysis, one more notion: differential geometry, probability…; no order among them); then **P0**
-  Metrology, **P1** Spacetime, **P2** Theories, **P3** Independent domains. The substrate (L2) and the core (L0) stand outside the strata.
+  Metrology, **P1** Spacetime, **P2** Theories, **P3** Independent domains. Two kinds of libraries
+  stand outside the strata, below them: the core (contracts, compiler options, the protocols), then
+  the substrate (the machinery the others are built on: big integers, floating-point arithmetic,
+  arrays, generators, constants).
+- **The generic mark** says what kind of code a library is. A generic library names no concrete
+  type of numbers: it is written over the theories (the strata M0 and M1: logic, sets, algebraic
+  structures), and so works for a type its user writes — vectors and matrices, polynomials,
+  measures, physical quantities. The others are concrete: the number types and the functions on
+  them.
 
 **The double rule**, checked on the include graph by the CI's Architecture job on every pull request:
 
 1. A library never includes a library of a higher stratum: `complex` (M2) cannot include `elementary`
-   (M4), whatever it would gain; within a stratum, the includes are declared and acyclic.
-2. Theories (L1) and the substrate (L2) ignore each other.
-3. Theories (L1), constructions (L4) and physics (L5) include no concrete number type (L3), except
-   through a named specialization.
+   (M4), whatever it would gain.
+2. The theories (M0, M1) include no library of the substrate.
+3. A generic library includes no concrete library of the strata, except through a named
+   specialization.
+4. Every dependency between libraries is declared where the library is built, and every declaration
+   is used; the declared dependencies have no cycle.
 
 **What it means for a user.** Including a library brings only what lies below it, so a header costs
 what its notions need. And when two libraries must work together — the functions of `elementary` on
@@ -87,9 +91,9 @@ by the type: with the headers of the two libraries, in any order, `lever::exp(z,
 lever::approximate)` works on a `lever::complex<double>`, and never needs a third header to include
 by hand (charter §5.2).
 
-Each library declares its domain and its coordinates where it is built, `lever_add_library(<name>
-DOMAIN numbers LEVEL L3 STRATUM M2)` in `include/lever/<name>/CMakeLists.txt`, the single source of
-the checks.
+Each library declares its domain, its stratum, the generic mark and its dependencies where it is
+built, `lever_add_library(<name> DOMAIN linear_algebra STRATUM M3 GENERIC DEPENDS algebra)` in
+`include/lever/notions/<name>/CMakeLists.txt`, the single source of the checks.
 
 ## Libraries, by domain
 
@@ -100,67 +104,67 @@ This index is written from the libraries' declarations and from the title of eac
 <!-- index: begin -->
 ### Foundations
 
-| Library | Level, stratum | What it gives |
+| Library | Stratum | What it gives |
 |---|---|---|
-| [`logic`](logic/README.md) | L1, M0 | truth that may not be decided |
-| [`sets`](sets/README.md) | L1, M0 | intervals with honest membership |
+| [`logic`](logic/README.md) | M0, generic | truth that may not be decided |
+| [`sets`](sets/README.md) | M0, generic | intervals with honest membership |
 
 ### Numbers
 
-| Library | Level, stratum | What it gives |
+| Library | Stratum | What it gives |
 |---|---|---|
-| [`bigint`](bigint/README.md) | L2, substrate | natural numbers without bound |
-| [`fpa`](fpa/README.md) | L2, substrate | floating-point arithmetic |
-| [`numbers`](numbers/README.md) | L2, substrate | named mathematical constants |
-| [`certified`](certified/README.md) | L3, M2 | real numbers known by an enclosure |
-| [`complex`](complex/README.md) | L3, M2 | K[i] over a ring or a number type |
-| [`integer`](integer/README.md) | L3, M2 | ℤ, closed and exact |
-| [`modular`](modular/README.md) | L3, M2 | ℤ/nℤ and the prime fields |
-| [`rational`](rational/README.md) | L3, M2 | ℚ, closed and exact |
-| [`real`](real/README.md) | L3, M2 | computable real numbers |
+| [`bigint`](bigint/README.md) | substrate | natural numbers without bound |
+| [`fpa`](fpa/README.md) | substrate | floating-point arithmetic |
+| [`numbers`](numbers/README.md) | substrate | named mathematical constants |
+| [`certified`](certified/README.md) | M2 | real numbers known by an enclosure |
+| [`complex`](complex/README.md) | M2 | K[i] over a ring or a number type |
+| [`integer`](integer/README.md) | M2 | ℤ, closed and exact |
+| [`modular`](modular/README.md) | M2 | ℤ/nℤ and the prime fields |
+| [`rational`](rational/README.md) | M2 | ℚ, closed and exact |
+| [`real`](real/README.md) | M2 | computable real numbers |
 
 ### Algebra
 
-| Library | Level, stratum | What it gives |
+| Library | Stratum | What it gives |
 |---|---|---|
-| [`algebra`](algebra/README.md) | L1, M1 | structures by explicit opt-in |
-| [`polynomial`](polynomial/README.md) | L4, M3 | K[X] over a ring |
+| [`algebra`](algebra/README.md) | M1, generic | structures by explicit opt-in |
+| [`polynomial`](polynomial/README.md) | M3, generic | K[X] over a ring |
 
 ### Linear algebra
 
-| Library | Level, stratum | What it gives |
+| Library | Stratum | What it gives |
 |---|---|---|
-| [`mdarray`](mdarray/README.md) | L2, substrate | multidimensional arrays and the index notation |
-| [`linear`](linear/README.md) | L4, M3 | Kⁿ and the matrices over any field |
+| [`mdarray`](mdarray/README.md) | substrate | multidimensional arrays and the index notation |
+| [`linear`](linear/README.md) | M3, generic | Kⁿ and the matrices over any field |
 
 ### Analysis
 
-| Library | Level, stratum | What it gives |
+| Library | Stratum | What it gives |
 |---|---|---|
-| [`elementary`](elementary/README.md) | L3, M4 | correctly rounded elementary functions |
-| [`measure_theory`](measure_theory/README.md) | L4, M4 | measures on the line with exact masses |
-| [`special`](special/README.md) | L3, M4 | special functions with published bounds |
+| [`elementary`](elementary/README.md) | M4 | correctly rounded elementary functions |
+| [`measure_theory`](measure_theory/README.md) | M4, generic | measures on the line with exact masses |
+| [`special`](special/README.md) | M4 | special functions with published bounds |
 
 ### Probability
 
-| Library | Level, stratum | What it gives |
+| Library | Stratum | What it gives |
 |---|---|---|
-| [`generators`](generators/README.md) | L2, substrate | sources of random bits |
-| [`random`](random/README.md) | L3, M3 | draws with an exact law |
-| [`probability`](probability/README.md) | L3, M5 | laws and random variables |
+| [`generators`](generators/README.md) | substrate | sources of random bits |
+| [`random`](random/README.md) | M3 | draws with an exact law |
+| [`probability`](probability/README.md) | M5 | laws and random variables |
 
 ### Metrology
 
-| Library | Level, stratum | What it gives |
+| Library | Stratum | What it gives |
 |---|---|---|
-| [`quantity`](quantity/README.md) | L5, P0 | physical quantities |
+| [`quantity`](quantity/README.md) | P0, generic | physical quantities |
 
 ### Infrastructure
 
-| Library | Level, stratum | What it gives |
+| Library | Stratum | What it gives |
 |---|---|---|
-| [`core`](core/README.md) | L0 | what every library relies on |
-| [`version`](version/README.md) | L0 | the version of C++ LEVER |
+| [`core`](core/README.md) | — | what every library relies on |
+| [`version`](version/README.md) | — | the version of C++ LEVER |
 <!-- index: end -->
 
 A library without a link is not documented yet: its headers describe it meanwhile

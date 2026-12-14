@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/modular/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/modular/README.md sha256:4b809ecf9f65 -->
+<!-- translation-of: docs/modular/README.md sha256:241aca3c4948 -->
 
-Niveau L3, strate M2. En-tête `<lever/modular>`, cible CMake `lever::modular` (elle utilise
+Strate M2. En-tête `<lever/modular>`, cible CMake `lever::modular` (elle utilise
 `integer`). Exemple : [`examples/modular/congruences.cpp`](../../examples/modular/congruences.cpp).
 
 ## `lever::modular<n>` — `notions/modular/modular.hpp`
