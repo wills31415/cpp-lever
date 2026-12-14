@@ -10,9 +10,10 @@ Each one is keyed by a run id, its kind and its subject (the job, or the pull re
   attempts). A failure at the circuit-rules step or at the release gate depends on the pull
   request and the issues, not on the commit; a failed required check that only aggregates failed
   or cancelled jobs is not a verdict of its own. Key: each failing run.
-- lost: a job of a CI run whose runner was lost (the provider says so in an annotation: the runner
-  lost communication with the server, or received a shutdown signal); its failure is not a verdict
-  of the code. Key: the run.
+- lost: a job of a CI run left without its runner (the provider says so in an annotation: the
+  runner lost communication with the server, or received a shutdown signal, or no runner acquired
+  the job, which the provider then cancels without a step); its failure is not a verdict of the
+  code. Key: the run.
 - rerun: a run attempt > 1 whose previous attempt failed elsewhere than at the circuit rules or
   the release gate (re-running those is the reconciliation's design). Key: the run.
 - duplicate: a head commit tested twice by the events of pull requests: a second `pull_request`
@@ -69,7 +70,7 @@ FORMER_STEP = "CI anomalies logged"
 # Kind -> the title of its issue.
 KINDS = {
     "timeout": "job stopped at its time limit",
-    "lost": "runner lost during a job",
+    "lost": "job left without its runner",
     "unstable": "unstable verdict",
     "rerun": "run re-run after a failure",
     "duplicate": "commit tested twice",
@@ -80,9 +81,11 @@ KINDS = {
 # The provider's annotation on a job stopped at its time limit (its conclusion is `cancelled`).
 TIMEOUT_MARK = "exceeded the maximum execution time"
 
-# The provider's annotations on a job whose runner was lost (its conclusion is `failure` or
-# `cancelled`; every remaining step, post steps included, fails).
-LOST_MARKS = ("lost communication with the server", "received a shutdown signal")
+# The provider's annotations on a job left without its runner: lost during the job (its conclusion
+# is `failure` or `cancelled`; every remaining step, post steps included, fails), or never given to
+# it (the provider cancels the job after its attempts; it has no step and no log).
+NOT_ACQUIRED_MARK = "was not acquired by Runner"
+LOST_MARKS = ("lost communication with the server", "received a shutdown signal", NOT_ACQUIRED_MARK)
 
 FAILED = ("failure", "cancelled", "timed_out")
 
@@ -256,8 +259,9 @@ class History:
                     note = next((m for m in notes if any(k in m for k in LOST_MARKS)), None)
                     if note:
                         took = instant(job["completed_at"]) - instant(job["started_at"])
+                        what = "no runner took the job in" if NOT_ACQUIRED_MARK in note else "runner lost after"
                         out.append(self.anomaly(run, "lost", job["name"],
-                                                f"runner lost after {minutes(took)} (attempt {job.get('run_attempt', 1)}); "
+                                                f"{what} {minutes(took)} (attempt {job.get('run_attempt', 1)}); "
                                                 f"annotation: \"{note.strip()}\""))
         return out
 

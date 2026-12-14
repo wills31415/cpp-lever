@@ -118,6 +118,15 @@ class Lost(unittest.TestCase):
         notes = {11: ["The runner has received a shutdown signal."]}
         self.assertEqual(kinds(find([run(1, "a", 0, "cancelled", end=20)], jobs=jobs, notes=notes)), [(1, "lost")])
 
+    def test_job_that_no_runner_acquired(self):
+        # Run 49337085633 (issue #165): cancelled by the provider after 15 minutes, with no step.
+        jobs = {1: [job(11, "Plan"), job(12, "FMA · A", "cancelled", [], end=16), job(13, "Gate", "failure", ["Gate"], end=17)]}
+        notes = {12: ["The job was not acquired by Runner of type hosted even after multiple attempts"]}
+        found = find([run(1, "a", 0, "failure", end=17)], jobs=jobs, notes=notes)
+        self.assertEqual(kinds(found), [(1, "lost")])
+        self.assertEqual(found[0].job, "FMA · A")
+        self.assertIn("no runner took the job in", found[0].detail)
+
     def test_code_failure_is_not_a_lost_runner(self):
         notes = {12: ["Process completed with exit code 1."]}
         self.assertEqual(find([run(1, "a", 0, "failure")], jobs={1: code_failure(10)}, notes=notes), [])
