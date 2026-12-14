@@ -202,7 +202,17 @@ constexpr T correct_modulus(double a, double b) noexcept {
     } else {
         estimate = unfused_mul(root, two_to<double>(k));
     }
-    T q = std::is_same_v<T, float> ? elementary_functions::detail::to_float(estimate) : static_cast<T>(estimate);
+    // The candidate in T: by the library's conversion for float, which gives +∞ from the overflow
+    // threshold on; by the built-in one for double, exact. Two statements and not the two arms of one
+    // expression: for float the arm of the built-in conversion would still be compiled, and MSVC's
+    // optimizer, which sees the largest double reach it, reports an overflow in constant arithmetic
+    // (C4756 under /O1, issue #161).
+    T q{};
+    if constexpr (std::is_same_v<T, float>) {
+        q = elementary_functions::detail::to_float(estimate);
+    } else {
+        q = static_cast<T>(estimate);
+    }
     if (!(q <= largest)) {
         q = largest;
     }
