@@ -239,21 +239,29 @@ semantic versioning) will be set before v1.
 
 ### 5.1 The stratum and the generic mark
 
-- **Content stratum** (mathematical order): M0 Logic and sets; M1 Mother structures (order,
-  general algebra, core of topology, categories as vocabulary); M2 Numbers; M3 Composite
-  structures; M4 Analysis; M5 Branches: what requires, beyond analysis, one more notion
-  (differential geometry, probability…), with no order among them; P0 Metrology; P1 Spacetime; P2
-  Theories; P3 Independent domains. Outside the strata, below them: the core, then the substrate
-  (machine computation: `fpa`, big integers, mdarray, generators, execution layer).
+- **Content stratum** (mathematical order). A stratum holds what the definition of its object
+  requires (§5.2, item 7): M0 Logic and sets — truth values and sets; M1 Mother structures —
+  axioms, with no model (order, general algebra, core of topology, categories as vocabulary); M2
+  Numbers — a number system built with no polynomial and no matrix (the integers, quotients,
+  fractions, completion, pairs, enclosures); M3 Finite mathematics — finitely many numbers or
+  elements, with no limit (polynomials, matrices, graphs, finite draws, and the numbers that need
+  them: finite fields, algebraic numbers); M4 Analysis — a limit (convergence, derivative,
+  integral, series, measure); M5 Branches — beyond analysis, one more notion (differential
+  geometry, probability…), with no order among them; P0 Metrology; P1 Spacetime; P2 Theories; P3
+  Independent domains. Outside the strata: the core, on which everything stands, and the
+  substrate, placed by need and not by its object — what the others are built on (machine
+  computation: `fpa`, big integers, mdarray, generators, execution layer), whatever its
+  mathematics. The order is a diamond at its base: the substrate and the theories (M0, M1) both stand on the
+  core and ignore each other; the numbers (M2) stand on both.
 - **The generic mark** (nature of the code): a generic library names no concrete type of numbers;
   it is written over the theories — the strata M0 and M1, generic themselves. The others are
   concrete: the number types, the realizers of ef and sf.
 
 The letters: M for mathematics, P for physics.
 
-**Double rule**, checked on the include graph: never an include from a higher stratum; the
-theories include no library of the substrate; a generic library includes no concrete library of
-the strata except through a named specialization. **Every dependency between libraries is declared**, and every declaration is used:
+**Double rule**, checked on the include graph: never an include against the order of the strata —
+from a higher stratum, or between the substrate and the theories —; a generic library includes no
+concrete library of the strata except through a named specialization. **Every dependency between libraries is declared**, and every declaration is used:
 what a library includes is written in its declaration (the core excepted, which all include),
 checked both ways and acyclic. Domain, stratum, generic mark and dependencies are metadata of
 `lever_add_library`. Indicators in CI: depth of the graph, include utilization rate, strongly
@@ -282,6 +290,12 @@ only.
    type brings its functions and its text, a structure its conformance suite. A notion that stands
    higher than its mathematics requires is only less reusable: it moves down when a lower library
    needs it.
+8. **A function applied to a type of another library lives with the function or with the type,
+   never elsewhere.** With the function, when it is written on what the type declares by a
+   protocol (its parts, its bounds, its elements): it then holds for every type that declares it,
+   those of the user included, and its library does not include the type's. With the type, when
+   its algorithm needs the representation of the type: the type then brings the function (item 7).
+   Never in a third library (item 6).
 
 ### 5.3 Symbolic level
 

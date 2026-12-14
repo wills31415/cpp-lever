@@ -4500,3 +4500,150 @@ tries every notion: it guards against forgetting, not against a thin test. With 
 the rule "a generic library includes no concrete library" is, for genericity, an early warning;
 its other roles (the cost, the direction between two libraries) are the next lines of the review.
 
+## S68 — A function applied to a type of another library lives with the function or with the type (2026-12-14, decided by the user)
+
+**Why.** Last line of the review of S66: the rule "a generic library includes no concrete library"
+also fixes beforehand the direction between two libraries, and no written rule said where a
+function of one library applied to a type of another lives. The decisions had always gone the same
+way, case by case (S53, S60, S62):
+
+| A function on a type of another library | Where it lives | Why |
+|---|---|---|
+| `exp` of a complex number, of an enclosure | with the function (`elementary`) | written on the parts or the bounds, which the type declares by a protocol of `core` |
+| `exp` of an array, of a random variable | with the function (`elementary`) | one protocol (`lever_map`) for every family |
+| the draws of exact integers and fractions | with the function (`random`) | the protocol of exact numbers |
+| `exp` of a real number | with the type (`real`) | its algorithm computes on the balls of the real |
+| the decimal text of an integer | with the type (`integer`) | written on its words |
+
+**Decided with the user**: the rule enters the charter (§5.2, item 8). With the function, when it
+is written on what the type declares by a protocol: it then holds for every type that declares
+it, those of the user included, and its library does not include the type's. With the type, when
+its algorithm needs the representation of the type. Never in a third library (item 6).
+
+**What it decides.** The gamma function of a real number computes on the representation of the
+real: with `real` (whose budget is raised, or beside which a second library is created, when the
+cost says so); `special` never includes `real`. A fraction-free determinant over the integers is
+written on the operations of a ring: with `linear`, for every ring, those of the user included. A
+type of the user that declares the protocol of complex numbers receives every function of
+`elementary`.
+
+**Set aside.** Always with the type: `complex` (M2) would hold the exponential and the sine, whose
+algorithms are those of `elementary` (M4) — impossible without a copy. Always with the function:
+`elementary` would include `real`, and every user of `exp(double)` would pay 1 700 M instructions
+more.
+
+**Open.** Generic code that needs `exp` or `sqrt` on its number type: it cannot include
+`elementary`, a concrete library, and the functions have no name declared below it. It is where
+the rule on the includes of a generic library is too wide (S66: the charter says "no concrete
+*type*", the check refuses every header of a concrete library).
+
+## S69 — The review of the two rules on includes: one kept, one said as the shape of the order (2026-12-14, decided by the user)
+
+**Why.** S66 kept the two rules that the technical levels checked and listed how to review them,
+as the user asked: each guarded something else from afar. The three direct checks now exist — a
+compile budget per library (S66), a test of each generic library with types of a user (S67, whose
+first run found a defect in `quantity`), and the rule that says where a function applied to a
+type of another library lives (S68). What becomes of the two rules:
+
+**Decided with the user.**
+
+1. **"A generic library includes no concrete library of the strata" is kept.** It is the part of
+   S68 that a machine checks: `linear` never includes `rational` to treat it apart. Its way out
+   exists and stays: a line marked `// lever: specialization`, which a reviewer sees.
+2. **Generic code that needs the functions of analysis on machine numbers** — `exp`, `sqrt` of a
+   `double`, which live in `elementary`, a concrete library — includes their notion on such a
+   marked line. Its genericity is guarded by its test with types of a user, its cost by its
+   budget. Set aside for now: the names of the functions declared below, as objects that find
+   their realization (generic code would include only the names, and the user the realization):
+   a heavier design of `elementary`'s interface, to take up when a real library shows the need,
+   with measures.
+3. **"The theories include no library of the substrate" is no rule of its own: it is the shape of
+   the order of the strata**, which is a diamond at its base (the charter said so of the levels).
+   The substrate and the theories (M0, M1) both stand on the core and ignore each other; the
+   numbers (M2) stand on both. Nothing changes in what is checked: the checker reports it under the
+   order of the strata (rule 1). Set aside: dropping it — the budget of `algebra` would refuse an
+   expensive library of the substrate, and let a cheap one in.
+
+The double rule, as the charter now states it (§5.1): never an include against the order of the
+strata; a generic library includes no concrete library except through a named specialization;
+every dependency is declared.
+
+## S70 — No negative promise yet; what a library reaches is shown (2026-12-14, decided by the user)
+
+**Why.** Two of the studies of S64 proposed promises in the declarations — "this library never
+reaches `fpa`" —, checked on everything a library includes, itself or through its dependencies.
+What they would add to S64: `DEPENDS` shows the direct dependencies only, and what a library
+reaches may grow with no change of its own declaration. If `integer` included `fpa` one day, the
+declaration of `rational` would not move, every user of `rational` would compile `fpa`, and its
+budget would say nothing while the cost stays under twice the probe.
+
+But such a promise is an indirect guard again, like the two rules reviewed in S69: `integer NEVER
+fpa` would not keep `integer` from computing on `double` itself; exactness is checked by tests,
+cost by budgets; and no precise invariant asks for one today (the study that measured them counted
+promises, not their use).
+
+**Decided with the user.**
+
+1. **No negative promise for now.** The mechanism — a list in `lever_add_library`, checked on the
+   transitive closure by the double rule — is some twenty lines, to add the day a real invariant
+   asks for it.
+2. **What a change adds to the reach of each library is shown** in every pull request
+   (`ci/project/reach.py`, Plan job, never blocking): "`rational` now reaches `fpa` (through
+   `integer`)". Set aside: nothing at all — a reach that grows through a dependency would be seen
+   by no one.
+
+## S71 — What enters each stratum; M3 is "Finite mathematics"; the substrate is placed by need (2026-12-14, decided by the user)
+
+**Why.** The rule of the object (charter §5.2, item 7; S63) places a library in the lowest stratum
+where its object can be defined, and the strata bore names of fields ("Analysis", "Randomness"),
+which is how `random` had been placed. A stratum has to say what the definition of an object may
+require. A first table of criteria was attacked by one of the studies of S64, which was right on
+two points: read literally it did not give the declared stratum of the substrate's libraries
+(`bigint` holds ℕ, `numbers` holds π), and it sent every number system "by extension" to M2, where
+finite fields and algebraic numbers need polynomials.
+
+**Decided with the user.** What enters each stratum, written in the charter (§5.1):
+
+| Stratum | Name | Its object's definition requires |
+|---|---|---|
+| M0 | Logic and sets | truth values and sets |
+| M1 | Mother structures | axioms, with no model |
+| M2 | Numbers | a number system built with no polynomial and no matrix: the integers, quotients, fractions, completion, pairs, enclosures |
+| M3 | Finite mathematics (was "Composite structures") | finitely many numbers or elements, with no limit |
+| M4 | Analysis | a limit: convergence, derivative, integral, series, measure |
+| M5 | Branches | beyond analysis, one more notion (S65) |
+
+1. **M3 is named "Finite mathematics"**: "Composite structures" said the polynomials and the
+   matrices, not the graphs, the finite draws or the meshes.
+2. **The substrate is placed by need, not by its object**: what the others are built on, machine
+   computation, whatever its mathematics. It is said, where a criterion of object would pretend to
+   put it there.
+3. **A number that needs polynomials or matrices is in M3**: the domain of numbers spans M2 and M3,
+   as most domains span several strata.
+4. `linear` and `polynomial` include nothing above M1: they stand in M3 by their object, a finite
+   family of elements, not by what they include — the rule of S63.
+
+**The cases that serve as marks.**
+
+| Object | Stratum | Reason |
+|---|---|---|
+| ℝ | M2 | a number system, though defined by completion; M4 begins when limits are taken with the numbers |
+| the exponential of a real number | M2 | computed from the reals alone, it comes with them (S53, S63) |
+| finite fields with pᵏ elements, algebraic numbers | M3 | defined with polynomials |
+| determinant, rank, Gaussian elimination | M3 | finite and exact |
+| eigenvalues, the exponential of a matrix | M4 | limits |
+| exact isolation of roots (Sturm) / Newton's method | M3 / M4 | finite / a limit |
+| discrete Fourier transform over a finite field / Fourier series | M3 / M4 | exact and finite / limits |
+| exact linear programming / gradient descent | M3 / M4 | finite / a limit |
+| a draw in a finite set | M3 | no limit and no measure (S63) |
+| a measure | M4 | countable additivity is a limit, though the masses of `measure_theory` are exact |
+| a probability law | M5 | a measure, and the notion of law |
+
+**Set aside.** M2 and M3 merged into one stratum of exact finite mathematics, which one study
+proposed: a promise would go that holds today and in the whole plan — a number type includes
+neither the matrices nor the polynomials. No criteria at all.
+
+**Left as it is**: the order of the physical strata P0 to P3 (physics comes last: to review when
+a second physical library is written; the study found that units, spacetime and theories read one
+another in another library of physics).
+
