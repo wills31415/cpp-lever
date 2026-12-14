@@ -76,7 +76,7 @@ class Strata(Fixture):
                           "declaring it in DEPENDS (double_rule.py --write writes it)"])
 
     def test_metrology_is_above_every_mathematical_stratum(self):
-        self.assertEqual(self.rules([library("random", "L4", "M7", "units"), library("units", "L5", "P0")],
+        self.assertEqual(self.rules([library("random", "L4", "M5", "units"), library("units", "L5", "P0")],
                                     {"lever/random": includes("lever/units")}), [1])
 
     def test_depends_on_higher_stratum_refused(self):
@@ -220,13 +220,13 @@ class StrataIndicators(Fixture):
 
     def test_gaps_widest_first(self):
         libraries = [library("core", "L0", "none"), library("order", "L1", "M1"), library("integer", "L3", "M2", "order"),
-                     library("draws", "L3", "M6"), library("laws", "L3", "M6", "draws", "integer")]
+                     library("draws", "L3", "M5"), library("laws", "L3", "M5", "draws", "integer")]
         checker, found = self.check(libraries, {"lever/notions/integer/a.hpp": includes("lever/order"),
                                                 "lever/notions/draws/a.hpp": includes("lever/core"),
                                                 "lever/notions/laws/a.hpp": includes("lever/draws", "lever/integer")})
         self.assertEqual(found, [])
         rows = [row for row in checker.indicators() if row[0].startswith("Stratum of")]
-        self.assertEqual(rows, [("Stratum of draws", "declared M6, includes at most the core only"),      # 8 strata
+        self.assertEqual(rows, [("Stratum of draws", "declared M5, includes at most the core only"),      # 7 strata
                                 ("Stratum of order", "declared M1, includes at most the core only"),      # 3
                                 ("Stratum of integer", "declared M2, includes at most M1")])              # 1
 

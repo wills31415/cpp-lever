@@ -2,7 +2,7 @@
 
 > Traduction française de [`README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: README.md sha256:136f0541939c -->
+<!-- translation-of: README.md sha256:c5e099739781 -->
 
 **Library for Exact, Verified and Elegant Reasoning** — une bibliothèque C++23 de mathématiques et
 de physique, bâtie sur les mathématiques d'abord et la physique en dernier.
@@ -65,7 +65,7 @@ LEVER est un ensemble de **bibliothèques**, chacune un dossier de `include/leve
 CMake `lever::<bibliothèque>`, classées par **domaine** (un champ des mathématiques ou de la
 physique : nombres, algèbre linéaire, probabilités…). Chaque bibliothèque a deux coordonnées : un
 **niveau technique** (L0 noyau à L5 physique : la nature de son code) et une **strate de contenu**
-(M0 logique et ensembles à M7, puis P0 à P3 pour la physique : la place de ses notions dans l'ordre
+(M0 logique et ensembles à M5, puis P0 à P3 pour la physique : la place de ses notions dans l'ordre
 des mathématiques). Une bibliothèque n'inclut que des strates plus basses, vérifié à chaque pull
 request ; deux bibliothèques qui travaillent ensemble partagent un protocole défini en dessous des
 deux, jamais un en-tête à inclure à la main. Le détail, et les bibliothèques par domaine, sont dans

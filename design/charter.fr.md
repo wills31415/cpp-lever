@@ -2,7 +2,7 @@
 
 > Traduction française de [`design/charter.md`](charter.md), qui est la source et fait référence.
 
-<!-- translation-of: design/charter.md sha256:9b7890ff97c1 -->
+<!-- translation-of: design/charter.md sha256:65a372c4f3fb -->
 
 Statut : charte confrontée à une recherche documentaire,
 décisions 1 à 30 tranchées avec l'utilisateur. À figer après le squelette vertical, qui doit
@@ -251,7 +251,8 @@ d'aléa et sa sémantique des valeurs exceptionnelles. Une politique de stabilit
   Physique.
 - **Strate de contenu** (ordre mathématique) : M0 Logique et ensembles ; M1 Structures mères (ordre,
   algèbre générale, noyau de topologie, catégories comme vocabulaire) ; M2 Nombres ; M3 Structures
-  composées ; M4 Analyse ; M5 Géométrie ; M6 Aléa ; M7 Branches indépendantes ; P0 Métrologie ; P1
+  composées ; M4 Analyse ; M5 Branches : ce qui demande, en plus de l'analyse, une notion de plus
+  (géométrie différentielle, probabilités…), sans ordre entre elles ; P0 Métrologie ; P1
   Espace-temps ; P2 Théories ; P3 Domaines indépendants. Le substrat est hors strate.
 
 Les lettres : L pour level, M pour mathematics, P pour physics.
@@ -267,7 +268,7 @@ composantes fortement connexes. Repli si impraticable : niveaux seuls.
 ### 5.2 Placement
 
 1. Topologie scindée (noyau en M1, reste en M3–M4).
-2. Catégories : vocabulaire en M1, théorie avancée en M7.
+2. Catégories : vocabulaire en M1 ; la théorie, là où son objet se définit (point 7).
 3. Nombres après les structures mères (`rational` adhère à `field` ; ℝ par complétion).
 4. Algorithmes dans le domaine du problème qu'ils résolvent (pas de domaine « numérique »).
 5. Toute la métrologie en P0, plusieurs systèmes d'unités (SI, naturelles, gaussiennes) comme
