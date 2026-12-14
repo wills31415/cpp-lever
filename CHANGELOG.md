@@ -2,6 +2,18 @@
 
 Assembled at each release from the fragments in `changelog.d/`.
 
+## [0.5.0] — 2026-12-14
+
+### Breaking changes
+
+- Five libraries are renamed to whole words — their header, their CMake target and their page: `<lever/linear>` becomes `<lever/linear_algebra>`, `<lever/elementary>` `<lever/elementary_functions>`, `<lever/special>` `<lever/special_functions>`, `<lever/fpa>` `<lever/floating_point_arithmetic>` and `<lever/bigint>` `<lever/big_integers>` (targets `lever::linear_algebra`…). The namespaces `lever::fpa` and `lever::bigint` become `lever::floating_point_arithmetic` and `lever::big_integers`, with the recommended aliases `fpa` and `bigint` (`namespace fpa = lever::floating_point_arithmetic;`); nothing else changes in `lever::`. The recommended alias of `lever::probability` is `proba`. A library now declares the one alias of its namespace, and the documentation uses no other.
+- One public header per library, without extension, as in the standard library: `#include <lever/rational>`. `<lever/rational.hpp>` and the headers of the notions (`<lever/rational/rational.hpp>`) are gone: the notions live under `include/lever/notions/`, for the libraries themselves, and a user includes libraries only. The headers are files of the repository, so a bare include path (`-I include`) works without CMake. With it: the decimal writing and reading come with their number library (`<lever/bigint>`, `<lever/integer>`, `<lever/rational>`); the conformance suites come with theirs (`<lever/algebra>`, `<lever/sets>`, `<lever/measure_theory>`) and their report is data, `report.axiom` and `report.counterexample` (the indices of the samples) replacing the text `report.failure`; the version is the new library `<lever/version>` (macros and `lever::version`, usable under any options and from C++17), no longer part of `<lever/core>`, which now gives every protocol of the core (design/decisions.md S61, S62).
+- `<lever/random/integer.hpp>` and `<lever/random/rational.hpp>` are removed (bridge headers, which charter §5.2 forbids): the draws over exact numbers — `uniform_below(n, g)`, `uniform_int(a, b, g)` over `lever::integer`, `bernoulli_trial(p, g)` over `lever::rational` — come with `<lever/random>` and the header of the number type, in any order, through the new protocols of exact numbers of the core (a type of the user may declare them); the same draws, the same bits (design/decisions.md S60).
+
+### Fixes
+
+- Quantities over a field written by the user: a conversion between units whose exact factor does not fit in an `int` (one astronomical unit times one hour, in metre seconds) gave a wrong value under GCC and Clang, and did not compile under MSVC with warnings as errors, when the field is constructible from `int` only — which is all that `lever::field` asks. The factor is now built with the operations of the field. Found by the new tests of every generic library with types written as a user would write them (`tests/support/foreign.hpp`), which the CI now requires of each library marked `GENERIC`.
+
 ## [0.4.0] — 2026-12-11
 
 ### Breaking changes
