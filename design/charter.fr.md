@@ -2,7 +2,7 @@
 
 > Traduction française de [`design/charter.md`](charter.md), qui est la source et fait référence.
 
-<!-- translation-of: design/charter.md sha256:1ef11282ca3d -->
+<!-- translation-of: design/charter.md sha256:03cfb7e5df22 -->
 
 Statut : charte confrontée à une recherche documentaire,
 décisions 1 à 30 tranchées avec l'utilisateur. À figer après le squelette vertical, qui doit
@@ -245,13 +245,19 @@ d'aléa et sa sémantique des valeurs exceptionnelles. Une politique de stabilit
 
 ### 5.1 La strate et la marque générique
 
-- **Strate de contenu** (ordre mathématique) : M0 Logique et ensembles ; M1 Structures mères (ordre,
-  algèbre générale, noyau de topologie, catégories comme vocabulaire) ; M2 Nombres ; M3 Structures
-  composées ; M4 Analyse ; M5 Branches : ce qui demande, en plus de l'analyse, une notion de plus
-  (géométrie différentielle, probabilités…), sans ordre entre elles ; P0 Métrologie ; P1
-  Espace-temps ; P2 Théories ; P3 Domaines indépendants. Hors strate : le noyau, sur lequel tout
-  repose, et le substrat (le calcul machine : `fpa`, grands entiers, mdarray, générateurs, couche
-  d'exécution). L'ordre est un losange à sa base : le substrat et les théories (M0, M1) reposent
+- **Strate de contenu** (ordre mathématique). Une strate reçoit ce que demande la définition de son
+  objet (§5.2, point 7) : M0 Logique et ensembles — des valeurs de vérité et des ensembles ; M1
+  Structures mères — des axiomes, sans modèle (ordre, algèbre générale, noyau de topologie,
+  catégories comme vocabulaire) ; M2 Nombres — un système de nombres construit sans polynôme ni
+  matrice (les entiers, quotients, fractions, complétion, paires, encadrements) ; M3 Mathématiques
+  finies — un nombre fini de nombres ou d'éléments, sans limite (polynômes, matrices, graphes,
+  tirages finis, et les nombres qui en ont besoin : corps finis, nombres algébriques) ; M4 Analyse
+  — une limite (convergence, dérivée, intégrale, série, mesure) ; M5 Branches — en plus de
+  l'analyse, une notion de plus (géométrie différentielle, probabilités…), sans ordre entre elles ;
+  P0 Métrologie ; P1 Espace-temps ; P2 Théories ; P3 Domaines indépendants. Hors strate : le noyau,
+  sur lequel tout repose, et le substrat, placé par besoin et non par son objet — ce sur quoi les
+  autres sont bâties (le calcul machine : `fpa`, grands entiers, mdarray, générateurs, couche
+  d'exécution), quelles que soient ses mathématiques. L'ordre est un losange à sa base : le substrat et les théories (M0, M1) reposent
   tous deux sur le noyau et s'ignorent ; les nombres (M2) reposent sur les deux.
 - **La marque générique** (nature du code) : une bibliothèque générique ne nomme aucun type de
   nombres concret ; elle est écrite sur les théories — les strates M0 et M1, elles-mêmes

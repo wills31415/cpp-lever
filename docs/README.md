@@ -59,14 +59,20 @@ Three words (design/decisions.md S61, S62; charter §5):
 Each library has a stratum, and may bear the generic mark (charter §5.1). The letters: M for
 mathematics, P for physics.
 
-- **The content stratum** says where the library's notions stand in the order of mathematics: **M0**
-  Logic and sets; **M1** Mother structures (order, general algebra, the core of topology); **M2**
-  Numbers; **M3** Composite structures; **M4** Analysis; **M5** Branches (what requires, beyond
-  analysis, one more notion: differential geometry, probability…; no order among them); then **P0**
-  Metrology, **P1** Spacetime, **P2** Theories, **P3** Independent domains. Two kinds of libraries
-  stand outside the strata: the core (contracts, compiler options, the protocols), on which
-  everything stands, and the substrate (the machinery of machine computation: big integers,
-  floating-point arithmetic, arrays, generators, constants). The order is a diamond at its base: the
+- **The content stratum** says where the library's notions stand in the order of mathematics, by
+  what the definition of its object requires: **M0** Logic and sets (truth values and sets); **M1**
+  Mother structures (axioms, with no model: order, general algebra, the core of topology); **M2**
+  Numbers (a number system built with no polynomial and no matrix: integers, quotients, fractions,
+  the real numbers, pairs, enclosures); **M3** Finite mathematics (finitely many numbers or
+  elements, with no limit: polynomials, matrices, finite draws — and the numbers that need them,
+  such as finite fields); **M4** Analysis (a limit: convergence, derivative, integral, measure);
+  **M5** Branches (beyond analysis, one more notion: differential geometry, probability…; no order
+  among them); then **P0** Metrology, **P1** Spacetime, **P2** Theories, **P3** Independent domains.
+  A domain may therefore span several strata: the determinant of a matrix is finite mathematics,
+  its eigenvalues are analysis. Two kinds of libraries stand outside the strata: the core
+  (contracts, compiler options, the protocols), on which everything stands, and the substrate,
+  placed by need and not by its object — what the others are built on, the machinery of machine
+  computation (big integers, floating-point arithmetic, arrays, generators, constants). The order is a diamond at its base: the
   substrate and the theories (M0, M1) both stand on the core and ignore each other; the numbers (M2)
   stand on both.
 - **The generic mark** says what kind of code a library is. A generic library names no concrete

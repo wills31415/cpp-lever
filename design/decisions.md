@@ -4592,3 +4592,58 @@ promises, not their use).
    `integer`)". Set aside: nothing at all — a reach that grows through a dependency would be seen
    by no one.
 
+## S71 — What enters each stratum; M3 is "Finite mathematics"; the substrate is placed by need (2026-12-14, decided by the user)
+
+**Why.** The rule of the object (charter §5.2, item 7; S63) places a library in the lowest stratum
+where its object can be defined, and the strata bore names of fields ("Analysis", "Randomness"),
+which is how `random` had been placed. A stratum has to say what the definition of an object may
+require. A first table of criteria was attacked by one of the studies of S64, which was right on
+two points: read literally it did not give the declared stratum of the substrate's libraries
+(`bigint` holds ℕ, `numbers` holds π), and it sent every number system "by extension" to M2, where
+finite fields and algebraic numbers need polynomials.
+
+**Decided with the user.** What enters each stratum, written in the charter (§5.1):
+
+| Stratum | Name | Its object's definition requires |
+|---|---|---|
+| M0 | Logic and sets | truth values and sets |
+| M1 | Mother structures | axioms, with no model |
+| M2 | Numbers | a number system built with no polynomial and no matrix: the integers, quotients, fractions, completion, pairs, enclosures |
+| M3 | Finite mathematics (was "Composite structures") | finitely many numbers or elements, with no limit |
+| M4 | Analysis | a limit: convergence, derivative, integral, series, measure |
+| M5 | Branches | beyond analysis, one more notion (S65) |
+
+1. **M3 is named "Finite mathematics"**: "Composite structures" said the polynomials and the
+   matrices, not the graphs, the finite draws or the meshes.
+2. **The substrate is placed by need, not by its object**: what the others are built on, machine
+   computation, whatever its mathematics. It is said, where a criterion of object would pretend to
+   put it there.
+3. **A number that needs polynomials or matrices is in M3**: the domain of numbers spans M2 and M3,
+   as most domains span several strata.
+4. `linear` and `polynomial` include nothing above M1: they stand in M3 by their object, a finite
+   family of elements, not by what they include — the rule of S63.
+
+**The cases that serve as marks.**
+
+| Object | Stratum | Reason |
+|---|---|---|
+| ℝ | M2 | a number system, though defined by completion; M4 begins when limits are taken with the numbers |
+| the exponential of a real number | M2 | computed from the reals alone, it comes with them (S53, S63) |
+| finite fields with pᵏ elements, algebraic numbers | M3 | defined with polynomials |
+| determinant, rank, Gaussian elimination | M3 | finite and exact |
+| eigenvalues, the exponential of a matrix | M4 | limits |
+| exact isolation of roots (Sturm) / Newton's method | M3 / M4 | finite / a limit |
+| discrete Fourier transform over a finite field / Fourier series | M3 / M4 | exact and finite / limits |
+| exact linear programming / gradient descent | M3 / M4 | finite / a limit |
+| a draw in a finite set | M3 | no limit and no measure (S63) |
+| a measure | M4 | countable additivity is a limit, though the masses of `measure_theory` are exact |
+| a probability law | M5 | a measure, and the notion of law |
+
+**Set aside.** M2 and M3 merged into one stratum of exact finite mathematics, which one study
+proposed: a promise would go that holds today and in the whole plan — a number type includes
+neither the matrices nor the polynomials. No criteria at all.
+
+**Left as it is**: the order of the physical strata P0 to P3 (physics comes last: to review when
+a second physical library is written; the study found that units, spacetime and theories read one
+another in another library of physics).
+

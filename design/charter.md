@@ -239,13 +239,19 @@ semantic versioning) will be set before v1.
 
 ### 5.1 The stratum and the generic mark
 
-- **Content stratum** (mathematical order): M0 Logic and sets; M1 Mother structures (order,
-  general algebra, core of topology, categories as vocabulary); M2 Numbers; M3 Composite
-  structures; M4 Analysis; M5 Branches: what requires, beyond analysis, one more notion
-  (differential geometry, probability…), with no order among them; P0 Metrology; P1 Spacetime; P2
-  Theories; P3 Independent domains. Outside the strata: the core, on which everything stands, and
-  the substrate (machine computation: `fpa`, big integers, mdarray, generators, execution layer).
-  The order is a diamond at its base: the substrate and the theories (M0, M1) both stand on the
+- **Content stratum** (mathematical order). A stratum holds what the definition of its object
+  requires (§5.2, item 7): M0 Logic and sets — truth values and sets; M1 Mother structures —
+  axioms, with no model (order, general algebra, core of topology, categories as vocabulary); M2
+  Numbers — a number system built with no polynomial and no matrix (the integers, quotients,
+  fractions, completion, pairs, enclosures); M3 Finite mathematics — finitely many numbers or
+  elements, with no limit (polynomials, matrices, graphs, finite draws, and the numbers that need
+  them: finite fields, algebraic numbers); M4 Analysis — a limit (convergence, derivative,
+  integral, series, measure); M5 Branches — beyond analysis, one more notion (differential
+  geometry, probability…), with no order among them; P0 Metrology; P1 Spacetime; P2 Theories; P3
+  Independent domains. Outside the strata: the core, on which everything stands, and the
+  substrate, placed by need and not by its object — what the others are built on (machine
+  computation: `fpa`, big integers, mdarray, generators, execution layer), whatever its
+  mathematics. The order is a diamond at its base: the substrate and the theories (M0, M1) both stand on the
   core and ignore each other; the numbers (M2) stand on both.
 - **The generic mark** (nature of the code): a generic library names no concrete type of numbers;
   it is written over the theories — the strata M0 and M1, generic themselves. The others are
