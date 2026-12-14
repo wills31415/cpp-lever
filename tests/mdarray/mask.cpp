@@ -3,8 +3,8 @@
 // of two arrays; integers compared on their values; all, any, count; argmin and argmax (the first
 // position in row-major order, whatever the layout; the first NaN); NaN and signed zeros; shapes;
 // aliasing; constant evaluation.
-#include <lever/mdarray.hpp>
-#include <lever/rational.hpp>
+#include <lever/mdarray>
+#include <lever/rational>
 
 #include "../support/check.hpp"
 

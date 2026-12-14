@@ -2,13 +2,14 @@
 // integers and lever::integer); the empty set; inclusion, equality, intersection, convex hull; the
 // conversions of bounds that are refused; constant evaluation; and the conformance suite of the
 // operations on sets, for intervals of doubles, ints, integers and rationals, and against a faulty type.
-#include <lever/integer.hpp>
-#include <lever/rational.hpp>
-#include <lever/sets.hpp>
+#include <lever/integer>
+#include <lever/rational>
+#include <lever/sets>
 
-#include <lever/sets/conformance.hpp>
+#include <lever/notions/sets/conformance.hpp>
 
 #include "../support/check.hpp"
+#include "../support/conformance.hpp"
 
 #include <concepts>
 #include <cstdint>
@@ -173,7 +174,7 @@ int main() {
 
     // The suite refutes a type whose intersection is wrong, and names the law and the samples.
     auto const wrong = check_set_operations<faulty>([&](std::uint64_t u) { return faulty{real_set(u)}; }, real_point);
-    LEVER_TEST_CHECK(!wrong.passed && wrong.failure.find("x ∈ A ∩ B") != std::string::npos);
+    LEVER_TEST_CHECK(!wrong.passed && lever::test::failure(wrong).find("x ∈ A ∩ B") != std::string::npos);
 
     // Run time agrees with constant evaluation; lower() and upper() on finite and infinite sides.
     reals const half(open(0.5), sets::infinity);

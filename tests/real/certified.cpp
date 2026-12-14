@@ -2,9 +2,9 @@
 // proves (two consecutive floating-point numbers around the value, the point when the value is a
 // floating-point number known exactly), checked against lever::rational (exact, rank 1) on the
 // arithmetic vectors; and a certified number mixed with a real gives a certified result.
-#include <lever/certified.hpp>
-#include <lever/rational.hpp>
-#include <lever/real.hpp>
+#include <lever/certified>
+#include <lever/rational>
+#include <lever/real>
 
 #include "../certified/check.hpp"
 #include "../support/check.hpp"

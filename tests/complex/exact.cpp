@@ -1,15 +1,16 @@
 // lever::complex<K> over the exact rings: ℚ(i) and 𝔽ₚ² (p ≡ 3 mod 4) are fields, ℤ[i] and 𝔽ₚ[i] for
 // p = 2 or p ≡ 1 (mod 4) are rings (zero divisors in 𝔽₅[i]); the conformance suites hold on samples
 // of each; conversions, conjugate, norm, division; vectors and polynomials over complex numbers (S36).
-#include <lever/algebra/conformance.hpp>
-#include <lever/complex.hpp>
-#include <lever/integer.hpp>
-#include <lever/linear.hpp>
-#include <lever/modular.hpp>
-#include <lever/polynomial.hpp>
-#include <lever/rational.hpp>
+#include <lever/notions/algebra/conformance.hpp>
+#include <lever/complex>
+#include <lever/integer>
+#include <lever/linear>
+#include <lever/modular>
+#include <lever/polynomial>
+#include <lever/rational>
 
 #include "../support/check.hpp"
+#include "../support/conformance.hpp"
 
 #include <complex>
 #include <cstdint>
@@ -62,7 +63,7 @@ complex<lever::modular<n>> residues(std::uint64_t u) {
 
 void expect(lever::conformance::report const& report) {
     if (!report) {
-        std::fprintf(stderr, "%s\n", report.failure.c_str());
+        std::fprintf(stderr, "%s\n", lever::test::failure(report).c_str());
     }
     LEVER_TEST_CHECK(report.passed && report.cases == 256);
 }

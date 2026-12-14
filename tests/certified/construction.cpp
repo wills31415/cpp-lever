@@ -3,8 +3,8 @@
 // floating-point number), a float or a double explicitly (the point; outward in a narrower format),
 // never from given bounds; ±∞ and NaN are refused, floating-point values never mix. Conversions
 // between formats, and to float and double (the correct rounding when decided).
-#include <lever/certified.hpp>
-#include <lever/rational.hpp>
+#include <lever/certified>
+#include <lever/rational>
 
 #include "../support/check.hpp"
 #include "check.hpp"

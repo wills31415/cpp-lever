@@ -1,4 +1,5 @@
-#include <lever/core.hpp>
+#include <lever/core>
+#include <lever/version>
 
 #include <cstdio>
 

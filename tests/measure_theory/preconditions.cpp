@@ -1,7 +1,7 @@
 // Every narrow contract of lever::measure_theory (charter §4.4): under the enforce semantic, a violation
 // is reported and the program terminates. One case per contract (LEVER_TEST_CASE, tests/CMakeLists.txt).
-#include <lever/measure_theory.hpp>
-#include <lever/rational.hpp>
+#include <lever/measure_theory>
+#include <lever/rational>
 
 #include <limits>
 

@@ -2,12 +2,12 @@
 
 > Traduction française de [`docs/core/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/core/README.md sha256:0cb54cf7800c -->
+<!-- translation-of: docs/core/README.md sha256:3ffee02eef70 -->
 
-Niveau L0 (hors strates). En-tête `<lever/core.hpp>`, cible CMake `lever::core`.
+Niveau L0 (hors strates). En-tête `<lever/core>`, cible CMake `lever::core`.
 Exemple : [`examples/core/contracts.cpp`](../../examples/core/contracts.cpp).
 
-## Contrats étroits — `<lever/core/contract.hpp>`
+## Contrats étroits — `notions/core/contract.hpp`
 
 `LEVER_PRE(condition)` énonce la précondition d'une fonction à contrat étroit (charte §4.4,
 niveau 4). Elle est vérifiée selon `LEVER_CONTRACT_SEMANTIC`, l'une des quatre sémantiques des
@@ -32,7 +32,7 @@ double mean(double const* values, int n) {
 }
 ```
 
-## Options du compilateur — `<lever/core/floating.hpp>`, `<lever/core/subnormals.hpp>`
+## Options du compilateur — `notions/core/floating.hpp`, `notions/core/subnormals.hpp`
 
 Les options qui cassent les résultats exacts ou certifiés (charte §4.1) ne le font jamais en
 silence :
@@ -49,7 +49,7 @@ silence :
 |---|---|---|
 | `bool lever::subnormals_preserved() noexcept` | vrai quand les résultats ne sont pas mis à zéro et que les opérandes sous-normaux ne sont pas lus comme zéro | quelques opérations flottantes |
 
-## Mélange par compteur — `<lever/core/mix.hpp>`
+## Mélange par compteur — `notions/core/mix.hpp`
 
 | Fonction | Résultat | Coût |
 |---|---|---|
@@ -59,7 +59,7 @@ Le finaliseur de SplitMix64 (Steele, Lea et Flood, 2014) appliqué à une suite 
 valeur d'un flux ne dépend que de (seed, i), jamais de l'ordre des tirages ni du découpage du
 travail (charte R1, R2). Ce n'est pas un hachage cryptographique.
 
-## Garanties demandées — `<lever/core/approximate.hpp>`
+## Garanties demandées — `notions/core/approximate.hpp`
 
 `lever::approximate`, l'étiquette qui demande une garantie plus faible que la référence (charte §2.1,
 design/decisions.md S27). Sans elle, une opération donne sa référence — exacte sur les types exacts,
@@ -68,7 +68,7 @@ pas ; avec elle, la borne que publie son en-tête. `lever::erf(x, lever::approxi
 `N.cdf(x, lever::approximate)`, `X(g, lever::approximate)`. Toute fonction accepte l'étiquette : celle
 qui a sa référence répond avec elle, si bien que le code générique ne demande qu'une fois.
 
-## Erreurs — `<lever/core/outside_domain.hpp>`
+## Erreurs — `notions/core/outside_domain.hpp`
 
 `lever::outside_domain`, l'exception levée quand le résultat d'une opération est absent de son type
 (charte §4.4, cas 3) : ±∞ ou NaN converti en entier, l'inverse de zéro, la racine carrée d'un nombre
@@ -76,7 +76,7 @@ certainement négatif. Elle dérive de `std::exception`, comme `lever::undecidab
 tranché) et `lever::shape_mismatch` (des opérandes dont les formes ne s'accordent pas) ; `what()` est son
 message.
 
-## Point par point — `<lever/core/pointwise.hpp>`
+## Point par point — `notions/core/pointwise.hpp`
 
 Le protocole des familles auxquelles une fonction s'applique point par point (S53) : une famille — un
 tableau de `mdarray`, une variable aléatoire de `probability`, un type de l'utilisateur — définit
@@ -84,14 +84,14 @@ tableau de `mdarray`, une variable aléatoire de `probability`, un type de l'uti
 arguments à l'instanciation (l'ordre des inclusions ne compte pas). Les fonctions d'`elementary` et de
 `special` s'appliquent à tout argument pour lequel il existe ; `lever::pointwise<F, X…>` dit s'il existe.
 
-## Nombres complexes — `<lever/core/complex_number.hpp>`
+## Nombres complexes — `notions/core/complex_number.hpp`
 
 Le protocole des nombres complexes (S53) : un type qui déclare `using lever_complex_parts = K;`, offre
 `real()` et `imag()` et se construit à partir de deux parties est un nombre complexe sur K pour les
 fonctions d'`elementary` (`lever::complex_number`, `lever::complex_number_over<Z, K>`).
 `lever::complex<K>` le déclare.
 
-## Nombres exacts — `<lever/core/exact_number.hpp>`
+## Nombres exacts — `notions/core/exact_number.hpp`
 
 Les protocoles des nombres exacts (S60), pour les tirages de `random` : un entier non borné déclare le
 type de sa magnitude, `using lever_unbounded_integer = M;`, et offre `magnitude()`, `bit_length()`,
@@ -100,7 +100,7 @@ type de son numérateur et de son dénominateur, `using lever_exact_fraction = N
 `numerator()` et `denominator()` en fraction irréductible (`lever::exact_fraction`). `lever::integer`
 et `lever::rational` les déclarent.
 
-## Encadrements — `<lever/core/enclosure.hpp>`
+## Encadrements — `notions/core/enclosure.hpp`
 
 Le protocole des encadrements (S53) : un type qui déclare `lever_enclosure_bounds` (F) et
 `lever_enclosure_access` (son propre accès, dans un espace de noms de détail, avec
@@ -108,7 +108,7 @@ Le protocole des encadrements (S53) : un type qui déclare `lever_enclosure_boun
 d'`elementary` (`lever::enclosure`). `lever::certified<F>` le déclare ; l'accès reste celui de la
 bibliothèque (S14).
 
-## Formes — `<lever/core/shape.hpp>`
+## Formes — `notions/core/shape.hpp`
 
 `lever::dynamic_extent`, une dimension connue seulement à l'exécution (tableaux, matrices), et
 `lever::shape_mismatch`, levée par une opération entre opérandes dont les dimensions connues à
@@ -120,7 +120,7 @@ déclare `static constexpr bool lever_row_major = true;` et offre `rank()`, `sta
 le déclare. Le protocole vit ici, sous les deux bibliothèques, pour qu'aucune n'inclue l'autre et qu'aucun
 en-tête de pont ne soit nécessaire.
 
-## Réducteurs — `<lever/core/reducers.hpp>`
+## Réducteurs — `notions/core/reducers.hpp`
 
 Les objets `lever::sum`, `prod`, `min`, `max`, `all`, `any`, `count`, `argmin` et `argmax`, un par nom
 pour toute la bibliothèque : leurs parenthèses prennent des valeurs (`lever::sum(x)`,
@@ -135,20 +135,16 @@ qualifiés, `lever::max(x, 0)`, ou avec une déclaration using, comme `std::rang
 locale nommée `sum` ou `count` dans l'espace de noms `lever` les masquerait (`-Wshadow` de GCC, C4459
 de MSVC).
 
-## Version — `<lever/core/version.hpp>`
-
-`lever::version` (`major`, `minor`, `patch`), lisible à la compilation comme à l'exécution, et les
-macros `LEVER_VERSION_MAJOR`, `LEVER_VERSION_MINOR`, `LEVER_VERSION_PATCH`, `LEVER_VERSION_STRING`.
-Générées depuis le fichier `VERSION` par CMake.
-
-## Suites de conformité — `<lever/core/conformance.hpp>`
+## Suites de conformité — `notions/core/conformance.hpp`
 
 Le cadre des suites de conformité (un rapport, les options d'une exécution, la boucle sur les cas
 qui s'arrête au premier contre-exemple). Les suites elles-mêmes appartiennent aux bibliothèques de leurs
-notions (`algebra`, `sets`, `measure_theory`). Non inclus par `<lever/core.hpp>` : il coûte
-`<string>`, que paient les tests, pas les utilisateurs.
+notions (`algebra`, `sets`, `measure_theory`). Un rapport est une donnée, non un texte — l'axiome en
+défaut et les indices des échantillons de son contre-exemple —, si bien que le cadre n'a pas besoin de
+`<string>` et vient avec `<lever/core>` (S62).
 
 ## Conception
 
 [`design/decisions.md`](../../design/decisions.md) : S1 (la carte des bibliothèques), S3 (suites de
-conformité), S4 (ce qu'inclut l'en-tête d'une bibliothèque), S26 et S28 (les réducteurs).
+conformité), S26 et S28 (les réducteurs), S62 (un seul en-tête public ; la version dans
+[`version`](../version/README.fr.md)).

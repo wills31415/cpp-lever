@@ -1,6 +1,6 @@
 // Must terminate (tests/CMakeLists.txt): the library's access to computed bounds has a narrow
 // contract, low ≤ high, checked under `enforce` (charter §4.4).
-#include <lever/certified.hpp>
+#include <lever/certified>
 
 int main() {
     volatile double const low = 2.0;

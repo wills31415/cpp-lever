@@ -2,12 +2,12 @@
 
 > Traduction française de [`docs/sets/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/sets/README.md sha256:0bb267579479 -->
+<!-- translation-of: docs/sets/README.md sha256:0d183de7e868 -->
 
-Niveau L1, strate M0. En-tête `<lever/sets.hpp>`, cible CMake `lever::sets` (elle utilise `logic`).
+Niveau L1, strate M0. En-tête `<lever/sets>`, cible CMake `lever::sets` (elle utilise `logic`).
 Espace de noms `lever::sets`. Exemple : [`examples/sets/intervals.cpp`](../../examples/sets/intervals.cpp).
 
-## `lever::sets::interval<T>` — `<lever/sets/interval.hpp>`
+## `lever::sets::interval<T>` — `notions/sets/interval.hpp`
 
 Un intervalle de la droite, {x : a ≤ x ≤ b}, chaque borne incluse, exclue ou infinie ; `T` est le type
 des bornes. Les points sont les **entiers** quand `T` est un type d'entiers (les entiers machine,
@@ -42,17 +42,17 @@ sets::interval<lever::rational>(3, 1).is_empty();        // a > b : l'ensemble v
 - **Mélanges** : un type de nombre qui ne se mélange pas aux bornes est refusé à la compilation (un
   `double` dans un intervalle de rationnels : le convertir exactement, avec `rational(x)`).
 
-## `lever::sets::infinity` — `<lever/sets/infinity.hpp>`
+## `lever::sets::infinity` — `notions/sets/infinity.hpp`
 
 Le symbole +∞ (et `-sets::infinity`) : ce n'est un nombre d'aucun type, il dit qu'un côté n'est pas
 borné, et c'est la valeur infinie d'une mesure (`measure_theory`). Un côté en ±∞ est toujours ouvert.
 
-## `lever::sets::discrete_order<T>` — `<lever/sets/discrete.hpp>`
+## `lever::sets::discrete_order<T>` — `notions/sets/discrete.hpp`
 
 Si les valeurs de `T` sont les entiers. Vrai pour les entiers machine (pas `bool`) ; un type
 d'entiers le déclare à côté de sa définition (`lever::integer` le fait).
 
-## Conformité — `<lever/sets/conformance.hpp>`
+## Conformité — `notions/sets/conformance.hpp`
 
 `lever::conformance::check_set_operations<S>(draw_set, draw_point, options)` vérifie
 l'intersection, l'inclusion, l'égalité, le vide et l'enveloppe convexe contre l'appartenance, sur des

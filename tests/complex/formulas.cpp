@@ -2,10 +2,10 @@
 // S58), by their formulas on the parts: over lever::real each part reads as the correct rounding of
 // the exact value (tools/references/complex_functions.py, mpmath); over lever::certified<double> each
 // part encloses it. The principal determination on the cuts, the domains.
-#include <lever/certified.hpp>
-#include <lever/complex.hpp>
-#include <lever/elementary.hpp>
-#include <lever/real.hpp>
+#include <lever/certified>
+#include <lever/complex>
+#include <lever/elementary>
+#include <lever/real>
 
 #include "../certified/check.hpp"
 #include "../real/check.hpp"

@@ -1,8 +1,8 @@
 // Every operation of lever::rational against the reference vectors of Python's fractions.Fraction
 // (tools/references/rational.py, charter §2.2): exact equality, bit for bit for floating point.
-#include <lever/bigint/text.hpp>
-#include <lever/rational.hpp>
-#include <lever/rational/text.hpp>
+#include <lever/notions/bigint/text.hpp>
+#include <lever/rational>
+#include <lever/notions/rational/text.hpp>
 
 #include "../support/check.hpp"
 #include "vectors.hpp"

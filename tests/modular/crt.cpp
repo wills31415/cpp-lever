@@ -1,7 +1,7 @@
 // lever::crt against SymPy's solve_congruence (tools/references/modular.py): coprime and non-coprime
 // moduli, systems without a solution, negative residues, moduli of several words, the empty system.
-#include <lever/bigint/text.hpp>
-#include <lever/modular/crt.hpp>
+#include <lever/notions/bigint/text.hpp>
+#include <lever/notions/modular/crt.hpp>
 
 #include "../support/check.hpp"
 #include "vectors.hpp"

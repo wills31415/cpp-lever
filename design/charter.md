@@ -16,8 +16,8 @@ means (concepts, `constexpr`…) serve the principles and are not priorities.
   “C++ LEVER” also reads as “clever”.
 - Spelling: `lever` in code; **LEVER** in capitals throughout the text, titles included (it is
   an acronym; no ambiguity with the French verb), **C++ LEVER** in titles.
-- Forms: namespace `lever`; includes `<lever/…>` (the path follows the namespace); CMake
-  package `find_package(lever)`; targets `lever::<domain>` and `lever::lever`; macros
+- Forms: namespace `lever`; includes `<lever/<library>>`, without extension; CMake
+  package `find_package(lever)`; targets `lever::<library>` and `lever::lever`; macros
   `LEVER_…`; repository `cpp-lever` (a GitHub repository name cannot contain `+`), described as
   “C++ LEVER — Library for Exact, Verified and Elegant Reasoning”.
 - Language: English everywhere (code, comments, messages, documentation); French only as the
@@ -42,7 +42,7 @@ Fidelity = **faithful notation + honesty of results**.
   replaceable; memory space as a parameter; no floating-point atomics on the default path).
 - **Distributed**: deferred; compatible design (partitionable data, decomposable algorithms,
   reductions and random draws independent of the partitioning); communication layer (MPI…)
-  later, as an optional domain with a declared dependency.
+  later, as an optional library with a declared dependency.
 - **Identities**: testable at one point (numerically or rigorously), for every point
   (symbolically), in distribution (structurally or statistically). Outcomes: **proven**,
   **refuted** (with a witness), **probable** (error ε rigorously bounded, e.g. Schwartz–Zippel on
@@ -216,11 +216,26 @@ switch.
 
 ### 4.9 Documentation and stability
 
-Every public function documents its guarantee, its domain, its cost, its consumption of
-randomness and its semantics for exceptional values. An interface stability policy (deprecation,
+Every public function documents its guarantee, its domain of definition, its cost, its consumption
+of randomness and its semantics for exceptional values. An interface stability policy (deprecation,
 semantic versioning) will be set before v1.
 
 ## 5. Architecture
+
+### Domain, library, notion
+
+- A **domain** is a field of mathematics or of physics, as a course or the Mathematics Subject
+  Classification names it (linear algebra, probability, relativity). Domains classify and document;
+  they stand side by side and use one another: no rule of inclusion bears on them. A domain may have
+  subdomains.
+- A **library** is the unit of the architecture: what `lever_add_library` declares — one public
+  header `<lever/<library>>`, without extension, a target `lever::<library>`, a page of
+  documentation, declared dependencies without a cycle. Every rule of this section bears on
+  libraries. A library belongs to one domain; one that belongs to no field — the core, the version —
+  is in `infrastructure`. A domain may have several libraries, each placed by what it needs, not by
+  its domain (complex numbers: `complex`, and their functions in `elementary`).
+- A **notion** is a header inside a library: a type, or a family of functions. The user includes
+  libraries, never a notion; the libraries include one another's notions.
 
 ### 5.1 Two coordinates
 
@@ -237,8 +252,8 @@ The letters: L for level, M for mathematics, P for physics.
 
 **Double rule**, checked on the include graph: never an include from a higher stratum (within a
 stratum, includes are declared and acyclic); L1 and L2 ignore each other; L1, L4, L5 include no
-concrete type from L3 except through a named specialization. Level and stratum are metadata of
-`lever_add_library`. Indicators in CI: depth of the graph, include utilization rate, strongly
+concrete type from L3 except through a named specialization. Domain, level and stratum are metadata
+of `lever_add_library`. Indicators in CI: depth of the graph, include utilization rate, strongly
 connected components. Fallback if impractical: levels only.
 
 ### 5.2 Placement
@@ -250,12 +265,12 @@ connected components. Fallback if impractical: levels only.
 5. All of metrology in P0, several unit systems (SI, natural, Gaussian) as dated and versioned
    content; theories use quantities without defining them; physics parameterized by the number
    type.
-6. **No bridge header.** Each thing lives where everything it needs is. When two domains must work
+6. **No bridge header.** Each thing lives where everything it needs is. When two libraries must work
    together — the functions of one on the objects of another — each reads a protocol defined below
-   both (in `core`, or in the lowest domain both include) that the other adopts: found by
+   both (in `core`, or in the lowest library both include) that the other adopts: found by
    argument-dependent lookup (`lever_map`) or declared by the type (`lever_row_major`,
    `lever_complex_parts`, `lever_enclosure_access`: an honest opt-in, §4.6). The headers of the two
-   domains, in any order, are always enough: never a third header to include by hand, never a
+   libraries, in any order, are always enough: never a third header to include by hand, never a
    result that depends on the order of the includes (S51, S53).
 
 ### 5.3 Symbolic level
@@ -308,7 +323,7 @@ sides; fewer tokens spent outside what has value.
 The current circuit assumes a single agent. A future version may have several agents work in
 parallel; from now on, nothing must prevent it: automated steps rather than written rules
 (previous section), PRs independent of one another, no file that every PR modifies (CHANGELOG as
-fragments, one file per change, assembled at release), domains with clean boundaries
+fragments, one file per change, assembled at release), libraries with clean boundaries
 (independent strata and leaves, §5.1).
 
 ### Fluidity

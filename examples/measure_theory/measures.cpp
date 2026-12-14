@@ -2,8 +2,8 @@
 // their sums, restrictions and images.
 // Built and run as the test example.measure_theory.measures; it returns nonzero if a result differs.
 
-#include <lever/measure_theory.hpp>
-#include <lever/rational.hpp>
+#include <lever/measure_theory>
+#include <lever/rational>
 
 #include <cstdio>
 

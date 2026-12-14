@@ -1,6 +1,6 @@
 # `mdarray` — multidimensional arrays and the index notation
 
-Level L2 (substrate). Header `<lever/mdarray.hpp>`, CMake target `lever::mdarray`.
+Level L2 (substrate). Header `<lever/mdarray>`, CMake target `lever::mdarray`.
 Example: [`examples/mdarray/index_notation.cpp`](../../examples/mdarray/index_notation.cpp).
 
 An array is an **indexed family**, a function I → T on a product of finite sets: every operation acts
@@ -27,7 +27,7 @@ Operations between arrays of different shapes: static extents that differ are re
 dynamic ones throw `lever::shape_mismatch` (one comparison per dimension).
 
 **Other families as arrays** (S51): `lever::as_mdarray(x)` is a view, without copy, of any family
-that declares the protocol `lever::contiguous_row_major` of `<lever/core/shape.hpp>` — a
+that declares the protocol `lever::contiguous_row_major` of `notions/core/shape.hpp` — a
 `lever::matrix`, or a type of the user. Static extents are kept; the view writes into x unless x is
 const; a temporary is refused (its elements die with it). No header beyond the two libraries'.
 
@@ -53,7 +53,7 @@ temporaries, at the speed of the hand-written loop (design/decisions.md S19).
   the element written is computed into a temporary first (value semantics).
 - **Writing** an expression into an array: only when the conversion is exact for every value (ints into
   doubles, not int64 into doubles nor doubles into floats or ints); `lever::cast<T>(…)` converts
-  explicitly, in both worlds (`<lever/mdarray/cast.hpp>`). Positions and counts are bounded by the
+  explicitly, in both worlds (`notions/mdarray/cast.hpp`). Positions and counts are bounded by the
   lengths, so they write into doubles: `a[i] = i`, `h[i, j] = 2 * i + j`,
   `c[i] = lever::count[j](m[i, j] > 0)` (their range checked once per statement: within ±2⁵³, ±2²⁴
   for float).
@@ -61,7 +61,7 @@ temporaries, at the speed of the hand-written loop (design/decisions.md S19).
   refused; a scalar adopts the arrays' integer type when it fits (`counts + 1`), and violates a contract
   otherwise.
 
-## The index notation — `<lever/mdarray/indexed.hpp>`
+## The index notation — `notions/mdarray/indexed.hpp`
 
 ```cpp
 using namespace lever::axes;                         // i, j, k…: predefined axes
@@ -114,7 +114,7 @@ refused — `count`, `all` and `any` say what is meant. `lever::where(c, x, y)` 
 
 The elementary and special functions apply to arrays and to the index notation with the headers of
 the libraries alone (`lever::exp(x)`, `lever::exp(x[i])`, see [`elementary`](../elementary/README.md)): every
-family of `mdarray` defines the protocol `lever_map` of `<lever/core/pointwise.hpp>` (S53);
+family of `mdarray` defines the protocol `lever_map` of `notions/core/pointwise.hpp` (S53);
 a function of the user goes through `lever::vectorize(f)`: `soft[i] = f(x[i]) / lever::sum[j](f(x[j]))`.
 
 **Common subexpressions.** A function of the library repeated in a statement on the same values is

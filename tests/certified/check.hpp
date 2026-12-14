@@ -4,10 +4,10 @@
 // and samples drawn from counter-based streams (charter R1).
 #pragma once
 
-#include <lever/certified.hpp>
-#include <lever/core/mix.hpp>
-#include <lever/fpa/representation.hpp>
-#include <lever/rational.hpp>
+#include <lever/certified>
+#include <lever/notions/core/mix.hpp>
+#include <lever/notions/fpa/representation.hpp>
+#include <lever/rational>
 
 #include <bit>
 #include <cstdint>

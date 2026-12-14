@@ -1,5 +1,5 @@
 // lever::mix depends on (seed, index) only, and spreads its values.
-#include <lever/core/mix.hpp>
+#include <lever/notions/core/mix.hpp>
 
 #include "../support/check.hpp"
 

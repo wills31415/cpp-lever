@@ -1,6 +1,6 @@
 // Compile-fail test: a floating-point value never mixes with a residue, and the message says why
 // (the name of the deleted overload's parameter).
-#include <lever/modular.hpp>
+#include <lever/modular>
 
 int main() {
     lever::modular<7> const a = 3;

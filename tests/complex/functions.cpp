@@ -3,8 +3,8 @@
 // last place of the exact value (abs correctly rounded, bit for bit; exp 3 or 5, log 3, sqrt 3; sin, cos, sinh, cosh 3 or 5, tan
 // and tanh 5, asin, acos, asinh, acosh 5, atan and atanh 3); arg correctly rounded; the branch cuts,
 // signed zeros and infinities of C's Annex G; the untagged calls refused.
-#include <lever/elementary.hpp> // before the type: the order does not matter (S53)
-#include <lever/complex.hpp>
+#include <lever/elementary> // before the type: the order does not matter (S53)
+#include <lever/complex>
 
 #include "../support/check.hpp"
 #include "function_vectors.hpp"

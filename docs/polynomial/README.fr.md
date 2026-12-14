@@ -2,13 +2,13 @@
 
 > Traduction française de [`docs/polynomial/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/polynomial/README.md sha256:67f7a897bafc -->
+<!-- translation-of: docs/polynomial/README.md sha256:62bb84cf81d6 -->
 
-Niveau L4, strate M3. En-tête `<lever/polynomial.hpp>`, cible CMake `lever::polynomial` (générique :
+Niveau L4, strate M3. En-tête `<lever/polynomial>`, cible CMake `lever::polynomial` (générique :
 elle ne nomme aucun type de nombre). Exemple :
 [`examples/polynomial/roots_and_gcd.cpp`](../../examples/polynomial/roots_and_gcd.cpp).
 
-## `lever::polynomial<K>` — `<lever/polynomial/polynomial.hpp>`
+## `lever::polynomial<K>` — `notions/polynomial/polynomial.hpp`
 
 Les polynômes à une indéterminée sur tout anneau K d'[`algebra`](../algebra/README.fr.md) : `integer`,
 `rational`, `modular<n>`, ou des polynômes eux-mêmes (ℤ[X][Y]). Une construction d'anneaux (S36) :
@@ -41,7 +41,7 @@ p(X + 1);                                   // composition : évaluation en un p
 - **Représentation** : dense, a₀ d'abord, sans zéros de tête ; `p[k]` est le coefficient de Xᵏ (zéro
   au-delà du degré). Des polynômes égaux ont des représentations égales.
 - **Le degré du polynôme nul est −∞** : `degree(p)` est un `lever::polynomial_degree`
-  (`<lever/polynomial/degree.hpp>`), exactement ℕ ∪ {−∞}. Il se compare aux degrés et aux entiers de
+  (`notions/polynomial/degree.hpp`), exactement ℕ ∪ {−∞}. Il se compare aux degrés et aux entiers de
   tout type (−∞ au-dessous de tous : `for (std::size_t k = 0; k <= degree(p); ++k)` ne fait aucun tour
   pour 0) ; `+` est total (−∞ absorbe : deg(pq) = deg p + deg q sur un anneau intègre, 0 compris) ;
   `a − b` demande b fini et b ≤ a (ou a = −∞) ; `value()` demande un degré fini

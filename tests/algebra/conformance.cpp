@@ -1,7 +1,8 @@
 // The conformance suites accept a true structure and catch a false one with its counterexample.
-#include <lever/algebra/conformance.hpp>
+#include <lever/notions/algebra/conformance.hpp>
 
 #include "../support/check.hpp"
+#include "../support/conformance.hpp"
 
 #include <cstdint>
 #include <string>
@@ -47,11 +48,11 @@ int main() {
     LEVER_TEST_CHECK(ring6.passed);
     auto const field6 = lever::conformance::check_field<modular<6>>(sample<6>);
     LEVER_TEST_CHECK(!field6.passed);
-    LEVER_TEST_CHECK(field6.failure.find("a * (1 / a) = 1") != std::string::npos ||
-                     field6.failure.find("(a / b) * b = a") != std::string::npos);
+    LEVER_TEST_CHECK(lever::test::failure(field6).find("a * (1 / a) = 1") != std::string::npos ||
+                     lever::test::failure(field6).find("(a / b) * b = a") != std::string::npos);
 
     // Same seed, same verdict and same counterexample (charter R1).
     auto const again = lever::conformance::check_field<modular<6>>(sample<6>);
-    LEVER_TEST_CHECK(again.failure == field6.failure && again.cases == field6.cases);
+    LEVER_TEST_CHECK(lever::test::failure(again) == lever::test::failure(field6) && again.cases == field6.cases);
     return LEVER_TEST_RESULT();
 }

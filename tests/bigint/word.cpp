@@ -1,7 +1,7 @@
 // The double-word primitives against the reference vectors (tools/references/bigint.py), in
 // constant evaluation and at run time: the selected implementation (128-bit integer, MSVC
 // intrinsics or portable) and the portable one, so that the fallback is tested on every platform.
-#include <lever/bigint/word.hpp>
+#include <lever/notions/bigint/word.hpp>
 
 #include "../support/check.hpp"
 #include "vectors.hpp"

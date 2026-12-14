@@ -2,12 +2,12 @@
 
 > Traduction française de [`docs/modular/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/modular/README.md sha256:5bc7c726e41b -->
+<!-- translation-of: docs/modular/README.md sha256:4b809ecf9f65 -->
 
-Niveau L3, strate M2. En-tête `<lever/modular.hpp>`, cible CMake `lever::modular` (elle utilise
+Niveau L3, strate M2. En-tête `<lever/modular>`, cible CMake `lever::modular` (elle utilise
 `integer`). Exemple : [`examples/modular/congruences.cpp`](../../examples/modular/congruences.cpp).
 
-## `lever::modular<n>` — `<lever/modular/modular.hpp>`
+## `lever::modular<n>` — `notions/modular/modular.hpp`
 
 Les entiers modulo n, pour un module 1 ≤ n < 2⁶⁴ connu à la compilation. Exact, régulier, `constexpr`,
 un mot. Un **corps** (`lever::field<lever::modular<7>>`) quand n est premier, décidé à la compilation
@@ -41,13 +41,13 @@ lever::modular<1'000'000'007> d = pow(lever::integer(10), 30);   // un grand ent
 - **Compositions** (S36) : `lever::vector<lever::modular<7>, 3>` est un espace vectoriel sur 𝔽₇ ; les
   polynômes et les complexes sur `modular` viendront avec leurs bibliothèques.
 
-## `lever::is_prime` — `<lever/modular/prime.hpp>`
+## `lever::is_prime` — `notions/modular/prime.hpp`
 
 Si un nombre inférieur à 2⁶⁴ est premier, décidé exactement, `constexpr` : le test de Miller–Rabin
 avec les douze bases premières de 2 à 37, qu'aucun nombre composé inférieur à 3,3 · 10²⁴ ne passe
 (Sorenson et Webster, *Math. Comp.* 86, 2017). Au plus douze exponentiations modulaires.
 
-## `lever::crt` — `<lever/modular/crt.hpp>`
+## `lever::crt` — `notions/modular/crt.hpp`
 
 Le théorème des restes chinois sur `lever::integer` : un système x ≡ rᵢ (mod nᵢ) n'a pas de solution,
 ou une classe modulo ppcm(nᵢ). Les modules n'ont pas à être premiers entre eux ni à tenir dans un mot.

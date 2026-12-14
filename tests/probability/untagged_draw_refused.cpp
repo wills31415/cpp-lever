@@ -1,7 +1,7 @@
 // Must NOT compile: the gamma law has no exact draw yet, so X(g) (which asks for one) is refused, and
 // the message names the rule; X(g, lever::approximate) draws by Marsaglia and Tsang's method
 // (design/decisions.md S27).
-#include <lever/probability.hpp>
+#include <lever/probability>
 
 int main() {
     namespace prob = lever::probability;

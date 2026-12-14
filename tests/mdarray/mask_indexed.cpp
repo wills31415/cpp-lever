@@ -3,8 +3,8 @@
 // arrays and axes, min and max, the reductions all, any, count, argmin and argmax along axes (the
 // first position, the first NaN), empty lengths, integers on their values, rationals, constant
 // evaluation.
-#include <lever/mdarray.hpp>
-#include <lever/rational.hpp>
+#include <lever/mdarray>
+#include <lever/rational>
 
 #include "../support/check.hpp"
 

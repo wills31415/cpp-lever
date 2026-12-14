@@ -1,6 +1,6 @@
 # `special` — special functions with published bounds
 
-Level L3, stratum M4. Header `<lever/special.hpp>`, CMake target `lever::special` (it uses
+Level L3, stratum M4. Header `<lever/special>`, CMake target `lever::special` (it uses
 `elementary`). Example: [`examples/special/normal_tail.cpp`](../../examples/special/normal_tail.cpp).
 
 For `float` and `double`, in namespace `lever`, with the names of `<cmath>` where it has them, of
@@ -8,11 +8,11 @@ Boost.Math otherwise:
 
 | Family | Functions | Header |
 |---|---|---|
-| error function (DLMF 7) | `erf`, `erfc`, `erf_inv`, `erfc_inv` | `<lever/special/error_function.hpp>` |
-| gamma function (DLMF 5) | `tgamma`, `lgamma`, `digamma` | `<lever/special/gamma.hpp>` |
-| incomplete gamma (DLMF 8) | `gamma_p`, `gamma_q`, `gamma_p_inv`, `gamma_q_inv` | `<lever/special/incomplete_gamma.hpp>` |
-| beta functions (DLMF 5.12, 8.17) | `beta`, `lbeta`, `ibeta`, `ibetac`, `ibeta_inv`, `ibetac_inv` | `<lever/special/beta.hpp>` |
-| modified Bessel (DLMF 10.25) | `cyl_bessel_i` | `<lever/special/bessel.hpp>` |
+| error function (DLMF 7) | `erf`, `erfc`, `erf_inv`, `erfc_inv` | `notions/special/error_function.hpp` |
+| gamma function (DLMF 5) | `tgamma`, `lgamma`, `digamma` | `notions/special/gamma.hpp` |
+| incomplete gamma (DLMF 8) | `gamma_p`, `gamma_q`, `gamma_p_inv`, `gamma_q_inv` | `notions/special/incomplete_gamma.hpp` |
+| beta functions (DLMF 5.12, 8.17) | `beta`, `lbeta`, `ibeta`, `ibetac`, `ibeta_inv`, `ibetac_inv` | `notions/special/beta.hpp` |
+| modified Bessel (DLMF 10.25) | `cyl_bessel_i` | `notions/special/bessel.hpp` |
 
 ## The guarantee is asked for
 
@@ -40,10 +40,10 @@ computes it, and the tagged code does not change.
 - **Qualify the calls** (`lever::erf`): with `using namespace lever`, `erf(2.0)` is ambiguous with
   `::erf` of `<math.h>`.
 
-## On families (`<lever/special/pointwise.hpp>`, in `<lever/special.hpp>`)
+## On families (`notions/special/pointwise.hpp`, in `<lever/special>`)
 
 Each function applied pointwise to any family that defines the protocol `lever_map` of
-`<lever/core/pointwise.hpp>` (design/decisions.md S53) — an array, an expression or the index notation
+`notions/core/pointwise.hpp` (design/decisions.md S53) — an array, an expression or the index notation
 of [`mdarray`](../mdarray/README.md) — with the tag as on numbers: `lever::erfc(x, lever::approximate)`,
 `r[i] = lever::gamma_p(a[i], x[i], lever::approximate)` (S35). With the headers of the two libraries, in
 any order. The functors are marked approximate: a random variable refuses them (its evaluation asks for

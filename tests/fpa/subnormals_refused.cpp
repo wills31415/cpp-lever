@@ -4,7 +4,7 @@
 // (representation, sums), whose bit tests the compiler may turn into floating-point comparisons.
 // One case per entry point (LEVER_TEST_CASE, tests/CMakeLists.txt); registered only on the
 // processors whose mode the tests can switch (tests/support/flush.hpp).
-#include <lever/fpa.hpp>
+#include <lever/fpa>
 
 #include "../support/flush.hpp"
 

@@ -1,6 +1,6 @@
 // Every narrow contract of lever::sets (charter §4.4): under the enforce semantic, a violation is
 // reported and the program terminates. One case per contract (LEVER_TEST_CASE, tests/CMakeLists.txt).
-#include <lever/sets.hpp>
+#include <lever/sets>
 
 #include <limits>
 

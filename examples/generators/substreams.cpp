@@ -2,7 +2,7 @@
 // do not depend on the order of the draws.
 // Built and run as the test example.generators.substreams; it returns nonzero if a result differs.
 
-#include <lever/generators.hpp>
+#include <lever/generators>
 
 #include <cstdint>
 #include <cstdio>

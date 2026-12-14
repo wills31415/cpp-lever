@@ -3,9 +3,9 @@
 // product) and at run time (the hardware fma where there is one); and their defining property,
 // a ∘ b = rounded + error exactly, checked by the long accumulator (an exact sum in integers) on
 // random operands (rank 3).
-#include <lever/core/mix.hpp>
-#include <lever/fpa.hpp>
-#include <lever/fpa/accumulator.hpp>
+#include <lever/notions/core/mix.hpp>
+#include <lever/fpa>
+#include <lever/notions/fpa/accumulator.hpp>
 
 #include "../support/check.hpp"
 #include "bits.hpp"

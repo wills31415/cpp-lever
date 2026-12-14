@@ -1,7 +1,7 @@
 // Reductions (design/decisions.md S19): values, the order of the terms (row-major whatever the
 // layout, fused or not), the error bound of the pairwise sum against exact rationals, NaN.
-#include <lever/mdarray.hpp>
-#include <lever/rational.hpp>
+#include <lever/mdarray>
+#include <lever/rational>
 
 #include "../support/check.hpp"
 

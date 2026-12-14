@@ -36,7 +36,7 @@ arch: x86_64
 #                                         <exception>: about 40 M over algebra; design/decisions.md S14;
 #                                         L1 kept: 70 % of it)
 #   certified (L3)             1542.4 M  (2026-12-06, library cost: 1523.1 M, over rational's 1479.5 M; S14;
-#                                         <lever/elementary/certified.hpp>, outside the library probes: 2109.0 M,
+#                                         <lever/notions/elementary/certified.hpp>, outside the library probes: 2109.0 M,
 #                                         73 % of L3; L3 kept)
 #   special (L3)               1071.6 M  (2026-12-06, library cost: 1052.3 M, elementary's included; erf, lgamma…
 #                                         with published bounds, S15: 942.8 M; with the incomplete gamma and beta
@@ -47,8 +47,8 @@ arch: x86_64
 #                                         generators; S16; L3 kept: 10 % of it)
 #   real (L3)                  1861.3 M  (2026-12-06, library cost: 1842.0 M, over certified's 1542.0 M, of which
 #                                         <atomic> about 230 M; <memory> would add 2.18 G, <mutex> 166 M: not
-#                                         used, S17; <lever/elementary/real.hpp>, outside the library probes:
-#                                         1917.1 M, <lever/elementary/constants.hpp> 1545.3 M; L3 kept: 64 %)
+#                                         used, S17; <lever/notions/elementary/real.hpp>, outside the library probes:
+#                                         1917.1 M, <lever/notions/elementary/constants.hpp> 1545.3 M; L3 kept: 64 %)
 #   mdarray (L2)                250.5 M  (2026-12-06, library cost: 231.2 M; extents, layouts, views, arrays,
 #                                         expressions, reductions without <vector>, <memory>, <array>, <utility>;
 #                                         design/decisions.md S19; L2 kept: 13 % of it)
@@ -85,10 +85,21 @@ arch: x86_64
 #                                         polynomial (L4) 265.9 M. quantity (L5) with <=> (<compare>) and
 #                                         quantity_of: 257.7 M, 81 % of L5. polynomial (L4) with
 #                                         polynomial_degree: 271.1 M, 38 % of L4.
+#   2026-12-14 (design/decisions.md S62: one public header per library, which gives every notion):
+#   core (L0)                   359.6 M  (it gives its protocols, the reducers and the frame of the
+#                                         conformance suites, which only other libraries included
+#                                         before; 129.7 M without them): L0 raised to 720 M, twice the
+#                                         probe by the rule above; version (L0) 19.5 M, the baseline.
+#   sets (L1)                   226.3 M  (with its conformance suite, 206.8 M without): L1 raised to
+#                                         450 M by the same rule; algebra (L1) with its suites 140.5 M
+#                                         (1 061.8 M when their report was a std::string).
+#   bigint (L2) 1 237.4 M, integer (L3) 1 336.7 M, rational (L3) 1 387.1 M with their decimal writing
+#   and reading (<string>, <optional>: about 900 M, 0.3 s per translation unit; 318.8 M, 432.0 M and
+#   469.8 M without): within L2 and L3. The libraries that include their notions pay nothing of it.
 # A level without a budget has no library yet: the check fails for a library of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
-L0: 260_000_000
-L1: 220_000_000
+L0: 720_000_000
+L1: 450_000_000
 L2: 1_900_000_000
 L3: 2_900_000_000
 L4: 720_000_000

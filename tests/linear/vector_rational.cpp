@@ -1,9 +1,9 @@
 // ℚ³ with lever::rational, the first concrete field of the library: the operations of Kⁿ, exact,
 // and the conformance suite of the vector space opt-in.
-#include <lever/linear.hpp>
-#include <lever/rational.hpp>
+#include <lever/linear>
+#include <lever/rational>
 
-#include <lever/algebra/conformance.hpp>
+#include <lever/notions/algebra/conformance.hpp>
 
 #include "../support/check.hpp"
 

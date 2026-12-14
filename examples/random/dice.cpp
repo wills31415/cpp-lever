@@ -2,7 +2,7 @@
 // shuffles, the same results on every platform.
 // Built and run as the test example.random.dice; it returns nonzero if a result differs.
 
-#include <lever/random.hpp>
+#include <lever/random>
 
 #include <array>
 #include <cstdio>

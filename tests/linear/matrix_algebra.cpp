@@ -1,12 +1,13 @@
 // The square matrices over a field form an algebra over it (ring, vector space, k(ab) = (ka)b =
 // a(kb)), the rectangular ones a vector space: the conformance suites on ℚ²ˣ², ℚ³ˣ³, 𝔽₇³ˣ³ and ℚ²ˣ³.
 // Run-time extents: conversions, shape_mismatch, identities; what is refused at compile time.
-#include <lever/algebra/conformance.hpp>
-#include <lever/linear.hpp>
-#include <lever/modular.hpp>
-#include <lever/rational.hpp>
+#include <lever/notions/algebra/conformance.hpp>
+#include <lever/linear>
+#include <lever/modular>
+#include <lever/rational>
 
 #include "../support/check.hpp"
+#include "../support/conformance.hpp"
 
 #include <cstdint>
 #include <cstdio>
@@ -56,7 +57,7 @@ lever::modular<7> residue(std::uint64_t u) { return lever::modular<7>(u); }
 
 void expect(lever::conformance::report const& report) {
     if (!report) {
-        std::fprintf(stderr, "%s\n", report.failure.c_str());
+        std::fprintf(stderr, "%s\n", lever::test::failure(report).c_str());
     }
     LEVER_TEST_CHECK(report.passed && report.cases == 64);
 }

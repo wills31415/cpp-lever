@@ -1,7 +1,7 @@
 // From the index notation to an array, explicit conversions and exact ones (design/decisions.md S26:
 // E and F2): lever::make_mdarray[i, j](…), lever::cast<T>(…), and the rule that a value is written
 // into an element only when the conversion is exact for every value of its type.
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 #include "../support/check.hpp"
 

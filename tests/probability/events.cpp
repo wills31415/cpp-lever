@@ -2,8 +2,8 @@
 // comparisons giving events, the operations of events, where and cast — each evaluated at an outcome
 // as the same operation on the values, bit for bit; the Monte Carlo mean, the same bits in any order;
 // lever::equal and lever::not_equal, the events {X = Y} and {X ≠ Y}; what is refused at compile time.
-#include <lever/probability.hpp>
-#include <lever/special.hpp> // the special functions on families: refused on variables
+#include <lever/probability>
+#include <lever/special> // the special functions on families: refused on variables
 
 #include "../support/check.hpp"
 

@@ -4,7 +4,7 @@
 // functions, quantiles and skewnesses within 0.51 ulp, log_pdf and entropies within 1 ulp; at run
 // time, and a stride in constant evaluation (the incomplete gamma and beta functions take many steps:
 // tests/CMakeLists.txt raises the limits for this file).
-#include <lever/probability.hpp>
+#include <lever/probability>
 
 #include "../support/check.hpp"
 #include "check.hpp"

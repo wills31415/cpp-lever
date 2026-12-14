@@ -3,8 +3,8 @@
 // Fraction and an integer square root, rank 1), ties and overflow included; then the comparisons of
 // exact values (decided), exact graphs (their equalities decided), the mixing with exact numbers,
 // signed zeros, the domains (lever::outside_domain) and the regular copies.
-#include <lever/rational.hpp>
-#include <lever/real.hpp>
+#include <lever/rational>
+#include <lever/real>
 
 #include "../support/check.hpp"
 #include "check.hpp"

@@ -1,6 +1,6 @@
 // The Euclidean division by zero violates the narrow contract of div_euclid (charter §4.4): under
 // the enforce semantic, the violation is reported and the program terminates.
-#include <lever/integer.hpp>
+#include <lever/integer>
 
 int main() {
     lever::integer const one(1), zero;

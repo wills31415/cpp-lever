@@ -23,7 +23,7 @@ Two kinds of conflict, each reported with both declarations:
   renamed.
 
 The translation unit is tests/core/headers_together.cpp (every public header, generated), parsed by
-libclang as C++23; the generated <lever/core/version.hpp> is written to a temporary directory.
+libclang as C++23.
 """
 
 from __future__ import annotations
@@ -32,7 +32,6 @@ import argparse
 import re
 import subprocess
 import sys
-import tempfile
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -59,18 +58,6 @@ class Declaration:
         return "::".join((*self.namespace, self.name))
 
 
-def version_header(directory: Path) -> None:
-    """The generated header the core includes, with the version of the VERSION file."""
-    major, minor, patch = (ROOT / "VERSION").read_text().strip().split(".")
-    text = (ROOT / "cmake" / "version.hpp.in").read_text()
-    for key, value in {"PROJECT_VERSION_MAJOR": major, "PROJECT_VERSION_MINOR": minor,
-                       "PROJECT_VERSION_PATCH": patch, "PROJECT_VERSION": f"{major}.{minor}.{patch}"}.items():
-        text = text.replace(f"@{key}@", value)
-    target = directory / "lever" / "core" / "version.hpp"
-    target.parent.mkdir(parents=True)
-    target.write_text(text)
-
-
 def resource_directory() -> str:
     """The built-in headers (stddef.h, stdarg.h…) of a Clang of libclang's major version: the wheel has
     none. On Ubuntu, the package clang-18 (the CI's runner has it)."""
@@ -84,8 +71,8 @@ def resource_directory() -> str:
     sys.exit("names.py needs Clang 18's built-in headers: install clang-18 (Ubuntu: apt-get install clang-18)")
 
 
-def arguments(generated: Path) -> list[str]:
-    return ["-x", "c++", "-std=c++23", f"-I{INCLUDE}", f"-I{generated}", "-resource-dir", resource_directory()]
+def arguments() -> list[str]:
+    return ["-x", "c++", "-std=c++23", f"-I{INCLUDE}", "-resource-dir", resource_directory()]
 
 
 def ours(cursor) -> bool:
@@ -208,10 +195,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     from clang import cindex  # the pinned libclang of the script's metadata
 
-    with tempfile.TemporaryDirectory() as tmp:
-        generated = Path(tmp)
-        version_header(generated)
-        tu = cindex.Index.create().parse(str(UNIT), args=arguments(generated))
+    tu = cindex.Index.create().parse(str(UNIT), args=arguments())
     errors = [d for d in tu.diagnostics if d.severity >= cindex.Diagnostic.Error]
     if errors:
         for d in errors[:20]:

@@ -1,9 +1,9 @@
 # `real` — computable real numbers
 
-Level L3, stratum M2. Header `<lever/real.hpp>`, CMake target `lever::real` (it uses `integer`,
+Level L3, stratum M2. Header `<lever/real>`, CMake target `lever::real` (it uses `integer`,
 `rational` and `certified`). Example: [`examples/real/exact_reals.cpp`](../../examples/real/exact_reals.cpp).
 
-## `lever::real` — `<lever/real/real.hpp>`
+## `lever::real` — `notions/real/real.hpp`
 
 A real number kept as the graph of its computation (shared, immutable nodes) and evaluated on demand,
 as a ball that encloses its value, at increasing precision (64, 128, …, 16 384 bits). **No operation
@@ -22,8 +22,8 @@ y == 0;                                      // undecided: equality of reals is 
 
 - **Operations**: `+ − × ÷`, `sqrt`, `abs`, integer powers, three-valued comparisons
   (`lever::tribool`), the correct rounding to `float` and `double`, and the tightest certified
-  enclosure. The elementary functions on reals (`lever::exp(x)`…, `<lever/real/functions.hpp>`) and the
-  named constants as reals (`lever::numbers::pi_v<real>`) come with `<lever/real.hpp>` itself (S53):
+  enclosure. The elementary functions on reals (`lever::exp(x)`…, `notions/real/functions.hpp`) and the
+  named constants as reals (`lever::numbers::pi_v<real>`) come with `<lever/real>` itself (S53):
   their kernels compute on the balls of `real` and need nothing of `elementary`. Every function of
   `elementary` is there; `asin`, `acos` and the hyperbolic functions are their definitions through
   `exp`, `log`, `sqrt` and `atan2`, exact like the rest (a read pays for a cancellation, as `asinh` far

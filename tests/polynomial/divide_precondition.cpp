@@ -1,6 +1,6 @@
 // Dividing by the zero polynomial is a precondition violation, as for lever::integer's div_euclid.
-#include <lever/polynomial.hpp>
-#include <lever/rational.hpp>
+#include <lever/polynomial>
+#include <lever/rational>
 
 int main() {
     using P = lever::polynomial<lever::rational>;

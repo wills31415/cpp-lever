@@ -40,13 +40,21 @@ function(lever_test_options target)
     else()
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
     endif()
+    # No core dump on abort() under Linux: the system's handler costs half a second per terminating
+    # test, and saturates the runner when hundreds of them follow one another (issue #155).
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        get_target_property(type ${target} TYPE)
+        if(type STREQUAL "EXECUTABLE")
+            target_sources(${target} PRIVATE ${PROJECT_SOURCE_DIR}/tests/support/linux_abort.cpp)
+        endif()
+    endif()
 endfunction()
 
 # Charter §4.1: Clang announces neither -fassociative-math, -freciprocal-math, -fno-signed-zeros,
-# -fno-trapping-math nor -ffp-contract=fast (no macro that <lever/core/floating.hpp> could refuse);
+# -fno-trapping-math nor -ffp-contract=fast (no macro that <lever/notions/core/floating.hpp> could refuse);
 # the protected regions of the fpa, elementary, certified, special, real and complex headers keep their results exact (or
 # within their published bounds) under them
-# (<lever/fpa/environment.hpp>). Every test of the libraries listed here is therefore built a second
+# (<lever/notions/fpa/environment.hpp>). Every test of the libraries listed here is therefore built a second
 # time with these options, as <name>.undetectable_options (label floating-options), and must pass.
 # GCC announces the same options by macros and is refused at compile time instead; MSVC has no
 # such options besides /fp:fast, refused too.
@@ -409,11 +417,18 @@ if(TARGET mdarray.reproducibility)
     target_link_libraries(mdarray.reproducibility PRIVATE Threads::Threads)
 endif()
 
-# Architecture job (charter §7.3): every public header compiles on its own, without PCH.
-option(LEVER_CHECK_HEADERS "Compile every public header on its own" OFF)
+# Architecture job (charter §7.3): every header compiles on its own, without PCH.
+option(LEVER_CHECK_HEADERS "Compile every header on its own" OFF)
 if(LEVER_CHECK_HEADERS)
+    # The notions (*.hpp) and the public headers, which have no extension (design/decisions.md S62).
     file(GLOB_RECURSE headers RELATIVE ${PROJECT_SOURCE_DIR}/include CONFIGURE_DEPENDS
          ${PROJECT_SOURCE_DIR}/include/lever/*.hpp)
+    file(GLOB public RELATIVE ${PROJECT_SOURCE_DIR}/include CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/include/lever/*)
+    foreach(header IN LISTS public)
+        if(NOT IS_DIRECTORY ${PROJECT_SOURCE_DIR}/include/${header})
+            list(APPEND headers ${header})
+        endif()
+    endforeach()
     set(units "")
     foreach(header IN LISTS headers)
         string(MAKE_C_IDENTIFIER ${header} unit)

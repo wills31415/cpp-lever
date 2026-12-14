@@ -17,6 +17,12 @@ fragments: changelog.d
 changelog: CHANGELOG.md
 version_file: VERSION
 
+# Files written from the version, <path>: <template>. In a template, @VERSION@, @MAJOR@, @MINOR@ and
+# @PATCH@ are replaced. The release pull request writes them together with the version file; the plan
+# job checks that they agree (ci/engine/circuit/version_files.py; --write writes them).
+version_templates:
+  include/lever/notions/version/version.hpp: ci/project/version.hpp.in
+
 release:
   branch: release/next
   label: release

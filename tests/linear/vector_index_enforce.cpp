@@ -1,6 +1,6 @@
 // Semantic set by tests/CMakeLists.txt (enforce): v[3] on a vector of dimension 3 violates the
 // precondition of operator[], which must terminate.
-#include <lever/linear.hpp>
+#include <lever/linear>
 
 #include "../support/modular.hpp"
 

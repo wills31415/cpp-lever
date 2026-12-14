@@ -3,10 +3,10 @@
 // check_measure); exact moments; exceptional values and symmetries of the laws over double; the exact
 // draws of the exponential and normal laws against their definition (the correct rounding of the lazy
 // real, on chosen words), in constant evaluation too.
-#include <lever/measure_theory.hpp>
-#include <lever/measure_theory/conformance.hpp>
-#include <lever/probability.hpp>
-#include <lever/rational.hpp>
+#include <lever/measure_theory>
+#include <lever/notions/measure_theory/conformance.hpp>
+#include <lever/probability>
+#include <lever/rational>
 
 #include "../random/scripted.hpp"
 #include "../support/check.hpp"

@@ -1,13 +1,14 @@
 // lever::polynomial<K> opts in to the commutative rings when K does (ℤ[X], ℚ[X], 𝔽ₚ[X]), and the
 // conformance suite holds on samples of degree up to 6, the zero polynomial and the constants
 // included; ℤ/12ℤ[X] has zero divisors (2X · 6X = 0), and its products are normalized.
-#include <lever/algebra/conformance.hpp>
-#include <lever/integer.hpp>
-#include <lever/modular.hpp>
-#include <lever/polynomial.hpp>
-#include <lever/rational.hpp>
+#include <lever/notions/algebra/conformance.hpp>
+#include <lever/integer>
+#include <lever/modular>
+#include <lever/polynomial>
+#include <lever/rational>
 
 #include "../support/check.hpp"
+#include "../support/conformance.hpp"
 
 #include <cstdint>
 #include <cstdio>
@@ -58,7 +59,7 @@ polynomial<polynomial<lever::integer>> nested(std::uint64_t u) {
 
 void expect(lever::conformance::report const& report, std::size_t cases) {
     if (!report) {
-        std::fprintf(stderr, "%s\n", report.failure.c_str());
+        std::fprintf(stderr, "%s\n", lever::test::failure(report).c_str());
     }
     LEVER_TEST_CHECK(report.passed && report.cases == cases);
 }

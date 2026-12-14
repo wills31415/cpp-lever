@@ -4,9 +4,9 @@
 // the generators, and every hypothesis is "the observed frequencies follow the stated law",
 // rejected or not at the session's level. Fixed seeds in pull requests: the verdicts are
 // deterministic and the same everywhere.
-#include <lever/random.hpp>
-#include <lever/integer.hpp>
-#include <lever/rational.hpp>
+#include <lever/random>
+#include <lever/integer>
+#include <lever/rational>
 
 #include "../support/statistics.hpp"
 

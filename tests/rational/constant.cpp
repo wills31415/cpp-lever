@@ -1,7 +1,7 @@
 // lever::rational is usable in constant evaluation: every operation, checked by static_assert (a
 // rational owns allocations, so each check compares inside one constant expression).
-#include <lever/rational.hpp>
-#include <lever/rational/text.hpp>
+#include <lever/rational>
+#include <lever/notions/rational/text.hpp>
 
 #include "../support/check.hpp"
 

@@ -37,6 +37,14 @@ def format_version(version: tuple[int, int, int]) -> str:
     return ".".join(map(str, version))
 
 
+def render_version(template: str, version: tuple[int, int, int]) -> str:
+    """A file written from the version: @VERSION@, @MAJOR@, @MINOR@ and @PATCH@ replaced in its template."""
+    major, minor, patch = version
+    for key, value in (("@VERSION@", format_version(version)), ("@MAJOR@", major), ("@MINOR@", minor), ("@PATCH@", patch)):
+        template = template.replace(key, str(value))
+    return template
+
+
 def release_level(levels) -> str:
     """Highest level among `levels` ("none" when empty)."""
     return max(levels, key=LEVELS.index, default="none")

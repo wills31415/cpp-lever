@@ -1,10 +1,10 @@
 // lever::polynomial_degree, ℕ ∪ {−∞} (design/decisions.md S44): the degree of the zero polynomial is
 // −∞; the order with degrees and with integers of every type; −∞ absorbs in sums; differences; the
 // Euclidean division that stops by itself; deg(pq) = deg p + deg q over integral domains, 0 included.
-#include <lever/integer.hpp>
-#include <lever/modular.hpp>
-#include <lever/polynomial.hpp>
-#include <lever/rational.hpp>
+#include <lever/integer>
+#include <lever/modular>
+#include <lever/polynomial>
+#include <lever/rational>
 
 #include "../support/check.hpp"
 

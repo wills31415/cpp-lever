@@ -3,7 +3,7 @@
 // truth values is refused in both worlds; integers of different signedness have no lossy common
 // value; named expressions and the two worlds mixed are refused, as in S19 and S21. Each refusal is
 // the absence of the operation, so the traits say it.
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 #include "../support/check.hpp"
 

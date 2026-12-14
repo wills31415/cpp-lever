@@ -2,8 +2,8 @@
 // (tools/references/fpa.py, exact values: rank 1), in constant evaluation and at run time; and
 // against <cmath> (ilogb, nextafter, exact for these operations: a second implementation, rank 2)
 // on random bit patterns of every kind.
-#include <lever/core/mix.hpp>
-#include <lever/fpa.hpp>
+#include <lever/notions/core/mix.hpp>
+#include <lever/fpa>
 
 #include "../support/check.hpp"
 #include "bits.hpp"

@@ -2,8 +2,8 @@
 // (tools/references/complex.py, charter §2.2): each part of z · w, z / w and |z|² bit for bit —
 // cancellations, underflow into the subnormals, overflow, signed zeros; the exceptional values of
 // C's Annex G; complex<float> against lever::rational rounded once.
-#include <lever/complex.hpp>
-#include <lever/rational.hpp>
+#include <lever/complex>
+#include <lever/rational>
 
 #include "../support/check.hpp"
 #include "vectors.hpp"

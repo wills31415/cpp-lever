@@ -1,7 +1,7 @@
 // Every operation of lever::bigint::natural against the reference vectors of Python's int
 // (tools/references/bigint.py, charter §2.2): exact equality.
-#include <lever/bigint.hpp>
-#include <lever/bigint/text.hpp>
+#include <lever/bigint>
+#include <lever/notions/bigint/text.hpp>
 
 #include "../support/check.hpp"
 #include "vectors.hpp"

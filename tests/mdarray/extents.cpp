@@ -1,7 +1,7 @@
 // Index sets and layouts (design/decisions.md S19): the meaning of std::extents and of the layouts
 // of <mdspan>, checked against their formulas, at compile time and at run time.
-#include <lever/mdarray/extents.hpp>
-#include <lever/mdarray/layout.hpp>
+#include <lever/notions/mdarray/extents.hpp>
+#include <lever/notions/mdarray/layout.hpp>
 
 #include "../support/check.hpp"
 

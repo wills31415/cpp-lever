@@ -2,7 +2,7 @@
 // against the reference vectors (mpmath, rank 1) at run time and, on a stride of them, in constant
 // evaluation; the exact cases (exp2(n) = 2^n, log2(2^n) = n, log10(10^n) = n, pow on integers),
 // the exceptional values and the signs of zero (rank 3).
-#include <lever/elementary.hpp>
+#include <lever/elementary>
 
 #include "../support/check.hpp"
 #include "check.hpp"

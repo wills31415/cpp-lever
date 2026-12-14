@@ -2,7 +2,7 @@
 // bounds: against the reference vectors (mpmath, rank 1) at run time and, on a stride of them, in
 // constant evaluation; the exceptional values, closed forms, complements, round trips and monotony
 // beyond the vectors (rank 3).
-#include <lever/special.hpp>
+#include <lever/special>
 
 #include "../support/check.hpp"
 #include "check.hpp"

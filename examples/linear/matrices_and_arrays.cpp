@@ -3,9 +3,9 @@
 // with the headers of the two libraries only. Built and run as the test
 // example.linear.matrices_and_arrays; it returns nonzero if a result differs.
 
-#include <lever/linear.hpp>
-#include <lever/mdarray.hpp>
-#include <lever/rational.hpp>
+#include <lever/linear>
+#include <lever/mdarray>
+#include <lever/rational>
 
 #include <cstdio>
 

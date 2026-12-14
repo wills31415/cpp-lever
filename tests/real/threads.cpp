@@ -3,7 +3,7 @@
 // destructions of reals that share nodes, in several threads, keep the counts right (no leak and no
 // double deletion: AddressSanitizer and ThreadSanitizer). Comparisons of equal reals drive every node
 // to the precision ceiling, so every level is computed concurrently.
-#include <lever/real.hpp>
+#include <lever/real>
 
 #include "../support/check.hpp"
 #include "check.hpp"

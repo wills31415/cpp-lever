@@ -2,8 +2,8 @@
 // rounded once to float: within 1 ulp of float of the exact values (tools/references/complex_functions.py,
 // mpmath); arg correctly rounded (atan2 over float); pow(z, n) correctly rounded in binary32 itself,
 // against exact powers; the untagged calls refused, as over double.
-#include <lever/complex.hpp>
-#include <lever/elementary.hpp>
+#include <lever/complex>
+#include <lever/elementary>
 
 #include "../support/check.hpp"
 #include "function_vectors.hpp"

@@ -2,11 +2,11 @@
 // (tools/references/matrices.py, charter §2.2): rank, reduced row echelon form, determinant, inverse,
 // bases of the kernel and the image, solutions of a x = b (or none: std::nullopt), products; shapes from 0 × 0 to
 // 7 × 7, full rank or not, with run-time extents.
-#include <lever/integer/text.hpp>
-#include <lever/linear.hpp>
-#include <lever/modular.hpp>
-#include <lever/rational.hpp>
-#include <lever/rational/text.hpp>
+#include <lever/notions/integer/text.hpp>
+#include <lever/linear>
+#include <lever/modular>
+#include <lever/rational>
+#include <lever/notions/rational/text.hpp>
 
 #include "../support/check.hpp"
 #include "matrix_vectors.hpp"

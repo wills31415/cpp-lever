@@ -2,7 +2,7 @@
 // published algorithms checked over GF(2)), at run time and in constant evaluation; then their
 // properties: seek and discard against stepping, substreams independent of the position, the
 // standard's concept, equality.
-#include <lever/generators.hpp>
+#include <lever/generators>
 
 #include "../support/check.hpp"
 #include "vectors.hpp"

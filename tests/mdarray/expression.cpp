@@ -1,7 +1,7 @@
 // Elementwise expressions (design/decisions.md S19): values against the hand-written loop, scalars,
 // shapes, aliasing between the result and its operands, refusal of named expressions.
-#include <lever/mdarray.hpp>
-#include <lever/rational.hpp>
+#include <lever/mdarray>
+#include <lever/rational>
 
 #include "../support/check.hpp"
 

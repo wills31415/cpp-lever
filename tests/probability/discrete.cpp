@@ -3,10 +3,10 @@
 // those of the masses), the measure view (check_measure, the probability of intervals, the
 // constructions of measure_theory), and the laws over double against the exact ones (the correctly
 // rounded functions bit for bit).
-#include <lever/measure_theory.hpp>
-#include <lever/measure_theory/conformance.hpp>
-#include <lever/probability.hpp>
-#include <lever/rational.hpp>
+#include <lever/measure_theory>
+#include <lever/notions/measure_theory/conformance.hpp>
+#include <lever/probability>
+#include <lever/rational>
 
 #include "../support/check.hpp"
 

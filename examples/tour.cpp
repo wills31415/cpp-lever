@@ -2,12 +2,12 @@
 // the markers is the one README.md shows, word for word (ci/project/documentation.py checks it).
 // Built and run as the test example.tour; it returns nonzero if a result differs.
 
-#include <lever/certified.hpp>
-#include <lever/complex.hpp>
-#include <lever/elementary.hpp>
-#include <lever/quantity.hpp>
-#include <lever/rational.hpp>
-#include <lever/real.hpp>
+#include <lever/certified>
+#include <lever/complex>
+#include <lever/elementary>
+#include <lever/quantity>
+#include <lever/rational>
+#include <lever/real>
 
 #include <cstdio>
 

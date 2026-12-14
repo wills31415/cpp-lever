@@ -26,9 +26,10 @@ ROOT = Path(__file__).resolve().parents[3]
 INCLUDE = re.compile(r'^\s*#\s*include\s*(?:<(lever/[^>]+)>|"([^"]+)")', re.MULTILINE)
 # No test source depends on these (the package consumer is the Package job's, which always runs).
 NEUTRAL = re.compile(r"^(design/|docs/|changelog\.d/|tests/package/|LICENSE$|[^/]+\.md$|\.gitignore$)")
-# C++ sources go through the graph; any other file, even under include/ or tests/ (CMakeLists.txt…),
-# may change how every test is built: it selects everything.
-GRAPH = re.compile(r"^(include|tests|examples)/.+\.(hpp|cpp)$")
+# C++ sources go through the graph — the public headers too, which have no extension
+# (include/lever/<library>); any other file, even under include/ or tests/ (CMakeLists.txt…), may change
+# how every test is built: it selects everything.
+GRAPH = re.compile(r"^(?:(?:include|tests|examples)/.+\.(?:hpp|cpp)|include/lever/[^/.]+)$")
 TESTS = "tests"
 EXAMPLES = "examples"
 
@@ -58,8 +59,6 @@ def resolve(including: Path, directive: Directive, include_dirs: tuple[Path, ...
     candidates = [d / directive.library for d in include_dirs] if directive.library \
         else [including.parent / directive.relative]
     for target in candidates:
-        if directive.library and not target.suffix and target.with_suffix(".hpp").is_file():
-            target = target.with_suffix(".hpp")   # relay without extension: <lever/core>
         if target.is_file():
             return target.resolve()
     return None

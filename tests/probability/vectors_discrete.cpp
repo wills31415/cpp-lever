@@ -2,7 +2,7 @@
 // and exact rationals, rank 1), within their published guarantees: correctly rounded moments and
 // quantiles, masses, distribution and survival functions within 0.51 ulp, log_pmf and entropies
 // within 1 ulp; at run time, and a stride in constant evaluation.
-#include <lever/probability.hpp>
+#include <lever/probability>
 
 #include "../support/check.hpp"
 #include "check.hpp"

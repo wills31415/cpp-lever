@@ -2,11 +2,11 @@
 // §2.2): the masses of Lebesgue's measure, of sums, multiples and restrictions, of images by affine
 // bijections (computed there by the change of variables, here by preimages), and of the counting
 // measure on lever::integer and on int (counted in lever::integer, up to the limits of int).
-#include <lever/integer.hpp>
-#include <lever/integer/text.hpp>
-#include <lever/measure_theory.hpp>
-#include <lever/rational.hpp>
-#include <lever/rational/text.hpp>
+#include <lever/integer>
+#include <lever/notions/integer/text.hpp>
+#include <lever/measure_theory>
+#include <lever/rational>
+#include <lever/notions/rational/text.hpp>
 
 #include "../support/check.hpp"
 #include "vectors.hpp"

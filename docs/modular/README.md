@@ -1,9 +1,9 @@
 # `modular` — ℤ/nℤ and the prime fields
 
-Level L3, stratum M2. Header `<lever/modular.hpp>`, CMake target `lever::modular` (it uses
+Level L3, stratum M2. Header `<lever/modular>`, CMake target `lever::modular` (it uses
 `integer`). Example: [`examples/modular/congruences.cpp`](../../examples/modular/congruences.cpp).
 
-## `lever::modular<n>` — `<lever/modular/modular.hpp>`
+## `lever::modular<n>` — `notions/modular/modular.hpp`
 
 The integers modulo n, for a modulus 1 ≤ n < 2⁶⁴ known at compile time. Exact, regular, `constexpr`,
 one word. A **field** (`lever::field<lever::modular<7>>`) when n is prime, decided at compile time by
@@ -37,13 +37,13 @@ lever::modular<1'000'000'007> d = pow(lever::integer(10), 30);   // a big intege
 - **Compositions** (S36): `lever::vector<lever::modular<7>, 3>` is a vector space over 𝔽₇; the
   polynomials and the complex numbers over `modular` come with their libraries.
 
-## `lever::is_prime` — `<lever/modular/prime.hpp>`
+## `lever::is_prime` — `notions/modular/prime.hpp`
 
 Whether a number below 2⁶⁴ is prime, decided exactly, `constexpr`: the Miller–Rabin test with the
 twelve prime bases 2 to 37, which no composite number below 3.3 · 10²⁴ passes (Sorenson and Webster,
 *Math. Comp.* 86, 2017). At most twelve modular exponentiations.
 
-## `lever::crt` — `<lever/modular/crt.hpp>`
+## `lever::crt` — `notions/modular/crt.hpp`
 
 The Chinese remainder theorem over `lever::integer`: a system x ≡ rᵢ (mod nᵢ) has no solution, or one
 class modulo lcm(nᵢ). The moduli need not be coprime nor fit in a word.

@@ -1,6 +1,6 @@
 // Positions and counts written into floating point (design/decisions.md S26 A.4, F2; S38): their
 // range is known from the lengths, checked once per statement against the exact integers of the type.
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 #include "../support/check.hpp"
 

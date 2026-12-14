@@ -3,9 +3,9 @@
 // rounded conversion to binary64, design/decisions.md S6), limit cases of IEEE 754, independence of
 // the order and of a split into merged accumulators, the large accumulator giving the same bits,
 // and constant evaluation.
-#include <lever/core/mix.hpp>
-#include <lever/fpa/accumulator.hpp>
-#include <lever/integer.hpp>
+#include <lever/notions/core/mix.hpp>
+#include <lever/notions/fpa/accumulator.hpp>
+#include <lever/integer>
 
 #include "../support/check.hpp"
 #include "bits.hpp"

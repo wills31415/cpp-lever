@@ -3,7 +3,7 @@
 
     documentation.py [--root ROOT]
 
-A library is a directory include/lever/<library>/ with a CMakeLists.txt. It needs:
+A library is a directory include/lever/notions/<library>/ with a CMakeLists.txt. It needs:
 
 - docs/<library>/README.md, linked from docs/README.md;
 - docs/<library>/README.fr.md, its French translation (a translation-of marker naming the English
@@ -40,7 +40,7 @@ MARKER = re.compile(r"<!--\s*translation-of:\s*(\S+)\s+sha256:[0-9a-f]+\s*-->")
 
 
 def libraries(root: Path) -> list[str]:
-    base = root / "include" / "lever"
+    base = root / "include" / "lever" / "notions"
     return sorted(p.parent.name for p in base.glob("*/CMakeLists.txt"))
 
 
@@ -97,7 +97,7 @@ def check(root: Path) -> list[str]:
         base = root / top
         for child in sorted(p for p in base.iterdir() if p.is_dir()) if base.is_dir() else []:
             if child.name not in known:
-                errors.append(f"{top}/{child.name}/ names no library (include/lever/{child.name}/)")
+                errors.append(f"{top}/{child.name}/ names no library (include/lever/notions/{child.name}/)")
     return errors
 
 
@@ -123,7 +123,7 @@ def domains(root: Path) -> list[tuple[str, str, str]]:
 
 def declared(root: Path, library: str) -> dict[str, str]:
     """The DOMAIN, LEVEL and STRATUM of a library, from its lever_add_library(…)."""
-    path = root / "include" / "lever" / library / "CMakeLists.txt"
+    path = root / "include" / "lever" / "notions" / library / "CMakeLists.txt"
     call = re.search(rf"lever_add_library\(\s*{re.escape(library)}\b([^)]*)\)", path.read_text(encoding="utf-8"))
     words = call.group(1).split() if call else []
     return {key.lower(): words[i + 1] for i, key in enumerate(words[:-1]) if key in ("DOMAIN", "LEVEL", "STRATUM")}

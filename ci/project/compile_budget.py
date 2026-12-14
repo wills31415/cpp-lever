@@ -4,7 +4,7 @@
     compile_budget.py --libraries <build>/lever-libraries.json [--budgets ci/project/compile_budget.yml]
                       [--cxx g++] [--root .] [--toolchain gcc --version 14]
 
-One probe unit per library, `#include <lever/<library>.hpp>`, and a baseline probe that includes
+One probe unit per library, `#include <lever/<library>>`, and a baseline probe that includes
 nothing from LEVER. Each probe is compiled with `<cxx> -std=c++23 -fsyntax-only` under
 `valgrind --tool=callgrind --trace-children=yes`: the instruction count is exact, identical from
 run to run for the same paths and environment (a time or a hardware counter would vary); the
@@ -164,10 +164,8 @@ def main(argv: list[str] | None = None) -> int:
 
     data = json.loads(args.libraries.read_text(encoding="utf-8"))
     include_dirs = [(args.root / "include").resolve()]
-    if data.get("generated"):
-        include_dirs.append((args.libraries.parent / data["generated"]).resolve())
     units = [(BASELINE, "", "int main() {}\n")]
-    units += [(d["name"], d["level"], f"#include <lever/{d['name']}.hpp>\nint main() {{}}\n")
+    units += [(d["name"], d["level"], f"#include <lever/{d['name']}>\nint main() {{}}\n")
               for d in sorted(data["libraries"], key=lambda d: d["name"])]
 
     probes = []

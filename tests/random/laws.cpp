@@ -3,8 +3,8 @@
 // Lemire's method is generic in the word width, so it is enumerated on 8- and 16-bit words, every
 // word for every bound; the rejection over lever::integer, Fisher and Yates' shuffle and the
 // integer offsets are enumerated through their own words or choices.
-#include <lever/random.hpp>
-#include <lever/integer.hpp>
+#include <lever/random>
+#include <lever/integer>
 
 #include "../support/check.hpp"
 #include "scripted.hpp"

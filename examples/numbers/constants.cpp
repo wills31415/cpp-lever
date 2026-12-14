@@ -1,9 +1,9 @@
-// Named constants (docs/numbers/README.md): π in float and double with <lever/numbers.hpp> alone, as
+// Named constants (docs/numbers/README.md): π in float and double with <lever/numbers> alone, as
 // an enclosure with the header of certified numbers. Built and run as the test
 // example.numbers.constants; it returns nonzero if a result differs.
 
-#include <lever/certified.hpp>
-#include <lever/numbers.hpp>
+#include <lever/certified>
+#include <lever/numbers>
 
 #include <cstdio>
 #include <numbers>

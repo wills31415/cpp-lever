@@ -2,8 +2,8 @@
 // dimensions checked and exact conversions applied at compile time.
 // Built and run as the test example.quantity.kinetic_energy; it returns nonzero if a result differs.
 
-#include <lever/quantity.hpp>
-#include <lever/rational.hpp>
+#include <lever/quantity>
+#include <lever/rational>
 
 #include <cstdio>
 

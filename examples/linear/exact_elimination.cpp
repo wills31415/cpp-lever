@@ -3,9 +3,9 @@
 // time. Built and run as the test example.linear.exact_elimination; it returns nonzero if a result
 // differs.
 
-#include <lever/linear.hpp>
-#include <lever/modular.hpp>
-#include <lever/rational.hpp>
+#include <lever/linear>
+#include <lever/modular>
+#include <lever/rational>
 
 #include <cstdio>
 

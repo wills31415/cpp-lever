@@ -1,9 +1,9 @@
 # `integer` — ℤ, closed and exact
 
-Level L3, stratum M2. Header `<lever/integer.hpp>`, CMake target `lever::integer`.
+Level L3, stratum M2. Header `<lever/integer>`, CMake target `lever::integer`.
 Example: [`examples/integer/factorial.cpp`](../../examples/integer/factorial.cpp).
 
-## `lever::integer` — `<lever/integer/integer.hpp>`
+## `lever::integer` — `notions/integer/integer.hpp`
 
 The integers without bound: every operation returns the true value (charter §4.6). Sign and
 magnitude (a `bigint::natural`); zero is never negative. Regular, `constexpr` wherever the substrate
@@ -31,7 +31,7 @@ static_cast<double>(n);                                      // correctly rounde
   `lever::outside_domain` otherwise (±∞, NaN, a fractional part).
 - The values are integers: `lever::sets::interval<lever::integer>` is a set of integers.
 
-## Text — `<lever/integer/text.hpp>`
+## Text — `notions/integer/text.hpp`
 
 `lever::to_decimal(n)` and `lever::from_decimal(text)` (a `std::optional`: an optional sign, then
 decimal digits, nothing else). O(n²).

@@ -1,6 +1,6 @@
 # `quantity` — physical quantities
 
-Level L5, stratum P0. Header `<lever/quantity.hpp>`, CMake target `lever::quantity`.
+Level L5, stratum P0. Header `<lever/quantity>`, CMake target `lever::quantity`.
 Example: [`examples/quantity/kinetic_energy.cpp`](../../examples/quantity/kinetic_energy.cpp).
 
 A quantity is a value of a number type T in a unit U known at compile time — the number type first,
@@ -19,13 +19,13 @@ lever::cast<kilometre>(1500 * metre);           // 1 km: explicit, truncated ove
 lever::cast<radian>(90.0 * degree, lever::approximate);   // π/2, within 2 ulps
 ```
 
-## Dimensions — `<lever/quantity/dimension.hpp>`
+## Dimensions — `notions/quantity/dimension.hpp`
 
 A dimension is a value: L^a M^b T^c I^d Θ^e N^f J^g, the exponents of the seven base quantities of the
 ISQ exact rationals (`lever::ratio`), computed at compile time. `lever::dimensions::force == mass *
 length / pow<2>(time)`; `pow<1/2_q>(area) == length`.
 
-## Units — `<lever/quantity/unit.hpp>`
+## Units — `notions/quantity/unit.hpp`
 
 A unit is a dimension and a **magnitude**, its factor to the coherent SI unit, exact: c · 10ᵉ · πᵏ with
 c a compile-time rational (`lever::magnitude`, normalized: equal magnitudes are equal values). The
@@ -34,7 +34,7 @@ constant has a type of its own (`lever::unit<V>`, empty), so `3 * kilometre` kno
 time; units multiply, divide and take integer powers (`pow<2>(kilometre) == mega * metre * metre`).
 `lever::si::one` is the dimensionless unit of magnitude 1 (the SI's unit one).
 
-## `lever::quantity<T, U>` — `<lever/quantity/quantity.hpp>`
+## `lever::quantity<T, U>` — `notions/quantity/quantity.hpp`
 
 T is a number type (`int`, `double`, `rational`, a field of the user) or a module
 (`quantity<vector<rational, 3>, metre / second>`: one unit for the whole vector); a quantity is never
@@ -57,7 +57,7 @@ Units with different powers of π have no common exact unit: degrees and radians
 one first). Quantities of one unit over a field K are a vector space over K (`lever::vector_space`, by
 explicit opt-in). Costs: O(1) operations of T.
 
-## The SI — `<lever/quantity/si.hpp>`
+## The SI — `notions/quantity/si.hpp`
 
 SI Brochure, 9th edition (2019, BIPM), in `lever::si`: the base units (table 2: `metre`, `kilogram`,
 `second`, `ampere`, `kelvin`, `mole`, `candela`); the derived units with special names (table 4:

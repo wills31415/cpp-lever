@@ -1,10 +1,10 @@
 # `polynomial` — K[X] over a ring
 
-Level L4, stratum M3. Header `<lever/polynomial.hpp>`, CMake target `lever::polynomial` (generic: it
+Level L4, stratum M3. Header `<lever/polynomial>`, CMake target `lever::polynomial` (generic: it
 names no number type). Example:
 [`examples/polynomial/roots_and_gcd.cpp`](../../examples/polynomial/roots_and_gcd.cpp).
 
-## `lever::polynomial<K>` — `<lever/polynomial/polynomial.hpp>`
+## `lever::polynomial<K>` — `notions/polynomial/polynomial.hpp`
 
 The polynomials in one indeterminate over any ring K of [`algebra`](../algebra/README.md): `integer`,
 `rational`, `modular<n>`, or polynomials themselves (ℤ[X][Y]). A construction of rings (S36): K[X] is
@@ -36,7 +36,7 @@ p(X + 1);                                   // composition: evaluation at a poly
 - **Representation**: dense, a₀ first, without trailing zeros; `p[k]` is the coefficient of Xᵏ (zero
   beyond the degree). Equal polynomials have equal representations.
 - **The degree of the zero polynomial is −∞**: `degree(p)` is a `lever::polynomial_degree`
-  (`<lever/polynomial/degree.hpp>`), ℕ ∪ {−∞} exactly. It compares with degrees and with integers of
+  (`notions/polynomial/degree.hpp`), ℕ ∪ {−∞} exactly. It compares with degrees and with integers of
   every type (−∞ below all of them: `for (std::size_t k = 0; k <= degree(p); ++k)` runs no loop for
   0); `+` is total (−∞ absorbs: deg(pq) = deg p + deg q over an integral domain, 0 included); `a − b`
   requires b finite and b ≤ a (or a = −∞); `value()` requires a finite degree (`p[degree(p).value()]`).

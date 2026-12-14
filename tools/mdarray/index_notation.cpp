@@ -19,7 +19,7 @@
 // Build (Apple Clang): clang++ -std=c++23 -O2 -DNDEBUG -Iinclude tools/mdarray/index_notation.cpp
 // Run: ./a.out
 
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 #include <chrono>
 #include <cmath>

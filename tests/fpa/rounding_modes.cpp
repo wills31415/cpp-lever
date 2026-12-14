@@ -3,8 +3,8 @@
 // on random patterns of the whole range (subnormals, overflow), on neighbouring operands
 // (cancellations, quotients and products near 1) and on special values. The test changes the
 // rounding mode and restores it; fpa never does.
-#include <lever/core/mix.hpp>
-#include <lever/fpa.hpp>
+#include <lever/notions/core/mix.hpp>
+#include <lever/fpa>
 
 #include "../support/check.hpp"
 #include "bits.hpp"

@@ -1,9 +1,10 @@
 // lever::rational opts in to the fields, and its conformance suite holds on samples of every sign,
 // zero, one, integers, and small and large numerators and denominators.
-#include <lever/algebra/conformance.hpp>
-#include <lever/rational.hpp>
+#include <lever/notions/algebra/conformance.hpp>
+#include <lever/rational>
 
 #include "../support/check.hpp"
+#include "../support/conformance.hpp"
 
 #include <cstdint>
 #include <cstdio>
@@ -58,7 +59,7 @@ rational sample_rational(std::uint64_t u) {
 int main() {
     auto const report = lever::conformance::check_field<rational>(sample_rational, {.cases = 512});
     if (!report) {
-        std::fprintf(stderr, "%s\n", report.failure.c_str());
+        std::fprintf(stderr, "%s\n", lever::test::failure(report).c_str());
     }
     LEVER_TEST_CHECK(report.passed && report.cases == 512);
     return LEVER_TEST_RESULT();

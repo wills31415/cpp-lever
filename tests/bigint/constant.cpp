@@ -1,7 +1,7 @@
 // lever::bigint is usable in constant evaluation: every operation, checked by static_assert (on
 // MSVC, this is also the portable path of the double-word primitives).
-#include <lever/bigint.hpp>
-#include <lever/bigint/text.hpp>
+#include <lever/bigint>
+#include <lever/notions/bigint/text.hpp>
 
 #include "../support/check.hpp"
 

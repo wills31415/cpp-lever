@@ -1,9 +1,9 @@
 # `core` — what every library relies on
 
-Level L0 (outside the strata). Header `<lever/core.hpp>`, CMake target `lever::core`.
+Level L0 (outside the strata). Header `<lever/core>`, CMake target `lever::core`.
 Example: [`examples/core/contracts.cpp`](../../examples/core/contracts.cpp).
 
-## Narrow contracts — `<lever/core/contract.hpp>`
+## Narrow contracts — `notions/core/contract.hpp`
 
 `LEVER_PRE(condition)` states the precondition of a function with a narrow contract (charter §4.4,
 level 4). It is checked according to `LEVER_CONTRACT_SEMANTIC`, one of the four semantics of C++26
@@ -27,7 +27,7 @@ double mean(double const* values, int n) {
 }
 ```
 
-## Compiler options — `<lever/core/floating.hpp>`, `<lever/core/subnormals.hpp>`
+## Compiler options — `notions/core/floating.hpp`, `notions/core/subnormals.hpp`
 
 Options that break exact or certified results (charter §4.1) never do so silently:
 
@@ -43,7 +43,7 @@ Options that break exact or certified results (charter §4.1) never do so silent
 |---|---|---|
 | `bool lever::subnormals_preserved() noexcept` | true when results are not flushed to zero and subnormal operands are not read as zero | a few floating-point operations |
 
-## Counter-based mixing — `<lever/core/mix.hpp>`
+## Counter-based mixing — `notions/core/mix.hpp`
 
 | Function | Result | Cost |
 |---|---|---|
@@ -53,7 +53,7 @@ The finalizer of SplitMix64 (Steele, Lea and Flood, 2014) applied to a Weyl sequ
 of a stream depends on (seed, i) only, never on the order of the draws or on how the work is split
 (charter R1, R2). Not a cryptographic hash.
 
-## Guarantees asked for — `<lever/core/approximate.hpp>`
+## Guarantees asked for — `notions/core/approximate.hpp`
 
 `lever::approximate`, the tag that asks for a guarantee weaker than the reference (charter §2.1,
 design/decisions.md S27). Without it, an operation gives its reference — exact over exact types,
@@ -62,14 +62,14 @@ with it, the bound its header publishes. `lever::erf(x, lever::approximate)`,
 `N.cdf(x, lever::approximate)`, `X(g, lever::approximate)`. Every function accepts the tag: one that
 has its reference answers with it, so generic code asks once.
 
-## Errors — `<lever/core/outside_domain.hpp>`
+## Errors — `notions/core/outside_domain.hpp`
 
 `lever::outside_domain`, the exception thrown when the result of an operation is absent from its type
 (charter §4.4, case 3): ±∞ or NaN converted to an integer, the inverse of zero, the square root of a
 number certainly negative. It derives from `std::exception`, as `lever::undecidable` (a result not
 decided) and `lever::shape_mismatch` (operands whose shapes do not fit); `what()` is its message.
 
-## Pointwise — `<lever/core/pointwise.hpp>`
+## Pointwise — `notions/core/pointwise.hpp`
 
 The protocol of families on which a function applies pointwise (S53): a family — an array of
 `mdarray`, a random variable of `probability`, a type of the user — defines `lever_map(f, x…)`, the
@@ -77,14 +77,14 @@ image of the family by the pure functor f, found by argument-dependent lookup at
 order of the includes does not matter). The functions of `elementary` and `special` apply to every
 argument for which it exists; `lever::pointwise<F, X…>` tells whether it does.
 
-## Complex numbers — `<lever/core/complex_number.hpp>`
+## Complex numbers — `notions/core/complex_number.hpp`
 
 The protocol of complex numbers (S53): a type that declares `using lever_complex_parts = K;`, offers
 `real()` and `imag()` and is built from two parts is a complex number over K for the functions of
 `elementary` (`lever::complex_number`, `lever::complex_number_over<Z, K>`). `lever::complex<K>`
 declares it.
 
-## Exact numbers — `<lever/core/exact_number.hpp>`
+## Exact numbers — `notions/core/exact_number.hpp`
 
 The protocols of exact numbers (S60), for the draws of `random`: an unbounded integer declares the
 type of its magnitude, `using lever_unbounded_integer = M;`, and offers `magnitude()`, `bit_length()`,
@@ -93,14 +93,14 @@ type of its numerator and denominator, `using lever_exact_fraction = N;`, and of
 `denominator()` in lowest terms (`lever::exact_fraction`). `lever::integer` and `lever::rational`
 declare them.
 
-## Enclosures — `<lever/core/enclosure.hpp>`
+## Enclosures — `notions/core/enclosure.hpp`
 
 The protocol of enclosures (S53): a type that declares `lever_enclosure_bounds` (F) and
 `lever_enclosure_access` (its own access, in a detail namespace, with `from_bounds(low, high)`), and
 offers `lower()` and `upper()`, is an enclosure over F for the functions of `elementary`
 (`lever::enclosure`). `lever::certified<F>` declares it; the access stays the library's (S14).
 
-## Shapes — `<lever/core/shape.hpp>`
+## Shapes — `notions/core/shape.hpp`
 
 `lever::dynamic_extent`, an extent known only at run time (arrays, matrices), and
 `lever::shape_mismatch`, thrown by an operation between operands whose run-time extents do not fit:
@@ -112,7 +112,7 @@ declares `static constexpr bool lever_row_major = true;` and offers `rank()`, `s
 declares it. The protocol lives here, below both libraries, so that neither includes the other and no
 bridge header is needed.
 
-## Reducers — `<lever/core/reducers.hpp>`
+## Reducers — `notions/core/reducers.hpp`
 
 The objects `lever::sum`, `prod`, `min`, `max`, `all`, `any`, `count`, `argmin` and `argmax`, one per
 name for the whole library: their parentheses take values (`lever::sum(x)`, `lever::max(a, b)`), their
@@ -125,20 +125,15 @@ They are objects, not functions (a name of `lever` cannot be both): write them q
 `lever::max(x, 0)`, or with a using-declaration, as for `std::ranges::max`. A local variable named
 `sum` or `count` inside namespace `lever` would hide them (GCC's `-Wshadow`, MSVC's C4459).
 
-## Version — `<lever/core/version.hpp>`
-
-`lever::version` (`major`, `minor`, `patch`), readable at compile time and at run time, and the
-macros `LEVER_VERSION_MAJOR`, `LEVER_VERSION_MINOR`, `LEVER_VERSION_PATCH`, `LEVER_VERSION_STRING`.
-Generated from the file `VERSION` by CMake.
-
-## Conformance suites — `<lever/core/conformance.hpp>`
+## Conformance suites — `notions/core/conformance.hpp`
 
 The frame of the conformance suites (a report, the options of a run, the loop over cases that stops
 at the first counterexample). The suites themselves belong to the libraries of their notions
-(`algebra`, `sets`, `measure_theory`). Not included by `<lever/core.hpp>`: it costs `<string>`, which
-the tests pay, not the users.
+(`algebra`, `sets`, `measure_theory`). A report is data, not a text — the axiom that failed and the
+indices of the samples of its counterexample —, so the frame needs no `<string>` and comes with
+`<lever/core>` (S62).
 
 ## Design
 
 [`design/decisions.md`](../../design/decisions.md): S1 (the map of the libraries), S3 (conformance
-suites), S4 (what a library's header includes), S26 and S28 (the reducers).
+suites), S26 and S28 (the reducers), S62 (one public header; the version in [`version`](../version/README.md)).

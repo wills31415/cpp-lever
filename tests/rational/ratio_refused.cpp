@@ -1,7 +1,7 @@
 // Must NOT compile: a ratio leaving the range ±(2^63 − 1), or divided by zero, during constant
 // evaluation is a compile error, never a wrong value; so is arithmetic at run time
 // (tests/CMakeLists.txt chooses the case).
-#include <lever/rational.hpp>
+#include <lever/rational>
 
 using namespace lever::literals;
 

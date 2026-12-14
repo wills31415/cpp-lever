@@ -2,8 +2,8 @@
 // functions and draws asked for with lever::approximate, exact laws over the rationals.
 // Built and run as the test example.probability.laws; it returns nonzero if a result differs.
 
-#include <lever/probability.hpp>
-#include <lever/rational.hpp>
+#include <lever/probability>
+#include <lever/rational>
 
 #include <cstdint>
 #include <cstdio>

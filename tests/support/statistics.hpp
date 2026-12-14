@@ -21,8 +21,8 @@
 // background workflow's report).
 #pragma once
 
-#include <lever/elementary.hpp>
-#include <lever/generators/philox4x64.hpp>
+#include <lever/elementary>
+#include <lever/notions/generators/philox4x64.hpp>
 
 #include <cmath>
 #include <cstddef>

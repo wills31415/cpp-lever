@@ -2,7 +2,7 @@
 // against the reference vectors (mpmath, rank 1) at run time and, on a stride of them, in constant
 // evaluation; the exceptional values of Annex F, the signs of zero, the overflow threshold, the
 // domains and the symmetries (rank 3).
-#include <lever/elementary.hpp>
+#include <lever/elementary>
 
 #include "../support/check.hpp"
 #include "check.hpp"

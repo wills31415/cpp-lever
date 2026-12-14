@@ -2,7 +2,7 @@
 // matching a NaN), so that no floating-point operation of the test itself is involved.
 #pragma once
 
-#include <lever/fpa/representation.hpp>
+#include <lever/notions/fpa/representation.hpp>
 
 #include <bit>
 #include <cstdint>

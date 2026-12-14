@@ -2,7 +2,7 @@
 // program terminates with a message (charter §4.1; lever/fpa/environment.hpp): the check is made when
 // a law over double is constructed. One case per kind of law (LEVER_TEST_CASE, tests/CMakeLists.txt),
 // registered only on the processors whose mode the tests can switch (tests/support/flush.hpp).
-#include <lever/probability.hpp>
+#include <lever/probability>
 
 #include "../support/flush.hpp"
 

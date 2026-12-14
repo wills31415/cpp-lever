@@ -1,0 +1,16 @@
+// -*- C++ -*-
+// Sets (L1 Theories, M0 Logic and sets; design/decisions.md S20).
+//
+//   lever::sets::interval<T>          an interval of the line: bounds included, excluded
+//                                     (sets::open(a)) or infinite (±sets::infinity); membership
+//                                     decided (bool) or not (lever::tribool), inclusion, equality,
+//                                     intersection, convex hull
+//   lever::sets::discrete_order<T>    whether intervals with bounds of type T are sets of integers
+//
+//   lever::conformance::…             the conformance suite of the operations on sets (S62)
+#pragma once
+
+#include <lever/notions/sets/conformance.hpp>
+#include <lever/notions/sets/discrete.hpp>
+#include <lever/notions/sets/infinity.hpp>
+#include <lever/notions/sets/interval.hpp>

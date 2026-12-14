@@ -2,7 +2,7 @@
 // no execution layer yet (it comes with its own step); this test plays its part: the leaves of the
 // tree (blocks of a fixed size, never a function of the number of threads) are computed by T
 // threads, each taking every T-th leaf, then combined by the tree (design/decisions.md S19).
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 #include "../support/check.hpp"
 

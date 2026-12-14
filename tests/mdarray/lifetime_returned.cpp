@@ -1,7 +1,7 @@
 // The net N1 (design/decisions.md S26, S39): an expression returned from a function borrows a local
 // array that dies with it. Clang says so (LEVER_LIFETIMEBOUND); a temporary moved into an expression
 // is owned and passes. Built with Clang only (GCC sees nothing): the build must fail.
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 using vector = lever::mdarray<double, lever::dims<1>>;
 

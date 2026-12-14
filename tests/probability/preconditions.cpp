@@ -2,8 +2,8 @@
 // violation is reported and the program terminates. One case per contract (LEVER_TEST_CASE,
 // tests/CMakeLists.txt). The parameters go through a volatile value, so that nothing is decided at
 // compile time.
-#include <lever/probability.hpp>
-#include <lever/rational.hpp>
+#include <lever/probability>
+#include <lever/rational>
 
 #include <cstdint>
 

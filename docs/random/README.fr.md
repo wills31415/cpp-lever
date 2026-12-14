@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/random/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/random/README.md sha256:8c563d063164 -->
+<!-- translation-of: docs/random/README.md sha256:0e1ec6d283f6 -->
 
-Niveau L3, strate M6. En-tête `<lever/random.hpp>` (il inclut les générateurs), cible CMake
+Niveau L3, strate M6. En-tête `<lever/random>` (il inclut les générateurs), cible CMake
 `lever::random`. Espace de noms `lever::random`. Exemple : [`examples/random/dice.cpp`](../../examples/random/dice.cpp).
 
 **Loi exacte** : quand les mots du générateur sont indépendants et uniformes, chaque probabilité est
@@ -25,8 +25,8 @@ compilation (charte R3) ; sa **consommation de mots** fait partie de sa spécifi
 | `shuffle(sequence, g)` | une permutation uniforme sur place (Fisher–Yates, forme de Durstenfeld) : un tableau natif ou une séquence d'itérateurs à accès direct (les mandataires comme ceux de `std::vector<bool>` sont refusés) | un `uniform_below(i, g)` pour i de n à 2 |
 
 Sur les nombres exacts (S60), avec les en-têtes des deux bibliothèques, dans n'importe quel ordre —
-`<lever/random.hpp>` n'inclut pas les types de nombres : les tirages lisent les protocoles de
-`<lever/core/exact_number.hpp>`, que `lever::integer` et `lever::rational` déclarent (et qu'un type de
+`<lever/random>` n'inclut pas les types de nombres : les tirages lisent les protocoles de
+`notions/core/exact_number.hpp`, que `lever::integer` et `lever::rational` déclarent (et qu'un type de
 l'utilisateur peut déclarer) :
 
 - `uniform_below(n, g)` et `uniform_int(a, b, g)` pour un entier non borné (`lever::integer` ; m =

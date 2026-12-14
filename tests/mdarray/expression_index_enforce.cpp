@@ -1,7 +1,7 @@
 // Semantic set by tests/CMakeLists.txt (enforce): (a + a)[i, 3] on a 2 × 3 array names a position
 // outside the second dimension, a violation of the narrow contract of a section (design/decisions.md
 // S22), which must terminate.
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 #ifdef _WIN32
 #    include <crtdbg.h>

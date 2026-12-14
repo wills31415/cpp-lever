@@ -4,9 +4,9 @@
 // directed results bracket the exact sum, as neighbours), the large accumulator (beyond 16384
 // terms) and the path of ranges of unknown size giving the same bits, and the order of the terms
 // not mattering (rank 3).
-#include <lever/core/mix.hpp>
-#include <lever/fpa.hpp>
-#include <lever/fpa/accumulator.hpp>
+#include <lever/notions/core/mix.hpp>
+#include <lever/fpa>
+#include <lever/notions/fpa/accumulator.hpp>
 
 #include "../support/check.hpp"
 #include "bits.hpp"

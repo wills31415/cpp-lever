@@ -26,7 +26,7 @@ from pathlib import PurePosixPath
 import incidents
 from common import Log, ensure_label, gh, gh_json, gh_write, git, git_push, load_config, repository
 from fragments import (Fragment, assemble_section, bump, extract_section, format_version,
-                       insert_section, parse_fragment_name, parse_version, release_level)
+                       insert_section, parse_fragment_name, parse_version, release_level, render_version)
 
 # The identity of a commit, read by git from the environment.
 IDENTITY = ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL")
@@ -142,6 +142,12 @@ def update_release_pr(cfg, repo: str, base: str, log, dry: bool, inc=None) -> No
     header = f"# Changelog\n\nAssembled at each release from the fragments in `{cfg.fragments}/`.\n"
     changelog = insert_section(show(base, cfg.changelog) or "", section, header)
     writes = {cfg.version_file: version + "\n", cfg.changelog: changelog}
+    for path, template in cfg.version_templates:      # the files written from the version, with it
+        text = show(base, template)
+        if text is None:
+            log(f"`{template}` is missing: `{path}` is not written")
+            continue
+        writes[path] = render_version(text, bump(current, level))
     if inc is not None:
         writes.update(archive(inc, repo, base, log, dry))
     commit = build_commit(base, f"Release {version}", writes,

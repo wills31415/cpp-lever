@@ -1,7 +1,7 @@
 // lever::is_prime against SymPy's Baillie–PSW test (tools/references/modular.py): small numbers,
 // Carmichael numbers, strong pseudoprimes to several bases, primes and products of primes near 2^32
 // and 2^64, draws; at compile time as well.
-#include <lever/modular/prime.hpp>
+#include <lever/notions/modular/prime.hpp>
 
 #include "../support/check.hpp"
 #include "vectors.hpp"

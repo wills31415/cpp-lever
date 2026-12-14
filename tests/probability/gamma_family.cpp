@@ -3,8 +3,8 @@
 // the laws (χ²(k) is gamma(k/2, 1/2), beta(1, 1) the uniform law, the symmetries of the beta and
 // Student laws, bit for bit), the round trips through the quantiles, and the approximate draws: in the
 // support, the same values at run time and in constant evaluation (R1).
-#include <lever/probability.hpp>
-#include <lever/rational.hpp>
+#include <lever/probability>
+#include <lever/rational>
 
 #include "../support/check.hpp"
 

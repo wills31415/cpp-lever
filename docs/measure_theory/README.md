@@ -1,6 +1,6 @@
 # `measure_theory` — measures on the line with exact masses
 
-Level L4, stratum M4. Header `<lever/measure_theory.hpp>`, CMake target `lever::measure_theory`.
+Level L4, stratum M4. Header `<lever/measure_theory>`, CMake target `lever::measure_theory`.
 Namespace `lever::measure_theory`.
 Example: [`examples/measure_theory/measures.cpp`](../../examples/measure_theory/measures.cpp).
 
@@ -15,14 +15,14 @@ meas::lebesgue<rational>(sets::interval<rational>(0, rational(1, 3)))   // 1/3
 auto const mu = rational(1, 2) * meas::lebesgue<rational> + meas::dirac(rational(0));   // ½λ + δ₀
 ```
 
-## Masses — `extended_nonnegative<K>` (`<lever/measure_theory/extended.hpp>`)
+## Masses — `extended_nonnegative<K>` (`notions/measure_theory/extended.hpp`)
 
 [0, +∞] over an exact, totally ordered commutative ring K (`rational`, `integer`; never a machine
 integer, which overflows, nor a floating-point type, which rounds). The arithmetic of measure theory
 (Rudin, *Real and Complex Analysis*, 3rd ed., §1.22): x + ∞ = ∞, x · ∞ = ∞ for x > 0, 0 · ∞ = 0; no
 subtraction. Contracts: a value is nonnegative, `value()` requires a finite one (`LEVER_PRE`).
 
-## Measures — `<lever/measure_theory/measures.hpp>`
+## Measures — `notions/measure_theory/measures.hpp`
 
 | Measure | μ(I) |
 |---|---|
@@ -33,7 +33,7 @@ subtraction. Contracts: a value is nonnegative, `value()` requires a finite one 
 `total_mass(μ)` is μ of the whole line. A floating-point type is no field: its intervals are measured
 over the rationals they denote.
 
-## Constructions — `<lever/measure_theory/constructions.hpp>`
+## Constructions — `notions/measure_theory/constructions.hpp`
 
 | Construction | Meaning |
 |---|---|
@@ -45,7 +45,7 @@ over the rationals they denote.
 A construction stores copies of its operands; μ(A) costs what its operands cost, plus O(1) operations
 on intervals and masses.
 
-## Conformance — `<lever/measure_theory/conformance.hpp>`
+## Conformance — `notions/measure_theory/conformance.hpp`
 
 `lever::conformance::check_measure` checks μ(∅) = 0, monotony, additivity over a split interval and
 μ(A ∪ B) + μ(A ∩ B) = μ(A) + μ(B) on samples; every measure of the library runs it. Countable

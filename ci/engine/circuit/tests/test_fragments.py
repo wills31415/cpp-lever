@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fragments import (Fragment, assemble_section, bump, extract_section, format_entry,  # noqa: E402
-                       insert_section, parse_fragment_name, parse_version, release_level)
+                       insert_section, parse_fragment_name, parse_version, release_level, render_version)
 
 KINDS = ["breaking", "feature", "fix", "internal"]
 TITLES = [("breaking", "Breaking changes"), ("feature", "Features"), ("fix", "Fixes"), ("internal", "Internal")]
@@ -26,6 +26,25 @@ class FragmentNames(unittest.TestCase):
 
 
 class Versions(unittest.TestCase):
+    def test_render(self):
+        template = "#define V @VERSION@\n#define A @MAJOR@\n#define B @MINOR@\n#define C @PATCH@\n"
+        self.assertEqual(render_version(template, (1, 20, 3)), "#define V 1.20.3\n#define A 1\n#define B 20\n#define C 3\n")
+
+    def test_stale_version_files(self):
+        import tempfile
+        from version_files import stale
+        with tempfile.TemporaryDirectory() as directory:
+            top = Path(directory)
+            (top / "VERSION").write_text("0.5.0\n")
+            (top / "t.in").write_text("v@VERSION@ @MINOR@\n")
+            templates = (("out/v.txt", "t.in"),)
+            self.assertEqual(stale(top, "VERSION", templates), {"out/v.txt": "v0.5.0 5\n"})
+            (top / "out").mkdir()
+            (top / "out/v.txt").write_text("v0.5.0 5\n")
+            self.assertEqual(stale(top, "VERSION", templates), {})
+            (top / "VERSION").write_text("0.6.0\n")
+            self.assertEqual(list(stale(top, "VERSION", templates)), ["out/v.txt"])
+
     def test_parse(self):
         self.assertEqual(parse_version("1.2.3\n"), (1, 2, 3))
         for bad in ["1.2", "v1.2.3", "1.2.3-rc1", ""]:

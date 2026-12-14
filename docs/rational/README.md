@@ -1,9 +1,9 @@
 # `rational` — ℚ, closed and exact
 
-Level L3, stratum M2. Header `<lever/rational.hpp>`, CMake target `lever::rational` (it uses
+Level L3, stratum M2. Header `<lever/rational>`, CMake target `lever::rational` (it uses
 `integer`). Example: [`examples/rational/exact_fractions.cpp`](../../examples/rational/exact_fractions.cpp).
 
-## `lever::rational` — `<lever/rational/rational.hpp>`
+## `lever::rational` — `notions/rational/rational.hpp`
 
 The rational numbers without bound: every operation returns the true value. A numerator and a
 denominator (`lever::integer`), always normalized (gcd 1, denominator > 0), so equal values have equal
@@ -30,7 +30,7 @@ static_cast<double>(x);                // correctly rounded
   floating-point values never mix (refused at compile time); `rational(x)` takes the exact value of a
   finite floating-point x.
 
-## `lever::ratio` — `<lever/rational/ratio.hpp>`
+## `lever::ratio` — `notions/rational/ratio.hpp`
 
 The compile-time rational: an exact fraction of two `std::int64_t`, usable as a template argument
 (`pow<1/3_q>(x)`). Every operation is `consteval`: an overflow or a zero denominator is a compile
@@ -41,7 +41,7 @@ using namespace lever::literals;
 static_assert(1/3_q + 1/6_q == 1/2_q);
 ```
 
-## Text — `<lever/rational/text.hpp>`
+## Text — `notions/rational/text.hpp`
 
 `lever::to_decimal(x)` (`"-3/2"`, `"2"`) and `lever::from_decimal<lever::rational>(text)` (a
 `std::optional`).

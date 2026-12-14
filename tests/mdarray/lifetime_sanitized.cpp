@@ -1,7 +1,7 @@
 // The hole the net N1 leaves (design/decisions.md S39, S40): an expression named, then returned by
 // value, borrows a local array that dies with the function; no compiler warns. AddressSanitizer
 // reports the read. Registered only in builds under AddressSanitizer (the Verification variant).
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 using vector = lever::mdarray<double, lever::dims<1>>;
 

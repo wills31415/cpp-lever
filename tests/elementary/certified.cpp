@@ -5,8 +5,8 @@
 // correct roundings at the bounds), points where a theorem makes the value exact, the domains
 // (lever::outside_domain outside, lever::undecidable across an edge or a pole), float, and constant
 // evaluation.
-#include <lever/certified.hpp>
-#include <lever/elementary.hpp> // after the type: the order does not matter (S53)
+#include <lever/certified>
+#include <lever/elementary> // after the type: the order does not matter (S53)
 
 #include "../support/check.hpp"
 #include "../certified/check.hpp"

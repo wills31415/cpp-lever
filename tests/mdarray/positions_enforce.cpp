@@ -1,6 +1,6 @@
 // Positions beyond the exact integers of float (2²⁴): writing 10⁸ · i into floats violates the narrow
 // contract of S38 (checked once per statement); under enforce, the program terminates.
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 int main() {
     auto [i] = lever::axis<1>();

@@ -1,7 +1,7 @@
 // Integers of different signedness (design/decisions.md S26, F1): two arrays whose common type would
 // be unsigned (−1 + 0u) are refused at compile time; a scalar of the other signedness adopts the
 // arrays' integer type when it fits.
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 #include "../support/check.hpp"
 

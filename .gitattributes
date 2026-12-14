@@ -1,0 +1,2 @@
+# The public headers have no extension (design/decisions.md S62): they are C++.
+include/lever/* linguist-language=C++ diff=cpp

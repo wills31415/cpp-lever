@@ -1,7 +1,7 @@
 // Three-valued truth (docs/logic/README.md): a question that may not be decided says so.
 // Built and run as the test example.logic.three_valued; it returns nonzero if a result differs.
 
-#include <lever/logic.hpp>
+#include <lever/logic>
 
 #include <cstdio>
 
