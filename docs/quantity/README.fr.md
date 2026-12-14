@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/quantity/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/quantity/README.md sha256:63efa2f83a6b -->
+<!-- translation-of: docs/quantity/README.md sha256:3e5a0706047f -->
 
-Niveau L5, strate P0. En-tête `<lever/quantity.hpp>`, cible CMake `lever::quantity`.
+Niveau L5, strate P0. En-tête `<lever/quantity>`, cible CMake `lever::quantity`.
 Exemple : [`examples/quantity/kinetic_energy.cpp`](../../examples/quantity/kinetic_energy.cpp).
 
 Une grandeur est une valeur d'un type de nombres T dans une unité U connue à la compilation — le type
@@ -23,13 +23,13 @@ lever::cast<kilometre>(1500 * metre);           // 1 km : explicite, tronqué su
 lever::cast<radian>(90.0 * degree, lever::approximate);   // π/2, à 2 ulps près
 ```
 
-## Dimensions — `<lever/quantity/dimension.hpp>`
+## Dimensions — `notions/quantity/dimension.hpp`
 
 Une dimension est une valeur : L^a M^b T^c I^d Θ^e N^f J^g, les exposants des sept grandeurs de base de
 l'ISQ des rationnels exacts (`lever::ratio`), calculés à la compilation. `lever::dimensions::force ==
 mass * length / pow<2>(time)` ; `pow<1/2_q>(area) == length`.
 
-## Unités — `<lever/quantity/unit.hpp>`
+## Unités — `notions/quantity/unit.hpp`
 
 Une unité est une dimension et une **magnitude**, son facteur vers l'unité SI cohérente, exacte :
 c · 10ᵉ · πᵏ avec c un rationnel de compilation (`lever::magnitude`, normalisée : des magnitudes égales
@@ -39,7 +39,7 @@ degré π/180. Une constante d'unité a son propre type (`lever::unit<V>`, vide)
 prennent des puissances entières (`pow<2>(kilometre) == mega * metre * metre`). `lever::si::one` (l'unité un du SI) est
 l'unité sans dimension de magnitude 1.
 
-## `lever::quantity<T, U>` — `<lever/quantity/quantity.hpp>`
+## `lever::quantity<T, U>` — `notions/quantity/quantity.hpp`
 
 T est un type de nombres (`int`, `double`, `rational`, un corps de l'utilisateur) ou un module
 (`quantity<vector<rational, 3>, metre / second>` : une unité pour tout le vecteur) ; une grandeur n'est
@@ -62,7 +62,7 @@ Des unités de puissances de π différentes n'ont pas d'unité commune exacte :
 s'additionnent pas (convertir l'un d'abord). Les grandeurs d'une unité sur un corps K forment un espace
 vectoriel sur K (`lever::vector_space`, par adhésion explicite). Coûts : O(1) opérations de T.
 
-## Le SI — `<lever/quantity/si.hpp>`
+## Le SI — `notions/quantity/si.hpp`
 
 Brochure du SI, 9ᵉ édition (2019, BIPM), dans `lever::si` : les unités de base (table 2 : `metre`,
 `kilogram`, `second`, `ampere`, `kelvin`, `mole`, `candela`) ; les unités dérivées à nom spécial

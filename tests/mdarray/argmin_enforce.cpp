@@ -1,6 +1,6 @@
 // Semantic set by tests/CMakeLists.txt (enforce): lever::argmin of an empty array violates its
 // precondition (at least one element, design/decisions.md S22), which must terminate.
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 #ifdef _WIN32
 #    include <crtdbg.h>

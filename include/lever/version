@@ -1,0 +1,16 @@
+// -*- C++ -*-
+// The version of C++ LEVER (L0; design/decisions.md S62), as <version> is to the standard library:
+//
+//   LEVER_VERSION_MAJOR, LEVER_VERSION_MINOR, LEVER_VERSION_PATCH    integers, for the preprocessor
+//   LEVER_VERSION_STRING                                             "major.minor.patch"
+//   lever::version                                                   .major, .minor, .patch
+//
+//   #if __has_include(<lever/version>)
+//   #    include <lever/version>
+//   #endif
+//
+// It includes nothing and refuses nothing — unlike <lever/core>, which refuses the compiler options
+// that break a guarantee —, so it compiles under any options and from C++17.
+#pragma once
+
+#include <lever/notions/version/version.hpp>

@@ -1,11 +1,11 @@
 # `linear` — Kⁿ and the matrices over any field
 
-Level L4, stratum M3. Header `<lever/linear.hpp>`, CMake target `lever::linear`.
+Level L4, stratum M3. Header `<lever/linear>`, CMake target `lever::linear`.
 Examples: [`examples/linear/vectors.cpp`](../../examples/linear/vectors.cpp),
 [`examples/linear/exact_elimination.cpp`](../../examples/linear/exact_elimination.cpp),
 [`examples/linear/matrices_and_arrays.cpp`](../../examples/linear/matrices_and_arrays.cpp).
 
-## `lever::vector<K, n>` — `<lever/linear/vector.hpp>`
+## `lever::vector<K, n>` — `notions/linear/vector.hpp`
 
 The vector space Kⁿ of n-tuples over a field K (any type with `lever::field<K>`: `rational`, a finite
 field of the user…). Regular, and a vector space over K by explicit opt-in
@@ -30,7 +30,7 @@ Every operation is exact relative to the arithmetic of K (charter §4.6). The op
 at once: Kⁿ stays eager (it allocates nothing over fields of machine words; design/decisions.md S12,
 S19). K⁰ is a regular type too.
 
-## `lever::matrix<K, m, n>` — `<lever/linear/matrix.hpp>`
+## `lever::matrix<K, m, n>` — `notions/linear/matrix.hpp`
 
 The m × n matrices over a field K, each extent known at compile time or only at run time
 (`lever::dynamic_extent`, the default: `lever::matrix<K>`). Kᵐˣⁿ is a vector space over K; the square
@@ -74,7 +74,7 @@ auto const basis = kernel(d);                                   // its columns: 
   run-time one that differs from a static one: `lever::shape_mismatch`). `lever::as_mdarray(a)` sees
   the entries of a matrix as an array without copy — the Hadamard product, thresholds, the index
   notation — writable unless the matrix is const: a matrix declares the protocol
-  `lever::contiguous_row_major` of `<lever/core/shape.hpp>`.
+  `lever::contiguous_row_major` of `notions/core/shape.hpp`.
 - **Not yet**: matrices over `double` (approximate elimination with a bound and a tag), over rings that
   are not fields (Bareiss's fraction-free determinant over ℤ, Smith and Hermite forms).
 

@@ -1,7 +1,7 @@
 // Must NOT compile: j is absent on the left and appears once on the right (guard 1 of the index
 // notation: a forgotten axis is never summed silently), and the message names the rule
 // (tests/CMakeLists.txt, design/decisions.md S21).
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 int main() {
     using namespace lever::axes;

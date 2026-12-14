@@ -6,8 +6,8 @@
 // that each stays far below ctest's per-test limit in the slowest configuration (issue #56).
 #pragma once
 
-#include <lever/probability.hpp>
-#include <lever/rational.hpp>
+#include <lever/probability>
+#include <lever/rational>
 
 #include "../support/statistics.hpp"
 

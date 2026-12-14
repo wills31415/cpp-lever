@@ -2,11 +2,11 @@
 // integers, the finite field 𝔽₄₉, and complex<double> with each part correctly rounded. Built and run
 // as the test example.complex.gaussian_and_exact; it returns nonzero if a result differs.
 
-#include <lever/complex.hpp>
-#include <lever/elementary.hpp>
-#include <lever/integer.hpp>
-#include <lever/modular.hpp>
-#include <lever/rational.hpp>
+#include <lever/complex>
+#include <lever/elementary>
+#include <lever/integer>
+#include <lever/modular>
+#include <lever/rational>
 
 #include <cstdio>
 

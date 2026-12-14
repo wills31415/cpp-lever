@@ -24,7 +24,7 @@ class Fixture(unittest.TestCase):
 
     def complete(self, **extra):
         files = {
-            "include/lever/core/CMakeLists.txt": "",
+            "include/lever/notions/core/CMakeLists.txt": "",
             "docs/README.md": "[core](core/README.md)",
             "docs/README.fr.md": "<!-- translation-of: docs/README.md sha256:000000000000 -->",
             "docs/core/README.md": "# core",
@@ -81,9 +81,9 @@ class Index(Fixture):
         block = "# index\n<!-- index: begin -->\n<!-- index: end -->\n"
         files = {
             "ci/project/domains.yml": "# comment\nnumbers: Numbers | Nombres\nanalysis: Analysis | Analyse\n",
-            "include/lever/integer/CMakeLists.txt": "# ℤ\nlever_add_library(integer DOMAIN numbers LEVEL L3 STRATUM M2)\n",
-            "include/lever/bigint/CMakeLists.txt": "lever_add_library(bigint DOMAIN numbers LEVEL L2 STRATUM substrate)\n",
-            "include/lever/special/CMakeLists.txt": "lever_add_library(special DOMAIN analysis LEVEL L3 STRATUM M4\n    DEPENDS elementary)\n",
+            "include/lever/notions/integer/CMakeLists.txt": "# ℤ\nlever_add_library(integer DOMAIN numbers LEVEL L3 STRATUM M2)\n",
+            "include/lever/notions/bigint/CMakeLists.txt": "lever_add_library(bigint DOMAIN numbers LEVEL L2 STRATUM substrate)\n",
+            "include/lever/notions/special/CMakeLists.txt": "lever_add_library(special DOMAIN analysis LEVEL L3 STRATUM M4\n    DEPENDS elementary)\n",
             "docs/README.md": block, "docs/README.fr.md": block,
             "docs/integer/README.md": "# `integer` — ℤ, closed and exact\n", "docs/integer/README.fr.md": "# `integer` — ℤ, clos et exact\n",
             "docs/bigint/README.md": "# `bigint` — natural numbers\n", "docs/bigint/README.fr.md": "# `bigint` — les entiers naturels\n",
@@ -117,9 +117,9 @@ class Index(Fixture):
         self.assertTrue((root / "docs/README.md").read_text(encoding="utf-8").startswith("# index\n<!-- index: begin -->\n### Numbers"))
 
     def test_unknown_domain_missing_markers_and_title(self):
-        unknown = self.files(**{"include/lever/bigint/CMakeLists.txt": "lever_add_library(bigint DOMAIN machines LEVEL L2 STRATUM substrate)\n"})
+        unknown = self.files(**{"include/lever/notions/bigint/CMakeLists.txt": "lever_add_library(bigint DOMAIN machines LEVEL L2 STRATUM substrate)\n"})
         self.assertIn("DOMAIN machines is not a domain", index_errors(self.tree(unknown))[0])
-        missing = self.files(**{"include/lever/bigint/CMakeLists.txt": "lever_add_library(bigint LEVEL L2 STRATUM substrate)\n"})
+        missing = self.files(**{"include/lever/notions/bigint/CMakeLists.txt": "lever_add_library(bigint LEVEL L2 STRATUM substrate)\n"})
         self.assertIn("DOMAIN (none)", index_errors(self.tree(missing))[0])
         self.assertIn("markers", index_errors(self.tree(self.files(**{"docs/README.md": "no markers"})))[0])
         untitled = self.files(**{"docs/integer/README.md": "# Integers\n"})

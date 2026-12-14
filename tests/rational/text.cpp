@@ -1,6 +1,6 @@
 // Decimal text of lever::rational: what reading accepts and refuses (the round trip over the
 // reference vectors is in arithmetic.cpp).
-#include <lever/rational/text.hpp>
+#include <lever/notions/rational/text.hpp>
 
 #include "../support/check.hpp"
 

@@ -13,8 +13,8 @@ computed with mpmath, an independent arbitrary-precision implementation (charter
 
 `uv run` reads the requirements above (inline script metadata, PEP 723): mpmath, pinned. Files:
 
-    include/lever/elementary/detail/exponential_tables.hpp   constants and tables of exp and log
-    include/lever/elementary/detail/trigonometric_tables.hpp constants and tables of sin, cos, atan
+    include/lever/notions/elementary/detail/exponential_tables.hpp   constants and tables of exp and log
+    include/lever/notions/elementary/detail/trigonometric_tables.hpp constants and tables of sin, cos, atan
     tests/elementary/vectors.hpp                             reference vectors, as bit patterns
 
 Tables: every constant is the exact value rounded to nearest (even) in binary64, or truncated to
@@ -312,7 +312,7 @@ def table_header(what: str, use: str) -> str:
 def exponential_tables() -> str:
     with mp.workprec(256):
         ln2 = mp.log(2)
-        out = [table_header("Constants and tables of exp and log", "Their use: <lever/elementary/exponential.hpp>.")]
+        out = [table_header("Constants and tables of exp and log", "Their use: <lever/notions/elementary/exponential.hpp>.")]
         # exp: x = k ln2/N + r; k ln2/N must be exact for |k| < 2^18: hi on 35 bits.
         ln2_n_hi = truncated(ln2 / EXP_N, 35)
         out += [f"inline constexpr int exp_table_bits = {EXP_BITS};\n",
@@ -361,7 +361,7 @@ def exponential_tables() -> str:
 
 def trigonometric_tables() -> str:
     with mp.workprec(256):
-        out = [table_header("Constants and tables of sin, cos, tan, atan and atan2", "Their use:\n// <lever/elementary/trigonometric.hpp>.")]
+        out = [table_header("Constants and tables of sin, cos, tan, atan and atan2", "Their use:\n// <lever/notions/elementary/trigonometric.hpp>.")]
         half_pi = mp.pi / 2
         # π/2 in five pieces of 33 bits: k · piece is exact for |k| < 2^20.
         parts, rest = [], half_pi

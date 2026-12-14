@@ -1,6 +1,6 @@
 // Semantic set by tests/CMakeLists.txt (enforce): a[2, 0] on a 2 × 3 array violates the
 // precondition of element access, which must terminate.
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 #ifdef _WIN32
 #    include <crtdbg.h>

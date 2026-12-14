@@ -1,6 +1,6 @@
 // fast_two_sum(a, b) requires |a| ≥ |b| or a = 0 (a narrow contract, charter §4.4): under the
 // enforce semantic, a violation is reported and the program terminates.
-#include <lever/fpa.hpp>
+#include <lever/fpa>
 
 int main() {
     volatile double const a = 1.0, b = 2.0;

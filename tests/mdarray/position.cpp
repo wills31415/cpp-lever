@@ -1,7 +1,7 @@
 // Positions and displacements (design/decisions.md S21): the affine model refused or accepted at
 // compile time, construction and conversions, the operations at the limits of their types, the
 // orders, concat, norms, the Euclidean division, contains, wrap and clamp, access by a position.
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 #include "../support/check.hpp"
 

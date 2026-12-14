@@ -2,7 +2,7 @@
 // in binary32 and binary64, against the reference vectors (tools/references/fpa.py: exact values
 // rounded by IEEE 754's rules, rank 1), in constant evaluation and at run time: special values,
 // ties, cancellations, subnormals, overflow and the signs of zero included.
-#include <lever/fpa.hpp>
+#include <lever/fpa>
 
 #include "../support/check.hpp"
 #include "bits.hpp"

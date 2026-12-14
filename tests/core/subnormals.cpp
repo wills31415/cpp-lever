@@ -1,6 +1,6 @@
 // Subnormals are kept in the default environment, and their loss is detected when the processor
 // flushes them (charter §4.1: "test of subnormals in every job").
-#include <lever/core/subnormals.hpp>
+#include <lever/notions/core/subnormals.hpp>
 
 #include "../support/check.hpp"
 #include "../support/flush.hpp"

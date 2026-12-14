@@ -2,7 +2,7 @@
 // the program terminates with a message (charter §4.1; lever/fpa/environment.hpp): one case per
 // family (LEVER_TEST_CASE, tests/CMakeLists.txt), registered only on the processors whose mode the
 // tests can switch (tests/support/flush.hpp).
-#include <lever/special.hpp>
+#include <lever/special>
 
 #include "../support/flush.hpp"
 

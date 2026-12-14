@@ -1,12 +1,12 @@
 // Matrices and arrays without a bridge header (design/decisions.md S51): a matrix built from any family
 // of rank 2 (an array, a view, std::mdspan), static extents kept or checked; a matrix seen as an array
 // without copy by lever::as_mdarray, through the protocol lever::contiguous_row_major of
-// <lever/core/shape.hpp> — written through, read-only when const, refused for a temporary. The headers
+// <lever/notions/core/shape.hpp> — written through, read-only when const, refused for a temporary. The headers
 // of linear come first here on purpose: the order of inclusion does not matter.
-#include <lever/linear.hpp>
-#include <lever/rational.hpp>
+#include <lever/linear>
+#include <lever/rational>
 
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 #include "../support/check.hpp"
 

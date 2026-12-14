@@ -1,9 +1,9 @@
 # `sets` — intervals with honest membership
 
-Level L1, stratum M0. Header `<lever/sets.hpp>`, CMake target `lever::sets` (it uses `logic`).
+Level L1, stratum M0. Header `<lever/sets>`, CMake target `lever::sets` (it uses `logic`).
 Namespace `lever::sets`. Example: [`examples/sets/intervals.cpp`](../../examples/sets/intervals.cpp).
 
-## `lever::sets::interval<T>` — `<lever/sets/interval.hpp>`
+## `lever::sets::interval<T>` — `notions/sets/interval.hpp`
 
 An interval of the line, {x : a ≤ x ≤ b}, each bound included, excluded or infinite; `T` is the type
 of the bounds. The points are the **integers** when `T` is a type of integers (the machine integers,
@@ -38,17 +38,17 @@ sets::interval<lever::rational>(3, 1).is_empty();        // a > b: the empty set
 - **Mixing**: a number type that does not mix with the bounds is refused at compile time (a `double`
   in an interval of rationals: convert it exactly, with `rational(x)`).
 
-## `lever::sets::infinity` — `<lever/sets/infinity.hpp>`
+## `lever::sets::infinity` — `notions/sets/infinity.hpp`
 
 The symbol +∞ (and `-sets::infinity`): no number of any type, it says that a side is unbounded, and
 it is the infinite value of a measure (`measure_theory`). A side at ±∞ is always open.
 
-## `lever::sets::discrete_order<T>` — `<lever/sets/discrete.hpp>`
+## `lever::sets::discrete_order<T>` — `notions/sets/discrete.hpp`
 
 Whether the values of `T` are the integers. True for the machine integers (not `bool`); a type of
 integers declares itself beside its definition (`lever::integer` does).
 
-## Conformance — `<lever/sets/conformance.hpp>`
+## Conformance — `notions/sets/conformance.hpp`
 
 `lever::conformance::check_set_operations<S>(draw_set, draw_point, options)` checks intersection,
 inclusion, equality, emptiness and the convex hull against membership, on samples drawn by index.

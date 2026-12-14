@@ -1,6 +1,6 @@
 // Subtraction below zero violates the narrow contract of natural::operator-= (charter §4.4): under
 // the enforce semantic, the violation is reported and the program terminates.
-#include <lever/bigint.hpp>
+#include <lever/bigint>
 
 int main() {
     lever::bigint::natural const one(1), two(2);

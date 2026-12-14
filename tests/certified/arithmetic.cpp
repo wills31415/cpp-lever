@@ -5,8 +5,8 @@
 // outward), hence a point when the exact result is a floating-point number. Then the domains
 // (lever::outside_domain outside, lever::undecidable across the edge), the infinite bounds after an
 // overflow, and dependency, which is not tracked.
-#include <lever/certified.hpp>
-#include <lever/rational.hpp>
+#include <lever/certified>
+#include <lever/rational>
 
 #include "../support/check.hpp"
 #include "check.hpp"

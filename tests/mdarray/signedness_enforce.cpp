@@ -1,6 +1,6 @@
 // A negative scalar does not fit in an array of unsigned integers: counts + (−1) violates the narrow
 // contract of the adoption (design/decisions.md S26, F1); under enforce, the program terminates.
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 #include <cstddef>
 

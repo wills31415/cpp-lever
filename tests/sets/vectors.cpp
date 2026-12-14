@@ -2,7 +2,7 @@
 // normal forms of the constructor, of the intersection and of the convex hull, inclusion, equality and
 // membership, with double bounds (the real line) and int bounds (ℤ, up to the limits of int), at run
 // time for every case and in constant evaluation for every fourth one.
-#include <lever/sets.hpp>
+#include <lever/sets>
 
 #include "../support/check.hpp"
 #include "vectors.hpp"

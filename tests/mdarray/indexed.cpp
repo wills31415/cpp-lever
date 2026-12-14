@@ -3,8 +3,8 @@
 // than 8 terms: the same bits whatever the order and the contraction) and on exact rationals;
 // broadcasting, the diagonal, sections, compound assignments, axes as values, δ, functions,
 // reductions along axes, aliasing, temporaries, layouts, shapes, constant evaluation.
-#include <lever/mdarray.hpp>
-#include <lever/rational.hpp>
+#include <lever/mdarray>
+#include <lever/rational>
 
 #include "../support/check.hpp"
 

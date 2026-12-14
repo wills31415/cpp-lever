@@ -3,9 +3,9 @@
 // the tightest enclosure, constexpr; in lever::real, the exact value: its reads are the same
 // roundings, its certified enclosure the same bounds, and its comparisons with the convergents of
 // its continued fraction (close rationals, up to 2^−124 apart) are decided.
-#include <lever/numbers.hpp>
-#include <lever/real.hpp>
-#include <lever/rational.hpp>
+#include <lever/numbers>
+#include <lever/real>
+#include <lever/rational>
 
 #include "../support/check.hpp"
 #include "check.hpp"

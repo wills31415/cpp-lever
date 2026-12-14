@@ -1,5 +1,5 @@
 // Opt-in is explicit: operators alone never make a structure.
-#include <lever/algebra/structures.hpp>
+#include <lever/notions/algebra/structures.hpp>
 
 #include "../support/check.hpp"
 

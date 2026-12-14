@@ -3,8 +3,8 @@
 // bit: + − × ÷ and √ of enclosures with zero, subnormal, huge and infinite bounds; the operations
 // that must throw; the tightest enclosure of rationals; the correct rounding to binary32. At run
 // time, and on a stride of the finite cases in constant evaluation.
-#include <lever/certified.hpp>
-#include <lever/rational.hpp>
+#include <lever/certified>
+#include <lever/rational>
 
 #include "../fpa/bits.hpp"
 #include "../support/check.hpp"

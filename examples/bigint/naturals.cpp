@@ -1,8 +1,7 @@
 // The natural numbers of the substrate (docs/bigint/README.md): without bound, as 64-bit words.
 // Built and run as the test example.bigint.naturals; it returns nonzero if a result differs.
 
-#include <lever/bigint.hpp>
-#include <lever/bigint/text.hpp>
+#include <lever/bigint>
 
 #include <cstdio>
 

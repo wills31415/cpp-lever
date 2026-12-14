@@ -1,8 +1,8 @@
 // Kⁿ over any field (docs/linear/README.md): vectors of rationals, exact.
 // Built and run as the test example.linear.vectors; it returns nonzero if a result differs.
 
-#include <lever/linear.hpp>
-#include <lever/rational.hpp>
+#include <lever/linear>
+#include <lever/rational>
 
 #include <cstdio>
 

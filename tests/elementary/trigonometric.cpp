@@ -1,7 +1,7 @@
 // sin, cos, tan, asin, acos, atan and atan2, correctly rounded in binary64 and binary32: against the reference
 // vectors (mpmath, rank 1) at run time and, on a stride of them, in constant evaluation; the
 // exceptional values of Annex F, the signs of zero and the symmetries (rank 3).
-#include <lever/elementary.hpp>
+#include <lever/elementary>
 
 #include "../support/check.hpp"
 #include "check.hpp"

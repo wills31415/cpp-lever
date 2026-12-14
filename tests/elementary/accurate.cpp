@@ -3,9 +3,9 @@
 // decides almost always, gives the bits of its accurate phase in multiprecision fixed point, called
 // directly; in binary64 and in binary32 (where the accurate phase rounds to binary32 at once, without
 // the binary64 step). And the fixed point's rounding against the processor's conversions.
-#include <lever/core/mix.hpp>
-#include <lever/elementary.hpp>
-#include <lever/fpa/fixed_point.hpp>
+#include <lever/notions/core/mix.hpp>
+#include <lever/elementary>
+#include <lever/notions/fpa/detail/fixed_point.hpp>
 
 #include "../support/check.hpp"
 

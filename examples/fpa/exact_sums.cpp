@@ -2,7 +2,7 @@
 // without the processor's rounding mode, and correctly rounded sums.
 // Built and run as the test example.fpa.exact_sums; it returns nonzero if a result differs.
 
-#include <lever/fpa.hpp>
+#include <lever/fpa>
 
 #include <cstdio>
 

@@ -2,8 +2,7 @@
 // its conformance suite checks the axioms on samples.
 // Built and run as the test example.algebra.finite_field; it returns nonzero if a result differs.
 
-#include <lever/algebra.hpp>
-#include <lever/algebra/conformance.hpp>
+#include <lever/algebra>
 
 #include <cstdint>
 #include <cstdio>

@@ -2,8 +2,8 @@
 // comparisons that may not be decided say so.
 // Built and run as the test example.certified.enclosures; it returns nonzero if a result differs.
 
-#include <lever/certified.hpp>
-#include <lever/rational.hpp>
+#include <lever/certified>
+#include <lever/rational>
 
 #include <cstdio>
 

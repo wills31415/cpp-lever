@@ -19,8 +19,8 @@
 // Build (Apple Clang): clang++ -std=c++23 -O2 -DNDEBUG -Iinclude tools/mdarray/lazy_expressions.cpp
 // Run: ./a.out [double|rational]
 
-#include <lever/mdarray.hpp>
-#include <lever/rational.hpp>
+#include <lever/mdarray>
+#include <lever/rational>
 
 #include <algorithm>
 #include <atomic>

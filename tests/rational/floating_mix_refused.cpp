@@ -1,5 +1,5 @@
 // Must NOT compile: a floating-point value does not mix with an exact rational (tests/CMakeLists.txt).
-#include <lever/rational.hpp>
+#include <lever/rational>
 
 int main() {
     lever::rational const x(1, 3);

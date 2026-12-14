@@ -1,7 +1,7 @@
-// The named constants (<lever/numbers.hpp>, design/decisions.md S53): in float and double with this
+// The named constants (<lever/numbers>, design/decisions.md S53): in float and double with this
 // header alone, the values of <numbers>; refused in an integer type (compile-time check of the
 // variable template's use, through a concept).
-#include <lever/numbers.hpp>
+#include <lever/numbers>
 
 #include "../support/check.hpp"
 

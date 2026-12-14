@@ -1,7 +1,8 @@
-// The core of LEVER (docs/core/README.md): narrow contracts, counter-based mixing, the version.
+// The core of LEVER (docs/core/README.md): narrow contracts, counter-based mixing, the checks of the
+// floating-point environment.
 // Built and run as the test example.core.contracts; it returns nonzero if a result differs.
 
-#include <lever/core.hpp>
+#include <lever/core>
 
 #include <cstdint>
 #include <cstdio>
@@ -40,6 +41,5 @@ int main() {
     std::printf("subnormals preserved: %s\n", lever::subnormals_preserved() ? "yes" : "no");
     failures += !lever::subnormals_preserved();
 
-    std::printf("LEVER %d.%d.%d\n", lever::version.major, lever::version.minor, lever::version.patch);
     return failures;
 }

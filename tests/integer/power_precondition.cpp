@@ -1,6 +1,6 @@
 // A negative exponent violates the narrow contract of pow (charter §4.4): 2^−1 is not in ℤ. Under
 // the enforce semantic, the violation is reported and the program terminates.
-#include <lever/integer.hpp>
+#include <lever/integer>
 
 int main() {
     int const exponent = -1;

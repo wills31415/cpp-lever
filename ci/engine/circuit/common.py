@@ -31,6 +31,7 @@ class Config:
     watch_branch: str
     watch_label: str
     watch_kind: str
+    version_templates: tuple[tuple[str, str], ...] = ()   # (path, template): files written from the version
 
     def kind(self, name: str) -> Kind:
         return next(k for k in self.kinds if k.name == name)
@@ -59,7 +60,8 @@ def load_config(path: str) -> Config:
     rel, watch = data["release"], data["watch"]
     return Config(data["base"], kinds, data["fragments"], data["changelog"], data["version_file"],
                   rel["branch"], rel["label"], data["ci_workflow"],
-                  watch["branch"], watch["label"], watch["kind"])
+                  watch["branch"], watch["label"], watch["kind"],
+                  tuple((data.get("version_templates") or {}).items()))
 
 
 def run(*args: str, check: bool = True, input: str | None = None, env: dict | None = None) -> str:

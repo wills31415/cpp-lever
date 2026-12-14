@@ -1,8 +1,8 @@
 // lever::tribool: the truth tables of the strong Kleene connectives, both operands evaluated, the
 // conversion to bool (lever::undecidable when undecided, distinct from lever::outside_domain), the
 // identity of values, and the refusal of every conversion that is not from bool.
-#include <lever/core/outside_domain.hpp>
-#include <lever/logic.hpp>
+#include <lever/notions/core/outside_domain.hpp>
+#include <lever/logic>
 
 #include "../support/check.hpp"
 

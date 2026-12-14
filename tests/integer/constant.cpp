@@ -1,7 +1,7 @@
 // lever::integer is usable in constant evaluation: every operation, checked by static_assert (an
 // integer owns an allocation, so each check compares inside one constant expression).
-#include <lever/integer.hpp>
-#include <lever/integer/text.hpp>
+#include <lever/integer>
+#include <lever/notions/integer/text.hpp>
 
 #include "../support/check.hpp"
 

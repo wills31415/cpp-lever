@@ -2,11 +2,12 @@
 // conformance suites hold on samples of each: small and large moduli, below and above 2^32 (one-word
 // and double-word products), the zero ring. Kⁿ over 𝔽ₚ is a vector space (S36: a construction of
 // modules over a construction of rings).
-#include <lever/algebra/conformance.hpp>
-#include <lever/linear.hpp>
-#include <lever/modular.hpp>
+#include <lever/notions/algebra/conformance.hpp>
+#include <lever/linear>
+#include <lever/modular>
 
 #include "../support/check.hpp"
+#include "../support/conformance.hpp"
 
 #include <cstdint>
 #include <cstdio>
@@ -25,7 +26,7 @@ lever::modular<n> sample(std::uint64_t u) {
 
 void expect(lever::conformance::report const& report) {
     if (!report) {
-        std::fprintf(stderr, "%s\n", report.failure.c_str());
+        std::fprintf(stderr, "%s\n", lever::test::failure(report).c_str());
     }
     LEVER_TEST_CHECK(report.passed && report.cases == 256);
 }

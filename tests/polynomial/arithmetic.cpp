@@ -1,11 +1,11 @@
 // lever::polynomial against SymPy's polynomials (tools/references/polynomial.py, charter §2.2): over ℤ
 // sums, differences, products, derivatives, values and powers; over ℚ the Euclidean division, the
 // monic gcd and the composition; over 𝔽ₚ (p = 2, 5, 2^61 − 1) products, division, gcd, derivatives.
-#include <lever/integer/text.hpp>
-#include <lever/modular.hpp>
-#include <lever/polynomial.hpp>
-#include <lever/rational.hpp>
-#include <lever/rational/text.hpp>
+#include <lever/notions/integer/text.hpp>
+#include <lever/modular>
+#include <lever/polynomial>
+#include <lever/rational>
+#include <lever/notions/rational/text.hpp>
 
 #include "../support/check.hpp"
 #include "vectors.hpp"

@@ -2,7 +2,7 @@
 // Monte Carlo means, reproducible bit for bit. Built and run as the test example.probability.events; it
 // returns nonzero if a result differs.
 
-#include <lever/probability.hpp>
+#include <lever/probability>
 
 #include <cstdio>
 

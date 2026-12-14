@@ -1,7 +1,7 @@
 // The rules of the index notation, refused at compile time (design/decisions.md S21): the guards,
 // the lengths, named expressions and targets, the two worlds, narrowing, the identity of axes.
 // Each refusal is the absence of the operation, so the traits say it.
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 #include "../support/check.hpp"
 

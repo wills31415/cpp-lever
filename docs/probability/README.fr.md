@@ -2,14 +2,14 @@
 
 > Traduction française de [`docs/probability/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/probability/README.md sha256:6385e64319a7 -->
+<!-- translation-of: docs/probability/README.md sha256:109302169888 -->
 
-Niveau L3, strate M6. En-tête `<lever/probability.hpp>`, cible CMake `lever::probability` (elle
+Niveau L3, strate M6. En-tête `<lever/probability>`, cible CMake `lever::probability` (elle
 utilise `random`). Espace de noms `lever::probability`. Exemple : [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp).
 
 ## Lois — `lever::probability::laws`
 
-Une loi est une mesure de probabilité sur la droite (`<lever/probability/law.hpp>`) : elle a des
+Une loi est une mesure de probabilité sur la droite (`notions/probability/law.hpp`) : elle a des
 masses, une densité, une fonction de répartition, des quantiles et des moments, mais pas de valeur —
 seules les variables aléatoires sont tirées.
 
@@ -43,7 +43,7 @@ B.pmf(3) == lever::rational(15360, 59049);   // exact
 - Contrats : les paramètres (σ > 0, 0 ≤ p ≤ 1…) et les arguments des quantiles sont des contrats
   étroits (`LEVER_PRE`) ; un argument NaN donne un NaN. Chaque en-tête donne les coûts.
 
-## Variables aléatoires — `<lever/probability/variable.hpp>`
+## Variables aléatoires — `notions/probability/variable.hpp`
 
 ```cpp
 namespace prob = lever::probability;
@@ -68,7 +68,7 @@ auto const w = prob::outcome(omega, g);
 - **Expressions** : `X + Y`, `X − Y`, `X · Y`, `−X`, avec des constantes ; `/` pour les valeurs
   flottantes. Évaluées en une issue sur les valeurs des variables.
 
-## Les opérations des tableaux sur les variables — `<lever/probability/functions.hpp>`
+## Les opérations des tableaux sur les variables — `notions/probability/functions.hpp`
 
 Une variable aléatoire est une famille indexée par les issues ω ∈ Ω, comme un tableau est une famille
 indexée par des positions : les mêmes opérations s'appliquent, chaque famille les évaluant à sa façon
@@ -87,7 +87,7 @@ double const p = prob::mean(A, g, 100000, lever::approximate);   // P(X > 0), pa
 - **Fonctions** : `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sin`, `cos`, `tan`, `atan` ;
   `atan2` et `pow` de deux variables ou avec une constante ; sur des variables à valeurs flottantes,
   chaque valeur correctement arrondie comme sur les nombres. Une variable définit le protocole
-  `lever_map` de `<lever/core/pointwise.hpp>` (S53), si bien que toute fonction d'`elementary` s'y
+  `lever_map` de `notions/core/pointwise.hpp` (S53), si bien que toute fonction d'`elementary` s'y
   applique ; les fonctions spéciales, approchées, sont refusées (leur étiquette ne pourrait pas
   atteindre l'évaluation).
 - **Événements** : `<`, `<=`, `>`, `>=` donnent des événements, combinés par `&&`, `||`, `!` ; les

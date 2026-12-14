@@ -15,13 +15,13 @@ with mpmath, an independent arbitrary-precision implementation (charter §2.2, r
 helpers shared with the elementary functions (formats, exact rounding, counter-based streams) come
 from tools/references/elementary.py, next to this file. Files:
 
-    include/lever/special/detail/error_function_tables.hpp   constants and tables of erf, erfc and
+    include/lever/notions/special/detail/error_function_tables.hpp   constants and tables of erf, erfc and
                                                              their inverses
-    include/lever/special/detail/gamma_tables.hpp            constants and tables of lgamma, tgamma
+    include/lever/notions/special/detail/gamma_tables.hpp            constants and tables of lgamma, tgamma
                                                              and digamma
-    include/lever/special/detail/incomplete_gamma_tables.hpp constants, lgamma(1 + a) and Temme's
+    include/lever/notions/special/detail/incomplete_gamma_tables.hpp constants, lgamma(1 + a) and Temme's
                                                              expansion (incomplete gamma and beta)
-    include/lever/special/detail/bessel_tables.hpp           Debye's polynomials (I_ν)
+    include/lever/notions/special/detail/bessel_tables.hpp           Debye's polynomials (I_ν)
     tests/special/vectors.hpp                                reference vectors of the functions of
                                                              one argument, as bit patterns
     tests/special/parametric_vectors.hpp                     reference vectors of the functions of
@@ -177,7 +177,7 @@ def erfc_inverse(z):
 
 def error_function_tables() -> str:
     out = [table_header("Constants and tables of erf, erfc, erf_inv and erfc_inv",
-                        "Their use: <lever/special/error_function.hpp>.")]
+                        "Their use: <lever/notions/special/error_function.hpp>.")]
     with mp.workprec(256):
         hi, lo = double_double(2 / mp.sqrt(mp.pi))
         out.append(f"inline constexpr double two_over_sqrt_pi_hi = {hexd(hi)};\n")
@@ -276,7 +276,7 @@ def digamma_root():
 
 def gamma_tables() -> str:
     out = [table_header("Constants and tables of lgamma, tgamma and digamma",
-                        "Their use: <lever/special/gamma.hpp>.")]
+                        "Their use: <lever/notions/special/gamma.hpp>.")]
     with mp.workprec(256):
         for name, v in (("log_pi", mp.log(mp.pi)), ("half_log_two_pi", mp.log(2 * mp.pi) / 2)):
             hi, lo = double_double(v)
@@ -432,7 +432,7 @@ def fraction_value(v: Fraction):
 
 def incomplete_gamma_tables() -> str:
     out = [table_header("Constants and tables of the incomplete gamma and beta functions and of Loader's\n// decomposition",
-                        "Their use: <lever/special/incomplete_gamma.hpp>, <lever/special/beta.hpp>,\n// <lever/special/detail/loader.hpp>.")]
+                        "Their use: <lever/notions/special/incomplete_gamma.hpp>, <lever/notions/special/beta.hpp>,\n// <lever/notions/special/detail/loader.hpp>.")]
     with mp.workprec(256):
         for name, v in (("one_twelfth", mpf(1) / 12), ("inv_sqrt_two_pi", 1 / mp.sqrt(2 * mp.pi)),
                         ("inv_sqrt_pi", 1 / mp.sqrt(mp.pi)), ("sqrt_two", mp.sqrt(2))):
@@ -520,7 +520,7 @@ def bessel_tables() -> str:
                     for t in [i / mpf(400) for i in range(401)])
         rest = worst / mpf(BESSEL_DEBYE_FROM) ** BESSEL_DEBYE_TERMS
         assert rest < mpf(2) ** -112, rest
-        out = [table_header("Tables of the modified Bessel function I_ν", "Their use: <lever/special/bessel.hpp>."),
+        out = [table_header("Tables of the modified Bessel function I_ν", "Their use: <lever/notions/special/bessel.hpp>."),
                f"inline constexpr double bessel_debye_from = {BESSEL_DEBYE_FROM};\n",
                f"inline constexpr int bessel_debye_terms = {BESSEL_DEBYE_TERMS};\n",
                f"inline constexpr double bessel_hankel_from = {BESSEL_HANKEL_FROM};\n\n",

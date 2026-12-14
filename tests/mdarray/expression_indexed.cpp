@@ -1,7 +1,7 @@
 // A whole-array expression indexed (design/decisions.md S22): (a + b)[i, j] in the index notation,
 // against the hand-written loop; sections, the diagonal, sums, masks; static and dynamic lengths;
 // aliasing with the target; named expressions refused; constant evaluation.
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 #include "../support/check.hpp"
 

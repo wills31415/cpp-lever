@@ -2,8 +2,8 @@
 // whole expression, compared only when proven.
 // Built and run as the test example.real.exact_reals; it returns nonzero if a result differs.
 
-#include <lever/rational.hpp>
-#include <lever/real.hpp>
+#include <lever/rational>
+#include <lever/real>
 
 #include <cstdio>
 

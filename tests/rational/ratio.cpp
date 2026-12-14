@@ -1,6 +1,6 @@
 // The compile-time ratio: normalization, the literal _q, exact arithmetic and order, and its use as
 // a template argument. Every check runs at compile time: the operations are consteval.
-#include <lever/rational.hpp>
+#include <lever/rational>
 
 #include <cstdint>
 #include <type_traits>

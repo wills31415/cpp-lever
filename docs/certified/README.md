@@ -1,9 +1,9 @@
 # `certified` — real numbers known by an enclosure
 
-Level L3, stratum M2. Header `<lever/certified.hpp>`, CMake target `lever::certified` (it uses
+Level L3, stratum M2. Header `<lever/certified>`, CMake target `lever::certified` (it uses
 `integer` and `rational`). Example: [`examples/certified/enclosures.cpp`](../../examples/certified/enclosures.cpp).
 
-## `lever::certified<F>` — `<lever/certified/certified.hpp>`
+## `lever::certified<F>` — `notions/certified/certified.hpp`
 
 A real number known by an enclosure [lower, upper] of floating-point numbers F (`float` or `double`).
 Guarantee "certified" (charter §2.2): every operation returns an enclosure that contains the exact
@@ -45,9 +45,9 @@ the converse explicitly (rounded outward).
 
 `lever::min` and `lever::max` are the objects of [`core`](../core/README.md), qualified (not found by argument-dependent lookup).
 
-The elementary functions apply to certified numbers with `<lever/elementary.hpp>`, in any order
+The elementary functions apply to certified numbers with `<lever/elementary>`, in any order
 ([`elementary`](../elementary/README.md)): `certified<F>` declares the protocol of enclosures
-(`<lever/core/enclosure.hpp>`, S53), its access kept to the library. The named constants come with this
+(`notions/core/enclosure.hpp`, S53), its access kept to the library. The named constants come with this
 header: `lever::numbers::pi_v<certified<double>>`, the tightest enclosure.
 
 ## Design

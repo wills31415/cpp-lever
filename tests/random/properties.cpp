@@ -1,9 +1,9 @@
 // Properties of the draws: R1 and R2 (the draws of substreams do not depend on the order, the
 // threads or the consumption of the others), constant evaluation, contracts, the sequences a
 // shuffle accepts, and the edge values.
-#include <lever/random.hpp>
-#include <lever/integer.hpp>
-#include <lever/rational.hpp>
+#include <lever/random>
+#include <lever/integer>
+#include <lever/rational>
 
 #include "../support/check.hpp"
 

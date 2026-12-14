@@ -3,13 +3,13 @@
 // the bounds are, undecided otherwise — and reading an undecided membership as a bool throws
 // lever::undecidable. The conformance suite of the operations on sets holds with these memberships
 // (the verdict "certified": no law refuted).
-#include <lever/certified.hpp>
-#include <lever/integer.hpp>
-#include <lever/rational.hpp>
-#include <lever/real.hpp>
-#include <lever/sets.hpp>
+#include <lever/certified>
+#include <lever/integer>
+#include <lever/rational>
+#include <lever/real>
+#include <lever/sets>
 
-#include <lever/sets/conformance.hpp>
+#include <lever/notions/sets/conformance.hpp>
 
 #include "../support/check.hpp"
 

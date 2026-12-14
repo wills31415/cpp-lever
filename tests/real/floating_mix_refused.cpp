@@ -1,6 +1,6 @@
 // Must NOT compile (tests/CMakeLists.txt): a floating-point value never mixes with a real number (0.1
 // is not 1/10); the message names the reason.
-#include <lever/real.hpp>
+#include <lever/real>
 
 int main() {
     lever::real const x = 1;

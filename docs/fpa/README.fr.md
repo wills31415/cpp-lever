@@ -2,18 +2,18 @@
 
 > Traduction française de [`docs/fpa/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/fpa/README.md sha256:389f4db580b1 -->
+<!-- translation-of: docs/fpa/README.md sha256:f46ff0475f07 -->
 
-Niveau L2 (substrat). En-tête `<lever/fpa.hpp>`, cible CMake `lever::fpa` (elle utilise `bigint`).
+Niveau L2 (substrat). En-tête `<lever/fpa>`, cible CMake `lever::fpa` (elle utilise `bigint`).
 Espace de noms `lever::fpa`. Exemple : [`examples/fpa/exact_sums.cpp`](../../examples/fpa/exact_sums.cpp).
 
 La théorie des nombres flottants binaires (Muller et al., *Handbook of Floating-Point Arithmetic*,
 2e éd., 2018) pour `float` (binary32) et `double` (binary64), avec ses noms. Chaque garantie tient
 sous toute option du compilateur : les options qu'un compilateur annonce sont refusées, les autres
 sont couvertes par une protection locale et par les tests de la charte §4.1
-(`<lever/fpa/environment.hpp>`). Contrats larges, `constexpr`, `noexcept` sauf mention contraire.
+(`notions/fpa/environment.hpp`). Contrats larges, `constexpr`, `noexcept` sauf mention contraire.
 
-## Représentation — `<lever/fpa/representation.hpp>`
+## Représentation — `notions/fpa/representation.hpp`
 
 | Fonction | Résultat |
 |---|---|
@@ -21,7 +21,7 @@ sont couvertes par une protection locale et par les tests de la charte §4.1
 | `ulp(x)` | l'unité de dernière place de x, l'écart entre x et le flottant suivant de plus grande valeur absolue dans sa binade |
 | `successor(x)`, `predecessor(x)` | le flottant suivant vers le haut et vers le bas (±∞ et NaN comme `nextUp` et `nextDown` d'IEEE 754) |
 
-## Transformations exactes — `<lever/fpa/error_free.hpp>`
+## Transformations exactes — `notions/fpa/error_free.hpp`
 
 | Fonction | Résultat |
 |---|---|
@@ -30,7 +30,7 @@ sont couvertes par une protection locale et par les tests de la charte §4.1
 | `two_product(a, b)` | `{p, e}` avec a · b = p + e exactement, sans instruction FMA (découpage de Dekker), pour que le résultat ne dépende jamais de la cible |
 | `unfused_mul(a, b)` | arrondi(a · b), jamais contracté en FMA par le compilateur |
 
-## Arrondis dirigés — `<lever/fpa/rounding.hpp>`
+## Arrondis dirigés — `notions/fpa/rounding.hpp`
 
 `add`, `subtract`, `multiply`, `divide`, `sqrt` et `round<T>(x)` (vers un format plus étroit)
 prennent une direction, `fpa::to_nearest`, `fpa::toward_zero`, `fpa::toward_positive` ou
@@ -43,7 +43,7 @@ double const below = fpa::divide(1.0, 3.0, fpa::toward_negative);   // below ≤
 double const above = fpa::divide(1.0, 3.0, fpa::toward_positive);
 ```
 
-## Sommes correctement arrondies — `<lever/fpa/sum.hpp>`
+## Sommes correctement arrondies — `notions/fpa/sum.hpp`
 
 `fpa::sum(terms)` et `fpa::sum(terms, direction)`, pour toute séquence de `float` ou de `double` :
 la somme exacte, arrondie une seule fois, **indépendante de l'ordre des termes** (charte R2, R3).

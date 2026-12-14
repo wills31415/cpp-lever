@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/mdarray/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/mdarray/README.md sha256:fac9ccdef2ed -->
+<!-- translation-of: docs/mdarray/README.md sha256:a0996186ea2b -->
 
-Niveau L2 (substrat). En-tête `<lever/mdarray.hpp>`, cible CMake `lever::mdarray`.
+Niveau L2 (substrat). En-tête `<lever/mdarray>`, cible CMake `lever::mdarray`.
 Exemple : [`examples/mdarray/index_notation.cpp`](../../examples/mdarray/index_notation.cpp).
 
 Un tableau est une **famille indexée**, une fonction I → T sur un produit d'ensembles finis : chaque
@@ -32,7 +32,7 @@ Opérations entre tableaux de formes différentes : des étendues statiques diff
 compilation ; des dynamiques lèvent `lever::shape_mismatch` (une comparaison par dimension).
 
 **D'autres familles comme tableaux** (S51) : `lever::as_mdarray(x)` est une vue, sans copie, de toute
-famille qui déclare le protocole `lever::contiguous_row_major` de `<lever/core/shape.hpp>` — une
+famille qui déclare le protocole `lever::contiguous_row_major` de `notions/core/shape.hpp` — une
 `lever::matrix`, ou un type de l'utilisateur. Les étendues statiques sont gardées ; la vue écrit dans x
 sauf si x est const ; un temporaire est refusé (ses éléments meurent avec lui). Aucun en-tête au-delà
 de ceux des deux bibliothèques.
@@ -60,7 +60,7 @@ boucle**, sans temporaire, à la vitesse de la boucle écrite à la main (design
   l'élément écrit est d'abord calculée dans un temporaire (sémantique de valeur).
 - **Écrire** une expression dans un tableau : seulement quand la conversion est exacte pour toute valeur
   (des int dans des double, pas des int64 dans des double ni des double dans des float ou des int) ;
-  `lever::cast<T>(…)` convertit explicitement, dans les deux mondes (`<lever/mdarray/cast.hpp>`).
+  `lever::cast<T>(…)` convertit explicitement, dans les deux mondes (`notions/mdarray/cast.hpp`).
   Les positions et les comptes sont bornés par les longueurs, ils s'écrivent donc dans des double :
   `a[i] = i`, `h[i, j] = 2 * i + j`, `c[i] = lever::count[j](m[i, j] > 0)` (leur étendue vérifiée une
   fois par instruction : dans ±2⁵³, ±2²⁴ pour float).
@@ -68,7 +68,7 @@ boucle**, sans temporaire, à la vitesse de la boucle écrite à la main (design
   refusés ; un scalaire adopte le type entier des tableaux quand il y tient (`counts + 1`), et viole un
   contrat sinon.
 
-## La notation indicielle — `<lever/mdarray/indexed.hpp>`
+## La notation indicielle — `notions/mdarray/indexed.hpp`
 
 ```cpp
 using namespace lever::axes;                         // i, j, k… : axes prédéfinis
@@ -124,7 +124,7 @@ disent ce qu'on veut. `lever::where(c, x, y)` choisit.
 
 Les fonctions élémentaires et spéciales s'appliquent aux tableaux et à la notation indicielle avec les
 seuls en-têtes des bibliothèques (`lever::exp(x)`, `lever::exp(x[i])`, voir [`elementary`](../elementary/README.fr.md)) :
-toute famille de `mdarray` définit le protocole `lever_map` de `<lever/core/pointwise.hpp>` (S53) ;
+toute famille de `mdarray` définit le protocole `lever_map` de `notions/core/pointwise.hpp` (S53) ;
 une fonction de l'utilisateur passe par `lever::vectorize(f)` : `soft[i] = f(x[i]) / lever::sum[j](f(x[j]))`.
 
 **Sous-expressions communes.** Une fonction de la bibliothèque répétée dans une instruction sur les

@@ -2,16 +2,16 @@
 
 > Traduction française de [`docs/bigint/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/bigint/README.md sha256:bb9e8b931ab3 -->
+<!-- translation-of: docs/bigint/README.md sha256:a541a6ea7eb2 -->
 
-Niveau L2 (substrat). En-tête `<lever/bigint.hpp>`, cible CMake `lever::bigint`. Espace de noms
+Niveau L2 (substrat). En-tête `<lever/bigint>`, cible CMake `lever::bigint`. Espace de noms
 `lever::bigint`. Exemple : [`examples/bigint/naturals.cpp`](../../examples/bigint/naturals.cpp).
 
 Le support des types de nombres (`integer`, `rational`, `real`) : public, mais sans leurs garanties de
 structure close. Tout est `constexpr` (une valeur possède une allocation, elle ne peut donc pas
 survivre à une évaluation constante).
 
-## `lever::bigint::natural` — `<lever/bigint/natural.hpp>`
+## `lever::bigint::natural` — `notions/bigint/natural.hpp`
 
 ℕ en mots de 64 bits, du moins significatif au plus significatif, sans mot nul en tête (zéro n'a aucun
 mot).
@@ -25,18 +25,18 @@ mot).
 | `gcd(a, b)` | large (gcd(0, 0) = 0) | algorithme binaire |
 | `words()`, `is_zero()`, `bit_length()`, `bit(i)`, `trailing_zeros()` | `trailing_zeros` d'un nombre non nul | O(1) à O(n) |
 
-Les mots sont un `lever::bigint::word_array` (`<lever/bigint/word_array.hpp>`) : un tableau de mots
+Les mots sont un `lever::bigint::word_array` (`notions/bigint/word_array.hpp`) : un tableau de mots
 extensible, utilisable à la compilation, le sous-ensemble de `std::vector` dont les grands entiers ont
 besoin, sans son coût de compilation.
 
-## Texte — `<lever/bigint/text.hpp>`
+## Texte — `notions/bigint/text.hpp`
 
 `to_decimal(n)`, `to_hex(n)` (minuscules, sans zéro de tête), `from_decimal(text)`, `from_hex(text)`
-(un `std::optional` : des chiffres seulement, zéros de tête permis, rien d'autre). Un en-tête à part :
-`<string>` et `<optional>` ne sont payés que par leurs utilisateurs. Coûts : décimal O(n²),
+(un `std::optional` : des chiffres seulement, zéros de tête permis, rien d'autre). Ils viennent avec
+`<lever/bigint>` (S62). Coûts : décimal O(n²),
 hexadécimal O(n).
 
-## Doubles mots — `<lever/bigint/word.hpp>`
+## Doubles mots — `notions/bigint/word.hpp`
 
 Les primitives des mots de 64 bits — sommes et différences avec retenue, produit et division en double
 mot — portables (entiers de 128 bits quand le compilateur les a, intrinsèques MSVC à l'exécution,

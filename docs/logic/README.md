@@ -1,12 +1,12 @@
 # `logic` — truth that may not be decided
 
-Level L1, stratum M0. Header `<lever/logic.hpp>`, CMake target `lever::logic`.
+Level L1, stratum M0. Header `<lever/logic>`, CMake target `lever::logic`.
 Example: [`examples/logic/three_valued.cpp`](../../examples/logic/three_valued.cpp).
 
 A comparison that cannot be decided says so (charter §2.1). Two enclosures [1, 3] and [2, 4] of real
 numbers do not decide whether the first number is less than the second; [1, 2] and [3, 4] do.
 
-## `lever::tribool` — `<lever/logic/tribool.hpp>`
+## `lever::tribool` — `notions/logic/tribool.hpp`
 
 The result of a question that may not be decided: `true`, `false` or `lever::undecided`.
 
@@ -25,7 +25,7 @@ undecided value.
 A tribool is the verdict of a rigorous computation: true is proven, false is refuted, undecided is
 undecided at the precision of the computation.
 
-## `lever::undecidable` — `<lever/logic/undecidable.hpp>`
+## `lever::undecidable` — `notions/logic/undecidable.hpp`
 
 The exception thrown when a result that was not decided is used as if it were: an undecided tribool
 read as a `bool`, an operation whose argument may lie outside its domain (the square root of a number

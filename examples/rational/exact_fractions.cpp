@@ -1,8 +1,7 @@
 // The rational numbers ℚ, closed and exact (docs/rational/README.md), and the compile-time ratio.
 // Built and run as the test example.rational.exact_fractions; it returns nonzero if a result differs.
 
-#include <lever/rational.hpp>
-#include <lever/rational/text.hpp>
+#include <lever/rational>
 
 #include <cstdio>
 

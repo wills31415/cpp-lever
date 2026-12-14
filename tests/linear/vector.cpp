@@ -1,8 +1,8 @@
 // Kⁿ over a field K: construction, access, the operations of a vector space, dot, the conformance
 // suite of the opt-in, and the refusals at compile time.
-#include <lever/linear.hpp>
+#include <lever/linear>
 
-#include <lever/algebra/conformance.hpp>
+#include <lever/notions/algebra/conformance.hpp>
 
 #include "../support/check.hpp"
 #include "../support/modular.hpp"

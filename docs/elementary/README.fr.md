@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/elementary/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/elementary/README.md sha256:d3fa4320347b -->
+<!-- translation-of: docs/elementary/README.md sha256:9aa0077db79e -->
 
-Niveau L3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
+Niveau L3, strate M4. En-tête `<lever/elementary>`, cible CMake `lever::elementary`.
 Exemple : [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
 
 Les fonctions élémentaires pour `float` et `double`, avec les noms de `<cmath>`, dans l'espace de
@@ -31,10 +31,10 @@ noms `lever` :
   `::exp` de `<math.h>`, qui n'est pas correctement arrondi — une erreur de compilation plutôt qu'un
   changement silencieux.
 
-## Sur des familles — tableaux, variables aléatoires… (`<lever/elementary/pointwise.hpp>`, dans `<lever/elementary.hpp>`)
+## Sur des familles — tableaux, variables aléatoires… (`notions/elementary/pointwise.hpp`, dans `<lever/elementary>`)
 
 Chaque fonction appliquée point par point à toute famille qui définit le protocole `lever_map` de
-`<lever/core/pointwise.hpp>` (design/decisions.md S53) — un tableau, une vue, une expression ou la
+`notions/core/pointwise.hpp` (design/decisions.md S53) — un tableau, une vue, une expression ou la
 notation indicielle de [`mdarray`](../mdarray/README.fr.md), évalués dans l'unique boucle de
 l'instruction (S35) ; une variable aléatoire de [`probability`](../probability/README.fr.md) (S48) ; un
 type de l'utilisateur. Avec les en-têtes des deux bibliothèques, dans n'importe quel ordre, et aucun autre :
@@ -50,19 +50,19 @@ binaires), trouvé par la recherche dépendante des arguments, et reçoit toutes
 
 ## Au-delà des flottants
 
-- Sur les encadrements (`<lever/elementary/certified.hpp>`, dans `<lever/elementary.hpp>`) : les mêmes
-  fonctions sur tout type du protocole des encadrements (`<lever/core/enclosure.hpp>`, S53 ;
+- Sur les encadrements (`notions/elementary/certified.hpp`, dans `<lever/elementary>`) : les mêmes
+  fonctions sur tout type du protocole des encadrements (`notions/core/enclosure.hpp`, S53 ;
   `lever::certified<F>` le déclare), encadrements arrondis vers l'extérieur, avec les en-têtes des deux
   bibliothèques dans n'importe quel ordre. Le résultat est construit par l'accès propre au type, jamais à
   partir de bornes de l'utilisateur (S14).
 - Sur les réels : les mêmes fonctions viennent avec [`real`](../real/README.fr.md) lui-même
-  (`<lever/real.hpp>`, S53) : leurs noyaux calculent sur ses boules et n'ont besoin de rien
+  (`<lever/real>`, S53) : leurs noyaux calculent sur ses boules et n'ont besoin de rien
   d'`elementary`.
 - Les constantes nommées (`lever::numbers::pi_v<T>`…) sont la bibliothèque [`numbers`](../numbers/README.fr.md),
-  `<lever/numbers.hpp>`, inclus par `<lever/elementary.hpp>` : chaque type de nombres apporte sa valeur
+  `<lever/numbers>`, inclus par `<lever/elementary>` : chaque type de nombres apporte sa valeur
   (S53).
-- Sur les nombres complexes sur double (`<lever/elementary/complex.hpp>`, dans `<lever/elementary.hpp>`) :
-  tout type du protocole des nombres complexes (`<lever/core/complex_number.hpp>`, S53) —
+- Sur les nombres complexes sur double (`notions/elementary/complex.hpp`, dans `<lever/elementary>`) :
+  tout type du protocole des nombres complexes (`notions/core/complex_number.hpp`, S53) —
   `lever::complex<double>` le déclare, `std::complex` non —, avec les en-têtes des deux bibliothèques dans
   n'importe quel ordre : `arg(z)` correctement arrondi (atan2), `abs(z)` correctement arrondi (S57 : une
   somme de carrés exacte, les milieux comparés exactement quand la phase rapide ne décide pas ; une hypoténuse pythagoricienne qui est un
@@ -73,13 +73,13 @@ binaires), trouvé par la recherche dépendante des arguments, et reçoit toutes
   cosh 3 — 5 au-delà de 709 —, tan, tanh 5, asin, acos, asinh, acosh 5, atan, atanh 3) ; les coupures,
   zéros signés et infinis de l'annexe G du C (`log(−1 ± 0i) = ±πi`, `sqrt(−4 ± 0i) = ±2i`,
   `asin(2 ± 0i) = π/2 ± 1,3169…i`). Et `pow(z, n)` pour un entier machine n
-  (`<lever/elementary/complex_power.hpp>`, S55) : chaque partie correctement arrondie, sans étiquette —
+  (`notions/elementary/complex_power.hpp`, S55) : chaque partie correctement arrondie, sans étiquette —
   les valeurs exactes exactes (i² = −1 + 0i), les milieux au pair ; `pow(z, w)` et `pow(z, x)` avec
   `lever::approximate`, chaque partie à 3 ulps plus 2^−64 (1 + |w log z|) |z^w| près. Sur float (S56),
   les mêmes fonctions, calculées sur double et arrondies une fois : à 1 ulp de float près, `arg` et
   `pow(z, n)` correctement arrondis.
-- Sur les complexes à parties certifiées ou réelles calculables (`<lever/elementary/complex_formulas.hpp>`,
-  dans `<lever/elementary.hpp>`, S58) : chaque fonction sans étiquette, par sa formule sur les parties —
+- Sur les complexes à parties certifiées ou réelles calculables (`notions/elementary/complex_formulas.hpp`,
+  dans `<lever/elementary>`, S58) : chaque fonction sans étiquette, par sa formule sur les parties —
   exacte sur `lever::real`, un encadrement sur `lever::certified<F>` ; les réciproques par leurs formules
   de définition (DLMF du NIST, §4.23, §4.37), la détermination principale sur les coupures.
 

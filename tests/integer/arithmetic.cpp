@@ -1,8 +1,8 @@
 // Every operation of lever::integer against the reference vectors of Python's int
 // (tools/references/integer.py, charter §2.2): exact equality, bit for bit for floating point.
-#include <lever/bigint/text.hpp>
-#include <lever/integer.hpp>
-#include <lever/integer/text.hpp>
+#include <lever/notions/bigint/text.hpp>
+#include <lever/integer>
+#include <lever/notions/integer/text.hpp>
 
 #include "../support/check.hpp"
 #include "vectors.hpp"

@@ -6,7 +6,8 @@
 #                       STRATUM <M0..M7|P0..P3|substrate|none> [DEPENDS <library>...])
 #
 # creates the interface target lever::<name>; lever::lever aggregates every library. The library owns
-# include/lever/<name>.hpp and everything under include/lever/<name>/. DOMAIN names the field of
+# its public header include/lever/<name> (without extension, the only one a user includes) and its
+# notions, everything under include/lever/notions/<name>/ (design/decisions.md S62). DOMAIN names the field of
 # mathematics or of physics the library belongs to: a classification, for the documentation, on
 # which no rule of inclusion bears (the domains are listed in ci/project/domains.yml, and
 # ci/project/documentation.py checks them). DEPENDS declares the libraries of the same stratum (or
@@ -22,7 +23,6 @@ target_compile_features(lever INTERFACE cxx_std_23)
 set(CMAKE_CXX_EXTENSIONS OFF)
 target_include_directories(lever INTERFACE
     $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
-    $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/generated>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 install(TARGETS lever EXPORT lever-targets)
 
@@ -81,16 +81,15 @@ function(lever_write_libraries)
     endforeach()
     list(JOIN entries ",\n" entries)
     file(CONFIGURE OUTPUT ${PROJECT_BINARY_DIR}/lever-libraries.json @ONLY CONTENT
-         "{\n  \"generated\": \"generated\",\n  \"libraries\": [\n${entries}\n  ]\n}\n")
+         "{\n  \"libraries\": [\n${entries}\n  ]\n}\n")
 endfunction()
 
-# Generated headers, installation and package (find_package(lever)).
+# Installation and package (find_package(lever)). Nothing is generated: the headers are the files of
+# the repository, usable with a bare include path (design/decisions.md S62).
 function(lever_finalize)
-    configure_file(${PROJECT_SOURCE_DIR}/cmake/version.hpp.in
-                   ${PROJECT_BINARY_DIR}/generated/lever/core/version.hpp @ONLY)
     lever_write_libraries()
-    install(DIRECTORY ${PROJECT_SOURCE_DIR}/include/lever ${PROJECT_BINARY_DIR}/generated/lever
-            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} FILES_MATCHING PATTERN "*.hpp")
+    install(DIRECTORY ${PROJECT_SOURCE_DIR}/include/lever DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+            PATTERN "CMakeLists.txt" EXCLUDE)
     install(EXPORT lever-targets NAMESPACE lever:: DESTINATION ${CMAKE_INSTALL_DATADIR}/lever/cmake)
     configure_package_config_file(${PROJECT_SOURCE_DIR}/cmake/leverConfig.cmake.in
         ${PROJECT_BINARY_DIR}/leverConfig.cmake INSTALL_DESTINATION ${CMAKE_INSTALL_DATADIR}/lever/cmake)

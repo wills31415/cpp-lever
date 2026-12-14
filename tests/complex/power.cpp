@@ -4,8 +4,8 @@
 // of the zero parts on the axes (the limit from the side the zero names); the exceptional values.
 // Over exact parts, the exact power. z^w and z^x with lever::approximate against mpmath: each part
 // within 3 ulps plus 2^−64 (1 + |w log z|) |z^w|; the integer exponents and the axes exact.
-#include <lever/complex.hpp>
-#include <lever/elementary.hpp>
+#include <lever/complex>
+#include <lever/elementary>
 
 #include "../support/check.hpp"
 #include "function_vectors.hpp"

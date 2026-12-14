@@ -1,7 +1,7 @@
 // Properties of the operations (charter §2.2, rank 3), a complement to the reference vectors:
 // (a + b) − b = a, (a · b) / b = a remainder 0, a = q · b + r with r < b, shifts as products by
 // powers of two, on deterministic samples (counter-based: the n-th sample depends on n only).
-#include <lever/bigint.hpp>
+#include <lever/bigint>
 
 #include "../support/check.hpp"
 

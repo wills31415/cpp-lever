@@ -1,8 +1,8 @@
 // Every operation of lever::modular<n> against the reference vectors of Python's int
 // (tools/references/modular.py, charter §2.2), for each modulus of the vectors: sums, differences,
 // products, units and inverses, powers of every sign, and the residues of machine and big integers.
-#include <lever/bigint/text.hpp>
-#include <lever/modular.hpp>
+#include <lever/notions/bigint/text.hpp>
+#include <lever/modular>
 
 #include "../support/check.hpp"
 #include "vectors.hpp"

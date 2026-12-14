@@ -2,7 +2,7 @@
 // lever::approximate.
 // Built and run as the test example.special.normal_tail; it returns nonzero if a result differs.
 
-#include <lever/special.hpp>
+#include <lever/special>
 
 #include <cstdio>
 

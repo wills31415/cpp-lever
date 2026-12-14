@@ -3,11 +3,12 @@
 // std::regular and cannot satisfy the concept honestly. What it guarantees is the verdict "certified"
 // of charter §2.2, checked by lever::conformance::check_encloses_field (S14): no axiom of a field is
 // ever refuted, its two sides being enclosures of the same real number at every level.
-#include <lever/algebra/conformance.hpp>
-#include <lever/real.hpp>
-#include <lever/rational.hpp>
+#include <lever/notions/algebra/conformance.hpp>
+#include <lever/real>
+#include <lever/rational>
 
 #include "../support/check.hpp"
+#include "../support/conformance.hpp"
 
 #include <concepts>
 #include <cstdint>
@@ -43,7 +44,7 @@ real sample(std::uint64_t u) {
 int main() {
     auto const report = lever::conformance::check_encloses_field<real>(sample, {.cases = 48});
     if (!report) {
-        std::fprintf(stderr, "real: %s\n", report.failure.c_str());
+        std::fprintf(stderr, "real: %s\n", lever::test::failure(report).c_str());
     }
     LEVER_TEST_CHECK(report.passed && report.cases == 48);
     return LEVER_TEST_RESULT();

@@ -2,11 +2,12 @@
 // three-valued: design/decisions.md S14), but it encloses the field ℝ: every axiom of a field,
 // evaluated on enclosures, is never refuted (the verdict "certified" of charter §2.2). The check is
 // itself checked: it refutes a type whose operations round to nearest and claim decided equalities.
-#include <lever/algebra/conformance.hpp>
-#include <lever/certified.hpp>
-#include <lever/rational.hpp>
+#include <lever/notions/algebra/conformance.hpp>
+#include <lever/certified>
+#include <lever/rational>
 
 #include "../support/check.hpp"
+#include "../support/conformance.hpp"
 #include "check.hpp"
 
 #include <concepts>
@@ -65,17 +66,17 @@ rounded_point sample_point(std::uint64_t u) {
 int main() {
     auto const doubles = lever::conformance::check_encloses_field<certified<double>>(sample<double>, {.cases = 1024});
     if (!doubles) {
-        std::fprintf(stderr, "certified<double>: %s\n", doubles.failure.c_str());
+        std::fprintf(stderr, "certified<double>: %s\n", lever::test::failure(doubles).c_str());
     }
     LEVER_TEST_CHECK(doubles.passed && doubles.cases == 1024);
     auto const floats = lever::conformance::check_encloses_field<certified<float>>(sample<float>, {.cases = 1024});
     if (!floats) {
-        std::fprintf(stderr, "certified<float>: %s\n", floats.failure.c_str());
+        std::fprintf(stderr, "certified<float>: %s\n", lever::test::failure(floats).c_str());
     }
     LEVER_TEST_CHECK(floats.passed && floats.cases == 1024);
 
     // The check refutes rounding to nearest, and names the axiom.
     auto const points = lever::conformance::check_encloses_field<rounded_point>(sample_point, {.cases = 1024});
-    LEVER_TEST_CHECK(!points.passed && points.failure.find("fails for the samples of indices") != std::string::npos);
+    LEVER_TEST_CHECK(!points.passed && lever::test::failure(points).find("fails for the samples of indices") != std::string::npos);
     return LEVER_TEST_RESULT();
 }

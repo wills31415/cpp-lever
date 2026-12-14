@@ -1,6 +1,6 @@
 # `random` — draws with an exact law
 
-Level L3, stratum M6. Header `<lever/random.hpp>` (it includes the generators), CMake target
+Level L3, stratum M6. Header `<lever/random>` (it includes the generators), CMake target
 `lever::random`. Namespace `lever::random`. Example: [`examples/random/dice.cpp`](../../examples/random/dice.cpp).
 
 **Exact law**: when the generator's words are independent and uniform, every probability is the
@@ -20,8 +20,8 @@ specification.
 | `bernoulli_trial(p, g)` | `true` with probability p, a binary64 number of [0, 1] | one word, one more with probability 2⁻⁶⁴ each time U's word equals p's |
 | `shuffle(sequence, g)` | a uniform permutation in place (Fisher–Yates, Durstenfeld's form): a built-in array or a range of random-access iterators (proxies such as `std::vector<bool>`'s refused) | one `uniform_below(i, g)` for i from n down to 2 |
 
-Over exact numbers (S60), with the headers of the two libraries, in any order — `<lever/random.hpp>`
-does not include the number types: the draws read the protocols of `<lever/core/exact_number.hpp>`,
+Over exact numbers (S60), with the headers of the two libraries, in any order — `<lever/random>`
+does not include the number types: the draws read the protocols of `notions/core/exact_number.hpp`,
 which `lever::integer` and `lever::rational` declare (and a type of the user may):
 
 - `uniform_below(n, g)` and `uniform_int(a, b, g)` for an unbounded integer (`lever::integer`; m =

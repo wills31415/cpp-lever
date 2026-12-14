@@ -3,13 +3,14 @@
 // f#δₓ = δ_f(x) on many intervals; constant evaluation; the types refused (a mass ring must be exact);
 // and the conformance suite of a measure, run on every measure and construction of the library and
 // refuting set functions that are not measures.
-#include <lever/integer.hpp>
-#include <lever/measure_theory.hpp>
-#include <lever/rational.hpp>
+#include <lever/integer>
+#include <lever/measure_theory>
+#include <lever/rational>
 
-#include <lever/measure_theory/conformance.hpp>
+#include <lever/notions/measure_theory/conformance.hpp>
 
 #include "../support/check.hpp"
+#include "../support/conformance.hpp"
 
 #include <concepts>
 #include <cstdint>
@@ -157,7 +158,7 @@ bool agree(M const& mu, N const& nu) {
 template <class M>
 std::string check(M const& mu) {
     auto const report = lever::conformance::check_measure(mu, draw_line, draw_rational, {.cases = 1500});
-    return report.passed && report.cases == 1500 ? std::string() : report.failure;
+    return report.passed && report.cases == 1500 ? std::string() : lever::test::failure(report);
 }
 
 } // namespace

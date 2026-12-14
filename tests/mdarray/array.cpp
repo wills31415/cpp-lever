@@ -1,8 +1,8 @@
 // The owning array and its views (design/decisions.md S19): construction, element access, a
 // regular type (deep copy, assignment, equality), views of lvalues only.
-#include <lever/mdarray/mdarray.hpp>
-#include <lever/mdarray/view.hpp>
-#include <lever/rational.hpp>
+#include <lever/notions/mdarray/mdarray.hpp>
+#include <lever/notions/mdarray/view.hpp>
+#include <lever/rational>
 
 #include "../support/check.hpp"
 

@@ -2,12 +2,12 @@
 
 > Traduction française de [`docs/real/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/real/README.md sha256:0fa5f4e0470f -->
+<!-- translation-of: docs/real/README.md sha256:fcd0f9f11f1f -->
 
-Niveau L3, strate M2. En-tête `<lever/real.hpp>`, cible CMake `lever::real` (elle utilise `integer`,
+Niveau L3, strate M2. En-tête `<lever/real>`, cible CMake `lever::real` (elle utilise `integer`,
 `rational` et `certified`). Exemple : [`examples/real/exact_reals.cpp`](../../examples/real/exact_reals.cpp).
 
-## `lever::real` — `<lever/real/real.hpp>`
+## `lever::real` — `notions/real/real.hpp`
 
 Un réel gardé comme le graphe de son calcul (des nœuds partagés et immuables), évalué à la demande,
 comme une boule qui encadre sa valeur, à précision croissante (64, 128, …, 16 384 bits). **Aucune
@@ -26,8 +26,8 @@ y == 0;                                      // indécis : l'égalité des réel
 
 - **Opérations** : `+ − × ÷`, `sqrt`, `abs`, puissances entières, comparaisons à trois valeurs
   (`lever::tribool`), l'arrondi correct vers `float` et `double`, et l'encadrement certifié le plus
-  serré. Les fonctions élémentaires sur les réels (`lever::exp(x)`…, `<lever/real/functions.hpp>`) et
-  les constantes nommées comme réels (`lever::numbers::pi_v<real>`) viennent avec `<lever/real.hpp>`
+  serré. Les fonctions élémentaires sur les réels (`lever::exp(x)`…, `notions/real/functions.hpp`) et
+  les constantes nommées comme réels (`lever::numbers::pi_v<real>`) viennent avec `<lever/real>`
   lui-même (S53) : leurs noyaux calculent sur les boules de `real` et n'ont besoin de rien
   d'`elementary`. Toutes les fonctions d'`elementary` y sont ; `asin`, `acos` et les fonctions
   hyperboliques sont leurs définitions par `exp`, `log`, `sqrt` et `atan2`, exactes comme le reste

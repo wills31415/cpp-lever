@@ -2,7 +2,7 @@
 // opt-in (design/decisions.md S2). Its axioms are checked in tests/algebra/conformance.cpp.
 #pragma once
 
-#include <lever/algebra/structures.hpp>
+#include <lever/notions/algebra/structures.hpp>
 
 #include <cstdint>
 

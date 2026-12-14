@@ -2,7 +2,7 @@
 // mixing in arithmetic (refused at compile time), and the results absent from ℚ signaled by
 // lever::outside_domain (charter §4.4, case 3; design/decisions.md S7). The correctly rounded values
 // are in arithmetic.cpp.
-#include <lever/rational.hpp>
+#include <lever/rational>
 
 #include "../support/check.hpp"
 

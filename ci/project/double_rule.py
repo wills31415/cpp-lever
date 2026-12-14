@@ -15,9 +15,20 @@ of library A into a header of library B ≠ A:
 2. L1 and L2 ignore each other.
 3. L1, L4 and L5 include no L3 header, except a named specialization: the include line carries the
    comment `// lever: specialization`.
-4. Every header belongs to exactly one declared library: include/lever/<name>.hpp and everything
-   under include/lever/<name>/ belong to <name> (generated headers likewise).
+4. Every header belongs to exactly one declared library: its public header include/lever/<name>
+   (without extension) and its notions, everything under include/lever/notions/<name>/.
 5. The include graph of the headers has no cycle (charter §7.3: "double rule and cycles", blocking).
+
+And the layout of the headers (design/decisions.md S62):
+
+6. No include between quotes: a header names another by `<lever/…>`, a standard one between angle
+   brackets. A public header may bear the name of a standard header (`<lever/complex>`); quotes would
+   search the directory of the includer first.
+7. One public header per library, and nothing else for the user to include: it holds only includes
+   of `<lever/…>`, and reaches every notion of its library outside the `detail/` directories.
+8. No library is named `notions` (the directory of the notions) or by a file name that Windows
+   reserves (`con`, `aux`, `nul`…).
+9. An example includes public headers only, as a user does: never `<lever/notions/…>`.
 
 Every violation is printed as `path:line: rule N: message`; the exit status is 1 if there is one.
 Indicators (non-blocking) are printed and appended to $GITHUB_STEP_SUMMARY when it is set.
@@ -61,12 +72,22 @@ class Violation(NamedTuple):
         return f"{self.path}:{self.line}: rule {self.rule}: {self.message}"
 
 
+RESERVED = {"notions", "con", "prn", "aux", "nul"} | {f"{port}{i}" for port in ("com", "lpt") for i in range(10)}
+PUBLIC_LINE = re.compile(r"\s*(//.*|#\s*pragma\s+once|#\s*include\s*<lever/[^>]+>\s*(//.*)?)?")
+
+
 def owner(logical: str) -> str:
-    """The library owning `lever/<name>.hpp` or `lever/<name>/…`; "" outside lever/."""
+    """The library owning the public header `lever/<name>` or a notion `lever/notions/<name>/…`; "" otherwise."""
     parts = logical.split("/")
-    if len(parts) < 2 or parts[0] != "lever":
-        return ""
-    return parts[1].removesuffix(".hpp") if len(parts) == 2 else parts[1]
+    if len(parts) == 2 and parts[0] == "lever":
+        return parts[1]
+    if len(parts) >= 4 and parts[:2] == ["lever", "notions"]:
+        return parts[2]
+    return ""
+
+
+def public(logical: str) -> bool:
+    return logical.count("/") == 1
 
 
 def stratum_rule(a: Library, b: Library) -> str | None:
@@ -167,10 +188,6 @@ class Checker:
         self.libraries = {d["name"]: Library(d["name"], d["level"], d["stratum"], tuple(d["depends"]),
                                           d["declared"]) for d in data["libraries"]}
         self.include_dirs = (self.root / "include",)
-        if data.get("generated"):
-            generated = (libraries_file.parent / data["generated"]).resolve()
-            if generated.is_dir():
-                self.include_dirs += (generated,)
         self.violations: list[Violation] = []
         self.headers: dict[Path, str] = {}            # header → logical path lever/…
         self.header_graph: dict[str, set[str]] = {}
@@ -197,6 +214,9 @@ class Checker:
     def check_metadata(self) -> None:
         for library in self.libraries.values():
             path, line = self.declaration(library)
+            if library.name in RESERVED:
+                self.report(path, line, 8, f"{library.name} cannot name a library: `notions` is the directory of "
+                                           f"the notions, and Windows reserves the others as file names")
             expected = OUTSIDE.get(library.stratum)
             if expected and library.level != expected:
                 self.report(path, line, 1, f"{library.name}: stratum {library.stratum} requires level {expected}, "
@@ -219,7 +239,7 @@ class Checker:
 
     def collect_headers(self) -> None:
         for include_dir in self.include_dirs:
-            for header in sorted((include_dir / "lever").rglob("*.hpp")):
+            for header in sorted(p for p in (include_dir / "lever").rglob("*") if p.is_file() and p.name != "CMakeLists.txt"):
                 logical = header.relative_to(include_dir).as_posix()
                 self.headers[header.resolve()] = logical
                 self.header_graph.setdefault(logical, set())
@@ -238,6 +258,10 @@ class Checker:
         for header, logical in self.headers.items():
             source = self.libraries.get(owner(logical))
             for directive in include_directives(header):
+                if directive.relative:
+                    self.report(self.show(header), directive.line, 6,
+                                f'include between quotes, "{directive.relative}": write <lever/…>, or a standard '
+                                f"header between angle brackets")
                 target_logical = directive.library or self.logical(header, directive.relative)
                 if not target_logical.startswith("lever/"):
                     continue
@@ -257,11 +281,47 @@ class Checker:
                     if message:
                         self.report(*where, rule, message)
 
+    def check_public_headers(self) -> None:
+        """Rule 7: a public header holds only includes and reaches every notion of its library."""
+        paths = {logical: header for header, logical in self.headers.items()}
+        for name in self.libraries:
+            logical = f"lever/{name}"
+            if logical not in paths:
+                self.report(*self.declaration(self.libraries[name]), 7,
+                            f"{name} has no public header include/lever/{name} (without extension)")
+                continue
+            for number, text in enumerate(paths[logical].read_text(encoding="utf-8").splitlines(), 1):
+                if not PUBLIC_LINE.fullmatch(text):
+                    self.report(self.show(paths[logical]), number, 7,
+                                f"a public header holds only includes of <lever/…>: `{text.strip()}`")
+            reached, pending = {logical}, [logical]
+            while pending:
+                for target in self.header_graph.get(pending.pop(), ()):
+                    if target not in reached:
+                        reached.add(target)
+                        pending.append(target)
+            for notion in sorted(self.header_graph):
+                if owner(notion) == name and not public(notion) and "/detail/" not in notion and notion not in reached:
+                    self.report(self.show(paths[notion]), 1, 7,
+                                f"{notion} is reached by no include of <lever/{name}>: a user could not have it")
+
+    def check_examples(self) -> None:
+        """Rule 9: an example includes public headers only."""
+        examples = self.root / "examples"
+        for source in sorted(examples.rglob("*.cpp")) if examples.is_dir() else []:
+            for directive in include_directives(source):
+                if directive.library.startswith("lever/notions/"):
+                    self.report(self.show(source), directive.line, 9,
+                                f"an example includes <{directive.library}>: a user includes the library, "
+                                f"<lever/{owner(directive.library)}>")
+
     def run(self) -> list[Violation]:
         self.check_metadata()
         self.collect_headers()
         self.check_includes()
         self.check_header_cycles()
+        self.check_public_headers()
+        self.check_examples()
         self.violations.sort()
         return self.violations
 

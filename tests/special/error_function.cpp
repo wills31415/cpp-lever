@@ -1,7 +1,7 @@
 // erf, erfc, erf_inv and erfc_inv in binary64 and binary32, within their published bounds: against
 // the reference vectors (mpmath, rank 1) at run time and, on a stride of them, in constant evaluation;
 // the exceptional values and signs of zero, symmetries, complements and round trips (rank 3).
-#include <lever/special.hpp>
+#include <lever/special>
 
 #include "../support/check.hpp"
 #include "check.hpp"

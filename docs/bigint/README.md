@@ -1,13 +1,13 @@
 # `bigint` — natural numbers without bound
 
-Level L2 (substrate). Header `<lever/bigint.hpp>`, CMake target `lever::bigint`. Namespace
+Level L2 (substrate). Header `<lever/bigint>`, CMake target `lever::bigint`. Namespace
 `lever::bigint`. Example: [`examples/bigint/naturals.cpp`](../../examples/bigint/naturals.cpp).
 
 The support of the number types (`integer`, `rational`, `real`): public, but without their
 guarantees of a closed structure. Everything is `constexpr` (a value owns an allocation, so it cannot
 outlive a constant evaluation).
 
-## `lever::bigint::natural` — `<lever/bigint/natural.hpp>`
+## `lever::bigint::natural` — `notions/bigint/natural.hpp`
 
 ℕ as 64-bit words, least significant first, with no leading zero word (zero has no word).
 
@@ -20,17 +20,17 @@ outlive a constant evaluation).
 | `gcd(a, b)` | wide (gcd(0, 0) = 0) | binary algorithm |
 | `words()`, `is_zero()`, `bit_length()`, `bit(i)`, `trailing_zeros()` | `trailing_zeros` of a nonzero number | O(1) to O(n) |
 
-The words are a `lever::bigint::word_array` (`<lever/bigint/word_array.hpp>`): a growable array of
+The words are a `lever::bigint::word_array` (`notions/bigint/word_array.hpp`): a growable array of
 words usable in constant evaluation, the subset of `std::vector` the big integers need, without its
 compile-time cost.
 
-## Text — `<lever/bigint/text.hpp>`
+## Text — `notions/bigint/text.hpp`
 
 `to_decimal(n)`, `to_hex(n)` (lower case, no leading zero), `from_decimal(text)`, `from_hex(text)`
-(a `std::optional`: digits only, leading zeros allowed, nothing else). A header of its own: `<string>`
-and `<optional>` are paid only by their users. Costs: decimal O(n²), hexadecimal O(n).
+(a `std::optional`: digits only, leading zeros allowed, nothing else). They come with `<lever/bigint>`
+(S62). Costs: decimal O(n²), hexadecimal O(n).
 
-## Double words — `<lever/bigint/word.hpp>`
+## Double words — `notions/bigint/word.hpp`
 
 The primitives of 64-bit words — sums and differences with carry, the double-word product and division
 — portable (128-bit integers where the compiler has them, MSVC intrinsics at run time, 32-bit halves

@@ -1,10 +1,10 @@
 # `complex` — K[i] over a ring or a number type
 
-Level L3, stratum M2. Header `<lever/complex.hpp>`, CMake target `lever::complex` (it uses `integer`
+Level L3, stratum M2. Header `<lever/complex>`, CMake target `lever::complex` (it uses `integer`
 and `rational`). Example:
 [`examples/complex/gaussian_and_exact.cpp`](../../examples/complex/gaussian_and_exact.cpp).
 
-## `lever::complex<K>` — `<lever/complex/complex.hpp>`
+## `lever::complex<K>` — `notions/complex/complex.hpp`
 
 The complex numbers over K, K[i] = K[X]/(X² + 1): a construction of rings (S36), whose guarantee is
 K's. `z.real()`, `z.imag()`; the parts follow each other in memory, as in `std::complex`.
@@ -44,11 +44,11 @@ lever::complex<lever::certified<double>> c;         // a pair of enclosures
   `complex<vector<…>>` (no product of two vectors), quantities.
 - **Compositions**: `lever::vector<lever::complex<rational>, n>`, `lever::polynomial<lever::complex<K>>`
   (X² + 1 = (X − i)(X + i) over ℚ(i)).
-- **Functions** (in [`elementary`](../elementary/README.md), with `<lever/elementary.hpp>`, in any order):
+- **Functions** (in [`elementary`](../elementary/README.md), with `<lever/elementary>`, in any order):
   `arg(z)` and `abs(z)` correctly rounded; `exp`, `log`,
   `sqrt`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` with `lever::approximate`, within published
   bounds, the branch cuts of C's Annex G. `complex<K>` declares the protocol of complex numbers
-  (`<lever/core/complex_number.hpp>`, S53): the functions take any type that declares it, by the type
+  (`notions/core/complex_number.hpp`, S53): the functions take any type that declares it, by the type
   of its parts, without `elementary` including `complex`.
 - **Powers** (S55): `pow(z, n)` for a machine integer n: over double each part correctly
   rounded (in `elementary`, untagged: i² = −1 + 0i, (2 + 3i)² = −5 + 12i exactly), over exact parts
@@ -59,7 +59,7 @@ lever::complex<lever::certified<double>> c;         // a pair of enclosures
   rounded once (within 1 ulp of float; measured 0.5), `arg` and `pow(z, n)` correctly rounded in
   binary32 itself.
 - **Over certified numbers and computable reals** (S58): the same functions untagged, written once by
-  their formulas on the parts (`<lever/elementary/complex_formulas.hpp>`): over `lever::real` each part
+  their formulas on the parts (`notions/elementary/complex_formulas.hpp`): over `lever::real` each part
   exact (a read correctly rounded), over `lever::certified<F>` an enclosure (valid, not always the
   tightest); the principal determination on the cuts (`log(−1 + 0i) = iπ`), an argument across a cut
   `lever::undecidable`.

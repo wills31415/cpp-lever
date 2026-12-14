@@ -1,8 +1,8 @@
 // lever::complex over certified and computable numbers: each part an enclosure (a pair of balls,
 // as in the Arb library) or a computable real; equality three-valued (lever::tribool).
-#include <lever/certified.hpp>
-#include <lever/complex.hpp>
-#include <lever/real.hpp>
+#include <lever/certified>
+#include <lever/complex>
+#include <lever/real>
 
 #include "../support/check.hpp"
 

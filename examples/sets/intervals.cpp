@@ -2,7 +2,7 @@
 // are integers or real numbers according to the type of the bounds.
 // Built and run as the test example.sets.intervals; it returns nonzero if a result differs.
 
-#include <lever/sets.hpp>
+#include <lever/sets>
 
 #include <cstdio>
 

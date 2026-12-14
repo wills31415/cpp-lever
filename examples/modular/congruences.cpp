@@ -1,7 +1,7 @@
 // Modular arithmetic (docs/modular/README.md): ℤ/nℤ, the prime fields, and the Chinese remainders.
 // Built and run as the test example.modular.congruences; it returns nonzero if a result differs.
 
-#include <lever/modular.hpp>
+#include <lever/modular>
 
 #include <cstdint>
 #include <cstdio>

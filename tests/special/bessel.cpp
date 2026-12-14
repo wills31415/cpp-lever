@@ -1,7 +1,7 @@
 // cyl_bessel_i in binary64 and binary32, within its published bound: against the reference vectors
 // (mpmath, rank 1) at run time and, on a stride of them, in constant evaluation; the exceptional
 // values, the reflections in ν and x, a closed form and the recurrence (rank 3).
-#include <lever/special.hpp>
+#include <lever/special>
 
 #include "../support/check.hpp"
 #include "check.hpp"

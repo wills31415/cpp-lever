@@ -1,8 +1,7 @@
 // The integers ℤ, closed and exact (docs/integer/README.md): every operation returns the true value.
 // Built and run as the test example.integer.factorial; it returns nonzero if a result differs.
 
-#include <lever/integer.hpp>
-#include <lever/integer/text.hpp>
+#include <lever/integer>
 
 #include <cstdio>
 

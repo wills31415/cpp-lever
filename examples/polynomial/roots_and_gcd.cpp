@@ -3,9 +3,9 @@
 // shows. Built and run as the test example.polynomial.roots_and_gcd; it returns nonzero if a result
 // differs.
 
-#include <lever/modular.hpp>
-#include <lever/polynomial.hpp>
-#include <lever/rational.hpp>
+#include <lever/modular>
+#include <lever/polynomial>
+#include <lever/rational>
 
 #include <cstdio>
 

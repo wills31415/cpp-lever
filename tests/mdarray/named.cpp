@@ -2,7 +2,7 @@
 // the values of that moment; it is an operand like a named array (borrowed) and copies what it holds.
 // In the index notation a name closes its axes: a named expression is its value with every axis
 // summed, which enters a statement as a scalar.
-#include <lever/mdarray.hpp>
+#include <lever/mdarray>
 
 #include "../support/check.hpp"
 

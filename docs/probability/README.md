@@ -1,11 +1,11 @@
 # `probability` — laws and random variables
 
-Level L3, stratum M6. Header `<lever/probability.hpp>`, CMake target `lever::probability` (it uses
+Level L3, stratum M6. Header `<lever/probability>`, CMake target `lever::probability` (it uses
 `random`). Namespace `lever::probability`. Example: [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp).
 
 ## Laws — `lever::probability::laws`
 
-A law is a probability measure on the line (`<lever/probability/law.hpp>`): it has masses, a density,
+A law is a probability measure on the line (`notions/probability/law.hpp`): it has masses, a density,
 a distribution function, quantiles and moments, but no value — only random variables are drawn.
 
 | Law | On | Number types |
@@ -38,7 +38,7 @@ B.pmf(3) == lever::rational(15360, 59049);   // exact
 - Contracts: the parameters (σ > 0, 0 ≤ p ≤ 1…) and the arguments of the quantiles are narrow
   contracts (`LEVER_PRE`); a NaN argument gives a NaN. Each header gives the costs.
 
-## Random variables — `<lever/probability/variable.hpp>`
+## Random variables — `notions/probability/variable.hpp`
 
 ```cpp
 namespace prob = lever::probability;
@@ -63,7 +63,7 @@ auto const w = prob::outcome(omega, g);
 - **Expressions**: `X + Y`, `X − Y`, `X · Y`, `−X`, with constants; `/` for floating-point values.
   Evaluated at an outcome on the values of the variables.
 
-## The operations of arrays on variables — `<lever/probability/functions.hpp>`
+## The operations of arrays on variables — `notions/probability/functions.hpp`
 
 A random variable is a family indexed by the outcomes ω ∈ Ω, as an array is a family indexed by
 positions: the same operations apply, each family evaluating them its way (S48).
@@ -81,7 +81,7 @@ double const p = prob::mean(A, g, 100000, lever::approximate);   // P(X > 0), by
 - **Functions**: `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sin`, `cos`, `tan`, `atan`;
   `atan2` and `pow` of two variables or with a constant; on variables of floating-point values, each
   value correctly rounded as on numbers. A variable defines the protocol `lever_map` of
-  `<lever/core/pointwise.hpp>` (S53), so every function of `elementary` applies to it; the special
+  `notions/core/pointwise.hpp` (S53), so every function of `elementary` applies to it; the special
   functions, approximate, are refused (their tag could not reach the evaluation).
 - **Events**: `<`, `<=`, `>`, `>=` give events, combined by `&&`, `||`, `!`; the events {X = Y} and
   {X ≠ Y} are named, `lever::equal(X, Y)` and `lever::not_equal(X, Y)`, Y a variable or a constant;

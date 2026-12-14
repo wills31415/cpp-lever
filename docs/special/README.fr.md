@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/special/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/special/README.md sha256:6c9ac54290be -->
+<!-- translation-of: docs/special/README.md sha256:e00293650be1 -->
 
-Niveau L3, strate M4. En-tête `<lever/special.hpp>`, cible CMake `lever::special` (elle utilise
+Niveau L3, strate M4. En-tête `<lever/special>`, cible CMake `lever::special` (elle utilise
 `elementary`). Exemple : [`examples/special/normal_tail.cpp`](../../examples/special/normal_tail.cpp).
 
 Pour `float` et `double`, dans l'espace de noms `lever`, avec les noms de `<cmath>` quand il les a, de
@@ -12,11 +12,11 @@ Boost.Math sinon :
 
 | Famille | Fonctions | En-tête |
 |---|---|---|
-| fonction d'erreur (DLMF 7) | `erf`, `erfc`, `erf_inv`, `erfc_inv` | `<lever/special/error_function.hpp>` |
-| fonction gamma (DLMF 5) | `tgamma`, `lgamma`, `digamma` | `<lever/special/gamma.hpp>` |
-| gamma incomplète (DLMF 8) | `gamma_p`, `gamma_q`, `gamma_p_inv`, `gamma_q_inv` | `<lever/special/incomplete_gamma.hpp>` |
-| fonctions bêta (DLMF 5.12, 8.17) | `beta`, `lbeta`, `ibeta`, `ibetac`, `ibeta_inv`, `ibetac_inv` | `<lever/special/beta.hpp>` |
-| Bessel modifiée (DLMF 10.25) | `cyl_bessel_i` | `<lever/special/bessel.hpp>` |
+| fonction d'erreur (DLMF 7) | `erf`, `erfc`, `erf_inv`, `erfc_inv` | `notions/special/error_function.hpp` |
+| fonction gamma (DLMF 5) | `tgamma`, `lgamma`, `digamma` | `notions/special/gamma.hpp` |
+| gamma incomplète (DLMF 8) | `gamma_p`, `gamma_q`, `gamma_p_inv`, `gamma_q_inv` | `notions/special/incomplete_gamma.hpp` |
+| fonctions bêta (DLMF 5.12, 8.17) | `beta`, `lbeta`, `ibeta`, `ibetac`, `ibeta_inv`, `ibetac_inv` | `notions/special/beta.hpp` |
+| Bessel modifiée (DLMF 10.25) | `cyl_bessel_i` | `notions/special/bessel.hpp` |
 
 ## La garantie se demande
 
@@ -45,10 +45,10 @@ le message nomme la règle. Le jour où une fonction aura une version correcteme
 - **Qualifier les appels** (`lever::erf`) : avec `using namespace lever`, `erf(2.0)` est ambigu avec
   `::erf` de `<math.h>`.
 
-## Sur des familles (`<lever/special/pointwise.hpp>`, dans `<lever/special.hpp>`)
+## Sur des familles (`notions/special/pointwise.hpp`, dans `<lever/special>`)
 
 Chaque fonction appliquée point par point à toute famille qui définit le protocole `lever_map` de
-`<lever/core/pointwise.hpp>` (design/decisions.md S53) — un tableau, une expression ou la notation
+`notions/core/pointwise.hpp` (design/decisions.md S53) — un tableau, une expression ou la notation
 indicielle de [`mdarray`](../mdarray/README.fr.md) — avec l'étiquette comme sur les nombres :
 `lever::erfc(x, lever::approximate)`, `r[i] = lever::gamma_p(a[i], x[i], lever::approximate)` (S35). Avec
 les en-têtes des deux bibliothèques, dans n'importe quel ordre. Les foncteurs sont marqués approchés : une

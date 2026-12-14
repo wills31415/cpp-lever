@@ -2,7 +2,7 @@
 
 > Traduction française de [`design/charter.md`](charter.md), qui est la source et fait référence.
 
-<!-- translation-of: design/charter.md sha256:42a19647248f -->
+<!-- translation-of: design/charter.md sha256:3aa968841d53 -->
 
 Statut : charte confrontée à une recherche documentaire,
 décisions 1 à 30 tranchées avec l'utilisateur. À figer après le squelette vertical, qui doit
@@ -20,8 +20,8 @@ moyens (concepts, `constexpr`…) servent les principes et ne sont pas des prior
   « C++ LEVER » se lit aussi « clever ».
 - Graphie : `lever` dans le code ; **LEVER** en majuscules dans tout le texte, titres compris (c'est
   un sigle ; aucune ambiguïté avec le verbe français), **C++ LEVER** en titre.
-- Formes : espace de noms `lever` ; inclusions `<lever/…>` (le chemin suit l'espace de noms) ;
-  paquet CMake `find_package(lever)` ; cibles `lever::<domaine>` et `lever::lever` ; macros
+- Formes : espace de noms `lever` ; inclusions `<lever/<bibliothèque>>`, sans extension ;
+  paquet CMake `find_package(lever)` ; cibles `lever::<bibliothèque>` et `lever::lever` ; macros
   `LEVER_…` ; dépôt `cpp-lever` (un nom de dépôt GitHub ne peut contenir `+`), décrit « C++ LEVER —
   Library for Exact, Verified and Elegant Reasoning ».
 - Langue : l'anglais partout (code, commentaires, messages, documentation) ; le français comme
@@ -46,7 +46,7 @@ Fidélité = **notation fidèle + honnêteté des résultats**.
   remplaçable ; espace mémoire en paramètre ; pas d'atomique flottante sur le chemin par défaut).
 - **Distribué** : différé ; conception compatible (données partitionnables, algorithmes
   décomposables, réductions et tirages indépendants du découpage) ; couche de communication (MPI…)
-  plus tard, en domaine optionnel à dépendance déclarée.
+  plus tard, en bibliothèque optionnelle à dépendance déclarée.
 - **Identités** : testables en un point (numérique ou rigoureux), pour tout point (symbolique), en
   loi (structurellement ou statistiquement). Issues : **prouvé**, **réfuté** (avec témoin),
   **probable** (erreur ε rigoureusement bornée, ex. Schwartz–Zippel sur évaluation exacte),
@@ -220,11 +220,28 @@ de comportement.
 
 ### 4.9 Documentation et stabilité
 
-Chaque fonction publique documente sa garantie, son domaine, son coût, sa consommation d'aléa et
-sa sémantique des valeurs exceptionnelles. Une politique de stabilité de l'interface
+Chaque fonction publique documente sa garantie, son domaine de définition, son coût, sa consommation
+d'aléa et sa sémantique des valeurs exceptionnelles. Une politique de stabilité de l'interface
 (dépréciation, versions sémantiques) sera fixée avant la v1.
 
 ## 5. Architecture
+
+### Domaine, bibliothèque, notion
+
+- Un **domaine** est un champ des mathématiques ou de la physique, tel qu'un cours ou la Mathematics
+  Subject Classification le nomme (algèbre linéaire, probabilités, relativité). Les domaines classent
+  et documentent ; ils sont côte à côte et s'emploient les uns les autres : aucune règle d'inclusion
+  ne porte sur eux. Un domaine peut avoir des sous-domaines.
+- Une **bibliothèque** est l'unité de l'architecture : ce que déclare `lever_add_library` — un seul
+  en-tête public `<lever/<bibliothèque>>`, sans extension, une cible `lever::<bibliothèque>`, une
+  page de documentation, des dépendances déclarées et sans cycle. Toutes les règles de cette section
+  portent sur les bibliothèques. Une bibliothèque appartient à un domaine ; celle qui ne relève
+  d'aucun champ — le noyau, la version — est dans `infrastructure`. Un domaine peut avoir plusieurs
+  bibliothèques, chacune placée par ce dont elle a besoin, non par son domaine (les nombres
+  complexes : `complex`, et leurs fonctions dans `elementary`).
+- Une **notion** est un en-tête à l'intérieur d'une bibliothèque : un type, ou une famille de
+  fonctions. L'utilisateur inclut des bibliothèques, jamais une notion ; les bibliothèques incluent
+  les notions les unes des autres.
 
 ### 5.1 Deux coordonnées
 
@@ -241,8 +258,8 @@ Les lettres : L pour level, M pour mathematics, P pour physics.
 
 **Double règle**, vérifiée par le graphe d'inclusion : jamais d'inclusion d'une strate plus haute
 (dans une strate, inclusions déclarées et sans cycle) ; L1 et L2 s'ignorent ; L1, L4, L5 n'incluent
-aucun type concret de L3 sauf spécialisation nommée. Niveau et strate sont des métadonnées de
-`lever_add_library`. Indicateurs en CI : profondeur du graphe, taux d'utilisation des inclusions,
+aucun type concret de L3 sauf spécialisation nommée. Domaine, niveau et strate sont des métadonnées
+de `lever_add_library`. Indicateurs en CI : profondeur du graphe, taux d'utilisation des inclusions,
 composantes fortement connexes. Repli si impraticable : niveaux seuls.
 
 ### 5.2 Placement
@@ -255,11 +272,11 @@ composantes fortement connexes. Repli si impraticable : niveaux seuls.
    contenu daté et versionné ; les théories utilisent les grandeurs sans les définir ; physique
    paramétrée par le type de nombre.
 6. **Pas d'en-tête de pont.** Chaque chose vit là où se trouve tout ce dont elle a besoin. Quand
-   deux domaines doivent travailler ensemble — les fonctions de l'un sur les objets de l'autre —
-   chacun lit un protocole défini en dessous des deux (dans `core`, ou dans le plus bas domaine que
-   tous deux incluent) que l'autre adopte : trouvé par la recherche dépendante des arguments
+   deux bibliothèques doivent travailler ensemble — les fonctions de l'une sur les objets de l'autre —
+   chacune lit un protocole défini en dessous des deux (dans `core`, ou dans la plus basse bibliothèque
+   que toutes deux incluent) que l'autre adopte : trouvé par la recherche dépendante des arguments
    (`lever_map`) ou déclaré par le type (`lever_row_major`, `lever_complex_parts`,
-   `lever_enclosure_access` : une adhésion honnête, §4.6). Les en-têtes des deux domaines, dans
+   `lever_enclosure_access` : une adhésion honnête, §4.6). Les en-têtes des deux bibliothèques, dans
    n'importe quel ordre, suffisent toujours : jamais un troisième en-tête à inclure à la main,
    jamais un résultat qui dépend de l'ordre des inclusions (S51, S53).
 
@@ -312,7 +329,7 @@ dernier recours, et sa présence signale une automatisation à faire. Raisons : 
 Le circuit actuel suppose un seul agent. Une version future pourra faire travailler plusieurs
 agents en parallèle ; dès maintenant, rien ne doit l'empêcher : étapes automatisées plutôt que
 consignes (§ précédent), PR indépendantes les unes des autres, pas de fichier que toute PR modifie
-(CHANGELOG en fragments, un fichier par changement, assemblés à la publication), domaines aux
+(CHANGELOG en fragments, un fichier par changement, assemblés à la publication), bibliothèques aux
 frontières nettes (strates et feuilles indépendantes, §5.1).
 
 ### Fluidité

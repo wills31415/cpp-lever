@@ -61,6 +61,9 @@ jobs:
         # Code under review never receives a guarded secret: no workflow triggered by a pull request
         # references one (secret_scope in ci/circuit.yml).
         run: $PY ci/engine/secret_scope.py
+      - name: Version files
+        # The files written from the version agree with it (version_templates in ci/circuit.yml).
+        run: $PY ci/engine/circuit/version_files.py
       - name: Translations
         # A translation lagging behind its source is reported, never blocking (charter §0).
         run: python3 ci/engine/translations.py check

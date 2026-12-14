@@ -2,15 +2,15 @@
 
 > Traduction française de [`docs/logic/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/logic/README.md sha256:8d2064c8ed15 -->
+<!-- translation-of: docs/logic/README.md sha256:62d9776cb69e -->
 
-Niveau L1, strate M0. En-tête `<lever/logic.hpp>`, cible CMake `lever::logic`.
+Niveau L1, strate M0. En-tête `<lever/logic>`, cible CMake `lever::logic`.
 Exemple : [`examples/logic/three_valued.cpp`](../../examples/logic/three_valued.cpp).
 
 Une comparaison qu'on ne peut trancher le dit (charte §2.1). Deux encadrements [1, 3] et [2, 4] de
 réels ne disent pas si le premier nombre est inférieur au second ; [1, 2] et [3, 4] le disent.
 
-## `lever::tribool` — `<lever/logic/tribool.hpp>`
+## `lever::tribool` — `notions/logic/tribool.hpp`
 
 Le résultat d'une question qu'on ne peut pas toujours trancher : `true`, `false` ou `lever::undecided`.
 
@@ -29,7 +29,7 @@ valeur indécise.
 Un tribool est le verdict d'un calcul rigoureux : vrai est prouvé, faux est réfuté, indécis l'est à
 la précision du calcul.
 
-## `lever::undecidable` — `<lever/logic/undecidable.hpp>`
+## `lever::undecidable` — `notions/logic/undecidable.hpp`
 
 L'exception levée quand un résultat non tranché est utilisé comme s'il l'était : un tribool indécis lu
 comme un `bool`, une opération dont l'argument peut sortir de son domaine (la racine carrée d'un

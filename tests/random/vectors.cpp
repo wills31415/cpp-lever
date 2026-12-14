@@ -1,9 +1,9 @@
 // Every draw as a function of the words it reads, against tools/references/random_draws.py
 // (charter §2.2): the result, bit for bit, and the number of words read (its consumption, charter
 // §4.9), at run time and, for a sample, in constant evaluation.
-#include <lever/bigint/text.hpp>
-#include <lever/random.hpp>
-#include <lever/integer.hpp>
+#include <lever/notions/bigint/text.hpp>
+#include <lever/random>
+#include <lever/integer>
 
 #include "../support/check.hpp"
 #include "scripted.hpp"

@@ -1,9 +1,10 @@
 // lever::integer opts in to the commutative rings, and its conformance suite holds on samples of
 // every sign, zero, one and magnitudes of several words.
-#include <lever/algebra/conformance.hpp>
-#include <lever/integer.hpp>
+#include <lever/notions/algebra/conformance.hpp>
+#include <lever/integer>
 
 #include "../support/check.hpp"
+#include "../support/conformance.hpp"
 
 #include <cstdint>
 #include <cstdio>
@@ -45,7 +46,7 @@ integer sample(std::uint64_t u) {
 int main() {
     auto const report = lever::conformance::check_commutative_ring<integer>(sample, {.cases = 512});
     if (!report) {
-        std::fprintf(stderr, "%s\n", report.failure.c_str());
+        std::fprintf(stderr, "%s\n", lever::test::failure(report).c_str());
     }
     LEVER_TEST_CHECK(report.passed && report.cases == 512);
     return LEVER_TEST_RESULT();

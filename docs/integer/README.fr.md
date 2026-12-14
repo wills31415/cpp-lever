@@ -2,12 +2,12 @@
 
 > Traduction française de [`docs/integer/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/integer/README.md sha256:c0bbed985c14 -->
+<!-- translation-of: docs/integer/README.md sha256:5be79dad6e07 -->
 
-Niveau L3, strate M2. En-tête `<lever/integer.hpp>`, cible CMake `lever::integer`.
+Niveau L3, strate M2. En-tête `<lever/integer>`, cible CMake `lever::integer`.
 Exemple : [`examples/integer/factorial.cpp`](../../examples/integer/factorial.cpp).
 
-## `lever::integer` — `<lever/integer/integer.hpp>`
+## `lever::integer` — `notions/integer/integer.hpp`
 
 Les entiers sans borne : chaque opération rend la vraie valeur (charte §4.6). Signe et grandeur (un
 `bigint::natural`) ; zéro n'est jamais négatif. Régulier, `constexpr` partout où le substrat l'est ; un
@@ -35,7 +35,7 @@ static_cast<double>(n);                                      // correctement arr
   lève `lever::outside_domain` sinon (±∞, NaN, une partie fractionnaire).
 - Les valeurs sont des entiers : `lever::sets::interval<lever::integer>` est un ensemble d'entiers.
 
-## Texte — `<lever/integer/text.hpp>`
+## Texte — `notions/integer/text.hpp`
 
 `lever::to_decimal(n)` et `lever::from_decimal(text)` (un `std::optional` : un signe facultatif, puis
 des chiffres décimaux, rien d'autre). O(n²).

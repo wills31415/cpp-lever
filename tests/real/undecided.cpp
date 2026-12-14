@@ -3,7 +3,7 @@
 // read of a quotient by a number that is 0 without proof, and the read of a value exactly halfway
 // between two floating-point numbers but not known exactly, throw lever::undecidable. And the
 // comparisons that must be decided are: distinct reals, however close.
-#include <lever/real.hpp>
+#include <lever/real>
 
 #include "../support/check.hpp"
 #include "check.hpp"

@@ -23,10 +23,18 @@ branch); `.github/workflows/` only wires the layers together.
 stratum, and between two core or two substrate libraries, only through `DEPENDS`, without cycle);
 core and substrate include only core (substrate also substrate); L1 and L2 ignore each other; L1,
 L4 and L5 include no L3 header except a named specialization, an include line ending with
-`// lever: specialization`; every header belongs to a declared library (`lever/<name>.hpp` and
-`lever/<name>/…`); the include graph of the headers has no cycle. The libraries come from CMake, the single source: `lever_add_library` records
-level, stratum and `DEPENDS`, and the configure step writes `lever-libraries.json` in the build
-tree. Indicators (depth of the library graph, strongly connected components of the header graph,
+`// lever: specialization`; every header belongs to a declared library (its public header
+`lever/<name>`, without extension, and its notions `lever/notions/<name>/…`); the include graph of the
+headers has no cycle. The libraries come from CMake, the single source: `lever_add_library` records
+domain, level, stratum and `DEPENDS`, and the configure step writes `lever-libraries.json` in the
+build tree.
+
+The same job checks the layout of the headers (design/decisions.md S62), blocking: no include between
+quotes (a public header may bear the name of a standard one, `<lever/complex>`; quotes would search
+the includer's directory first); one public header per library, which holds only includes of
+`<lever/…>` and reaches every notion of its library outside the `detail/` directories; no library
+named `notions` or by a file name that Windows reserves; and an example includes public headers only,
+as a user does. Indicators (depth of the library graph, strongly connected components of the header graph,
 headers per library) are printed and shown in the step summary, non-blocking.
 
 ## Domains and the index
@@ -39,11 +47,19 @@ not listed, and checks that the index of `docs/README.md` and of `docs/README.fr
 `<!-- index: begin -->` and `<!-- index: end -->`, is the one written from the declarations and from
 the first heading of each page; `python3 ci/project/documentation.py --write-index` writes it.
 
+## Version files
+
+The version header is a file of the repository, not a file the build generates: with a bare include
+path, without CMake, every header is there (design/decisions.md S62). The circuit's configuration
+names it, `version_templates: {<path>: <template>}` in `ci/circuit.yml`: the release pull request
+writes it from its template together with `VERSION`, and `ci/engine/circuit/version_files.py` (plan
+job, blocking) fails when the two disagree; `--write` writes it.
+
 ## Compile budget
 
 `ci/project/compile_budget.py` measures the compile time of each library in instructions (charter
 §4.3, §7.3), in the Architecture job, blocking: one probe unit per library (`#include
-<lever/<library>.hpp>`, libraries from `lever-libraries.json`) is compiled with `-std=c++23
+<lever/<library>>`, libraries from `lever-libraries.json`) is compiled with `-std=c++23
 -fsyntax-only` under valgrind callgrind, whose count is exact and identical from run to run (the
 driver's and the compiler's processes summed). A probe above the absolute budget of its level, a
 library of a level without a budget, or a measuring configuration other than the declared one fails

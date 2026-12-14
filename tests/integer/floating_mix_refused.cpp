@@ -1,5 +1,5 @@
 // Must NOT compile: a floating-point value does not mix with an exact integer (tests/CMakeLists.txt).
-#include <lever/integer.hpp>
+#include <lever/integer>
 
 int main() {
     lever::integer const n(1);

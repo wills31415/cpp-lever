@@ -15,15 +15,17 @@ target_link_libraries(app PRIVATE lever::lever)      # every library
 target_link_libraries(app PRIVATE lever::rational)   # or one library and what it needs
 ```
 
-Headers follow the namespace: `#include <lever/rational.hpp>` for a library, `#include
-<lever/rational/rational.hpp>` for one notion of it. Everything is in the namespace `lever`.
+One header per library, without extension, as in the standard library: `#include <lever/rational>`.
+It is the only one to include: the files it gathers, the notions (`include/lever/notions/`), are named
+in these pages to say where the code is, never to be included. With a bare include path
+(`-I include`), without CMake, every header is there. Everything is in the namespace `lever`.
 
 ## Common conventions
 
 - **Guarantees** (charter §2.1): no result claims more than its guarantee, and the guarantee is
   carried by a type. Without a tag, an operation gives the reference: exact over exact types
   (`integer`, `rational`), correctly rounded over floating-point types. A weaker guarantee is asked
-  for with the tag `lever::approximate` (`<lever/core/approximate.hpp>`): `lever::erf(x,
+  for with the tag `lever::approximate` (`notions/core/approximate.hpp`): `lever::erf(x,
   lever::approximate)` is within its published bound, and `lever::erf(x)` is refused at compile time
   while no correctly rounded erf exists. A comparison that cannot be decided says so
   (`lever::tribool`, `lever::undecidable`).
@@ -40,16 +42,17 @@ Headers follow the namespace: `#include <lever/rational.hpp>` for a library, `#i
 
 ## Domains, libraries, notions
 
-Three words (design/decisions.md S61):
+Three words (design/decisions.md S61, S62; charter §5):
 
 - A **domain** is a field of mathematics or of physics, as a course names it (linear algebra,
   probability). Domains classify the libraries, in the index below; they stand side by side and use
   one another, and no rule of inclusion bears on them.
-- A **library** is the unit of LEVER: its header `<lever/<library>.hpp>`, its target
+- A **library** is the unit of LEVER: its one public header `<lever/<library>>`, its target
   `lever::<library>`, its folder of this documentation, its declared dependencies without a cycle. A
   domain may have several libraries, each placed by what it needs, not by its domain: the complex
   numbers are in `complex`, their functions in `elementary`.
-- A **notion** is a header of a library: a type, or a family of functions.
+- A **notion** is a header inside a library: a type, or a family of functions. A user includes
+  libraries, never a notion; the libraries include one another's notions.
 
 ## Levels and strata
 
@@ -157,6 +160,7 @@ This index is written from the libraries' declarations and from the title of eac
 | Library | Level, stratum | What it gives |
 |---|---|---|
 | [`core`](core/README.md) | L0 | what every library relies on |
+| [`version`](version/README.md) | L0 | the version of C++ LEVER |
 <!-- index: end -->
 
 A library without a link is not documented yet: its headers describe it meanwhile

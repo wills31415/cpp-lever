@@ -1,5 +1,5 @@
 // Semantic set by tests/CMakeLists.txt.
-#include <lever/core/contract.hpp>
+#include <lever/notions/core/contract.hpp>
 
 #include "../support/check.hpp"
 

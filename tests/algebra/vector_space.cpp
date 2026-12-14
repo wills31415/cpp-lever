@@ -1,8 +1,9 @@
 // The vector space structure: a template tag per field, explicit opt-in, and its conformance suite,
 // which accepts a true vector space and catches a false one with its counterexample.
-#include <lever/algebra/conformance.hpp>
+#include <lever/notions/algebra/conformance.hpp>
 
 #include "../support/check.hpp"
+#include "../support/conformance.hpp"
 #include "../support/modular.hpp"
 
 #include <cstdint>
@@ -74,12 +75,12 @@ int main() {
 
     auto const bad = check_vector_space<pair<false>, gf7>(sample_pair<false>, sample_scalar);
     LEVER_TEST_CHECK(!bad.passed);
-    LEVER_TEST_CHECK(bad.failure.find("(a + b)u = au + bu fails for the vectors of indices ") == 0);
-    LEVER_TEST_CHECK(bad.failure.find(" and the scalars of indices ") != std::string::npos);
+    LEVER_TEST_CHECK(lever::test::failure(bad).find("(a + b)u = au + bu fails for the vectors of indices ") == 0);
+    LEVER_TEST_CHECK(lever::test::failure(bad).find(" and the scalars of indices ") != std::string::npos);
 
     // Same seed, same verdict and same counterexample (charter R1); another seed, other samples.
     auto const again = check_vector_space<pair<false>, gf7>(sample_pair<false>, sample_scalar);
-    LEVER_TEST_CHECK(again.failure == bad.failure && again.cases == bad.cases);
+    LEVER_TEST_CHECK(lever::test::failure(again) == lever::test::failure(bad) && again.cases == bad.cases);
     auto const other = check_vector_space<plane, gf7>(sample_pair<true>, sample_scalar, {.cases = 32, .seed = 1});
     LEVER_TEST_CHECK(other.passed && other.cases == 32);
 

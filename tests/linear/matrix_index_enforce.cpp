@@ -1,6 +1,6 @@
 // The entry a[i, j] of a matrix has the narrow contract i < rows, j < columns.
-#include <lever/linear.hpp>
-#include <lever/rational.hpp>
+#include <lever/linear>
+#include <lever/rational>
 
 int main() {
     lever::matrix<lever::rational> const a(2, 2);

@@ -3,8 +3,8 @@
 // variables and the threads do not matter: charter R2), the same in constant evaluation; the
 // expressions and their contracts; the exact draws by inversion against their definition, on chosen
 // words.
-#include <lever/probability.hpp>
-#include <lever/rational.hpp>
+#include <lever/probability>
+#include <lever/rational>
 
 #include "../random/scripted.hpp"
 #include "../support/check.hpp"

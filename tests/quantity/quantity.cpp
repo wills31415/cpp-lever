@@ -1,9 +1,9 @@
 // Physical quantities: dimensions with exact rational exponents; units with exact magnitudes; the
 // number type first (int, double, a field), the unit in the type; conversions exact and implicit, or
 // explicit; the refusals at compile time; the conformance suite of the opt-in.
-#include <lever/quantity.hpp>
+#include <lever/quantity>
 
-#include <lever/algebra/conformance.hpp>
+#include <lever/notions/algebra/conformance.hpp>
 
 #include "../support/check.hpp"
 #include "../support/modular.hpp"

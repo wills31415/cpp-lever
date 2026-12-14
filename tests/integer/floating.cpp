@@ -1,7 +1,7 @@
 // Floating-point values and lever::integer: an explicit, exact conversion in each direction that
 // says when the result is absent (charter §4.4), and no mixing in arithmetic (refused at compile
 // time, design/decisions.md S6). The correctly rounded values are in arithmetic.cpp.
-#include <lever/integer.hpp>
+#include <lever/integer>
 
 #include "../support/check.hpp"
 

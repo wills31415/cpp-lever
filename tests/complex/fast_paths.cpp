@@ -4,9 +4,9 @@
 // within 2⁻¹⁰⁰ of a midpoint between two doubles that the double-double division cannot compute
 // exactly — where the fast path must hand over to the exact one —, subnormal results included.
 // Exactly zero parts are checked for being zero (their sign: floating.cpp).
-#include <lever/complex.hpp>
-#include <lever/integer.hpp>
-#include <lever/rational.hpp>
+#include <lever/complex>
+#include <lever/integer>
+#include <lever/rational>
 
 #include "../support/check.hpp"
 

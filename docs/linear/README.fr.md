@@ -2,14 +2,14 @@
 
 > Traduction française de [`docs/linear/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/linear/README.md sha256:287f731318d8 -->
+<!-- translation-of: docs/linear/README.md sha256:6f41abb3b6bb -->
 
-Niveau L4, strate M3. En-tête `<lever/linear.hpp>`, cible CMake `lever::linear`.
+Niveau L4, strate M3. En-tête `<lever/linear>`, cible CMake `lever::linear`.
 Exemples : [`examples/linear/vectors.cpp`](../../examples/linear/vectors.cpp),
 [`examples/linear/exact_elimination.cpp`](../../examples/linear/exact_elimination.cpp),
 [`examples/linear/matrices_and_arrays.cpp`](../../examples/linear/matrices_and_arrays.cpp).
 
-## `lever::vector<K, n>` — `<lever/linear/vector.hpp>`
+## `lever::vector<K, n>` — `notions/linear/vector.hpp`
 
 L'espace vectoriel Kⁿ des n-uplets sur un corps K (tout type tel que `lever::field<K>` : `rational`,
 un corps fini de l'utilisateur…). Régulier, et espace vectoriel sur K par adhésion explicite
@@ -34,7 +34,7 @@ Chaque opération est exacte relativement à l'arithmétique de K (charte §4.6)
 évaluées tout de suite : Kⁿ reste immédiat (il n'alloue rien sur des corps de mots machine ;
 design/decisions.md S12, S19). K⁰ est aussi un type régulier.
 
-## `lever::matrix<K, m, n>` — `<lever/linear/matrix.hpp>`
+## `lever::matrix<K, m, n>` — `notions/linear/matrix.hpp`
 
 Les matrices m × n sur un corps K, chaque dimension connue à la compilation ou seulement à l'exécution
 (`lever::dynamic_extent`, par défaut : `lever::matrix<K>`). Kᵐˣⁿ est un espace vectoriel sur K ; les
@@ -80,7 +80,7 @@ auto const basis = kernel(d);                                   // ses colonnes 
   différentes : refusées à la compilation ; une étendue d'exécution différente d'une statique :
   `lever::shape_mismatch`). `lever::as_mdarray(a)` voit les coefficients d'une matrice comme un tableau
   sans copie — produit de Hadamard, seuils, notation indicielle —, en écriture sauf si la matrice est
-  const : une matrice déclare le protocole `lever::contiguous_row_major` de `<lever/core/shape.hpp>`.
+  const : une matrice déclare le protocole `lever::contiguous_row_major` de `notions/core/shape.hpp`.
 - **Pas encore** : les matrices sur `double` (élimination approchée avec une borne et une étiquette),
   sur des anneaux qui ne sont pas des corps (déterminant de Bareiss sans fractions sur ℤ, formes de
   Smith et d'Hermite).

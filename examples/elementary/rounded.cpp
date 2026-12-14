@@ -2,7 +2,7 @@
 // compiler, platform and option set, and in constant evaluation.
 // Built and run as the test example.elementary.rounded; it returns nonzero if a result differs.
 
-#include <lever/elementary.hpp>
+#include <lever/elementary>
 
 #include <cstdio>
 #include <limits>

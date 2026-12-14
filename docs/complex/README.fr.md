@@ -2,13 +2,13 @@
 
 > Traduction française de [`docs/complex/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/complex/README.md sha256:e49bbaf95cb4 -->
+<!-- translation-of: docs/complex/README.md sha256:9238908cbc83 -->
 
-Niveau L3, strate M2. En-tête `<lever/complex.hpp>`, cible CMake `lever::complex` (elle utilise
+Niveau L3, strate M2. En-tête `<lever/complex>`, cible CMake `lever::complex` (elle utilise
 `integer` et `rational`). Exemple :
 [`examples/complex/gaussian_and_exact.cpp`](../../examples/complex/gaussian_and_exact.cpp).
 
-## `lever::complex<K>` — `<lever/complex/complex.hpp>`
+## `lever::complex<K>` — `notions/complex/complex.hpp`
 
 Les nombres complexes sur K, K[i] = K[X]/(X² + 1) : une construction d'anneaux (S36), dont la garantie
 est celle de K. `z.real()`, `z.imag()` ; les parties se suivent en mémoire, comme dans `std::complex`.
@@ -51,11 +51,11 @@ lever::complex<lever::certified<double>> c;         // une paire d'encadrements
   ℤ[i]), `complex<vector<…>>` (pas de produit de deux vecteurs), les grandeurs.
 - **Compositions** : `lever::vector<lever::complex<rational>, n>`, `lever::polynomial<lever::complex<K>>`
   (X² + 1 = (X − i)(X + i) sur ℚ(i)).
-- **Fonctions** (dans [`elementary`](../elementary/README.fr.md), avec `<lever/elementary.hpp>`, dans
+- **Fonctions** (dans [`elementary`](../elementary/README.fr.md), avec `<lever/elementary>`, dans
   n'importe quel ordre) : `arg(z)` et `abs(z)` correctement arrondis ; `exp`, `log`, `sqrt`, `sin`, `cos`,
   `tan`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` avec
   `lever::approximate`, dans des bornes publiées, les coupures de l'annexe G du C. `complex<K>` déclare
-  le protocole des nombres complexes (`<lever/core/complex_number.hpp>`, S53) : les fonctions prennent
+  le protocole des nombres complexes (`notions/core/complex_number.hpp`, S53) : les fonctions prennent
   tout type qui le déclare, selon le type de ses parties, sans qu'`elementary` inclue `complex`.
 - **Puissances** (S55) : `pow(z, n)` pour un entier machine n : sur double chaque partie correctement
   arrondie (dans `elementary`, sans étiquette : i² = −1 + 0i, (2 + 3i)² = −5 + 12i exactement), sur des
@@ -66,7 +66,7 @@ lever::complex<lever::certified<double>> c;         // une paire d'encadrements
   arrondie une fois (à 1 ulp de float près ; mesuré 0,5), `arg` et `pow(z, n)` correctement arrondis en
   binary32 même.
 - **Sur les certifiés et les réels calculables** (S58) : les mêmes fonctions sans étiquette, écrites une
-  fois par leurs formules sur les parties (`<lever/elementary/complex_formulas.hpp>`) : sur `lever::real`
+  fois par leurs formules sur les parties (`notions/elementary/complex_formulas.hpp`) : sur `lever::real`
   chaque partie exacte (une lecture correctement arrondie), sur `lever::certified<F>` un encadrement
   (valide, pas toujours le plus serré) ; la détermination principale sur les coupures
   (`log(−1 + 0i) = iπ`), un argument à cheval sur une coupure `lever::undecidable`.

@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:3f431df67d70 -->
+<!-- translation-of: docs/README.md sha256:e5c710f714e4 -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls
 pour les mathématiques et la physique. Cette documentation suit les bibliothèques de LEVER, rangées
@@ -20,16 +20,18 @@ target_link_libraries(app PRIVATE lever::lever)      # toutes les bibliothèques
 target_link_libraries(app PRIVATE lever::rational)   # ou une bibliothèque et ce dont elle a besoin
 ```
 
-Les en-têtes suivent l'espace de noms : `#include <lever/rational.hpp>` pour une bibliothèque,
-`#include <lever/rational/rational.hpp>` pour une de ses notions. Tout est dans l'espace de noms
-`lever`.
+Un en-tête par bibliothèque, sans extension, comme dans la bibliothèque standard :
+`#include <lever/rational>`. C'est le seul à inclure : les fichiers qu'il rassemble, les notions
+(`include/lever/notions/`), sont nommés dans ces pages pour dire où est le code, jamais pour être
+inclus. Avec un simple chemin d'inclusion (`-I include`), sans CMake, tous les en-têtes sont là. Tout
+est dans l'espace de noms `lever`.
 
 ## Conventions communes
 
 - **Garanties** (charte §2.1) : aucun résultat ne prétend plus que sa garantie, et la garantie est
   portée par un type. Sans étiquette, une opération donne la référence : exacte sur les types exacts
   (`integer`, `rational`), correctement arrondie sur les types flottants. Une garantie plus faible se
-  demande avec l'étiquette `lever::approximate` (`<lever/core/approximate.hpp>`) : `lever::erf(x,
+  demande avec l'étiquette `lever::approximate` (`notions/core/approximate.hpp`) : `lever::erf(x,
   lever::approximate)` respecte sa borne publiée, et `lever::erf(x)` est refusé à la compilation tant
   qu'aucun erf correctement arrondi n'existe. Une comparaison qu'on ne peut trancher le dit
   (`lever::tribool`, `lever::undecidable`).
@@ -47,17 +49,19 @@ Les en-têtes suivent l'espace de noms : `#include <lever/rational.hpp>` pour un
 
 ## Domaines, bibliothèques, notions
 
-Trois mots (design/decisions.md S61) :
+Trois mots (design/decisions.md S61, S62 ; charte §5) :
 
 - Un **domaine** est un champ des mathématiques ou de la physique, tel qu'un cours le nomme (algèbre
   linéaire, probabilités). Les domaines classent les bibliothèques, dans l'index ci-dessous ; ils
   sont côte à côte et s'emploient les uns les autres, et aucune règle d'inclusion ne porte sur eux.
-- Une **bibliothèque** est l'unité de LEVER : son en-tête `<lever/<bibliothèque>.hpp>`, sa cible
+- Une **bibliothèque** est l'unité de LEVER : son seul en-tête public `<lever/<bibliothèque>>`, sa cible
   `lever::<bibliothèque>`, son dossier dans cette documentation, ses dépendances déclarées et sans
   cycle. Un domaine peut avoir plusieurs bibliothèques, chacune placée par ce dont elle a besoin,
   non par son domaine : les nombres complexes sont dans `complex`, leurs fonctions dans
   `elementary`.
-- Une **notion** est un en-tête d'une bibliothèque : un type, ou une famille de fonctions.
+- Une **notion** est un en-tête à l'intérieur d'une bibliothèque : un type, ou une famille de
+  fonctions. L'utilisateur inclut des bibliothèques, jamais une notion ; les bibliothèques incluent
+  les notions les unes des autres.
 
 ## Niveaux et strates
 
@@ -169,6 +173,7 @@ de chaque page (`python3 ci/project/documentation.py --write-index` ; la CI le v
 | Bibliothèque | Niveau, strate | Ce qu'elle apporte |
 |---|---|---|
 | [`core`](core/README.fr.md) | L0 | ce sur quoi toutes les bibliothèques s'appuient |
+| [`version`](version/README.fr.md) | L0 | la version de C++ LEVER |
 <!-- index: end -->
 
 Une bibliothèque sans lien n'est pas encore documentée : ses en-têtes la décrivent en attendant

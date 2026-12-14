@@ -2,12 +2,12 @@
 
 > Traduction française de [`docs/algebra/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/algebra/README.md sha256:35787e1a5802 -->
+<!-- translation-of: docs/algebra/README.md sha256:e8bbf5673dd1 -->
 
-Niveau L1, strate M1. En-tête `<lever/algebra.hpp>`, cible CMake `lever::algebra`.
+Niveau L1, strate M1. En-tête `<lever/algebra>`, cible CMake `lever::algebra`.
 Exemple : [`examples/algebra/finite_field.cpp`](../../examples/algebra/finite_field.cpp).
 
-## Déclarer une structure — `<lever/algebra/structures.hpp>`
+## Déclarer une structure — `notions/algebra/structures.hpp`
 
 Un type adhère à une structure **en la déclarant**, jamais par le seul fait d'avoir les opérateurs :
 `int` a `+` et `*` mais déborde, ce n'est donc pas un anneau ; `double` arrondit, ce n'est donc pas un
@@ -40,7 +40,7 @@ déclarée par les corps qui la connaissent (`rational` : non ; `modular<p>` : p
 le concept `lever::minus_one_not_square<K>`. K[i] est un corps exactement quand −1 n'est pas un carré
 dans K ([`complex`](../complex/README.fr.md)).
 
-## Suites de conformité — `<lever/algebra/conformance.hpp>`
+## Suites de conformité — `notions/algebra/conformance.hpp`
 
 | Fonction (`lever::conformance::`) | Vérifie |
 |---|---|
@@ -52,9 +52,10 @@ dans K ([`complex`](../complex/README.fr.md)).
 `draw` est une fonction d'un indice de 64 bits ; les échantillons sont tirés en
 `lever::mix(seed, index)`, donc la même graine donne les mêmes échantillons dans n'importe quel ordre
 (charte R1). `options` fixe le nombre de cas (256) et la graine (0). Le résultat est un `report` :
-`passed`, le nombre de cas, et en cas d'échec le premier axiome en défaut avec les indices de ses
-échantillons. Le verdict est l'égalité exacte pour les types exacts. Non inclus par
-`<lever/algebra.hpp>` (il coûte `<string>`, que paient les tests).
+`passed`, le nombre de cas, et en cas d'échec `axiom`, le premier axiome en défaut, et
+`counterexample`, les indices de ses échantillons — des données, non un texte : celui qui l'affiche
+compose le message (S62). Le verdict est l'égalité exacte pour les types exacts. Les suites viennent
+avec `<lever/algebra>` : une structure et ce qui la vérifie ne font qu'un (charte §4.6).
 
 ## Conception
 

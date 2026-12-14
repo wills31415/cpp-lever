@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/measure_theory/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/measure_theory/README.md sha256:5d1eec7ccd09 -->
+<!-- translation-of: docs/measure_theory/README.md sha256:d51675ceccd2 -->
 
-Niveau L4, strate M4. En-tête `<lever/measure_theory.hpp>`, cible CMake `lever::measure_theory`.
+Niveau L4, strate M4. En-tête `<lever/measure_theory>`, cible CMake `lever::measure_theory`.
 Espace de noms `lever::measure_theory`.
 Exemple : [`examples/measure_theory/measures.cpp`](../../examples/measure_theory/measures.cpp).
 
@@ -20,7 +20,7 @@ meas::lebesgue<rational>(sets::interval<rational>(0, rational(1, 3)))   // 1/3
 auto const mu = rational(1, 2) * meas::lebesgue<rational> + meas::dirac(rational(0));   // ½λ + δ₀
 ```
 
-## Masses — `extended_nonnegative<K>` (`<lever/measure_theory/extended.hpp>`)
+## Masses — `extended_nonnegative<K>` (`notions/measure_theory/extended.hpp`)
 
 [0, +∞] sur un anneau commutatif exact et totalement ordonné K (`rational`, `integer` ; jamais un
 entier machine, qui déborde, ni un type flottant, qui arrondit). L'arithmétique de la théorie de la
@@ -28,7 +28,7 @@ mesure (Rudin, *Real and Complex Analysis*, 3e éd., §1.22) : x + ∞ = ∞, x 
 0 · ∞ = 0 ; pas de soustraction. Contrats : une valeur est positive ou nulle, `value()` exige une
 valeur finie (`LEVER_PRE`).
 
-## Mesures — `<lever/measure_theory/measures.hpp>`
+## Mesures — `notions/measure_theory/measures.hpp`
 
 | Mesure | μ(I) |
 |---|---|
@@ -39,7 +39,7 @@ valeur finie (`LEVER_PRE`).
 `total_mass(μ)` est μ de la droite entière. Un type flottant n'est pas un corps : ses intervalles se
 mesurent sur les rationnels qu'ils désignent.
 
-## Constructions — `<lever/measure_theory/constructions.hpp>`
+## Constructions — `notions/measure_theory/constructions.hpp`
 
 | Construction | Sens |
 |---|---|
@@ -51,7 +51,7 @@ mesurent sur les rationnels qu'ils désignent.
 Une construction garde des copies de ses opérandes ; μ(A) coûte ce que coûtent ses opérandes, plus
 O(1) opérations sur des intervalles et des masses.
 
-## Conformité — `<lever/measure_theory/conformance.hpp>`
+## Conformité — `notions/measure_theory/conformance.hpp`
 
 `lever::conformance::check_measure` vérifie μ(∅) = 0, la monotonie, l'additivité sur un intervalle
 coupé et μ(A ∪ B) + μ(A ∩ B) = μ(A) + μ(B) sur des échantillons ; chaque mesure de la bibliothèque

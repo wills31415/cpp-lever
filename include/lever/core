@@ -1,0 +1,30 @@
+// -*- C++ -*-
+// Core (L0): what every other library may rely on.
+//
+//   contracts                 LEVER_PRE, LEVER_POST, LEVER_ASSERT and their semantics
+//   compiler options          the options that break a guarantee are refused here (charter §4.1)
+//   lever::approximate        the tag that asks for a guarantee weaker than the reference (S27)
+//   lever::outside_domain     the exception of a result absent from its type (charter §4.4)
+//   the protocols             what two libraries read of each other without including each other
+//                             (charter §5.2): families (lever_map), complex numbers, enclosures,
+//                             exact numbers, families stored row by row; the reducers
+//   lever::conformance        the frame of the conformance suites
+//   lever::mix                counter-based mixing, for reproducible samples
+//
+// The version of the library is in <lever/version>, which includes nothing of this.
+#pragma once
+
+#include <lever/notions/core/approximate.hpp>
+#include <lever/notions/core/complex_number.hpp>
+#include <lever/notions/core/conformance.hpp>
+#include <lever/notions/core/contract.hpp>
+#include <lever/notions/core/enclosure.hpp>
+#include <lever/notions/core/exact_number.hpp>
+#include <lever/notions/core/floating.hpp>
+#include <lever/notions/core/lifetimebound.hpp>
+#include <lever/notions/core/mix.hpp>
+#include <lever/notions/core/outside_domain.hpp>
+#include <lever/notions/core/pointwise.hpp>
+#include <lever/notions/core/reducers.hpp>
+#include <lever/notions/core/shape.hpp>
+#include <lever/notions/core/subnormals.hpp>

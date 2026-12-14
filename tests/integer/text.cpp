@@ -1,6 +1,6 @@
 // Decimal text of lever::integer: what reading accepts and refuses (the round trip over the
 // reference vectors is in arithmetic.cpp).
-#include <lever/integer/text.hpp>
+#include <lever/notions/integer/text.hpp>
 
 #include "../support/check.hpp"
 

@@ -1,5 +1,5 @@
 // Semantic set by tests/CMakeLists.txt (enforce, then quick_enforce): the violation must terminate.
-#include <lever/core/contract.hpp>
+#include <lever/notions/core/contract.hpp>
 
 int main() {
     LEVER_PRE(1 + 1 == 3);

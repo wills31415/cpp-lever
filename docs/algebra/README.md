@@ -1,9 +1,9 @@
 # `algebra` — structures by explicit opt-in
 
-Level L1, stratum M1. Header `<lever/algebra.hpp>`, CMake target `lever::algebra`.
+Level L1, stratum M1. Header `<lever/algebra>`, CMake target `lever::algebra`.
 Example: [`examples/algebra/finite_field.cpp`](../../examples/algebra/finite_field.cpp).
 
-## Declaring a structure — `<lever/algebra/structures.hpp>`
+## Declaring a structure — `notions/algebra/structures.hpp`
 
 A type adheres to a structure **by declaring it**, never by merely having the operators: `int` has
 `+` and `*` but overflows, so it is no ring; `double` rounds, so it is no field (charter §4.6). One
@@ -35,7 +35,7 @@ the fields that know it (`rational`: no; `modular<p>`: p = 2 or p ≡ 1 mod 4), 
 `lever::minus_one_not_square<K>`. K[i] is a field exactly when −1 is not a square in K
 ([`complex`](../complex/README.md)).
 
-## Conformance suites — `<lever/algebra/conformance.hpp>`
+## Conformance suites — `notions/algebra/conformance.hpp`
 
 | Function (`lever::conformance::`) | Checks |
 |---|---|
@@ -46,11 +46,12 @@ the fields that know it (`rational`: no; `modular<p>`: p = 2 or p ≡ 1 mod 4), 
 
 `draw` is a function of a 64-bit index; samples are drawn at `lever::mix(seed, index)`, so the same
 seed gives the same samples in any order (charter R1). `options` sets the number of cases (256) and
-the seed (0). The result is a `report`: `passed`, the number of cases, and on failure the first axiom
-that failed with the indices of its samples. The verdict is exact equality for exact types.
-Not included by `<lever/algebra.hpp>` (it costs `<string>`, paid by the tests).
+the seed (0). The result is a `report`: `passed`, the number of cases, and on failure `axiom`, the
+first axiom that failed, and `counterexample`, the indices of its samples — data, not a text: whoever
+shows it composes the message (S62). The verdict is exact equality for exact types. The suites come
+with `<lever/algebra>`: a structure and what checks it are one thing (charter §4.6).
 
 ## Design
 
 [`design/decisions.md`](../../design/decisions.md): S2 (explicit opt-in), S3 (conformance suites),
-S8 (the vector space as a template tag).
+S8 (the vector space as a template tag), S62 (the suites in the library, the report as data).

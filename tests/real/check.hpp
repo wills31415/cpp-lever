@@ -2,7 +2,7 @@
 // never a user's).
 #pragma once
 
-#include <lever/real.hpp>
+#include <lever/real>
 
 #include <bit>
 #include <cstdint>

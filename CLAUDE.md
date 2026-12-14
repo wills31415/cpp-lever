@@ -13,7 +13,8 @@ decision follows it. `design/charter.fr.md` is its French translation.
 - **English everywhere in the repository**: code, comments, messages, documentation, commit
   messages, PR titles and bodies. French is only the first translation of the documentation.
   Conversation with the user: French.
-- Names: namespace `lever`; includes `<lever/…>` (path follows the namespace); CMake package
+- Names: namespace `lever`; includes `<lever/<library>>`, one public header per library, without
+  extension (its notions, `include/lever/notions/<library>/`, are never included by a user); CMake package
   `find_package(lever)`, targets `lever::<library>` and `lever::lever`; macros `LEVER_…`. In prose,
   always **LEVER** (an acronym), **C++ LEVER** in titles, never "Lever".
 

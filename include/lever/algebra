@@ -1,0 +1,7 @@
+// -*- C++ -*-
+// Algebra (L1, M1): structures by explicit opt-in, and their conformance suites — what checks that a
+// type keeps the promises of the structure it declares (charter §4.6; design/decisions.md S2, S3, S62).
+#pragma once
+
+#include <lever/notions/algebra/conformance.hpp>
+#include <lever/notions/algebra/structures.hpp>
