@@ -70,6 +70,10 @@ jobs:
       - name: Documentation and examples
         # Every library has its documentation, its French translation and an example (charter §4.9).
         run: python3 ci/project/documentation.py
+      - name: Reach of the libraries
+        # What this change adds to what each library reaches through its dependencies: an
+        # indicator in the step summary, never blocking (design/decisions.md S70).
+        run: python3 ci/project/reach.py
       - name: Circuit rules
         # One kind label, a changelog fragment, one PR at a time, branch up to date (charter §7.2).
         run: $PY ci/engine/circuit/pr_checks.py

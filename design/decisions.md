@@ -4568,3 +4568,27 @@ The double rule, as the charter now states it (§5.1): never an include against 
 strata; a generic library includes no concrete library except through a named specialization;
 every dependency is declared.
 
+## S70 — No negative promise yet; what a library reaches is shown (2026-12-14, decided by the user)
+
+**Why.** Two of the studies of S64 proposed promises in the declarations — "this library never
+reaches `fpa`" —, checked on everything a library includes, itself or through its dependencies.
+What they would add to S64: `DEPENDS` shows the direct dependencies only, and what a library
+reaches may grow with no change of its own declaration. If `integer` included `fpa` one day, the
+declaration of `rational` would not move, every user of `rational` would compile `fpa`, and its
+budget would say nothing while the cost stays under twice the probe.
+
+But such a promise is an indirect guard again, like the two rules reviewed in S69: `integer NEVER
+fpa` would not keep `integer` from computing on `double` itself; exactness is checked by tests,
+cost by budgets; and no precise invariant asks for one today (the study that measured them counted
+promises, not their use).
+
+**Decided with the user.**
+
+1. **No negative promise for now.** The mechanism — a list in `lever_add_library`, checked on the
+   transitive closure by the double rule — is some twenty lines, to add the day a real invariant
+   asks for it.
+2. **What a change adds to the reach of each library is shown** in every pull request
+   (`ci/project/reach.py`, Plan job, never blocking): "`rational` now reaches `fpa` (through
+   `integer`)". Set aside: nothing at all — a reach that grows through a dependency would be seen
+   by no one.
+

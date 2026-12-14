@@ -63,6 +63,14 @@ names it, `version_templates: {<path>: <template>}` in `ci/circuit.yml`: the rel
 writes it from its template together with `VERSION`, and `ci/engine/circuit/version_files.py` (plan
 job, blocking) fails when the two disagree; `--write` writes it.
 
+## Reach of the libraries
+
+`ci/project/reach.py`, in the Plan job, never blocking (design/decisions.md S70): a library declares
+what it includes itself, and what it reaches through its dependencies may grow with no change of its
+own declaration. For the declarations of the pull request against those of `origin/main`, the step
+summary lists every library that reaches a library it did not reach, and the dependencies that bring
+it — "`rational` now reaches `fpa` (through `integer`)" —, or says that none does.
+
 ## Compile budget
 
 `ci/project/compile_budget.py` measures the compile time of each library in instructions (charter
