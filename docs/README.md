@@ -82,6 +82,9 @@ mathematics, P for physics.
    specialization.
 4. Every dependency between libraries is declared where the library is built, and every declaration
    is used; the declared dependencies have no cycle.
+5. Every generic library is tested with types written as a user would write them — a finite field,
+   a ring that is no field, an ordered field of fractions — that the library has never seen
+   (`tests/support/foreign.hpp`).
 
 **What it means for a user.** Including a library brings only what lies below it, so a header costs
 what its notions need. And when two libraries must work together — the functions of `elementary` on

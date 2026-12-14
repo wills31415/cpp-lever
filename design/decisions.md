@@ -4452,9 +4452,9 @@ the includes to protect something else. What they protect, and a direct check fo
 decided one at a time:
 
 - *a user pays only for what a library needs* (both rules): the budget per library, decided here;
-- *a type written by the user works in generic code* (the second rule): nothing else checks it
-  today — the tests of `linear` use `matrix<rational>` —, a test of each generic library with a
-  type written in the test would;
+- *a type written by the user works in generic code* (the second rule): checked directly in part
+  only (S67 gives the count), a test of each generic library with a type written in the tests
+  would;
 - *the direction between a generic library and a concrete one of the same stratum is fixed
   beforehand* (the second rule): a rule saying where a function of one library applied to a type
   of another lives.
@@ -4463,4 +4463,40 @@ Known weakness of the second rule: the charter says "no concrete *type*", the ch
 header of a concrete library, functions included, and generic code of analysis will need the
 functions of `elementary`. Once the direct checks exist, each rule stays as an early warning or
 goes.
+
+## S67 — Every generic library is tested with types of a user (2026-12-14, decided by the user)
+
+**Why.** First line of the review of S66: a generic library promises that a type written by its
+user works in it, and the rule on includes guards that promise from afar. Directly, it was checked
+in part: the vectors of `linear`, the quantities and the structures of `algebra` were tested with a
+field written in the tests (`tests/support/modular.hpp`, beside the number types of the library in
+the same files); the matrices, the polynomials, the measures and the intervals were tested with
+the number types of the library only.
+
+**Decided with the user.**
+
+1. **Types of a user**, `tests/support/foreign.hpp`: written outside the namespace `lever`, knowing
+   none of its number types, each declaring its structure by explicit opt-in — 𝔽₇, a field with no
+   order; ℤ/6ℤ, a commutative ring that is no integral domain; exact fractions of machine
+   integers, an ordered field.
+2. **A test per generic library**, `tests/<library>/foreign.cpp`, which instantiates its notions
+   with these types and includes no concrete library: a number type of LEVER to lean on would
+   prove nothing. Written for `algebra`, `sets`, `linear`, `polynomial`, `measure_theory` and
+   `quantity`. All six passed as they were written under GCC and Clang; MSVC refused the sixth,
+   and it was right: `quantity` gave a unit factor to the number type as a 64-bit integer, where a
+   field promises a constructor from `int` only. For a field of the user that takes an `int`, a
+   factor that fits in no `int` (one astronomical unit times one hour: 538 552 334 520 000 m·s)
+   was narrowed in silence — 5 instead of 3 in 𝔽₇. The factor is now rebuilt with the operations
+   of the field (`field_integer`). The first run of the direct check found what the rule on
+   includes could not see.
+3. **Checked by the CI** (`double_rule.py`, rule 11): a library marked `GENERIC` without this test
+   is refused, and so is a test that includes a concrete library. Set aside: the tests without the
+   check — the promise would then rest on whoever creates the next generic library remembering it.
+4. **Exceptions are declared with their reason**, `ci/project/foreign_test_exceptions.txt`, and an
+   entry that is no longer true is refused. One today: `logic` has no type parameter.
+
+**Limits.** The check sees that the test exists and leans on no concrete library, not that it
+tries every notion: it guards against forgetting, not against a thin test. With this direct check,
+the rule "a generic library includes no concrete library" is, for genericity, an early warning;
+its other roles (the cost, the direction between two libraries) are the next lines of the review.
 
