@@ -245,8 +245,9 @@ semantic versioning) will be set before v1.
   theories); L5 Physics.
 - **Content stratum** (mathematical order): M0 Logic and sets; M1 Mother structures (order,
   general algebra, core of topology, categories as vocabulary); M2 Numbers; M3 Composite
-  structures; M4 Analysis; M5 Geometry; M6 Randomness; M7 Independent branches; P0 Metrology; P1
-  Spacetime; P2 Theories; P3 Independent domains. The substrate is outside the strata.
+  structures; M4 Analysis; M5 Branches: what requires, beyond analysis, one more notion
+  (differential geometry, probability…), with no order among them; P0 Metrology; P1 Spacetime; P2
+  Theories; P3 Independent domains. The substrate is outside the strata.
 
 The letters: L for level, M for mathematics, P for physics.
 
@@ -261,7 +262,7 @@ connected components. Fallback if impractical: levels only.
 ### 5.2 Placement
 
 1. Topology split (core in M1, the rest in M3–M4).
-2. Categories: vocabulary in M1, advanced theory in M7.
+2. Categories: vocabulary in M1; the theory, where its object is defined (item 7).
 3. Numbers after the mother structures (`rational` opts in to `field`; ℝ by completion).
 4. Algorithms in the domain of the problem they solve (no “numerical” domain).
 5. All of metrology in P0, several unit systems (SI, natural, Gaussian) as dated and versioned

@@ -7,7 +7,8 @@ The libraries' metadata (name, level L0..L5, stratum, DEPENDS) come from CMake, 
 lever_finalize() writes lever-libraries.json at configure time. Rules, for an include from a header
 of library A into a header of library B ≠ A:
 
-1. Strata M0 < … < M7 < P0 < … < P3: B is never of a higher stratum than A. Libraries outside the
+1. Strata M0 < … < M5 < P0 < … < P3: B is never of a higher stratum than A (M5 holds the branches,
+   with no order among them: design/decisions.md S65). Libraries outside the
    strata (`none`, the core, and `substrate`) may be included by anyone; they include only `none`
    libraries, and `substrate` ones too for a `substrate` library.
 2. L1 and L2 ignore each other.
@@ -53,7 +54,7 @@ from typing import NamedTuple
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "adapters" / "cpp"))
 from select_tests import include_directives, resolve  # noqa: E402
 
-STRATA = [f"M{i}" for i in range(8)] + [f"P{i}" for i in range(4)]
+STRATA = [f"M{i}" for i in range(6)] + [f"P{i}" for i in range(4)]
 OUTSIDE = {"none": "L0", "substrate": "L2"}   # stratum outside the strata → its level
 SPECIALIZATION = re.compile(r"//\s*lever:\s*specialization\b")
 IMPLICIT = "core"   # every library may include it; none declares it (rule 10)

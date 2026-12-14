@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:9a6ac7418c6f -->
+<!-- translation-of: docs/README.md sha256:8664a9378d24 -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls
 pour les mathématiques et la physique. Cette documentation suit les bibliothèques de LEVER, rangées
@@ -77,8 +77,9 @@ pour physics.
 - **La strate de contenu** dit où se placent les notions de la bibliothèque dans l'ordre des
   mathématiques : **M0** Logique et ensembles ; **M1** Structures mères (ordre, algèbre générale,
   noyau de la topologie) ; **M2** Nombres ; **M3** Structures composées ; **M4** Analyse ; **M5**
-  Géométrie ; **M6** Aléa ; **M7** Branches indépendantes ; puis **P0** Métrologie, **P1**
-  Espace-temps, **P2** Théories, **P3** Domaines indépendants. Le substrat (L2) et le noyau (L0)
+  Branches (ce qui demande, en plus de l'analyse, une notion de plus : géométrie différentielle,
+  probabilités… ; sans ordre entre elles) ; puis **P0** Métrologie, **P1** Espace-temps, **P2**
+  Théories, **P3** Domaines indépendants. Le substrat (L2) et le noyau (L0)
   sont hors strate.
 
 **La double règle**, vérifiée sur le graphe des inclusions par le job Architecture de la CI à chaque
@@ -160,7 +161,7 @@ de chaque page (`python3 ci/project/documentation.py --write-index` ; la CI le v
 |---|---|---|
 | [`generators`](generators/README.fr.md) | L2, substrat | les sources de bits aléatoires |
 | [`random`](random/README.fr.md) | L3, M3 | des tirages de loi exacte |
-| [`probability`](probability/README.fr.md) | L3, M6 | lois et variables aléatoires |
+| [`probability`](probability/README.fr.md) | L3, M5 | lois et variables aléatoires |
 
 ### Métrologie
 

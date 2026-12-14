@@ -4381,3 +4381,37 @@ coordinate states; where a function of one library applied to a type of another 
 criteria of M0 to M4 and the boundary between M2 and M3 (finite fields need polynomials); the
 substrate, placed by need; the order of the physical strata.
 
+## S65 — One stratum of branches above M4 (2026-12-14, decided by the user)
+
+**Why.** The charter stacked three strata above analysis — M5 Geometry, M6 Randomness, M7
+Independent branches —, which asserts an order among them. The three studies of S64 judged that
+order a convention. Below analysis the strata are nested in Mathlib's import graph (8 244
+mathematical files): of the 1 676 files that reach normed groups, none avoids the real numbers.
+Above, nothing is nested: 744 files reach measure and no manifold, 66 a manifold and no measure, 72
+both; 138 reach a manifold and 57 probabilistic independence, none both — no file witnesses an
+order between geometry and probability. On the study's plan one need links the two (random
+matrices to Lie groups), and the two libraries foreseen in M7 (the theory of categories,
+computability) fall in M3 by the rule of the object (S63). Merging the three strata costs one point
+of the pairs of libraries whose direction is decided in advance (88 % to 87 %).
+
+**Decided with the user.**
+
+1. **M5 Branches**, the last mathematical stratum: what requires, beyond analysis, one more notion
+   — a manifold, a probability law. The branches have no order among them. A branch that includes
+   another declares it, as every library does (S64); what needs two branches (random matrices, laws
+   on a sphere) is a third library, which declares both.
+2. M6 and M7 are no more. `probability` moves from M6 to M5: the only change in the repository.
+3. **Analysis depends on no branch**: a Monte Carlo quadrature that needs laws is a library of M5,
+   whatever its domain (charter §5.2, item 7).
+4. Categories: the vocabulary in M1; the theory, where its object is defined (§5.2, item 2).
+
+**The price.** Between two branches the first need written fixes the direction; it is visible in
+the declarations.
+
+**Set aside.** The chain M5 < M6 < M7 (a convention). M4 merged with the branches as well, which
+one study proposed: "analysis depends on no branch" is a rule that a placement by object, written
+before looking at the needs, saw contradicted by 5 needs of 538. A lattice of means above M4 (a
+library carries the set of notions its object needs and includes only towards a subset): seven
+points more of forbidden pairs on the plan for eight new words; to reconsider if the branches pass
+some forty libraries, and for physics, where the regimes (c, G, ħ) are such a lattice.
+

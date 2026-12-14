@@ -59,7 +59,7 @@ constant evaluation too.
 LEVER is a set of **libraries**, each a folder of `include/lever/` with its CMake target
 `lever::<library>`, classified by **domain** (a field of mathematics or of physics: numbers, linear
 algebra, probability…). Each library has two coordinates: a **technical level** (L0 core to L5
-physics: what kind of code it is) and a **content stratum** (M0 logic and sets to M7, then P0 to P3
+physics: what kind of code it is) and a **content stratum** (M0 logic and sets to M5, then P0 to P3
 for physics: where its notions stand in the order of mathematics). A library includes only lower
 strata, checked on every pull request; two libraries that work together share a protocol defined
 below both, never a header to include by hand. The details, and the libraries by domain, are in

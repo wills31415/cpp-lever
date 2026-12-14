@@ -67,9 +67,9 @@ physics.
   **L5** Physics.
 - **The content stratum** says where the library's notions stand in the order of mathematics: **M0**
   Logic and sets; **M1** Mother structures (order, general algebra, the core of topology); **M2**
-  Numbers; **M3** Composite structures; **M4** Analysis; **M5** Geometry; **M6** Randomness; **M7**
-  Independent branches; then **P0** Metrology, **P1** Spacetime, **P2** Theories, **P3** Independent
-  domains. The substrate (L2) and the core (L0) stand outside the strata.
+  Numbers; **M3** Composite structures; **M4** Analysis; **M5** Branches (what requires, beyond
+  analysis, one more notion: differential geometry, probability…; no order among them); then **P0**
+  Metrology, **P1** Spacetime, **P2** Theories, **P3** Independent domains. The substrate (L2) and the core (L0) stand outside the strata.
 
 **The double rule**, checked on the include graph by the CI's Architecture job on every pull request:
 
@@ -147,7 +147,7 @@ This index is written from the libraries' declarations and from the title of eac
 |---|---|---|
 | [`generators`](generators/README.md) | L2, substrate | sources of random bits |
 | [`random`](random/README.md) | L3, M3 | draws with an exact law |
-| [`probability`](probability/README.md) | L3, M6 | laws and random variables |
+| [`probability`](probability/README.md) | L3, M5 | laws and random variables |
 
 ### Metrology
 

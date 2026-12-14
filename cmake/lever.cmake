@@ -3,7 +3,7 @@
 # with these metadata.
 #
 #     lever_add_library(<name> DOMAIN <domain> LEVEL <L0..L5>
-#                       STRATUM <M0..M7|P0..P3|substrate|none> [DEPENDS <library>...])
+#                       STRATUM <M0..M5|P0..P3|substrate|none> [DEPENDS <library>...])
 #
 # creates the interface target lever::<name>; lever::lever aggregates every library. The library owns
 # its public header include/lever/<name> (without extension, the only one a user includes) and its
@@ -39,7 +39,7 @@ function(lever_add_library name)
     if(NOT arg_LEVEL MATCHES "^L[0-5]$")
         message(FATAL_ERROR "lever_add_library(${name}): LEVEL must be L0..L5, got '${arg_LEVEL}'")
     endif()
-    if(NOT arg_STRATUM MATCHES "^(M[0-7]|P[0-3]|substrate|none)$")
+    if(NOT arg_STRATUM MATCHES "^(M[0-5]|P[0-3]|substrate|none)$")
         message(FATAL_ERROR "lever_add_library(${name}): unknown STRATUM '${arg_STRATUM}'")
     endif()
     set(target lever_${name})
