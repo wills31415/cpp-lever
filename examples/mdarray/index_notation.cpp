@@ -3,7 +3,7 @@
 // expressions, and arrays built from the index notation.
 // Built and run as the test example.mdarray.index_notation; it returns nonzero if a result differs.
 
-#include <lever/elementary>
+#include <lever/elementary_functions>
 #include <lever/mdarray>
 
 #include <cstddef>

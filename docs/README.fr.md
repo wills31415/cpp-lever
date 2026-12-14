@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:6563b9718db1 -->
+<!-- translation-of: docs/README.md sha256:e4e6004d5552 -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls
 pour les mathématiques et la physique. Cette documentation suit les bibliothèques de LEVER, rangées
@@ -58,7 +58,7 @@ Trois mots (design/decisions.md S61, S62 ; charte §5) :
   `lever::<bibliothèque>`, son dossier dans cette documentation, ses dépendances déclarées et sans
   cycle. Un domaine peut avoir plusieurs bibliothèques, chacune placée par ce dont elle a besoin,
   non par son domaine : les nombres complexes sont dans `complex`, leurs fonctions dans
-  `elementary`.
+  `elementary_functions`.
 - Une **notion** est un en-tête à l'intérieur d'une bibliothèque : un type, ou une famille de
   fonctions. L'utilisateur inclut des bibliothèques, jamais une notion ; les bibliothèques incluent
   les notions les unes des autres.
@@ -95,7 +95,7 @@ pour mathematics, P pour physics.
 pull request :
 
 1. Une bibliothèque n'inclut jamais contre l'ordre des strates : `complex` (M2) ne
-   peut pas inclure `elementary` (M4), quoi qu'elle y gagne ; et le substrat et les théories
+   peut pas inclure `elementary_functions` (M4), quoi qu'elle y gagne ; et le substrat et les théories
    s'ignorent.
 2. Une bibliothèque générique n'inclut aucune bibliothèque concrète des strates, sauf par une
    spécialisation nommée.
@@ -107,7 +107,7 @@ pull request :
 
 **Ce que cela change pour l'utilisateur.** Inclure une bibliothèque n'apporte que ce qui est en
 dessous : un en-tête coûte ce dont ses notions ont besoin. Et quand deux bibliothèques doivent
-travailler ensemble — les fonctions d'`elementary` sur les complexes de `complex`, sur les tableaux
+travailler ensemble — les fonctions d'`elementary_functions` sur les complexes de `complex`, sur les tableaux
 de `mdarray`, sur les encadrements de `certified` —, chacune lit un protocole défini en dessous des
 deux (dans `core`), trouvé par la recherche dépendante des arguments ou déclaré par le type : avec
 les en-têtes des deux bibliothèques, dans n'importe quel ordre, `lever::exp(z, lever::approximate)`
@@ -136,8 +136,8 @@ de chaque page (`python3 ci/project/documentation.py --write-index` ; la CI le v
 
 | Bibliothèque | Strate | Alias | Ce qu'elle apporte |
 |---|---|---|---|
-| [`bigint`](bigint/README.fr.md) | substrat | — | les entiers naturels sans borne |
-| [`fpa`](fpa/README.fr.md) | substrat | — | arithmétique flottante |
+| [`big_integers`](big_integers/README.fr.md) | substrat | `bigint` | les entiers naturels sans borne |
+| [`floating_point_arithmetic`](floating_point_arithmetic/README.fr.md) | substrat | `fpa` | arithmétique flottante |
 | [`numbers`](numbers/README.fr.md) | substrat | — | constantes mathématiques nommées |
 | [`certified`](certified/README.fr.md) | M2 | — | des réels connus par un encadrement |
 | [`complex`](complex/README.fr.md) | M2 | — | K[i] sur un anneau ou un type de nombres |
@@ -158,15 +158,15 @@ de chaque page (`python3 ci/project/documentation.py --write-index` ; la CI le v
 | Bibliothèque | Strate | Alias | Ce qu'elle apporte |
 |---|---|---|---|
 | [`mdarray`](mdarray/README.fr.md) | substrat | — | tableaux multidimensionnels et notation indicielle |
-| [`linear`](linear/README.fr.md) | M3, générique | — | Kⁿ et les matrices sur un corps quelconque |
+| [`linear_algebra`](linear_algebra/README.fr.md) | M3, générique | — | Kⁿ et les matrices sur un corps quelconque |
 
 ### Analyse
 
 | Bibliothèque | Strate | Alias | Ce qu'elle apporte |
 |---|---|---|---|
-| [`elementary`](elementary/README.fr.md) | M4 | — | des fonctions élémentaires correctement arrondies |
+| [`elementary_functions`](elementary_functions/README.fr.md) | M4 | — | des fonctions élémentaires correctement arrondies |
 | [`measure_theory`](measure_theory/README.fr.md) | M4, générique | `meas` | des mesures sur la droite à masses exactes |
-| [`special`](special/README.fr.md) | M4 | — | des fonctions spéciales à bornes publiées |
+| [`special_functions`](special_functions/README.fr.md) | M4 | — | des fonctions spéciales à bornes publiées |
 
 ### Probabilités
 

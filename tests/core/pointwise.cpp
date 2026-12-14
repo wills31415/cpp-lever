@@ -1,10 +1,10 @@
 // The protocol lever_map (<lever/notions/core/pointwise.hpp>, design/decisions.md S53) from outside the
 // library: a family of the user — here a pair of values — that defines lever_map receives every
-// function of lever/elementary and lever/special, with nothing in the library knowing it; a type that
+// function of lever/elementary_functions and lever/special_functions, with nothing in the library knowing it; a type that
 // does not is refused, as a family whose functor does not apply to its values.
 #include <lever/notions/core/approximate.hpp>
-#include <lever/elementary>
-#include <lever/special>
+#include <lever/elementary_functions>
+#include <lever/special_functions>
 
 #include "../support/check.hpp"
 

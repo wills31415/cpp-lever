@@ -8,7 +8,7 @@ Stratum M2. Header `<lever/certified>`, CMake target `lever::certified` (it uses
 A real number known by an enclosure [lower, upper] of floating-point numbers F (`float` or `double`).
 Guarantee "certified" (charter §2.2): every operation returns an enclosure that contains the exact
 result of the operation on every real number of its operands' enclosures. Bounds are rounded outward
-by the directed rounding of [`fpa`](../fpa/README.md), never through the processor's rounding mode:
+by the directed rounding of [`floating_point_arithmetic`](../floating_point_arithmetic/README.md), never through the processor's rounding mode:
 the same bits everywhere, in constant evaluation too.
 
 ```cpp
@@ -45,8 +45,8 @@ the converse explicitly (rounded outward).
 
 `lever::min` and `lever::max` are the objects of [`core`](../core/README.md), qualified (not found by argument-dependent lookup).
 
-The elementary functions apply to certified numbers with `<lever/elementary>`, in any order
-([`elementary`](../elementary/README.md)): `certified<F>` declares the protocol of enclosures
+The elementary functions apply to certified numbers with `<lever/elementary_functions>`, in any order
+([`elementary_functions`](../elementary_functions/README.md)): `certified<F>` declares the protocol of enclosures
 (`notions/core/enclosure.hpp`, S53), its access kept to the library. The named constants come with this
 header: `lever::numbers::pi_v<certified<double>>`, the tightest enclosure.
 

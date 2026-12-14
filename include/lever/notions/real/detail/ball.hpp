@@ -1,14 +1,14 @@
 // The engine of lever::real (design/decisions.md S17): ball arithmetic in arbitrary precision, in
 // the manner of Arb (Johansson, "Arb: efficient arbitrary-precision midpoint-radius interval
 // arithmetic", IEEE Transactions on Computers, 2017). A ball [c ± r] has an exact dyadic center
-// c = ±m · 2^e (m a lever::bigint::natural) and a radius r given by an upper bound with a 64-bit
+// c = ±m · 2^e (m a lever::big_integers::natural) and a radius r given by an upper bound with a 64-bit
 // mantissa, rounded up, or +∞. Every operation returns a ball that contains the exact result for
 // every point of its operands' balls: centers are rounded to p bits and the error of that rounding
 // is added to the radius. Internal: its form may change without notice.
 #pragma once
 
-#include <lever/notions/bigint/natural.hpp>
-#include <lever/notions/bigint/word.hpp>
+#include <lever/notions/big_integers/natural.hpp>
+#include <lever/notions/big_integers/word.hpp>
 
 #include <bit>
 #include <compare>
@@ -18,6 +18,7 @@
 #include <utility>
 
 namespace lever::detail::reals {
+namespace bigint = big_integers;
 
 using natural = bigint::natural;
 using word = natural::word;

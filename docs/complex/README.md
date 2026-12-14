@@ -44,14 +44,14 @@ lever::complex<lever::certified<double>> c;         // a pair of enclosures
   `complex<vector<…>>` (no product of two vectors), quantities.
 - **Compositions**: `lever::vector<lever::complex<rational>, n>`, `lever::polynomial<lever::complex<K>>`
   (X² + 1 = (X − i)(X + i) over ℚ(i)).
-- **Functions** (in [`elementary`](../elementary/README.md), with `<lever/elementary>`, in any order):
+- **Functions** (in [`elementary_functions`](../elementary_functions/README.md), with `<lever/elementary_functions>`, in any order):
   `arg(z)` and `abs(z)` correctly rounded; `exp`, `log`,
   `sqrt`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` with `lever::approximate`, within published
   bounds, the branch cuts of C's Annex G. `complex<K>` declares the protocol of complex numbers
   (`notions/core/complex_number.hpp`, S53): the functions take any type that declares it, by the type
-  of its parts, without `elementary` including `complex`.
+  of its parts, without `elementary_functions` including `complex`.
 - **Powers** (S55): `pow(z, n)` for a machine integer n: over double each part correctly
-  rounded (in `elementary`, untagged: i² = −1 + 0i, (2 + 3i)² = −5 + 12i exactly), over exact parts
+  rounded (in `elementary_functions`, untagged: i² = −1 + 0i, (2 + 3i)² = −5 + 12i exactly), over exact parts
   the exact power (a negative n over a field); `pow(z, w)` and `pow(z, x)` with `lever::approximate`,
   each part within 3 ulps plus 2^−64 (1 + |w log z|) |z^w|, exact for an integer exponent and on the
   axes ((−4 + 0i)^0.5 = 0 + 2i).

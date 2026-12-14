@@ -5,16 +5,17 @@
 // laws publish.
 #pragma once
 
-#include <lever/notions/fpa/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
 #include <lever/notions/probability/detail/arithmetic.hpp>
 #include <lever/notions/probability/detail/lazy.hpp>
 #include <lever/notions/random/uniform.hpp>
-#include <lever/notions/special/detail/gamma_tables.hpp>
-#include <lever/notions/special/gamma.hpp>
+#include <lever/notions/special_functions/detail/gamma_tables.hpp>
+#include <lever/notions/special_functions/gamma.hpp>
 
 LEVER_FPA_PROTECTED_BEGIN
 
 namespace lever::probability::detail {
+namespace fpa = floating_point_arithmetic;
 
 // −δ(ν) − bd0(ν, t), ν > 0, t > 0 with its exponent apart (beyond the doubles if need be: bd0 is
 // homogeneous of degree 1). log p(ν, t), p(ν, t) = t^ν e^(−t)/Γ(ν + 1) = e^(−δ(ν) − bd0(ν, t))/√(2πν).

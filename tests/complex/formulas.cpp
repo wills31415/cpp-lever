@@ -4,7 +4,7 @@
 // part encloses it. The principal determination on the cuts, the domains.
 #include <lever/certified>
 #include <lever/complex>
-#include <lever/elementary>
+#include <lever/elementary_functions>
 #include <lever/real>
 
 #include "../certified/check.hpp"
@@ -100,7 +100,7 @@ int main() {
     LEVER_TEST_CHECK(static_cast<double>(lever::exp(R{0, 0}).real()) == 1.0);
     R const i_i = lever::pow(R{0, 1}, R{0, 1}); // i^i = e^(−π/2)
     LEVER_TEST_CHECK(static_cast<double>(i_i.real()) == 0x1.a9bcc46f767dfp-3 && static_cast<double>(i_i.imag()) == 0.0);
-    LEVER_TEST_CHECK(static_cast<double>(lever::pow(R{-8, 0}, lever::real(1) / 3).imag()) == lever::fpa::sqrt(3.0)); // 1 + i√3
+    LEVER_TEST_CHECK(static_cast<double>(lever::pow(R{-8, 0}, lever::real(1) / 3).imag()) == lever::floating_point_arithmetic::sqrt(3.0)); // 1 + i√3
     // Over certified numbers: enclosures; across a cut, undecidable.
     E const root = lever::sqrt(E{-4, 0});
     LEVER_TEST_CHECK(root.imag().lower() <= 2 && 2 <= root.imag().upper() && root.real().upper() >= 0);

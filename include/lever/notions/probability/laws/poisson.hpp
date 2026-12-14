@@ -28,15 +28,15 @@
 
 #include <lever/notions/core/approximate.hpp>
 #include <lever/notions/core/contract.hpp>
-#include <lever/notions/fpa/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
 #include <lever/notions/probability/detail/arithmetic.hpp>
 #include <lever/notions/probability/law.hpp>
 #include <lever/notions/probability/laws/binomial.hpp>
 #include <lever/notions/random/uniform.hpp>
 #include <lever/notions/sets/infinity.hpp>
 #include <lever/notions/sets/interval.hpp>
-#include <lever/notions/special/gamma.hpp>
-#include <lever/notions/special/incomplete_gamma.hpp>
+#include <lever/notions/special_functions/gamma.hpp>
+#include <lever/notions/special_functions/incomplete_gamma.hpp>
 
 #include <cstdint>
 #include <type_traits>
@@ -59,18 +59,18 @@ public:
     };
 
     constexpr explicit poisson(parameters q) : mu_(q.mean) {
-        namespace fp = fpa::detail;
+        namespace fp = floating_point_arithmetic::detail;
         fp::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(q.mean > 0 && probability::detail::is_finite(q.mean));
         if (mu_ < 10) {
-            exp_minus_mu_ = special::detail::exp_of(-mu_);
+            exp_minus_mu_ = special_functions::detail::exp_of(-mu_);
         } else { // the constants of PTRS
-            double const smu = special::detail::sqrt_of(mu_);
+            double const smu = special_functions::detail::sqrt_of(mu_);
             b_ = 0.931 + fp::unfused_mul(2.53, smu);
             a_ = -0.059 + fp::unfused_mul(0.02483, b_);
-            log_inv_alpha_ = special::detail::log_of(1.1239 + 1.1328 / (b_ - 3.4));
+            log_inv_alpha_ = special_functions::detail::log_of(1.1239 + 1.1328 / (b_ - 3.4));
             vr_ = 0.9277 - 3.6224 / (b_ - 2);
-            log_mu_ = special::detail::log_of(mu_);
+            log_mu_ = special_functions::detail::log_of(mu_);
         }
     }
 
@@ -112,18 +112,18 @@ public:
         auto const [e_hi, e_lo] = exponent(x);
         auto const [l_hi, l_lo] = probability::detail::xd::log_precise(x);
         auto const [s1, f1] = sd::two_sum(e_hi, -probability::detail::half_log_2pi_hi);
-        auto const [s2, f2] = sd::two_sum(s1, fpa::detail::unfused_mul(l_hi, -0.5));
-        return s2 + ((f1 + f2) + (e_lo - (probability::detail::half_log_2pi_lo + fpa::detail::unfused_mul(l_lo, 0.5))));
+        auto const [s2, f2] = sd::two_sum(s1, floating_point_arithmetic::detail::unfused_mul(l_hi, -0.5));
+        return s2 + ((f1 + f2) + (e_lo - (probability::detail::half_log_2pi_lo + floating_point_arithmetic::detail::unfused_mul(l_lo, 0.5))));
     }
 
     // P(N ≤ k) = Q(k + 1, μ).
-    constexpr double cdf(I k, approximate_t) const noexcept { return k < 0 ? 0.0 : special::detail::gamma_q(static_cast<double>(k) + 1, mu_); }
+    constexpr double cdf(I k, approximate_t) const noexcept { return k < 0 ? 0.0 : special_functions::detail::gamma_q(static_cast<double>(k) + 1, mu_); }
     // P(N > k) = P(k + 1, μ).
-    constexpr double ccdf(I k, approximate_t) const noexcept { return k < 0 ? 1.0 : special::detail::gamma_p(static_cast<double>(k) + 1, mu_); }
+    constexpr double ccdf(I k, approximate_t) const noexcept { return k < 0 ? 1.0 : special_functions::detail::gamma_p(static_cast<double>(k) + 1, mu_); }
 
     // The least k with P(N ≤ k) ≥ u: from the Cornish–Fisher estimate.
     constexpr I quantile(double u, approximate_t) const {
-        namespace fp = fpa::detail;
+        namespace fp = floating_point_arithmetic::detail;
         LEVER_PRE(u >= 0 && u <= 1);
         constexpr I top = sets::detail::largest<I>();
         if (u == 0) {
@@ -133,11 +133,11 @@ public:
             return top;
         }
         double const z = detail::normal_quantile_guess(u);
-        double const smu = special::detail::sqrt_of(mu_);
+        double const smu = special_functions::detail::sqrt_of(mu_);
         double guess = (mu_ + fp::unfused_mul(z, smu)) + (fp::unfused_mul(z, z) - 1.0) / 6; // Cornish–Fisher
         guess = guess < 0 ? 0 : guess >= static_cast<double>(top) / 2 ? static_cast<double>(top) / 2 : guess;
         auto const ge = [&](I k) { // Q(k + 1, μ) ≥ u
-            auto const [value, upper] = special::detail::incomplete_gamma(static_cast<double>(k) + 1, mu_);
+            auto const [value, upper] = special_functions::detail::incomplete_gamma(static_cast<double>(k) + 1, mu_);
             return probability::detail::at_least(value, upper, u);
         };
         return probability::detail::smallest_true(static_cast<I>(guess), I(0), top, ge);
@@ -185,7 +185,7 @@ private:
 
     template <class G>
     constexpr I sample(G& g, approximate_t) const {
-        namespace fp = fpa::detail;
+        namespace fp = floating_point_arithmetic::detail;
         constexpr I top = sets::detail::largest<I>();
         if (mu_ < 10) { // inversion: P(N ≤ k) ≥ U
             double const u = random::uniform_real<double>(g);
@@ -220,7 +220,7 @@ private:
             if (us < 0.013 && v > us) {
                 continue;
             }
-            double const lhs = special::detail::log_of(v) + log_inv_alpha_ - special::detail::log_of(a_ / fp::unfused_mul(us, us) + b_);
+            double const lhs = special_functions::detail::log_of(v) + log_inv_alpha_ - special_functions::detail::log_of(a_ / fp::unfused_mul(us, us) + b_);
             double const rhs = -mu_ + fp::unfused_mul(k, log_mu_) - lever::lgamma(k + 1, lever::approximate);
             if (lhs <= rhs) {
                 return static_cast<I>(k);

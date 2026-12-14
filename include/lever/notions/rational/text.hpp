@@ -13,7 +13,7 @@
 // argument, still reads an integer. Costs, for n words: O(n²).
 #pragma once
 
-#include <lever/notions/bigint/text.hpp>
+#include <lever/notions/big_integers/text.hpp>
 #include <lever/notions/integer/text.hpp>
 #include <lever/notions/rational/rational.hpp>
 
@@ -45,7 +45,7 @@ constexpr std::optional<rational> from_decimal(std::string_view text) {
     if (slash == std::string_view::npos) {
         return rational(std::move(*p));
     }
-    auto q = bigint::from_decimal(text.substr(slash + 1));
+    auto q = big_integers::from_decimal(text.substr(slash + 1));
     if (!q || q->is_zero()) {
         return std::nullopt;
     }

@@ -50,7 +50,7 @@ Three words (design/decisions.md S61, S62; charter §5):
 - A **library** is the unit of LEVER: its one public header `<lever/<library>>`, its target
   `lever::<library>`, its folder of this documentation, its declared dependencies without a cycle. A
   domain may have several libraries, each placed by what it needs, not by its domain: the complex
-  numbers are in `complex`, their functions in `elementary`.
+  numbers are in `complex`, their functions in `elementary_functions`.
 - A **notion** is a header inside a library: a type, or a family of functions. A user includes
   libraries, never a notion; the libraries include one another's notions.
 
@@ -83,7 +83,7 @@ mathematics, P for physics.
 
 **The double rule**, checked on the include graph by the CI's Architecture job on every pull request:
 
-1. A library never includes against the order of the strata: `complex` (M2) cannot include `elementary`
+1. A library never includes against the order of the strata: `complex` (M2) cannot include `elementary_functions`
    (M4), whatever it would gain; and the substrate and the theories ignore each other.
 2. A generic library includes no concrete library of the strata, except through a named
    specialization.
@@ -94,7 +94,7 @@ mathematics, P for physics.
    (`tests/support/foreign.hpp`).
 
 **What it means for a user.** Including a library brings only what lies below it, so a header costs
-what its notions need. And when two libraries must work together — the functions of `elementary` on
+what its notions need. And when two libraries must work together — the functions of `elementary_functions` on
 the complex numbers of `complex`, on the arrays of `mdarray`, on the enclosures of `certified` —
 each reads a protocol defined below both (in `core`), found by argument-dependent lookup or declared
 by the type: with the headers of the two libraries, in any order, `lever::exp(z,
@@ -123,8 +123,8 @@ This index is written from the libraries' declarations and from the title of eac
 
 | Library | Stratum | Alias | What it gives |
 |---|---|---|---|
-| [`bigint`](bigint/README.md) | substrate | — | natural numbers without bound |
-| [`fpa`](fpa/README.md) | substrate | — | floating-point arithmetic |
+| [`big_integers`](big_integers/README.md) | substrate | `bigint` | natural numbers without bound |
+| [`floating_point_arithmetic`](floating_point_arithmetic/README.md) | substrate | `fpa` | floating-point arithmetic |
 | [`numbers`](numbers/README.md) | substrate | — | named mathematical constants |
 | [`certified`](certified/README.md) | M2 | — | real numbers known by an enclosure |
 | [`complex`](complex/README.md) | M2 | — | K[i] over a ring or a number type |
@@ -145,15 +145,15 @@ This index is written from the libraries' declarations and from the title of eac
 | Library | Stratum | Alias | What it gives |
 |---|---|---|---|
 | [`mdarray`](mdarray/README.md) | substrate | — | multidimensional arrays and the index notation |
-| [`linear`](linear/README.md) | M3, generic | — | Kⁿ and the matrices over any field |
+| [`linear_algebra`](linear_algebra/README.md) | M3, generic | — | Kⁿ and the matrices over any field |
 
 ### Analysis
 
 | Library | Stratum | Alias | What it gives |
 |---|---|---|---|
-| [`elementary`](elementary/README.md) | M4 | — | correctly rounded elementary functions |
+| [`elementary_functions`](elementary_functions/README.md) | M4 | — | correctly rounded elementary functions |
 | [`measure_theory`](measure_theory/README.md) | M4, generic | `meas` | measures on the line with exact masses |
-| [`special`](special/README.md) | M4 | — | special functions with published bounds |
+| [`special_functions`](special_functions/README.md) | M4 | — | special functions with published bounds |
 
 ### Probability
 

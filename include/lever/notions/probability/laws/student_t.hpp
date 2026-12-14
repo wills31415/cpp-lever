@@ -38,14 +38,14 @@
 
 #include <lever/notions/core/approximate.hpp>
 #include <lever/notions/core/contract.hpp>
-#include <lever/notions/fpa/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
 #include <lever/notions/probability/detail/arithmetic.hpp>
 #include <lever/notions/probability/detail/beta.hpp>
 #include <lever/notions/probability/detail/exact.hpp>
 #include <lever/notions/probability/detail/gamma.hpp>
 #include <lever/notions/probability/law.hpp>
 #include <lever/notions/sets/interval.hpp>
-#include <lever/notions/special/beta.hpp>
+#include <lever/notions/special_functions/beta.hpp>
 #include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
@@ -66,7 +66,7 @@ public:
     };
 
     constexpr explicit student_t(parameters q) : nu_(q.degrees_of_freedom), variate_() {
-        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
+        floating_point_arithmetic::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(q.degrees_of_freedom >= 0x1p-1021 && probability::detail::is_finite(q.degrees_of_freedom));
         variate_ = probability::detail::gamma_variate(half_nu());
     }
@@ -224,14 +224,14 @@ public:
 private:
     friend struct probability::detail::law_access;
 
-    constexpr double half_nu() const noexcept { return fpa::detail::unfused_mul(nu_, 0.5); }
+    constexpr double half_nu() const noexcept { return floating_point_arithmetic::detail::unfused_mul(nu_, 0.5); }
 
     // Z/√(W/h), W of Γ(h, 1): V/ν = 2W/(2h).
     template <class G>
     constexpr double sample(G& g, approximate_t) const {
         double const z = probability::detail::standard_normal(g);
         double const w = variate_.draw(g);
-        return z / special::detail::sqrt_of(w / half_nu());
+        return z / special_functions::detail::sqrt_of(w / half_nu());
     }
 
     // log f(t) = lgamma(h + ½) − lgamma(h) − ½ log(νπ) − (h + ½) log1p(t²/ν), h = ν/2.

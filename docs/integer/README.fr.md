@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/integer/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/integer/README.md sha256:5f50b52f8d93 -->
+<!-- translation-of: docs/integer/README.md sha256:9efa4edc682f -->
 
 Strate M2. En-tête `<lever/integer>`, cible CMake `lever::integer`.
 Exemple : [`examples/integer/factorial.cpp`](../../examples/integer/factorial.cpp).
@@ -10,7 +10,7 @@ Exemple : [`examples/integer/factorial.cpp`](../../examples/integer/factorial.cp
 ## `lever::integer` — `notions/integer/integer.hpp`
 
 Les entiers sans borne : chaque opération rend la vraie valeur (charte §4.6). Signe et grandeur (un
-`bigint::natural`) ; zéro n'est jamais négatif. Régulier, `constexpr` partout où le substrat l'est ; un
+`big_integers::natural`) ; zéro n'est jamais négatif. Régulier, `constexpr` partout où le substrat l'est ; un
 anneau commutatif par adhésion explicite (`lever::commutative_ring<lever::integer>`).
 
 ```cpp

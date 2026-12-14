@@ -46,7 +46,7 @@ cannot show code that fails.
 |---|---|---|
 | exact | `integer`, `rational`, `modular`, `complex` over them, `polynomial`, matrices over a field | `1/3_q + 1/3_q + 1/3_q == 1` |
 | exact (computable) | `real`: every read is correctly rounded, or `lever::undecidable` | `static_cast<double>(sqrt(real(2)))` |
-| correctly rounded | `elementary` on `float` and `double`; complex `abs`, `arg`, `pow(z, n)` | `lever::exp(1.0)`, the same bits everywhere |
+| correctly rounded | `elementary_functions` on `float` and `double`; complex `abs`, `arg`, `pow(z, n)` | `lever::exp(1.0)`, the same bits everywhere |
 | certified | `certified<F>`: an enclosure of the exact value | `lever::sin(certified<double>(1))` |
 | approximate, on request | `lever::approximate`: within a published bound | `lever::erf(x, lever::approximate)` |
 

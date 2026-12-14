@@ -43,14 +43,14 @@
 
 #include <lever/notions/core/approximate.hpp>
 #include <lever/notions/core/contract.hpp>
-#include <lever/notions/fpa/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
 #include <lever/notions/probability/detail/arithmetic.hpp>
 #include <lever/notions/probability/detail/exact.hpp>
 #include <lever/notions/probability/detail/gamma.hpp>
 #include <lever/notions/probability/law.hpp>
 #include <lever/notions/sets/infinity.hpp>
 #include <lever/notions/sets/interval.hpp>
-#include <lever/notions/special/incomplete_gamma.hpp>
+#include <lever/notions/special_functions/incomplete_gamma.hpp>
 #include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
@@ -72,7 +72,7 @@ public:
     };
 
     constexpr explicit gamma(parameters q) : shape_(q.shape), rate_(q.rate), variate_() {
-        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
+        floating_point_arithmetic::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(q.shape > 0 && probability::detail::is_finite(q.shape) && q.rate > 0 && probability::detail::is_finite(q.rate));
         variate_ = probability::detail::gamma_variate(shape_);
     }

@@ -3,7 +3,7 @@
 // as the same operation on the values, bit for bit; the Monte Carlo mean, the same bits in any order;
 // lever::equal and lever::not_equal, the events {X = Y} and {X ≠ Y}; what is refused at compile time.
 #include <lever/probability>
-#include <lever/special> // the special functions on families: refused on variables
+#include <lever/special_functions> // the special functions on families: refused on variables
 
 #include "../support/check.hpp"
 
@@ -63,7 +63,7 @@ int main() {
         proba::outcome const w(omega, g);
         double const x = X(w), u = U(w, lever::approximate); // the uniform law over double: approximate draws
         LEVER_TEST_CHECK(std::bit_cast<std::uint64_t>(Z(w)) == std::bit_cast<std::uint64_t>(lever::exp(x) / (1.0 + lever::exp(x))));
-        double const l = lever::log1p(u) + lever::atan2(x, u) - lever::fpa::detail::unfused_mul(lever::pow(u, 2.5), lever::sin(x));
+        double const l = lever::log1p(u) + lever::atan2(x, u) - lever::floating_point_arithmetic::detail::unfused_mul(lever::pow(u, 2.5), lever::sin(x));
         LEVER_TEST_CHECK(std::bit_cast<std::uint64_t>(L(w, lever::approximate)) == std::bit_cast<std::uint64_t>(l));
         LEVER_TEST_CHECK(A(w) == (x > 0.0) && Y(w) == (x > 0.0 ? x : 0.0) && W(w, lever::approximate) == (x < u ? 1.0 : u));
         LEVER_TEST_CHECK(((X > 0.0) || !(X > 0.0))(w) && !((X > 0.0) && (X <= 0.0))(w)); // Ω and ∅

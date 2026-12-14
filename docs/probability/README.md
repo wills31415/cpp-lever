@@ -1,7 +1,7 @@
 # `probability` — laws and random variables
 
 Stratum M5. Header `<lever/probability>`, CMake target `lever::probability` (it uses
-`random`). Namespace `lever::probability`. Example: [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp).
+`random`). Namespace `lever::probability` (alias `proba`). Example: [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp).
 
 ## Laws — `lever::probability::laws`
 
@@ -81,7 +81,7 @@ double const p = proba::mean(A, g, 100000, lever::approximate);   // P(X > 0), b
 - **Functions**: `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sin`, `cos`, `tan`, `atan`;
   `atan2` and `pow` of two variables or with a constant; on variables of floating-point values, each
   value correctly rounded as on numbers. A variable defines the protocol `lever_map` of
-  `notions/core/pointwise.hpp` (S53), so every function of `elementary` applies to it; the special
+  `notions/core/pointwise.hpp` (S53), so every function of `elementary_functions` applies to it; the special
   functions, approximate, are refused (their tag could not reach the evaluation).
 - **Events**: `<`, `<=`, `>`, `>=` give events, combined by `&&`, `||`, `!`; the events {X = Y} and
   {X ≠ Y} are named, `lever::equal(X, Y)` and `lever::not_equal(X, Y)`, Y a variable or a constant;

@@ -10,13 +10,14 @@
 // 985–1003). Wide contract; cost: at most 12 modular exponentiations, O(12 · 64) products of words.
 #pragma once
 
-#include <lever/notions/bigint/word.hpp>
+#include <lever/notions/big_integers/word.hpp>
 
 #include <cstdint>
 
 namespace lever {
 
 namespace detail {
+namespace bigint = big_integers;
 
 // a · b mod n, for a, b < n: in one word when the product fits (n ≤ 2^32), on a double word
 // otherwise (the quotient fits in a word: a · b < n² < n · 2^64).

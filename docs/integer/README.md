@@ -6,7 +6,7 @@ Example: [`examples/integer/factorial.cpp`](../../examples/integer/factorial.cpp
 ## `lever::integer` — `notions/integer/integer.hpp`
 
 The integers without bound: every operation returns the true value (charter §4.6). Sign and
-magnitude (a `bigint::natural`); zero is never negative. Regular, `constexpr` wherever the substrate
+magnitude (a `big_integers::natural`); zero is never negative. Regular, `constexpr` wherever the substrate
 is; a commutative ring by explicit opt-in (`lever::commutative_ring<lever::integer>`).
 
 ```cpp

@@ -4699,3 +4699,43 @@ clashes with `std::mt19937`).
    `proba` (`probability`) — the examples and the tests wrote `prob`, a drift of the refoundation
    from the alias decided earlier, corrected here.
 
+## S74 — The name of a library, in whole words; five libraries renamed (2026-12-14, decided by the user)
+
+**Why.** Third rule on names, after the namespaces (S72) and the aliases (S73). The repository this
+one refounds had decided it: the name says what the library holds — its main type in the
+singular, a collection in the plural, or the name of its field —, in whole words, an abbreviation
+only on a closed list (a name that dominates the literature and has one meaning in scientific
+computing). Nineteen of the twenty-four libraries followed both rules. Five did not, named at the
+transplant of the skeleton with no decision on each: three adjectives standing for their field
+(`linear`, `elementary`, `special`) and two abbreviations outside the list (`fpa`, `bigint`).
+
+**Decided with the user**: the two rules are taken over, and the five are renamed — whole words
+are longer, and a namespace has its alias.
+
+| Was | Is | Its namespace |
+|---|---|---|
+| `linear` | `linear_algebra` | none: `lever::vector`, `lever::matrix` |
+| `elementary` | `elementary_functions` | none: `lever::exp`… |
+| `special` | `special_functions` | none: `lever::erf`… |
+| `fpa` | `floating_point_arithmetic` | `lever::floating_point_arithmetic`, alias `fpa` |
+| `bigint` | `big_integers` | `lever::big_integers`, alias `bigint` |
+
+1. **What is renamed**: the header (`<lever/linear_algebra>`), the target, the directories of the
+   notions, of the tests, of the examples and of the documentation, the two namespaces, and the
+   private namespaces that bore the name of a library (`lever::elementary_functions::detail`).
+   Set aside: keeping the five as choices of this repository (an adjective where it names its
+   field without ambiguity, a longer closed list).
+2. **Inside the headers**, where no user is there to define an alias: a use of
+   `floating_point_arithmetic` or of `big_integers` that stands in a `detail` namespace keeps the
+   short form, through a private alias declared at the head of that namespace (`namespace fpa =
+   floating_point_arithmetic;`, as the earlier repository did); elsewhere the namespace is written
+   in full. The alias is never visible in `lever::`.
+3. **Not renamed**: the macros (`LEVER_FPA_PROTECTED_BEGIN`: internal names, prefixed as charter
+   §4.8 asks), the scripts of `tools/references/` (`fpa.py`: names of tools), the namespaces of
+   the reference vectors of the tests.
+4. **The closed list** of abbreviations holds `mdarray` today; `ode`, `pde` and `sde` were on the
+   earlier one, to confirm when their libraries are written. The name of each future library is
+   decided with the user when it is written, as its alias is (S73).
+
+The three rules are in the charter (§5, "Names").
+

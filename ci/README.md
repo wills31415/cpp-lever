@@ -69,7 +69,7 @@ job, blocking) fails when the two disagree; `--write` writes it.
 what it includes itself, and what it reaches through its dependencies may grow with no change of its
 own declaration. For the declarations of the pull request against those of `origin/main`, the step
 summary lists every library that reaches a library it did not reach, and the dependencies that bring
-it — "`rational` now reaches `fpa` (through `integer`)" —, or says that none does.
+it — "`rational` now reaches `floating_point_arithmetic` (through `integer`)" —, or says that none does.
 
 ## Compile budget
 
@@ -95,7 +95,7 @@ measurement. The median compile time is recorded elsewhere (§7.3).
 
 Each family of reference vectors (charter §2.2) has a generator `tools/references/<family>.py`
 (deterministic: counter-based streams of a fixed seed) that writes a committed C++ header the tests
-read, for example `tests/bigint/vectors.hpp` from Python's arbitrary-precision `int`. With `--check`,
+read, for example `tests/big_integers/vectors.hpp` from Python's arbitrary-precision `int`. With `--check`,
 a generator regenerates in memory and exits 1 if the committed file differs. The References job runs
 `--check` for the generators a PR concerns (`ci/project/references.sh`: those whose script or
 generated files it changes, every one for an unknown path, a change under `tools/references/` or a run
@@ -128,7 +128,7 @@ entry whose conflict no longer exists fails the job.
   whose include closure meets the change; a job with nothing to test still exists and ends at once.
 - Within a job: the tests a PR adds or changes run 5 more times, as many at a time as in the first
   pass (flaky tests show up before the merge); the floating-point option tests (§4.1: the refusals of the detectable options, and the
-  fpa tests built a second time under Clang's undetectable ones) run in the Release jobs of the
+  floating_point_arithmetic tests built a second time under Clang's undetectable ones) run in the Release jobs of the
   latest versions only (§7.8), and the second build is not made elsewhere.
 - No hidden input: explicit versions, declared properties, pinned images (Linux); the provider
   images of macOS and Windows cannot be pinned (declared limit).

@@ -44,13 +44,13 @@
 
 #include <lever/notions/core/approximate.hpp>
 #include <lever/notions/core/contract.hpp>
-#include <lever/notions/fpa/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
 #include <lever/notions/probability/detail/arithmetic.hpp>
 #include <lever/notions/probability/detail/exact.hpp>
 #include <lever/notions/probability/detail/gamma.hpp>
 #include <lever/notions/probability/law.hpp>
 #include <lever/notions/sets/interval.hpp>
-#include <lever/notions/special/beta.hpp>
+#include <lever/notions/special_functions/beta.hpp>
 #include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
@@ -172,24 +172,24 @@ public:
         if (probability::detail::is_nan(x)) {
             return x;
         }
-        return x <= 0 ? 0.0 : x >= 1 ? 1.0 : special::detail::ibeta(a_, b_, x);
+        return x <= 0 ? 0.0 : x >= 1 ? 1.0 : special_functions::detail::ibeta(a_, b_, x);
     }
     // 1 − I_x(α, β), without cancellation.
     constexpr double ccdf(double x, approximate_t) const noexcept {
         if (probability::detail::is_nan(x)) {
             return x;
         }
-        return x <= 0 ? 1.0 : x >= 1 ? 0.0 : special::detail::ibetac(a_, b_, x);
+        return x <= 0 ? 1.0 : x >= 1 ? 0.0 : special_functions::detail::ibetac(a_, b_, x);
     }
 
     constexpr double quantile(double p, approximate_t) const {
         LEVER_PRE(p >= 0 && p <= 1);
-        return special::detail::ibeta_inv(a_, b_, p);
+        return special_functions::detail::ibeta_inv(a_, b_, p);
     }
     // The x with P(X > x) = q, without forming 1 − q.
     constexpr double cquantile(double q, approximate_t) const {
         LEVER_PRE(q >= 0 && q <= 1);
-        return special::detail::ibetac_inv(a_, b_, q);
+        return special_functions::detail::ibetac_inv(a_, b_, q);
     }
 
     friend constexpr bool operator==(beta const& u, beta const& v) noexcept { return u.a_ == v.a_ && u.b_ == v.b_; }
@@ -244,7 +244,7 @@ private:
         }
         double const first = first_.draw_log(g);
         double const second = second_.draw_log(g);
-        return 1 / (1 + special::detail::exp_of(second - first));
+        return 1 / (1 + special_functions::detail::exp_of(second - first));
     }
 
     struct exponent_and_factor {
@@ -311,7 +311,7 @@ private:
     }
 
     static constexpr parameters const& checked(parameters const& q) {
-        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
+        floating_point_arithmetic::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(q.alpha > 0 && probability::detail::is_finite(q.alpha) && q.beta > 0 && probability::detail::is_finite(q.beta));
         return q;
     }

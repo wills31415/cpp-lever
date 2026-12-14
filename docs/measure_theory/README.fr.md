@@ -2,10 +2,10 @@
 
 > Traduction française de [`docs/measure_theory/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/measure_theory/README.md sha256:ab34199710e9 -->
+<!-- translation-of: docs/measure_theory/README.md sha256:769ad1878495 -->
 
 Strate M4, générique. En-tête `<lever/measure_theory>`, cible CMake `lever::measure_theory`.
-Espace de noms `lever::measure_theory`.
+Espace de noms `lever::measure_theory` (alias `meas`).
 Exemple : [`examples/measure_theory/measures.cpp`](../../examples/measure_theory/measures.cpp).
 
 Une mesure μ sur les boréliens de la droite (la droite réelle, ou ℤ pour un ordre discret) est

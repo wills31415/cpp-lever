@@ -6,7 +6,7 @@
 """Reference vectors of lever::matrix, computed with SymPy's matrices over QQ and GF(p), an
 independent implementation (charter §2.2).
 
-    uv run tools/references/matrices.py           write tests/linear/matrix_vectors.hpp
+    uv run tools/references/matrices.py           write tests/linear_algebra/matrix_vectors.hpp
     uv run tools/references/matrices.py --check   regenerate in memory and compare with the committed
                                                   file (exit 1 if it differs); run by the CI's
                                                   References job
@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from integer import Stream  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-OUTPUT = ROOT / "tests" / "linear" / "matrix_vectors.hpp"
+OUTPUT = ROOT / "tests" / "linear_algebra" / "matrix_vectors.hpp"
 PRIMES = [7, (1 << 61) - 1]
 
 

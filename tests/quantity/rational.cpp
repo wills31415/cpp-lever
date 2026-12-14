@@ -1,7 +1,7 @@
 // Physical quantities over lever::rational: exact physics with order, and every conversion with a
 // rational factor exact and implicit (km → m and m → km, minutes and hours, eV → J); a vector of ℚ³ as
 // the value of a velocity (S36: the unit outside).
-#include <lever/linear>
+#include <lever/linear_algebra>
 #include <lever/quantity>
 #include <lever/rational>
 

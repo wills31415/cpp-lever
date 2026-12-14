@@ -15,16 +15,16 @@ with mpmath, an independent arbitrary-precision implementation (charter §2.2, r
 helpers shared with the elementary functions (formats, exact rounding, counter-based streams) come
 from tools/references/elementary.py, next to this file. Files:
 
-    include/lever/notions/special/detail/error_function_tables.hpp   constants and tables of erf, erfc and
+    include/lever/notions/special_functions/detail/error_function_tables.hpp   constants and tables of erf, erfc and
                                                              their inverses
-    include/lever/notions/special/detail/gamma_tables.hpp            constants and tables of lgamma, tgamma
+    include/lever/notions/special_functions/detail/gamma_tables.hpp            constants and tables of lgamma, tgamma
                                                              and digamma
-    include/lever/notions/special/detail/incomplete_gamma_tables.hpp constants, lgamma(1 + a) and Temme's
+    include/lever/notions/special_functions/detail/incomplete_gamma_tables.hpp constants, lgamma(1 + a) and Temme's
                                                              expansion (incomplete gamma and beta)
-    include/lever/notions/special/detail/bessel_tables.hpp           Debye's polynomials (I_ν)
-    tests/special/vectors.hpp                                reference vectors of the functions of
+    include/lever/notions/special_functions/detail/bessel_tables.hpp           Debye's polynomials (I_ν)
+    tests/special_functions/vectors.hpp                                reference vectors of the functions of
                                                              one argument, as bit patterns
-    tests/special/parametric_vectors.hpp                     reference vectors of the functions of
+    tests/special_functions/parametric_vectors.hpp                     reference vectors of the functions of
                                                              several arguments (incomplete gamma,
                                                              beta, I_ν)
 
@@ -69,12 +69,12 @@ import elementary as ef
 from elementary import BINARY32, BINARY64, Format, from_mpf, hexd, nearest, round_dyadic
 
 ROOT = Path(__file__).resolve().parents[2]
-ERROR_FUNCTION_TABLES = ROOT / "include" / "lever" / "notions" / "special" / "detail" / "error_function_tables.hpp"
-GAMMA_TABLES = ROOT / "include" / "lever" / "notions" / "special" / "detail" / "gamma_tables.hpp"
-INCOMPLETE_GAMMA_TABLES = ROOT / "include" / "lever" / "notions" / "special" / "detail" / "incomplete_gamma_tables.hpp"
-BESSEL_TABLES = ROOT / "include" / "lever" / "notions" / "special" / "detail" / "bessel_tables.hpp"
-VECTORS = ROOT / "tests" / "special" / "vectors.hpp"
-PARAMETRIC_VECTORS = ROOT / "tests" / "special" / "parametric_vectors.hpp"
+ERROR_FUNCTION_TABLES = ROOT / "include" / "lever" / "notions" / "special_functions" / "detail" / "error_function_tables.hpp"
+GAMMA_TABLES = ROOT / "include" / "lever" / "notions" / "special_functions" / "detail" / "gamma_tables.hpp"
+INCOMPLETE_GAMMA_TABLES = ROOT / "include" / "lever" / "notions" / "special_functions" / "detail" / "incomplete_gamma_tables.hpp"
+BESSEL_TABLES = ROOT / "include" / "lever" / "notions" / "special_functions" / "detail" / "bessel_tables.hpp"
+VECTORS = ROOT / "tests" / "special_functions" / "vectors.hpp"
+PARAMETRIC_VECTORS = ROOT / "tests" / "special_functions" / "parametric_vectors.hpp"
 SEED = 0x4C45_5645_525F_5346            # fixed: "LEVER_SF"
 GENERATOR = "tools/references/special.py"
 
@@ -111,7 +111,7 @@ def table_header(what: str, use: str) -> str:
             f"// CI's References job checks that this file is what it writes. {use}\n"
             "// Every double is the exact value rounded to nearest; a pair (hi, lo) is a double-double\n"
             "// value, hi + lo within 2^-106 of the exact value.\n"
-            "#pragma once\n\nnamespace lever::special::detail {\n\n")
+            "#pragma once\n\nnamespace lever::special_functions::detail {\n\n")
 
 
 def row(values) -> str:
@@ -177,7 +177,7 @@ def erfc_inverse(z):
 
 def error_function_tables() -> str:
     out = [table_header("Constants and tables of erf, erfc, erf_inv and erfc_inv",
-                        "Their use: <lever/notions/special/error_function.hpp>.")]
+                        "Their use: <lever/notions/special_functions/error_function.hpp>.")]
     with mp.workprec(256):
         hi, lo = double_double(2 / mp.sqrt(mp.pi))
         out.append(f"inline constexpr double two_over_sqrt_pi_hi = {hexd(hi)};\n")
@@ -209,7 +209,7 @@ def error_function_tables() -> str:
         out.append(row(values) + f" // c = {c}\n")
     out.append("};\n\n")
     out.append(erf_inverse_tables())
-    out.append("} // namespace lever::special::detail\n")
+    out.append("} // namespace lever::special_functions::detail\n")
     return "".join(out)
 
 
@@ -276,7 +276,7 @@ def digamma_root():
 
 def gamma_tables() -> str:
     out = [table_header("Constants and tables of lgamma, tgamma and digamma",
-                        "Their use: <lever/notions/special/gamma.hpp>.")]
+                        "Their use: <lever/notions/special_functions/gamma.hpp>.")]
     with mp.workprec(256):
         for name, v in (("log_pi", mp.log(mp.pi)), ("half_log_two_pi", mp.log(2 * mp.pi) / 2)):
             hi, lo = double_double(v)
@@ -350,7 +350,7 @@ def gamma_tables() -> str:
         out.append("// relatively).\n")
         out.append("inline constexpr double digamma_asymptotic[] = {\n")
         out += [f"    {hexd(nearest(mp.bernoulli(2 * j) / (2 * j)))},\n" for j in range(1, DIGAMMA_ASYMPTOTIC_TERMS + 1)]
-        out.append("};\n\n} // namespace lever::special::detail\n")
+        out.append("};\n\n} // namespace lever::special_functions::detail\n")
     return "".join(out)
 
 
@@ -432,7 +432,7 @@ def fraction_value(v: Fraction):
 
 def incomplete_gamma_tables() -> str:
     out = [table_header("Constants and tables of the incomplete gamma and beta functions and of Loader's\n// decomposition",
-                        "Their use: <lever/notions/special/incomplete_gamma.hpp>, <lever/notions/special/beta.hpp>,\n// <lever/notions/special/detail/loader.hpp>.")]
+                        "Their use: <lever/notions/special_functions/incomplete_gamma.hpp>, <lever/notions/special_functions/beta.hpp>,\n// <lever/notions/special_functions/detail/loader.hpp>.")]
     with mp.workprec(256):
         for name, v in (("one_twelfth", mpf(1) / 12), ("inv_sqrt_two_pi", 1 / mp.sqrt(2 * mp.pi)),
                         ("inv_sqrt_pi", 1 / mp.sqrt(mp.pi)), ("sqrt_two", mp.sqrt(2))):
@@ -480,7 +480,7 @@ def incomplete_gamma_tables() -> str:
         for k in range(1, TEMME_TERMS + 1):
             values = [nearest(fraction_value(v)) for v in c[k][:degrees[k] + 1]] + [0.0] * (width - degrees[k] - 1)
             out.append(row(values) + "\n")
-        out.append("};\n\n} // namespace lever::special::detail\n")
+        out.append("};\n\n} // namespace lever::special_functions::detail\n")
     return "".join(out)
 
 
@@ -520,7 +520,7 @@ def bessel_tables() -> str:
                     for t in [i / mpf(400) for i in range(401)])
         rest = worst / mpf(BESSEL_DEBYE_FROM) ** BESSEL_DEBYE_TERMS
         assert rest < mpf(2) ** -112, rest
-        out = [table_header("Tables of the modified Bessel function I_ν", "Their use: <lever/notions/special/bessel.hpp>."),
+        out = [table_header("Tables of the modified Bessel function I_ν", "Their use: <lever/notions/special_functions/bessel.hpp>."),
                f"inline constexpr double bessel_debye_from = {BESSEL_DEBYE_FROM};\n",
                f"inline constexpr int bessel_debye_terms = {BESSEL_DEBYE_TERMS};\n",
                f"inline constexpr double bessel_hankel_from = {BESSEL_HANKEL_FROM};\n\n",
@@ -531,7 +531,7 @@ def bessel_tables() -> str:
             for j in range(k + 1):
                 c = u[k].get(k + 2 * j, 0)
                 out.append(row(double_double(fraction_value(c)) if c != 0 else (0.0, 0.0)) + "\n")
-        out.append("};\n\n} // namespace lever::special::detail\n")
+        out.append("};\n\n} // namespace lever::special_functions::detail\n")
     return "".join(out)
 
 

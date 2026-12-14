@@ -42,9 +42,9 @@
 
 #include <lever/notions/core/approximate.hpp>
 #include <lever/notions/core/contract.hpp>
-#include <lever/notions/fpa/accumulator.hpp>
-#include <lever/notions/fpa/environment.hpp>
-#include <lever/notions/fpa/representation.hpp>
+#include <lever/notions/floating_point_arithmetic/accumulator.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/representation.hpp>
 #include <lever/notions/generators/philox4x64.hpp>
 #include <lever/notions/probability/law.hpp>
 #include <lever/notions/random/uniform.hpp>
@@ -184,6 +184,7 @@ template <class L>
 struct detail::is_random_variable<variable<L>> : std::true_type {};
 
 namespace detail {
+namespace fpa = floating_point_arithmetic;
 
 // The operations of expressions.
 struct op_plus {
@@ -561,7 +562,7 @@ template <class X, class G>
                                              std::integral<typename X::value_type>)
 double mean(X const& x, G const& g, std::uint64_t n, approximate_t) {
     LEVER_PRE(n > 0);
-    fpa::detail::long_accumulator total;
+    floating_point_arithmetic::detail::long_accumulator total;
     for (std::uint64_t i = 0; i < n; ++i) {
         auto stream = g.substream(i);
         if constexpr (requires { x(stream); }) {

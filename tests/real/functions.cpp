@@ -2,9 +2,9 @@
 // f(x), against tools/references/real.py (mpmath, rank 1), for exp, exp2, expm1, log, log2, log10,
 // log1p, sin, cos, tan, asin, acos, atan, atan2, pow, sinh, cosh, tanh, asinh, acosh and atanh, and
 // of whole expressions rounded once; against the
-// correctly rounded functions on double (<lever/elementary>, another algorithm, rank 2) at large
+// correctly rounded functions on double (<lever/elementary_functions>, another algorithm, rank 2) at large
 // arguments; exact values, compositions and domains.
-#include <lever/elementary>
+#include <lever/elementary_functions>
 #include <lever/real>
 #include <lever/rational>
 

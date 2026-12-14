@@ -1,6 +1,6 @@
 // Every operation of lever::rational against the reference vectors of Python's fractions.Fraction
 // (tools/references/rational.py, charter §2.2): exact equality, bit for bit for floating point.
-#include <lever/notions/bigint/text.hpp>
+#include <lever/notions/big_integers/text.hpp>
 #include <lever/rational>
 #include <lever/notions/rational/text.hpp>
 
@@ -24,7 +24,7 @@ integer parse_integer(std::string_view text) {
     if (negative) {
         text.remove_prefix(1);
     }
-    auto const magnitude = lever::bigint::from_hex(text);
+    auto const magnitude = lever::big_integers::from_hex(text);
     if (!magnitude) {
         std::fprintf(stderr, "invalid vector: %.*s\n", static_cast<int>(text.size()), text.data());
         ++lever::test::failures;

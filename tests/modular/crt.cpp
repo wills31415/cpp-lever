@@ -1,6 +1,6 @@
 // lever::crt against SymPy's solve_congruence (tools/references/modular.py): coprime and non-coprime
 // moduli, systems without a solution, negative residues, moduli of several words, the empty system.
-#include <lever/notions/bigint/text.hpp>
+#include <lever/notions/big_integers/text.hpp>
 #include <lever/notions/modular/crt.hpp>
 
 #include "../support/check.hpp"
@@ -21,7 +21,7 @@ integer parse(std::string_view text) {
     if (negative) {
         text.remove_prefix(1);
     }
-    auto const magnitude = lever::bigint::from_hex(text);
+    auto const magnitude = lever::big_integers::from_hex(text);
     if (!magnitude) {
         ++lever::test::failures;
         return integer();

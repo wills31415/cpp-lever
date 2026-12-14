@@ -24,9 +24,9 @@
 #pragma once
 
 #include <lever/notions/core/approximate.hpp>
-#include <lever/notions/bigint/word.hpp>
+#include <lever/notions/big_integers/word.hpp>
 #include <lever/notions/core/contract.hpp>
-#include <lever/notions/fpa/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
 #include <lever/notions/measure_theory/extended.hpp>
 #include <lever/notions/probability/detail/arithmetic.hpp>
 #include <lever/notions/probability/detail/discrete.hpp>
@@ -69,7 +69,7 @@ public:
     };
 
     constexpr explicit discrete_uniform(parameters q) : low_(q.lower), high_(q.upper) {
-        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
+        floating_point_arithmetic::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(q.lower <= q.upper);
     }
 
@@ -145,9 +145,9 @@ public:
         int const s = biased == 0 ? 1074 : 1075 - biased; // p = m 2^−s, s > 0
         // m n, n = span + 1 ≤ 2^64: {low, high} words.
         std::uint64_t const span_value = span();
-        bigint::detail::double_word product{0, m}; // n = 2^64
+        big_integers::detail::double_word product{0, m}; // n = 2^64
         if (span_value != ~std::uint64_t{0}) {
-            product = bigint::detail::multiply(m, span_value + 1);
+            product = big_integers::detail::multiply(m, span_value + 1);
         }
         // ⌈m n 2^−s⌉ ≥ 1 (p > 0).
         std::uint64_t whole = 0;

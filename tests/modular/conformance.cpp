@@ -3,7 +3,7 @@
 // and double-word products), the zero ring. Kⁿ over 𝔽ₚ is a vector space (S36: a construction of
 // modules over a construction of rings).
 #include <lever/notions/algebra/conformance.hpp>
-#include <lever/linear>
+#include <lever/linear_algebra>
 #include <lever/modular>
 
 #include "../support/check.hpp"

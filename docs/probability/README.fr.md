@@ -2,10 +2,10 @@
 
 > Traduction française de [`docs/probability/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/probability/README.md sha256:1edd05164557 -->
+<!-- translation-of: docs/probability/README.md sha256:5190ef961f92 -->
 
 Strate M5. En-tête `<lever/probability>`, cible CMake `lever::probability` (elle
-utilise `random`). Espace de noms `lever::probability`. Exemple : [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp).
+utilise `random`). Espace de noms `lever::probability` (alias `proba`). Exemple : [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp).
 
 ## Lois — `lever::probability::laws`
 
@@ -87,7 +87,7 @@ double const p = proba::mean(A, g, 100000, lever::approximate);   // P(X > 0), p
 - **Fonctions** : `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sin`, `cos`, `tan`, `atan` ;
   `atan2` et `pow` de deux variables ou avec une constante ; sur des variables à valeurs flottantes,
   chaque valeur correctement arrondie comme sur les nombres. Une variable définit le protocole
-  `lever_map` de `notions/core/pointwise.hpp` (S53), si bien que toute fonction d'`elementary` s'y
+  `lever_map` de `notions/core/pointwise.hpp` (S53), si bien que toute fonction d'`elementary_functions` s'y
   applique ; les fonctions spéciales, approchées, sont refusées (leur étiquette ne pourrait pas
   atteindre l'évaluation).
 - **Événements** : `<`, `<=`, `>`, `>=` donnent des événements, combinés par `&&`, `||`, `!` ; les

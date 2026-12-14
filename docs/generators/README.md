@@ -1,7 +1,7 @@
 # `generators` — sources of random bits
 
 Substrate. Header `<lever/generators>`, CMake target `lever::generators` (it uses
-`bigint`). Namespace `lever::generators`.
+`big_integers`). Namespace `lever::generators`.
 Example: [`examples/generators/substreams.cpp`](../../examples/generators/substreams.cpp).
 
 Each generator is entirely specified, hence the **same words on every platform, compiler and option

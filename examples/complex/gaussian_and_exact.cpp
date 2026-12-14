@@ -3,7 +3,7 @@
 // as the test example.complex.gaussian_and_exact; it returns nonzero if a result differs.
 
 #include <lever/complex>
-#include <lever/elementary>
+#include <lever/elementary_functions>
 #include <lever/integer>
 #include <lever/modular>
 #include <lever/rational>

@@ -1,7 +1,7 @@
 // The elementary functions on real numbers (design/decisions.md S17, S53): lever::exp(x) is the real
 // number e^x, kept as a node of x's graph and evaluated at the precision a read asks for; likewise
 // exp2, expm1, log, log2, log10, log1p, pow, sin, cos, tan, asin, acos, atan, atan2, sinh, cosh,
-// tanh, asinh, acosh and atanh, with the names of <lever/elementary>. And the named constants of
+// tanh, asinh, acosh and atanh, with the names of <lever/elementary_functions>. And the named constants of
 // <lever/numbers> as reals: lever::numbers::pi_v<lever::real>, e_v, ln2_v…
 //
 //     using lever::real;
@@ -33,8 +33,8 @@
 // read is then lever::undecidable).
 //
 // Part of <lever/real> (S53): the kernels compute on the balls of lever::real and use nothing of
-// lever/elementary, so a real comes with its functions, as std::complex with its exp; with
-// <lever/elementary> too, the overloads of both apply side by side.
+// lever/elementary_functions, so a real comes with its functions, as std::complex with its exp; with
+// <lever/elementary_functions> too, the overloads of both apply side by side.
 #pragma once
 
 #include <lever/notions/numbers/constants.hpp>

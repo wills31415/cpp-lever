@@ -2,7 +2,7 @@
 // floating-point numbers F (float or double), closed (charter §4.6) and guaranteed "certified"
 // (charter §2.2): every operation returns an enclosure that contains the exact result of the
 // operation on every real number of its operands' enclosures. Bounds are rounded outward with the
-// directed rounding of fpa, never through the processor's rounding mode: the same bits everywhere
+// directed rounding of floating_point_arithmetic, never through the processor's rounding mode: the same bits everywhere
 // (charter R3), in constant evaluation too.
 //
 //     using lever::certified;
@@ -53,16 +53,16 @@
 // [−1, 1] is [−1, 1], not [0, 1]. Hence certified<F> does not adhere to the field structure, and its
 // equality is three-valued (design/decisions.md S14).
 //
-// Charter §4.1: a protected region (lever/fpa/environment.hpp), and every operation that computes
+// Charter §4.1: a protected region (lever/notions/floating_point_arithmetic/environment.hpp), and every operation that computes
 // refuses to run in an environment that flushes subnormals to zero.
 #pragma once
 
 #include <lever/notions/core/contract.hpp>
 #include <lever/notions/core/outside_domain.hpp>
 #include <lever/notions/core/reducers.hpp>
-#include <lever/notions/fpa/environment.hpp>
-#include <lever/notions/fpa/representation.hpp>
-#include <lever/notions/fpa/rounding.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/representation.hpp>
+#include <lever/notions/floating_point_arithmetic/rounding.hpp>
 #include <lever/notions/integer/integer.hpp>
 #include <lever/notions/logic/tribool.hpp>
 #include <lever/notions/logic/undecidable.hpp>
@@ -80,10 +80,11 @@ LEVER_FPA_PROTECTED_BEGIN
 
 namespace lever {
 
-template <fpa::binary_format F>
+template <floating_point_arithmetic::binary_format F>
 class certified;
 
 namespace detail {
+namespace fpa = floating_point_arithmetic;
 
 // The exact real numbers that enter certified arithmetic: machine integers, lever::integer,
 // lever::rational and the compile-time lever::ratio.
@@ -183,11 +184,11 @@ constexpr rational as_rational(E const& e) {
 
 } // namespace detail
 
-template <fpa::binary_format F>
+template <floating_point_arithmetic::binary_format F>
 class certified {
 public:
     // The protocol of enclosures (<lever/notions/core/enclosure.hpp>, design/decisions.md S53): the functions of
-    // lever/elementary build their results through the library's access, never from a user's bounds.
+    // lever/elementary_functions build their results through the library's access, never from a user's bounds.
     using lever_enclosure_bounds = F;
     using lever_enclosure_access = detail::certified_access;
     using value_type = F;
@@ -199,7 +200,7 @@ public:
     // beyond), otherwise its tightest enclosure.
     template <detail::machine_integer I>
     constexpr certified(I n) { // implicit
-        fpa::detail::require_subnormals();
+        floating_point_arithmetic::detail::require_subnormals();
         using U = std::make_unsigned_t<I>;
         U magnitude = static_cast<U>(n);
         if constexpr (std::is_signed_v<I>) {
@@ -227,46 +228,46 @@ public:
     // A rational: its tightest enclosure, [q, q] when q is a floating-point number of F, otherwise the
     // two neighbours of F around it; beyond the largest finite value, [max, +∞] (or [−∞, −max]).
     constexpr certified(rational const& q) { // implicit
-        fpa::detail::require_subnormals();
+        floating_point_arithmetic::detail::require_subnormals();
         F const r = static_cast<F>(q); // correctly rounded, ±∞ beyond the range
-        if (!fpa::detail::is_finite(r)) {
+        if (!floating_point_arithmetic::detail::is_finite(r)) {
             lower_ = sign(q) > 0 ? std::numeric_limits<F>::max() : -std::numeric_limits<F>::infinity();
             upper_ = sign(q) > 0 ? std::numeric_limits<F>::infinity() : -std::numeric_limits<F>::max();
             return;
         }
         int const gap = -detail::compare_exactly(r, q); // the sign of q − r
-        lower_ = clean(gap < 0 ? fpa::detail::next_down(r) : r);
-        upper_ = clean(gap > 0 ? fpa::detail::next_up(r) : r);
+        lower_ = clean(gap < 0 ? floating_point_arithmetic::detail::next_down(r) : r);
+        upper_ = clean(gap > 0 ? floating_point_arithmetic::detail::next_up(r) : r);
     }
 
     // The exact value of a finite floating-point x: the point x, or in a narrower F its tightest
     // enclosure. ±∞ and NaN are not real numbers: lever::outside_domain.
-    template <fpa::binary_format G>
+    template <floating_point_arithmetic::binary_format G>
     constexpr explicit certified(G x) {
-        fpa::detail::require_subnormals();
-        if (!fpa::detail::is_finite(x)) {
+        floating_point_arithmetic::detail::require_subnormals();
+        if (!floating_point_arithmetic::detail::is_finite(x)) {
             throw lever::outside_domain("lever::certified: infinities and NaN are not real numbers");
         }
         if constexpr (std::numeric_limits<G>::digits <= std::numeric_limits<F>::digits) {
             lower_ = upper_ = clean(static_cast<F>(x)); // exact
         } else {
-            lower_ = clean(detail::narrow<F>(x, fpa::toward_negative));
-            upper_ = clean(detail::narrow<F>(x, fpa::toward_positive));
+            lower_ = clean(detail::narrow<F>(x, floating_point_arithmetic::toward_negative));
+            upper_ = clean(detail::narrow<F>(x, floating_point_arithmetic::toward_positive));
         }
     }
 
     // A certified number of a narrower format: the same enclosure, exactly.
-    template <fpa::binary_format G>
+    template <floating_point_arithmetic::binary_format G>
         requires(std::numeric_limits<G>::digits < std::numeric_limits<F>::digits)
     constexpr certified(certified<G> const& x) noexcept // implicit
         : lower_(static_cast<F>(x.lower())), upper_(static_cast<F>(x.upper())) {}
 
     // A certified number of a wider format: its enclosure rounded outward.
-    template <fpa::binary_format G>
+    template <floating_point_arithmetic::binary_format G>
         requires(std::numeric_limits<G>::digits > std::numeric_limits<F>::digits)
     constexpr explicit certified(certified<G> const& x) noexcept
-        : lower_(clean(detail::narrow<F>(x.lower(), fpa::toward_negative))),
-          upper_(clean(detail::narrow<F>(x.upper(), fpa::toward_positive))) {}
+        : lower_(clean(detail::narrow<F>(x.lower(), floating_point_arithmetic::toward_negative))),
+          upper_(clean(detail::narrow<F>(x.upper(), floating_point_arithmetic::toward_positive))) {}
 
     // The number lies in [lower(), upper()]; a bound may be infinite after an overflow.
     constexpr F lower() const noexcept { return lower_; }
@@ -275,7 +276,7 @@ public:
     // An approximate value: a floating-point number of the enclosure near its middle (0 when both
     // bounds are infinite, ±the largest finite value for a half-line).
     constexpr F midpoint() const noexcept {
-        fpa::detail::require_subnormals();
+        floating_point_arithmetic::detail::require_subnormals();
         constexpr F infinity = std::numeric_limits<F>::infinity();
         constexpr F largest = std::numeric_limits<F>::max();
         if (lower_ == -infinity) {
@@ -289,21 +290,21 @@ public:
     }
 
     // An upper bound of upper() − lower() (+∞ for an unbounded enclosure; 0 for a point).
-    constexpr F width() const noexcept { return fpa::subtract(upper_, lower_, fpa::toward_positive); }
+    constexpr F width() const noexcept { return floating_point_arithmetic::subtract(upper_, lower_, floating_point_arithmetic::toward_positive); }
 
     // The correct rounding of the number in G (to nearest, ties to even, ±∞ beyond the range as
     // IEEE 754 overflow), when every point of the enclosure rounds to the same value; otherwise
     // lever::undecidable. A zero result is −0 only for a number certainly negative.
-    template <fpa::binary_format G>
+    template <floating_point_arithmetic::binary_format G>
     constexpr explicit operator G() const {
-        fpa::detail::require_subnormals();
+        floating_point_arithmetic::detail::require_subnormals();
         G const a = detail::nearest<G>(lower_);
         G const b = detail::nearest<G>(upper_);
         if (a != b) {
             throw undecidable();
         }
-        if (fpa::detail::is_zero(a)) {
-            return upper_ < F(0) ? fpa::detail::opaque(-G(0)) : fpa::detail::opaque(G(0)); // opaque: see clean()
+        if (floating_point_arithmetic::detail::is_zero(a)) {
+            return upper_ < F(0) ? floating_point_arithmetic::detail::opaque(-G(0)) : floating_point_arithmetic::detail::opaque(G(0)); // opaque: see clean()
         }
         return a;
     }
@@ -312,13 +313,13 @@ public:
     constexpr certified operator-() const noexcept { return certified(computed, clean(-upper_), clean(-lower_)); }
 
     friend constexpr certified operator+(certified const& x, certified const& y) noexcept {
-        return certified(computed, clean(fpa::add(x.lower_, y.lower_, fpa::toward_negative)),
-                         clean(fpa::add(x.upper_, y.upper_, fpa::toward_positive)));
+        return certified(computed, clean(floating_point_arithmetic::add(x.lower_, y.lower_, floating_point_arithmetic::toward_negative)),
+                         clean(floating_point_arithmetic::add(x.upper_, y.upper_, floating_point_arithmetic::toward_positive)));
     }
 
     friend constexpr certified operator-(certified const& x, certified const& y) noexcept {
-        return certified(computed, clean(fpa::subtract(x.lower_, y.upper_, fpa::toward_negative)),
-                         clean(fpa::subtract(x.upper_, y.lower_, fpa::toward_positive)));
+        return certified(computed, clean(floating_point_arithmetic::subtract(x.lower_, y.upper_, floating_point_arithmetic::toward_negative)),
+                         clean(floating_point_arithmetic::subtract(x.upper_, y.lower_, floating_point_arithmetic::toward_positive)));
     }
 
     // The extremes of the products of the bounds.
@@ -336,8 +337,8 @@ public:
 
     // y certainly 0: lever::outside_domain; y possibly 0: lever::undecidable.
     friend constexpr certified operator/(certified const& x, certified const& y) {
-        fpa::detail::require_subnormals();
-        if (fpa::detail::is_zero(y.lower_) && fpa::detail::is_zero(y.upper_)) {
+        floating_point_arithmetic::detail::require_subnormals();
+        if (floating_point_arithmetic::detail::is_zero(y.lower_) && floating_point_arithmetic::detail::is_zero(y.upper_)) {
             throw lever::outside_domain("lever::certified: division by zero");
         }
         if (y.lower_ <= F(0) && F(0) <= y.upper_) {
@@ -347,10 +348,10 @@ public:
             return (-x) / (-y);
         }
         // y > 0: the bounds by the signs of x's bounds; never ∞ / ∞ (y.lower_ is finite).
-        F const low = x.lower_ >= F(0) ? fpa::divide(x.lower_, y.upper_, fpa::toward_negative)
-                                       : fpa::divide(x.lower_, y.lower_, fpa::toward_negative);
-        F const high = x.upper_ >= F(0) ? fpa::divide(x.upper_, y.lower_, fpa::toward_positive)
-                                        : fpa::divide(x.upper_, y.upper_, fpa::toward_positive);
+        F const low = x.lower_ >= F(0) ? floating_point_arithmetic::divide(x.lower_, y.upper_, floating_point_arithmetic::toward_negative)
+                                       : floating_point_arithmetic::divide(x.lower_, y.lower_, floating_point_arithmetic::toward_negative);
+        F const high = x.upper_ >= F(0) ? floating_point_arithmetic::divide(x.upper_, y.lower_, floating_point_arithmetic::toward_positive)
+                                        : floating_point_arithmetic::divide(x.upper_, y.upper_, floating_point_arithmetic::toward_positive);
         return certified(computed, clean(low), clean(high));
     }
 
@@ -362,7 +363,7 @@ public:
     // Comparisons of two certified numbers: decided when the enclosures are disjoint (or two equal
     // points, for ==), undecided otherwise.
     friend constexpr tribool operator<(certified const& x, certified const& y) noexcept {
-        fpa::detail::require_subnormals();
+        floating_point_arithmetic::detail::require_subnormals();
         if (x.upper_ < y.lower_) {
             return true;
         }
@@ -376,7 +377,7 @@ public:
     friend constexpr tribool operator>=(certified const& x, certified const& y) noexcept { return !(x < y); }
 
     friend constexpr tribool operator==(certified const& x, certified const& y) noexcept {
-        fpa::detail::require_subnormals();
+        floating_point_arithmetic::detail::require_subnormals();
         if (x.upper_ < y.lower_ || y.upper_ < x.lower_) {
             return false;
         }
@@ -480,11 +481,11 @@ private:
     // A zero bound is +0 (−0 and +0 are the same real number). The +0 is opaque to the optimizer:
     // under Clang's -fno-signed-zeros, LLVM folds `x is zero ? +0 : x` into x even in a protected
     // region (measured with Apple Clang 21 at -O2: −0 stayed).
-    static constexpr F clean(F x) noexcept { return fpa::detail::is_zero(x) ? fpa::detail::opaque(F(0)) : x; }
+    static constexpr F clean(F x) noexcept { return floating_point_arithmetic::detail::is_zero(x) ? floating_point_arithmetic::detail::opaque(F(0)) : x; }
 
     // x < q, x > q and x = q for an exact q.
     static constexpr tribool less(certified const& x, rational const& q) {
-        fpa::detail::require_subnormals();
+        floating_point_arithmetic::detail::require_subnormals();
         if (detail::compare_exactly(x.upper_, q) < 0) {
             return true;
         }
@@ -495,7 +496,7 @@ private:
     }
 
     static constexpr tribool greater(certified const& x, rational const& q) {
-        fpa::detail::require_subnormals();
+        floating_point_arithmetic::detail::require_subnormals();
         if (detail::compare_exactly(x.lower_, q) > 0) {
             return true;
         }
@@ -506,7 +507,7 @@ private:
     }
 
     static constexpr tribool equal(certified const& x, rational const& q) {
-        fpa::detail::require_subnormals();
+        floating_point_arithmetic::detail::require_subnormals();
         int const below = detail::compare_exactly(x.lower_, q);
         int const above = detail::compare_exactly(x.upper_, q);
         if (below > 0 || above < 0) {
@@ -522,30 +523,30 @@ private:
     F upper_ = 0;
 };
 
-template <fpa::binary_format F>
+template <floating_point_arithmetic::binary_format F>
 constexpr certified<F> detail::certified_access::from_bounds(F low, F high) {
     LEVER_PRE(valid_enclosure(low, high));
     return certified<F>(certified<F>::computed, certified<F>::clean(low), certified<F>::clean(high));
 }
 
 // √x. x certainly negative: lever::outside_domain; possibly negative: lever::undecidable.
-template <fpa::binary_format F>
+template <floating_point_arithmetic::binary_format F>
 constexpr certified<F> sqrt(certified<F> const& x) {
-    fpa::detail::require_subnormals();
+    floating_point_arithmetic::detail::require_subnormals();
     if (x.upper() < F(0)) {
         throw lever::outside_domain("lever::certified: the square root of a negative number");
     }
     if (x.lower() < F(0)) {
         throw undecidable();
     }
-    return detail::certified_access::from_bounds(fpa::sqrt(x.lower(), fpa::toward_negative),
-                                                 fpa::sqrt(x.upper(), fpa::toward_positive));
+    return detail::certified_access::from_bounds(floating_point_arithmetic::sqrt(x.lower(), floating_point_arithmetic::toward_negative),
+                                                 floating_point_arithmetic::sqrt(x.upper(), floating_point_arithmetic::toward_positive));
 }
 
 // |x|: exact on the bounds.
-template <fpa::binary_format F>
+template <floating_point_arithmetic::binary_format F>
 constexpr certified<F> abs(certified<F> const& x) noexcept {
-    fpa::detail::require_subnormals();
+    floating_point_arithmetic::detail::require_subnormals();
     if (x.lower() >= F(0)) {
         return x;
     }
@@ -562,6 +563,7 @@ constexpr certified<F> abs(certified<F> const& x) noexcept {
 // (<lever/notions/core/reducers.hpp>, design/decisions.md S28). With an exact value, its tightest enclosure:
 // lever::max(x, 0) is how the caller states that x ≥ 0 (sqrt(lever::max(x, 0))).
 namespace lever::detail::reducers {
+namespace fpa = floating_point_arithmetic;
 
 template <fpa::binary_format F>
 constexpr certified<F> lever_reduce(min_kind, certified<F> const& x, certified<F> const& y) noexcept {
@@ -594,6 +596,7 @@ constexpr certified<F> lever_reduce(Kind kind, E const& e, certified<F> const& x
 // (irrational: never a floating-point number). Here, so that pi_v<certified<F>> works wherever the
 // type is declared.
 namespace lever::numbers::detail {
+namespace fpa = floating_point_arithmetic;
 
 template <class F>
 constexpr certified<F> enclosure(table::entry const& c) {
@@ -615,7 +618,7 @@ constexpr certified<F> enclosure(table::entry const& c) {
 namespace lever::numbers {
 
 #define LEVER_CERTIFIED_CONSTANT(name)                                                                         \
-    template <fpa::binary_format F>                                                                          \
+    template <floating_point_arithmetic::binary_format F>                                                                          \
     inline constexpr certified<F> name##_v<certified<F>> = detail::enclosure<F>(detail::table::name);
 LEVER_CERTIFIED_CONSTANT(e)
 LEVER_CERTIFIED_CONSTANT(log2e)

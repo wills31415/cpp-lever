@@ -19,7 +19,7 @@
 //       x[i] = lever::random::uniform_below(6, g.substream(i));
 #pragma once
 
-#include <lever/notions/bigint/word.hpp>
+#include <lever/notions/big_integers/word.hpp>
 #include <lever/notions/core/contract.hpp>
 #include <lever/notions/generators/bit_generator.hpp>
 
@@ -65,6 +65,7 @@ constexpr std::uint64_t random_bits(G&& g) {
 }
 
 namespace detail {
+namespace bigint = big_integers;
 
 // a · b on words of type W (8 to 64 bits): {low, high}.
 template <std::unsigned_integral W>

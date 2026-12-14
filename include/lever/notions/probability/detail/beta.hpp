@@ -4,13 +4,14 @@
 // (design/decisions.md S24); the bounds are those the laws publish.
 #pragma once
 
-#include <lever/notions/fpa/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
 #include <lever/notions/probability/detail/arithmetic.hpp>
-#include <lever/notions/special/beta.hpp>
+#include <lever/notions/special_functions/beta.hpp>
 
 LEVER_FPA_PROTECTED_BEGIN
 
 namespace lever::probability::detail {
+namespace fpa = floating_point_arithmetic;
 
 // I_x(a, b) on its smaller side at x = x_hi + x_lo, y = 1 − x = y_hi + y_lo, both in double-double:
 // evaluated at the smaller of the high parts, then corrected to the first order (dI/dx = x^(a−1)

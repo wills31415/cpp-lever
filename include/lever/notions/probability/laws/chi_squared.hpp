@@ -20,7 +20,7 @@
 
 #include <lever/notions/core/approximate.hpp>
 #include <lever/notions/core/contract.hpp>
-#include <lever/notions/fpa/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
 #include <lever/notions/probability/detail/arithmetic.hpp>
 #include <lever/notions/probability/law.hpp>
 #include <lever/notions/probability/laws/gamma.hpp>
@@ -52,7 +52,7 @@ public:
     constexpr sets::interval<double> support() const { return gamma_.support(); }
 
     constexpr double mean() const noexcept { return k_; }
-    constexpr double variance() const noexcept { return fpa::detail::unfused_mul(2.0, k_); }
+    constexpr double variance() const noexcept { return floating_point_arithmetic::detail::unfused_mul(2.0, k_); }
     constexpr double mode() const noexcept { return k_ <= 2 ? 0.0 : k_ - 2; }
     constexpr double skewness(approximate_t) const noexcept { return gamma_.skewness(approximate); }
     constexpr double excess_kurtosis() const noexcept { return 12 / k_; }
@@ -105,9 +105,9 @@ private:
     friend struct probability::detail::law_access;
 
     static constexpr laws::gamma<> of(double k) {
-        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
+        floating_point_arithmetic::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(k >= 0x1p-1021 && probability::detail::is_finite(k));
-        return laws::gamma({.shape = fpa::detail::unfused_mul(k, 0.5), .rate = 0.5});
+        return laws::gamma({.shape = floating_point_arithmetic::detail::unfused_mul(k, 0.5), .rate = 0.5});
     }
 
     template <class G>

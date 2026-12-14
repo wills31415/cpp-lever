@@ -37,7 +37,7 @@
 
 #include <lever/notions/core/approximate.hpp>
 #include <lever/notions/core/contract.hpp>
-#include <lever/notions/fpa/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
 #include <lever/notions/measure_theory/extended.hpp>
 #include <lever/notions/probability/detail/arithmetic.hpp>
 #include <lever/notions/probability/detail/discrete.hpp>
@@ -45,9 +45,9 @@
 #include <lever/notions/probability/law.hpp>
 #include <lever/notions/random/uniform.hpp>
 #include <lever/notions/sets/interval.hpp>
-#include <lever/notions/special/beta.hpp>
-#include <lever/notions/special/error_function.hpp>
-#include <lever/notions/special/gamma.hpp>
+#include <lever/notions/special_functions/beta.hpp>
+#include <lever/notions/special_functions/error_function.hpp>
+#include <lever/notions/special_functions/gamma.hpp>
 
 #include <cstdint>
 #include <type_traits>
@@ -60,6 +60,7 @@ template <law_real P = double, law_integer I = std::int64_t>
 class binomial;
 
 namespace detail {
+namespace fpa = floating_point_arithmetic;
 
 // p^k, k ≥ 0, in an exact field, by repeated squaring.
 template <class P>
@@ -79,7 +80,7 @@ constexpr P power(P base, std::uint64_t k) {
 
 // Φ⁻¹(u), u in (0, 1), approximately: the start of the searches of the quantiles.
 constexpr double normal_quantile_guess(double u) noexcept {
-    return -fpa::detail::unfused_mul(0x1.6a09e667f3bcdp+0, special::detail::erfc_inv(2.0 * u));
+    return -fpa::detail::unfused_mul(0x1.6a09e667f3bcdp+0, special_functions::detail::erfc_inv(2.0 * u));
 }
 
 } // namespace detail
@@ -96,7 +97,7 @@ public:
     };
 
     constexpr explicit binomial(parameters q) : n_(q.trials), p_(q.p) {
-        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
+        floating_point_arithmetic::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(q.trials >= 0 && q.p >= 0 && q.p <= 1);
         prepare();
     }
@@ -186,7 +187,7 @@ public:
         if (p_ == 1) {
             return 0;
         }
-        return special::detail::ibetac(static_cast<double>(k) + 1, static_cast<double>(n_ - k), p_);
+        return special_functions::detail::ibetac(static_cast<double>(k) + 1, static_cast<double>(n_ - k), p_);
     }
 
     // P(X > k) = I_p(k + 1, n − k).
@@ -200,13 +201,13 @@ public:
         if (p_ == 1) {
             return 1;
         }
-        return special::detail::ibeta(static_cast<double>(k) + 1, static_cast<double>(n_ - k), p_);
+        return special_functions::detail::ibeta(static_cast<double>(k) + 1, static_cast<double>(n_ - k), p_);
     }
 
     // The least k with P(X ≤ k) ≥ u: an exponential search from the Cornish–Fisher estimate, then
     // bisection, F decided on the incomplete beta function in double-double.
     constexpr I quantile(double u, approximate_t) const {
-        namespace fp = fpa::detail;
+        namespace fp = floating_point_arithmetic::detail;
         LEVER_PRE(u >= 0 && u <= 1);
         if (u == 0 || p_ == 0 || n_ == 0) {
             return support().lower();
@@ -218,14 +219,14 @@ public:
         double const q = 1 - p_;
         double const z = detail::normal_quantile_guess(u);
         double const m = fp::unfused_mul(n, p_);
-        double guess = (m + fp::unfused_mul(z, special::detail::sqrt_of(fp::unfused_mul(m, q)))) +
+        double guess = (m + fp::unfused_mul(z, special_functions::detail::sqrt_of(fp::unfused_mul(m, q)))) +
                        fp::unfused_mul(fp::unfused_mul(z, z) - 1.0, q - p_) / 6; // Cornish–Fisher
         guess = guess < 0 ? 0 : guess > n ? n : guess;
         auto const ge = [&](I k) { // P(X ≤ k) ≥ u
             if (k >= n_) {
                 return true;
             }
-            auto const [value, complement] = special::detail::incomplete_beta(static_cast<double>(k) + 1, static_cast<double>(n_ - k), p_);
+            auto const [value, complement] = special_functions::detail::incomplete_beta(static_cast<double>(k) + 1, static_cast<double>(n_ - k), p_);
             return probability::detail::at_least(value, complement, u); // complement: value = 1 − I = F
         };
         return probability::detail::smallest_true(static_cast<I>(guess), I(0), n_, ge);
@@ -273,7 +274,7 @@ private:
 
     // The constants of the draw.
     constexpr void prepare() noexcept {
-        namespace fp = fpa::detail;
+        namespace fp = floating_point_arithmetic::detail;
         mirrored_ = p_ > 0.5;
         double const pp = mirrored_ ? 1 - p_ : p_;
         double const qq = 1 - pp;
@@ -283,17 +284,17 @@ private:
             return;
         }
         if (fp::unfused_mul(n, pp) < 10) {
-            start_ = special::detail::exp_of(fp::unfused_mul(n, special::detail::log1p_of(-pp)));
+            start_ = special_functions::detail::exp_of(fp::unfused_mul(n, special_functions::detail::log1p_of(-pp)));
             ratio_ = pp / qq;
             return;
         }
-        double const spq = special::detail::sqrt_of(fp::unfused_mul(fp::unfused_mul(n, pp), qq));
+        double const spq = special_functions::detail::sqrt_of(fp::unfused_mul(fp::unfused_mul(n, pp), qq));
         b_ = 1.15 + fp::unfused_mul(2.53, spq);
         a_ = (-0.0873 + fp::unfused_mul(0.0248, b_)) + fp::unfused_mul(0.01, pp);
         c_ = fp::unfused_mul(n, pp) + 0.5;
         vr_ = 0.92 - 4.2 / b_;
         alpha_ = fp::unfused_mul(2.83 + 5.1 / b_, spq);
-        lpq_ = special::detail::log_of(pp / qq);
+        lpq_ = special_functions::detail::log_of(pp / qq);
         m_ = probability::detail::xd::floor_nonnegative(fp::unfused_mul(n + 1, pp));
         h_ = lever::lgamma(m_ + 1, lever::approximate) + lever::lgamma((n - m_) + 1, lever::approximate);
     }
@@ -301,7 +302,7 @@ private:
     // Inversion for n p' < 10, BTRS otherwise; X = n − X' when p > 1/2.
     template <class G>
     constexpr I sample(G& g, approximate_t) const {
-        namespace fp = fpa::detail;
+        namespace fp = floating_point_arithmetic::detail;
         if (n_ == 0 || pp_ == 0) {
             return mirrored_ ? n_ : I(0);
         }
@@ -333,7 +334,7 @@ private:
                     k = static_cast<I>(kf);
                     break;
                 }
-                v = special::detail::log_of(fp::unfused_mul(v, alpha_) / (a_ / fp::unfused_mul(us, us) + b_));
+                v = special_functions::detail::log_of(fp::unfused_mul(v, alpha_) / (a_ / fp::unfused_mul(us, us) + b_));
                 double const bound = (h_ - lever::lgamma(kf + 1, lever::approximate)) - lever::lgamma((n - kf) + 1, lever::approximate) + fp::unfused_mul(kf - m_, lpq_);
                 if (v <= bound) {
                     k = static_cast<I>(kf);
@@ -362,7 +363,7 @@ private:
         auto const [q, q_error] = sd::two_sum(1.0, -p_);
         auto const np = xd::product(n, p_);
         auto const [nq1, nq1_error] = xd::product(n, q);
-        auto const [nq_hi, nq_lo] = sd::fast_two_sum(nq1, nq1_error + fpa::detail::unfused_mul(n, q_error));
+        auto const [nq_hi, nq_lo] = sd::fast_two_sum(nq1, nq1_error + floating_point_arithmetic::detail::unfused_mul(n, q_error));
         auto e = xd::stirling_error(n);
         e = xd::sum(e, xd::negated(xd::stirling_error(x)));
         e = xd::sum(e, xd::negated(xd::stirling_error(y)));

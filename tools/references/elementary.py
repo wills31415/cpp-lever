@@ -13,9 +13,9 @@ computed with mpmath, an independent arbitrary-precision implementation (charter
 
 `uv run` reads the requirements above (inline script metadata, PEP 723): mpmath, pinned. Files:
 
-    include/lever/notions/elementary/detail/exponential_tables.hpp   constants and tables of exp and log
-    include/lever/notions/elementary/detail/trigonometric_tables.hpp constants and tables of sin, cos, atan
-    tests/elementary/vectors.hpp                             reference vectors, as bit patterns
+    include/lever/notions/elementary_functions/detail/exponential_tables.hpp   constants and tables of exp and log
+    include/lever/notions/elementary_functions/detail/trigonometric_tables.hpp constants and tables of sin, cos, atan
+    tests/elementary_functions/vectors.hpp                             reference vectors, as bit patterns
 
 Tables: every constant is the exact value rounded to nearest (even) in binary64, or truncated to
 the stated number of bits; pairs (hi, lo) are double-double values, hi + lo within 2^-106 of the
@@ -49,9 +49,9 @@ from pathlib import Path
 from mpmath import mp, mpf
 
 ROOT = Path(__file__).resolve().parents[2]
-EXPONENTIAL_TABLES = ROOT / "include" / "lever" / "notions" / "elementary" / "detail" / "exponential_tables.hpp"
-TRIGONOMETRIC_TABLES = ROOT / "include" / "lever" / "notions" / "elementary" / "detail" / "trigonometric_tables.hpp"
-VECTORS = ROOT / "tests" / "elementary" / "vectors.hpp"
+EXPONENTIAL_TABLES = ROOT / "include" / "lever" / "notions" / "elementary_functions" / "detail" / "exponential_tables.hpp"
+TRIGONOMETRIC_TABLES = ROOT / "include" / "lever" / "notions" / "elementary_functions" / "detail" / "trigonometric_tables.hpp"
+VECTORS = ROOT / "tests" / "elementary_functions" / "vectors.hpp"
 SEED = 0x4C45_5645_525F_4546            # fixed: "LEVER_EF"
 MASK = (1 << 64) - 1
 GENERATOR = "tools/references/elementary.py"
@@ -306,13 +306,13 @@ def table_header(what: str, use: str) -> str:
             f"// CI's References job checks that this file is what it writes. {use}\n"
             "// Every double is the exact value rounded to nearest, unless stated otherwise; a pair\n"
             "// (hi, lo) is a double-double value, hi + lo within 2^-106 of the exact value.\n"
-            "#pragma once\n\n#include <cstdint>\n\nnamespace lever::elementary::detail {\n\n")
+            "#pragma once\n\n#include <cstdint>\n\nnamespace lever::elementary_functions::detail {\n\n")
 
 
 def exponential_tables() -> str:
     with mp.workprec(256):
         ln2 = mp.log(2)
-        out = [table_header("Constants and tables of exp and log", "Their use: <lever/notions/elementary/exponential.hpp>.")]
+        out = [table_header("Constants and tables of exp and log", "Their use: <lever/notions/elementary_functions/exponential.hpp>.")]
         # exp: x = k ln2/N + r; k ln2/N must be exact for |k| < 2^18: hi on 35 bits.
         ln2_n_hi = truncated(ln2 / EXP_N, 35)
         out += [f"inline constexpr int exp_table_bits = {EXP_BITS};\n",
@@ -355,13 +355,13 @@ def exponential_tables() -> str:
         out.append(f"inline constexpr std::uint64_t {name}_words[16] = {{\n")
         out += [line.replace("        ", "    ", 1) for line in words(fraction, 16)]
         out.append("};\n")
-    out.append("\n} // namespace lever::elementary::detail\n")
+    out.append("\n} // namespace lever::elementary_functions::detail\n")
     return "".join(out)
 
 
 def trigonometric_tables() -> str:
     with mp.workprec(256):
-        out = [table_header("Constants and tables of sin, cos, tan, atan and atan2", "Their use:\n// <lever/notions/elementary/trigonometric.hpp>.")]
+        out = [table_header("Constants and tables of sin, cos, tan, atan and atan2", "Their use:\n// <lever/notions/elementary_functions/trigonometric.hpp>.")]
         half_pi = mp.pi / 2
         # π/2 in five pieces of 33 bits: k · piece is exact for |k| < 2^20.
         parts, rest = [], half_pi
@@ -404,7 +404,7 @@ def trigonometric_tables() -> str:
         for i in range(ATAN_LAST + 1):
             hi, lo = double_double(mp.atan(mpf(i) / 2 ** TRIG_BITS)) if i else (0.0, 0.0)
             out.append(f"    {{{hexd(hi)}, {hexd(lo)}}}, // i = {i}\n")
-        out.append("};\n\n} // namespace lever::elementary::detail\n")
+        out.append("};\n\n} // namespace lever::elementary_functions::detail\n")
     return "".join(out)
 
 

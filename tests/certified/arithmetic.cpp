@@ -56,7 +56,7 @@ tribool equal(rational const& a, rational const& b, rational const& c, rational 
 template <class F>
 bool square_root_below(F r, rational const& q) {
     rational const s(r);
-    return s * s <= q && (r == std::numeric_limits<F>::max() || q < rational(lever::fpa::successor(r)) * rational(lever::fpa::successor(r)));
+    return s * s <= q && (r == std::numeric_limits<F>::max() || q < rational(lever::floating_point_arithmetic::successor(r)) * rational(lever::floating_point_arithmetic::successor(r)));
 }
 
 template <class F>
@@ -65,7 +65,7 @@ bool square_root_above(F r, rational const& q) {
         return rational(std::numeric_limits<F>::max()) * rational(std::numeric_limits<F>::max()) < q;
     }
     rational const s(r);
-    rational const p(lever::fpa::predecessor(r));
+    rational const p(lever::floating_point_arithmetic::predecessor(r));
     return q <= s * s && (r == 0 || p * p < q);
 }
 
@@ -198,7 +198,7 @@ int main() {
     C const beyond = C(largest) + C(largest);
     LEVER_TEST_CHECK(same_bounds(beyond, largest, inf) && same_bounds(-beyond, -inf, -largest));
     LEVER_TEST_CHECK(same_bounds(beyond * C(0), 0.0, 0.0) && same_bounds(beyond - beyond, -inf, inf));
-    LEVER_TEST_CHECK(same_bounds(enclosure(1.0, 2.0) / beyond, 0.0, lever::fpa::successor(0x1p-1023)));
+    LEVER_TEST_CHECK(same_bounds(enclosure(1.0, 2.0) / beyond, 0.0, lever::floating_point_arithmetic::successor(0x1p-1023)));
     LEVER_TEST_CHECK(same_bounds(beyond / beyond, 0.0, inf));
     LEVER_TEST_CHECK(same_bounds(enclosure(-2.0, 1.0) * beyond, -inf, inf) && same_bounds(beyond * beyond, largest, inf));
     LEVER_TEST_CHECK(same_bounds(sqrt(beyond), 0x1.fffffffffffffp511, inf) && beyond.width() == inf);

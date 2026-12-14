@@ -1,9 +1,0 @@
-// -*- C++ -*-
-// Big integers (substrate): arithmetic of the natural numbers without bound, on which the
-// number types are built. Public, without the guarantees of the number types. With their decimal
-// and hexadecimal writing and reading (design/decisions.md S62).
-#pragma once
-
-#include <lever/notions/bigint/natural.hpp>
-#include <lever/notions/bigint/text.hpp>
-#include <lever/notions/bigint/word.hpp>

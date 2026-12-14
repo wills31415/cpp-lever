@@ -19,7 +19,7 @@ lever::numbers::pi_v<lever::real>                // π itself (with <lever/real>
   rounding to nearest of the exact value, irrational hence never a midpoint, the values of `<numbers>`
   checked against mpmath; `certified<F>` in `certified` (the two neighbours around the value);
   `lever::real` in `real` (the exact number, evaluated on demand). So `pi_v<T>` works as soon as T is
-  declared, with no other header; `<lever/elementary>`, `<lever/certified>` and
+  declared, with no other header; `<lever/elementary_functions>`, `<lever/certified>` and
   `<lever/real>` include this one.
 - **Rounded once**: in double, `2 * pi_v<double> / 3` is not the correct rounding of 2π/3;
   `static_cast<double>(2 * pi_v<real> / 3)` is.

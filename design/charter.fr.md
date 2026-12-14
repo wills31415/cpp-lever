@@ -2,7 +2,7 @@
 
 > Traduction française de [`design/charter.md`](charter.md), qui est la source et fait référence.
 
-<!-- translation-of: design/charter.md sha256:03cfb7e5df22 -->
+<!-- translation-of: design/charter.md sha256:38bbd39bd7fe -->
 
 Statut : charte confrontée à une recherche documentaire,
 décisions 1 à 30 tranchées avec l'utilisateur. À figer après le squelette vertical, qui doit
@@ -134,7 +134,7 @@ Une option ne casse jamais une garantie en silence.
   `__RECIPROCAL_MATH__`, `__NO_SIGNED_ZEROS__` (toutes vérifiées sous GCC 14 ; pas de pragma fiable).
 - **Clang** : protection locale `#pragma float_control(precise, on, push)` + `#pragma clang fp
   contract(off)` là où la fma est interdite (`float_control` la réactive) ; `unfused_mul` gardé ;
-  refus de `__FAST_MATH__` et `__FINITE_MATH_ONLY__` ; job de CI compilant les tests de `fpa` sous les
+  refus de `__FAST_MATH__` et `__FINITE_MATH_ONLY__` ; job de CI compilant les tests de `floating_point_arithmetic` sous les
   options indétectables (`-fassociative-math -freciprocal-math -fno-signed-zeros
   -fno-trapping-math -ffp-contract=fast`).
 - **MSVC** : refus de `_M_FP_FAST` ; protection par `float_control`, `fp_contract`, `fenv_access`.
@@ -238,10 +238,27 @@ d'aléa et sa sémantique des valeurs exceptionnelles. Une politique de stabilit
   portent sur les bibliothèques. Une bibliothèque appartient à un domaine ; celle qui ne relève
   d'aucun champ — le noyau, la version — est dans `infrastructure`. Un domaine peut avoir plusieurs
   bibliothèques, chacune placée par ce dont elle a besoin, non par son domaine (les nombres
-  complexes : `complex`, et leurs fonctions dans `elementary`).
+  complexes : `complex`, et leurs fonctions dans `elementary_functions`).
 - Une **notion** est un en-tête à l'intérieur d'une bibliothèque : un type, ou une famille de
   fonctions. L'utilisateur inclut des bibliothèques, jamais une notion ; les bibliothèques incluent
   les notions les unes des autres.
+
+### Les noms
+
+- **Le nom d'une bibliothèque dit ce qu'elle contient, en mots entiers** : son type principal au
+  singulier (`integer`, `polynomial`, `quantity`), une collection au pluriel (`generators`, `sets`,
+  `big_integers`), ou son champ (`algebra`, `probability`, `linear_algebra`,
+  `floating_point_arithmetic`). Une abréviation seulement quand elle domine dans la littérature et
+  n'a qu'un sens en calcul scientifique (`mdarray`). Ce nom est celui de l'en-tête, de la cible et
+  de la page de la bibliothèque.
+- **Les noms d'une bibliothèque vont dans `lever::` quand ils sont la notation mathématique**
+  (`integer`, `matrix`, `exp`). Une bibliothèque a son propre espace de noms, à son nom, quand ses
+  noms sont des mots courants (`sets::interval`), un catalogue (`probability::laws`), ou la
+  machinerie du substrat.
+- **Un alias pour un espace de noms** long, ou inutilisable tel quel : recommandé, employé dans
+  toute la documentation, défini chez l'utilisateur et jamais par la bibliothèque (`namespace meas
+  = lever::measure_theory;`). Il se décide avec sa bibliothèque, en préférant l'abréviation en
+  usage dans le domaine ; la bibliothèque le déclare, et la CI vérifie qu'aucun autre n'est écrit.
 
 ### 5.1 La strate et la marque générique
 
@@ -256,7 +273,7 @@ d'aléa et sa sémantique des valeurs exceptionnelles. Une politique de stabilit
   l'analyse, une notion de plus (géométrie différentielle, probabilités…), sans ordre entre elles ;
   P0 Métrologie ; P1 Espace-temps ; P2 Théories ; P3 Domaines indépendants. Hors strate : le noyau,
   sur lequel tout repose, et le substrat, placé par besoin et non par son objet — ce sur quoi les
-  autres sont bâties (le calcul machine : `fpa`, grands entiers, mdarray, générateurs, couche
+  autres sont bâties (le calcul machine : `floating_point_arithmetic`, grands entiers, mdarray, générateurs, couche
   d'exécution), quelles que soient ses mathématiques. L'ordre est un losange à sa base : le substrat et les théories (M0, M1) reposent
   tous deux sur le noyau et s'ignorent ; les nombres (M2) reposent sur les deux.
 - **La marque générique** (nature du code) : une bibliothèque générique ne nomme aucun type de

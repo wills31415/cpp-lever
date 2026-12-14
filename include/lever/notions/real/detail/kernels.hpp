@@ -1,5 +1,5 @@
 // Elementary functions and constants in arbitrary precision, on the balls of lever::real (in the domain real
-// since design/decisions.md S53: they need nothing of lever/elementary)
+// since design/decisions.md S53: they need nothing of lever/elementary_functions)
 // (design/decisions.md S17): each result contains the exact value for every point of the argument's
 // ball; the remainders of the truncated series are bounded separately and added to the radius. The
 // number of terms and every reduction are chosen with integer arithmetic only, so that the balls are
@@ -20,7 +20,7 @@
 // 2^60 for exp, a ball without bound.
 #pragma once
 
-#include <lever/notions/bigint/natural.hpp>
+#include <lever/notions/big_integers/natural.hpp>
 #include <lever/notions/core/outside_domain.hpp>
 #include <lever/notions/real/detail/ball.hpp>
 #include <lever/notions/real/real.hpp>
@@ -28,6 +28,7 @@
 #include <cstdint>
 
 namespace lever::detail::reals::kernels {
+namespace bigint = big_integers;
 
 using ::lever::detail::reals::add;
 using ::lever::detail::reals::ball;

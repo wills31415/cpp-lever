@@ -29,7 +29,7 @@ integer sample(std::uint64_t u) {
     }
     std::uint64_t state = u;
     auto const next = [&state] { return state = lever::mix(state, 1); };
-    lever::bigint::word_array words(next() % 6);
+    lever::big_integers::word_array words(next() % 6);
     for (auto& w : words) {
         switch (next() % 4) {
         case 0: w = 0; break;

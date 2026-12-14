@@ -134,8 +134,8 @@ int main() {
     LEVER_TEST_CHECK(n.quantile(0, lever::approximate) == -lever::probability::detail::infinity && n.quantile(1, lever::approximate) == lever::probability::detail::infinity);
     LEVER_TEST_CHECK(n.variance() == 4);
     double const nan = lever::probability::detail::quiet_nan;
-    LEVER_TEST_CHECK(lever::fpa::detail::is_nan(n.cdf(nan, lever::approximate)) && lever::fpa::detail::is_nan(n.pdf(nan, lever::approximate)) &&
-                     lever::fpa::detail::is_nan(e.cdf(nan, lever::approximate)) && lever::fpa::detail::is_nan(ud.pdf(nan, lever::approximate)));
+    LEVER_TEST_CHECK(lever::floating_point_arithmetic::detail::is_nan(n.cdf(nan, lever::approximate)) && lever::floating_point_arithmetic::detail::is_nan(n.pdf(nan, lever::approximate)) &&
+                     lever::floating_point_arithmetic::detail::is_nan(e.cdf(nan, lever::approximate)) && lever::floating_point_arithmetic::detail::is_nan(ud.pdf(nan, lever::approximate)));
 
     // The exact draws: a variable of law N reads its stream; its values are the correct rounding of the
     // exact draws, the same in constant evaluation.

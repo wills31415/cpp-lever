@@ -1,5 +1,5 @@
 // In an environment that flushes subnormal numbers to zero, real numbers refuse to be read and the
-// program terminates with a message (charter §4.1; lever/fpa/environment.hpp): one case per kind of
+// program terminates with a message (charter §4.1; lever/notions/floating_point_arithmetic/environment.hpp): one case per kind of
 // entry point (LEVER_TEST_CASE, tests/CMakeLists.txt), each the first call that checks (the
 // environment is examined once, at the first one), registered only on the processors whose mode the
 // tests can switch (tests/support/flush.hpp).
