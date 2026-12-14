@@ -1,4 +1,4 @@
-// The protocols of exact numbers (design/decisions.md S60): what a domain may read of an unbounded
+// The protocols of exact numbers (design/decisions.md S60): what a library may read of an unbounded
 // integer or an exact fraction without including the type's domain (charter §5.2, no bridge header).
 //
 // An unbounded integer declares the type of its magnitude, `using lever_unbounded_integer = M;` (M a
@@ -12,7 +12,7 @@
 // terms with a positive denominator. lever::rational declares it, N = lever::integer.
 //
 // The draws of lever::random read them (uniform_below, uniform_int, bernoulli_trial): with the headers
-// of the two domains, in any order. A type of the user declares them too (an honest opt-in, §4.6: the
+// of the two libraries, in any order. A type of the user declares them too (an honest opt-in, §4.6: the
 // declaration states what the type is).
 #pragma once
 

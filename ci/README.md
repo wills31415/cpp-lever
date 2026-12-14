@@ -20,23 +20,33 @@ branch); `.github/workflows/` only wires the layers together.
 
 `ci/project/double_rule.py` checks the double rule of charter §5.1 on the include graph of
 `include/lever/`, in the Architecture job, blocking: no include from a higher stratum (within a
-stratum, and between two core or two substrate domains, only through `DEPENDS`, without cycle);
+stratum, and between two core or two substrate libraries, only through `DEPENDS`, without cycle);
 core and substrate include only core (substrate also substrate); L1 and L2 ignore each other; L1,
 L4 and L5 include no L3 header except a named specialization, an include line ending with
-`// lever: specialization`; every header belongs to a declared domain (`lever/<name>.hpp` and
-`lever/<name>/…`); the include graph of the headers has no cycle. The domains come from CMake, the single source: `lever_add_library` records
-level, stratum and `DEPENDS`, and the configure step writes `lever-domains.json` in the build
-tree. Indicators (depth of the domain graph, strongly connected components of the header graph,
-headers per domain) are printed and shown in the step summary, non-blocking.
+`// lever: specialization`; every header belongs to a declared library (`lever/<name>.hpp` and
+`lever/<name>/…`); the include graph of the headers has no cycle. The libraries come from CMake, the single source: `lever_add_library` records
+level, stratum and `DEPENDS`, and the configure step writes `lever-libraries.json` in the build
+tree. Indicators (depth of the library graph, strongly connected components of the header graph,
+headers per library) are printed and shown in the step summary, non-blocking.
+
+## Domains and the index
+
+Each library names its domain — a field of mathematics or of physics, which classifies and documents,
+and on which no rule of inclusion bears (design/decisions.md S61) — where it is built,
+`lever_add_library(<name> DOMAIN <identifier> …)`. The domains are listed with their titles in
+`ci/project/domains.yml`. `ci/project/documentation.py` (plan job, blocking) refuses a domain that is
+not listed, and checks that the index of `docs/README.md` and of `docs/README.fr.md`, between
+`<!-- index: begin -->` and `<!-- index: end -->`, is the one written from the declarations and from
+the first heading of each page; `python3 ci/project/documentation.py --write-index` writes it.
 
 ## Compile budget
 
-`ci/project/compile_budget.py` measures the compile time of each domain in instructions (charter
-§4.3, §7.3), in the Architecture job, blocking: one probe unit per domain (`#include
-<lever/<domain>.hpp>`, domains from `lever-domains.json`) is compiled with `-std=c++23
+`ci/project/compile_budget.py` measures the compile time of each library in instructions (charter
+§4.3, §7.3), in the Architecture job, blocking: one probe unit per library (`#include
+<lever/<library>.hpp>`, libraries from `lever-libraries.json`) is compiled with `-std=c++23
 -fsyntax-only` under valgrind callgrind, whose count is exact and identical from run to run (the
 driver's and the compiler's processes summed). A probe above the absolute budget of its level, a
-domain of a level without a budget, or a measuring configuration other than the declared one fails
+library of a level without a budget, or a measuring configuration other than the declared one fails
 the job. The budgets, the measuring configuration and how the numbers were chosen are in
 `ci/project/compile_budget.yml` (flat `key: value` lines, read without a YAML library). A baseline
 probe that includes nothing from LEVER gives the library's own cost (probe minus baseline), shown
@@ -182,8 +192,8 @@ run times, the critical path and the measured peak of simultaneous jobs.
 uv run --no-project --with-requirements ci/engine/requirements.txt python ci/engine/inventory.py show
 python3 -m unittest discover -s ci/adapters/cpp/tests
 python3 -m unittest discover -s ci/project/tests
-cmake -S . -B build/headers -G Ninja && python3 ci/project/double_rule.py --domains build/headers/lever-domains.json
-python3 ci/project/compile_budget.py --domains build/headers/lever-domains.json   # needs valgrind; Linux
+cmake -S . -B build/headers -G Ninja && python3 ci/project/double_rule.py --libraries build/headers/lever-libraries.json
+python3 ci/project/compile_budget.py --libraries build/headers/lever-libraries.json   # needs valgrind; Linux
 for generator in tools/references/*.py; do
   if grep -q '^# /// script$' "$generator"; then uv run --no-project "$generator" --check; else python3 "$generator" --check; fi
 done

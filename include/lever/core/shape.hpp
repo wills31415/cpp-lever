@@ -1,6 +1,6 @@
 // Shapes known at run time (design/decisions.md S19, S46): the extent whose value is known only at run
 // time, and the exception an operation between operands of different run-time shapes raises; the
-// protocol of families stored row by row (S51), which lets each domain read another's without
+// protocol of families stored row by row (S51), which lets each library read another's without
 // including it.
 #pragma once
 

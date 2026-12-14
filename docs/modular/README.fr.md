@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/modular/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/modular/README.md sha256:f3a986565c8a -->
+<!-- translation-of: docs/modular/README.md sha256:5bc7c726e41b -->
 
 Niveau L3, strate M2. En-tête `<lever/modular.hpp>`, cible CMake `lever::modular` (elle utilise
 `integer`). Exemple : [`examples/modular/congruences.cpp`](../../examples/modular/congruences.cpp).
@@ -39,7 +39,7 @@ lever::modular<1'000'000'007> d = pow(lever::integer(10), 30);   // un grand ent
   résidu qui n'est pas inversible, lève `lever::outside_domain` ; une puissance négative demande un
   inversible. Tous les contrats sont larges.
 - **Compositions** (S36) : `lever::vector<lever::modular<7>, 3>` est un espace vectoriel sur 𝔽₇ ; les
-  polynômes et les complexes sur `modular` viendront avec leurs domaines.
+  polynômes et les complexes sur `modular` viendront avec leurs bibliothèques.
 
 ## `lever::is_prime` — `<lever/modular/prime.hpp>`
 

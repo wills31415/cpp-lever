@@ -63,7 +63,7 @@ lever::complex<lever::certified<double>> c;         // a pair of enclosures
   exact (a read correctly rounded), over `lever::certified<F>` an enclosure (valid, not always the
   tightest); the principal determination on the cuts (`log(−1 + 0i) = iπ`), an argument across a cut
   `lever::undecidable`.
-- **Not yet**: the Euclidean division of the Gaussian integers (a number theory domain).
+- **Not yet**: the Euclidean division of the Gaussian integers (a library of number theory).
 
 ## Design
 

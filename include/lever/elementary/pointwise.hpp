@@ -1,7 +1,7 @@
 // The elementary functions on families (design/decisions.md S26, S35, S53): each function of
 // <lever/elementary.hpp> applied pointwise to any family that defines the protocol lever_map
 // (<lever/core/pointwise.hpp>) — arrays, views, expressions and the index notation of lever::mdarray,
-// random variables of lever::probability, a type of the user — with no header beyond the domains'.
+// random variables of lever::probability, a type of the user — with no header beyond the libraries'.
 //
 //     a = lever::exp(x);                   ≡   a[i] = lever::exp(x[i]);   (x an array)
 //     auto const Z = lever::exp(X) / (1.0 + lever::exp(X));             (X a random variable)

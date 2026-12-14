@@ -1,6 +1,6 @@
 // The frame of the conformance suites (charter §4.6, §7.3; design/decisions.md S3): a report, the
 // options of a run, and the loop over cases that stops at the first counterexample. The suites
-// themselves belong to the domains of their notions (structures in <lever/algebra/conformance.hpp>,
+// themselves belong to the libraries of their notions (structures in <lever/algebra/conformance.hpp>,
 // set operations in <lever/sets/conformance.hpp>, measures in <lever/measure_theory/conformance.hpp>);
 // the frame is in the core so that every stratum can use it. Not included by <lever/core.hpp>
 // (design/decisions.md S4: <string> is paid by the tests only).

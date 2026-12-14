@@ -2,7 +2,7 @@
 //
 // The standard headers that would provide these are avoided on purpose: <utility> costs about
 // 100 M instructions of compile time more than <type_traits> for std::move, std::forward and
-// std::declval (GCC 14), and the domain keeps its probe light (S19, compile time).
+// std::declval (GCC 14), and the library keeps its probe light (S19, compile time).
 #pragma once
 
 #include <cstddef>

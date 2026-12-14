@@ -400,7 +400,7 @@ bool same_bits(F a, F b) noexcept {
     return fpa::detail::bits(a) == fpa::detail::bits(b);
 }
 
-// The library's access to the graph of a real: for the functions of other domains (the elementary
+// The library's access to the graph of a real: for the functions of other libraries (the elementary
 // functions, the constants) and for the tests.
 struct real_access {
     static real unary(unary_kernel f, real const& x);

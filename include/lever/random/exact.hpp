@@ -1,6 +1,6 @@
 // Draws over exact numbers (design/decisions.md S16, S60): over every type of the protocols of
 // <lever/core/exact_number.hpp> — lever::integer and lever::rational declare them —, without including
-// their domains: with the headers of the two domains, in any order (charter §5.2).
+// their libraries: with the headers of the two libraries, in any order (charter §5.2).
 //
 //   uniform_below(n, g)     an unbounded integer uniform on [0, n)
 //   uniform_int(a, b, g)    an unbounded integer uniform on [a, b]

@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/special/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/special/README.md sha256:dfa4159e3143 -->
+<!-- translation-of: docs/special/README.md sha256:6c9ac54290be -->
 
 Niveau L3, strate M4. En-tête `<lever/special.hpp>`, cible CMake `lever::special` (elle utilise
 `elementary`). Exemple : [`examples/special/normal_tail.cpp`](../../examples/special/normal_tail.cpp).
@@ -51,7 +51,7 @@ Chaque fonction appliquée point par point à toute famille qui définit le prot
 `<lever/core/pointwise.hpp>` (design/decisions.md S53) — un tableau, une expression ou la notation
 indicielle de [`mdarray`](../mdarray/README.fr.md) — avec l'étiquette comme sur les nombres :
 `lever::erfc(x, lever::approximate)`, `r[i] = lever::gamma_p(a[i], x[i], lever::approximate)` (S35). Avec
-les en-têtes des deux domaines, dans n'importe quel ordre. Les foncteurs sont marqués approchés : une
+les en-têtes des deux bibliothèques, dans n'importe quel ordre. Les foncteurs sont marqués approchés : une
 variable aléatoire les refuse (son évaluation demande la référence, S48).
 
 ## Conception

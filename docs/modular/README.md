@@ -35,7 +35,7 @@ lever::modular<1'000'000'007> d = pow(lever::integer(10), 30);   // a big intege
   residue that is not a unit, throws `lever::outside_domain`; a negative power needs a unit. Every
   contract is wide.
 - **Compositions** (S36): `lever::vector<lever::modular<7>, 3>` is a vector space over 𝔽₇; the
-  polynomials and the complex numbers over `modular` come with their domains.
+  polynomials and the complex numbers over `modular` come with their libraries.
 
 ## `lever::is_prime` — `<lever/modular/prime.hpp>`
 

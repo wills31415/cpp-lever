@@ -4,4 +4,4 @@
 # then measures of measure_theory); random variables on a probability space, drawn at its outcomes.
 # Draws through random (same stratum: declared); the special functions (M4), measure_theory (M4),
 # sets (M0) and the substrate are of lower strata (design/decisions.md S23).
-lever_add_library(probability LEVEL L3 STRATUM M6 DEPENDS random)
+lever_add_library(probability DOMAIN probability LEVEL L3 STRATUM M6 DEPENDS random)

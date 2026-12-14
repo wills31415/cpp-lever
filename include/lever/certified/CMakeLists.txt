@@ -2,4 +2,4 @@
 # enclosure of binary floating-point numbers, rounded outward by fpa (substrate), born from the
 # exact numbers of its stratum (integer, rational: DEPENDS), its comparisons three-valued (logic,
 # M0: a lower stratum).
-lever_add_library(certified LEVEL L3 STRATUM M2 DEPENDS integer rational)
+lever_add_library(certified DOMAIN numbers LEVEL L3 STRATUM M2 DEPENDS integer rational)

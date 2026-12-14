@@ -6,7 +6,7 @@
 <changed-files> lists the paths changed by the PR, one per line, or `ALL`. <output> receives the
 test sources to build, one per line (paths relative to the repository root), or `ALL`.
 
-A test (or an example, examples/<domain>/<task>.cpp, built and run as a test) is selected when its include closure (itself, every `#include <lever/…>` resolved under
+A test (or an example, examples/<library>/<task>.cpp, built and run as a test) is selected when its include closure (itself, every `#include <lever/…>` resolved under
 include/, every `#include "…"` relative to the including file, transitively) contains a changed
 file. Every directive counts, even under #if: an over-approximation, so no test is ever missed.
 Paths that cannot change any test (documentation, changelog fragments) select nothing; any other

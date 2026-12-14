@@ -5,9 +5,9 @@
     headers.py --check   regenerate in memory and compare with the committed file (exit 1 if it
                          differs); run by the CI's References job
 
-Headers of different domains declare names in the same namespace: a name of one can make a call in
+Headers of different libraries declare names in the same namespace: a name of one can make a call in
 another ambiguous (a function and a type of the same name), or hide a local variable (MSVC's C4459, an
-error under /W4 /WX). Each test of a domain includes its own headers; this one includes them all, so
+error under /W4 /WX). Each test of a library includes its own headers; this one includes them all, so
 that every compiler of the CI sees them together, under the tests' warnings. Every header under
 include/lever/ except those of detail/ directories, in a fixed order. Standard library only.
 """

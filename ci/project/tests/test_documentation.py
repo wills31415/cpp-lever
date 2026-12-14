@@ -1,4 +1,4 @@
-"""Documentation and examples of every domain (charter §4.9), on fixture trees and on the repository."""
+"""Documentation and examples of every library (charter §4.9), on fixture trees and on the repository."""
 
 import contextlib
 import io
@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "ci" / "project"))
-from documentation import check, main, tour_errors  # noqa: E402
+from documentation import check, declared, domains, index, index_errors, main, tour_errors  # noqa: E402
 
 
 class Fixture(unittest.TestCase):
@@ -34,7 +34,7 @@ class Fixture(unittest.TestCase):
         files.update(extra)
         return {k: v for k, v in files.items() if v is not None}
 
-    def test_complete_domain_passes(self):
+    def test_complete_library_passes(self):
         self.assertEqual(check(self.tree(self.complete())), [])
 
     def test_tour(self):
@@ -57,11 +57,11 @@ class Fixture(unittest.TestCase):
             self.assertEqual(len(errors), 1, name)
             self.assertIn(piece, errors[0])
 
-    def test_unlinked_domain_fails(self):
+    def test_unlinked_library_fails(self):
         errors = check(self.tree(self.complete(**{"docs/README.md": "nothing"})))
         self.assertIn("a link to core/README.md", errors[0])
 
-    def test_pending_domain_passes_until_complete(self):
+    def test_pending_library_passes_until_complete(self):
         files = self.complete(**{"examples/core/contracts.cpp": None,
                                  "ci/project/documentation_pending.txt": "core  # later\n"})
         self.assertEqual(check(self.tree(files)), [])
@@ -72,6 +72,58 @@ class Fixture(unittest.TestCase):
         errors = check(self.tree(self.complete(**{"docs/nothing/README.md": "",
                                                   "ci/project/documentation_pending.txt": "ghost\n"})))
         self.assertEqual(len(errors), 2)
+
+
+class Index(Fixture):
+    """The index by domain (design/decisions.md S61): written from the libraries' declarations."""
+
+    def files(self, **extra):
+        block = "# index\n<!-- index: begin -->\n<!-- index: end -->\n"
+        files = {
+            "ci/project/domains.yml": "# comment\nnumbers: Numbers | Nombres\nanalysis: Analysis | Analyse\n",
+            "include/lever/integer/CMakeLists.txt": "# ℤ\nlever_add_library(integer DOMAIN numbers LEVEL L3 STRATUM M2)\n",
+            "include/lever/bigint/CMakeLists.txt": "lever_add_library(bigint DOMAIN numbers LEVEL L2 STRATUM substrate)\n",
+            "include/lever/special/CMakeLists.txt": "lever_add_library(special DOMAIN analysis LEVEL L3 STRATUM M4\n    DEPENDS elementary)\n",
+            "docs/README.md": block, "docs/README.fr.md": block,
+            "docs/integer/README.md": "# `integer` — ℤ, closed and exact\n", "docs/integer/README.fr.md": "# `integer` — ℤ, clos et exact\n",
+            "docs/bigint/README.md": "# `bigint` — natural numbers\n", "docs/bigint/README.fr.md": "# `bigint` — les entiers naturels\n",
+        }
+        files.update(extra)
+        return files
+
+    def test_declarations_and_domains(self):
+        root = self.tree(self.files())
+        self.assertEqual(domains(root), [("numbers", "Numbers", "Nombres"), ("analysis", "Analysis", "Analyse")])
+        self.assertEqual(declared(root, "special"), {"domain": "analysis", "level": "L3", "stratum": "M4"})
+
+    def test_index_is_grouped_by_domain_in_stratum_order(self):
+        lines, errors = index(self.tree(self.files()), french=False)
+        self.assertEqual(errors, [])
+        self.assertEqual(lines, ["### Numbers", "", "| Library | Level, stratum | What it gives |", "|---|---|---|",
+                                 "| [`bigint`](bigint/README.md) | L2, substrate | natural numbers |",
+                                 "| [`integer`](integer/README.md) | L3, M2 | ℤ, closed and exact |", "",
+                                 "### Analysis", "", "| Library | Level, stratum | What it gives |", "|---|---|---|",
+                                 "| `special` | L3, M4 | — |"])
+        french, _ = index(self.tree(self.files()), french=True)
+        self.assertIn("| [`integer`](integer/README.fr.md) | L3, M2 | ℤ, clos et exact |", french)
+        self.assertIn("| [`bigint`](bigint/README.fr.md) | L2, substrat | les entiers naturels |", french)
+
+    def test_write_then_check(self):
+        root = self.tree(self.files())
+        self.assertEqual(len(index_errors(root)), 2)                 # both blocks differ
+        self.assertEqual(index_errors(root, write=True), [])
+        self.assertEqual(index_errors(root), [])
+        self.assertIn("### Nombres", (root / "docs/README.fr.md").read_text(encoding="utf-8"))
+        self.assertTrue((root / "docs/README.md").read_text(encoding="utf-8").startswith("# index\n<!-- index: begin -->\n### Numbers"))
+
+    def test_unknown_domain_missing_markers_and_title(self):
+        unknown = self.files(**{"include/lever/bigint/CMakeLists.txt": "lever_add_library(bigint DOMAIN machines LEVEL L2 STRATUM substrate)\n"})
+        self.assertIn("DOMAIN machines is not a domain", index_errors(self.tree(unknown))[0])
+        missing = self.files(**{"include/lever/bigint/CMakeLists.txt": "lever_add_library(bigint LEVEL L2 STRATUM substrate)\n"})
+        self.assertIn("DOMAIN (none)", index_errors(self.tree(missing))[0])
+        self.assertIn("markers", index_errors(self.tree(self.files(**{"docs/README.md": "no markers"})))[0])
+        untitled = self.files(**{"docs/integer/README.md": "# Integers\n"})
+        self.assertIn("the first heading must be", index_errors(self.tree(untitled))[0])
 
 
 class Repository(unittest.TestCase):

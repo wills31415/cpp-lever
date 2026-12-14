@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/random/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/random/README.md sha256:dfbcbf6f7a5f -->
+<!-- translation-of: docs/random/README.md sha256:8c563d063164 -->
 
 Niveau L3, strate M6. En-tête `<lever/random.hpp>` (il inclut les générateurs), cible CMake
 `lever::random`. Espace de noms `lever::random`. Exemple : [`examples/random/dice.cpp`](../../examples/random/dice.cpp).
@@ -24,7 +24,7 @@ compilation (charte R3) ; sa **consommation de mots** fait partie de sa spécifi
 | `bernoulli_trial(p, g)` | `true` avec probabilité p, un nombre binary64 de [0, 1] | un mot, un de plus avec probabilité 2⁻⁶⁴ chaque fois que le mot de U égale celui de p |
 | `shuffle(sequence, g)` | une permutation uniforme sur place (Fisher–Yates, forme de Durstenfeld) : un tableau natif ou une séquence d'itérateurs à accès direct (les mandataires comme ceux de `std::vector<bool>` sont refusés) | un `uniform_below(i, g)` pour i de n à 2 |
 
-Sur les nombres exacts (S60), avec les en-têtes des deux domaines, dans n'importe quel ordre —
+Sur les nombres exacts (S60), avec les en-têtes des deux bibliothèques, dans n'importe quel ordre —
 `<lever/random.hpp>` n'inclut pas les types de nombres : les tirages lisent les protocoles de
 `<lever/core/exact_number.hpp>`, que `lever::integer` et `lever::rational` déclarent (et qu'un type de
 l'utilisateur peut déclarer) :

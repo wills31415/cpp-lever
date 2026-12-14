@@ -9,7 +9,7 @@
 // It derives from std::exception directly, not from lever::outside_domain: a result absent from the
 // domain of an operation (charter §4.4, case 3: lever::outside_domain) and a result not decided are
 // distinct outcomes, and `catch (lever::outside_domain const&)` must not take one for the other. It also
-// keeps <stdexcept> (413 M instructions of compile time, design/decisions.md S6) out of this domain.
+// keeps <stdexcept> (413 M instructions of compile time, design/decisions.md S6) out of this library.
 #pragma once
 
 #include <exception>

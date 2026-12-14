@@ -29,7 +29,7 @@ dynamic ones throw `lever::shape_mismatch` (one comparison per dimension).
 **Other families as arrays** (S51): `lever::as_mdarray(x)` is a view, without copy, of any family
 that declares the protocol `lever::contiguous_row_major` of `<lever/core/shape.hpp>` — a
 `lever::matrix`, or a type of the user. Static extents are kept; the view writes into x unless x is
-const; a temporary is refused (its elements die with it). No header beyond the two domains'.
+const; a temporary is refused (its elements die with it). No header beyond the two libraries'.
 
 ```cpp
 lever::matrix<rational, 2, 2> a{{1, -2}, {-3, 4}};
@@ -113,7 +113,7 @@ refused — `count`, `all` and `any` say what is meant. `lever::where(c, x, y)` 
 ## Functions
 
 The elementary and special functions apply to arrays and to the index notation with the headers of
-the domains alone (`lever::exp(x)`, `lever::exp(x[i])`, see [`elementary`](../elementary/README.md)): every
+the libraries alone (`lever::exp(x)`, `lever::exp(x[i])`, see [`elementary`](../elementary/README.md)): every
 family of `mdarray` defines the protocol `lever_map` of `<lever/core/pointwise.hpp>` (S53);
 a function of the user goes through `lever::vectorize(f)`: `soft[i] = f(x[i]) / lever::sum[j](f(x[j]))`.
 

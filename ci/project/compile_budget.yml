@@ -1,9 +1,9 @@
 # Compile-time budget per technical level (charter §4.3, §7.3), read by ci/project/compile_budget.py.
 #
 # A budget is an absolute number of instructions: those executed by the compiler on the probe unit
-# of a domain (`#include <lever/<domain>.hpp>`, then `int main() {}`), compiled with
+# of a library (`#include <lever/<library>.hpp>`, then `int main() {}`), compiled with
 # `-std=c++23 -fsyntax-only` and counted by valgrind callgrind (exact, identical from run to run).
-# A domain whose probe exceeds the budget of its level is a defect (blocking, Architecture job).
+# A library whose probe exceeds the budget of its level is a defect (blocking, Architecture job).
 #
 # Format: flat `key: value` lines and `#` comments (a YAML subset, parsed without a YAML library).
 #
@@ -36,7 +36,7 @@ arch: x86_64
 #                                         <exception>: about 40 M over algebra; design/decisions.md S14;
 #                                         L1 kept: 70 % of it)
 #   certified (L3)             1542.4 M  (2026-12-06, library cost: 1523.1 M, over rational's 1479.5 M; S14;
-#                                         <lever/elementary/certified.hpp>, outside the domain probes: 2109.0 M,
+#                                         <lever/elementary/certified.hpp>, outside the library probes: 2109.0 M,
 #                                         73 % of L3; L3 kept)
 #   special (L3)               1071.6 M  (2026-12-06, library cost: 1052.3 M, elementary's included; erf, lgamma…
 #                                         with published bounds, S15: 942.8 M; with the incomplete gamma and beta
@@ -47,7 +47,7 @@ arch: x86_64
 #                                         generators; S16; L3 kept: 10 % of it)
 #   real (L3)                  1861.3 M  (2026-12-06, library cost: 1842.0 M, over certified's 1542.0 M, of which
 #                                         <atomic> about 230 M; <memory> would add 2.18 G, <mutex> 166 M: not
-#                                         used, S17; <lever/elementary/real.hpp>, outside the domain probes:
+#                                         used, S17; <lever/elementary/real.hpp>, outside the library probes:
 #                                         1917.1 M, <lever/elementary/constants.hpp> 1545.3 M; L3 kept: 64 %)
 #   mdarray (L2)                250.5 M  (2026-12-06, library cost: 231.2 M; extents, layouts, views, arrays,
 #                                         expressions, reductions without <vector>, <memory>, <array>, <utility>;
@@ -85,7 +85,7 @@ arch: x86_64
 #                                         polynomial (L4) 265.9 M. quantity (L5) with <=> (<compare>) and
 #                                         quantity_of: 257.7 M, 81 % of L5. polynomial (L4) with
 #                                         polynomial_degree: 271.1 M, 38 % of L4.
-# A level without a budget has no domain yet: the check fails for a domain of such a level, and
+# A level without a budget has no library yet: the check fails for a library of such a level, and
 # its budget is declared in the same change, from its first probe, by the same rule.
 L0: 260_000_000
 L1: 220_000_000

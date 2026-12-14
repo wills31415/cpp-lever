@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/elementary/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/elementary/README.md sha256:ba0c0e144bab -->
+<!-- translation-of: docs/elementary/README.md sha256:d3fa4320347b -->
 
 Niveau L3, strate M4. En-tête `<lever/elementary.hpp>`, cible CMake `lever::elementary`.
 Exemple : [`examples/elementary/rounded.cpp`](../../examples/elementary/rounded.cpp).
@@ -37,7 +37,7 @@ Chaque fonction appliquée point par point à toute famille qui définit le prot
 `<lever/core/pointwise.hpp>` (design/decisions.md S53) — un tableau, une vue, une expression ou la
 notation indicielle de [`mdarray`](../mdarray/README.fr.md), évalués dans l'unique boucle de
 l'instruction (S35) ; une variable aléatoire de [`probability`](../probability/README.fr.md) (S48) ; un
-type de l'utilisateur. Avec les en-têtes des deux domaines, dans n'importe quel ordre, et aucun autre :
+type de l'utilisateur. Avec les en-têtes des deux bibliothèques, dans n'importe quel ordre, et aucun autre :
 
 ```cpp
 a = lever::exp(x);    ≡    a[i] = lever::exp(x[i]);    ≡    a[i] = lever::exp(x)[i];
@@ -53,17 +53,17 @@ binaires), trouvé par la recherche dépendante des arguments, et reçoit toutes
 - Sur les encadrements (`<lever/elementary/certified.hpp>`, dans `<lever/elementary.hpp>`) : les mêmes
   fonctions sur tout type du protocole des encadrements (`<lever/core/enclosure.hpp>`, S53 ;
   `lever::certified<F>` le déclare), encadrements arrondis vers l'extérieur, avec les en-têtes des deux
-  domaines dans n'importe quel ordre. Le résultat est construit par l'accès propre au type, jamais à
+  bibliothèques dans n'importe quel ordre. Le résultat est construit par l'accès propre au type, jamais à
   partir de bornes de l'utilisateur (S14).
 - Sur les réels : les mêmes fonctions viennent avec [`real`](../real/README.fr.md) lui-même
   (`<lever/real.hpp>`, S53) : leurs noyaux calculent sur ses boules et n'ont besoin de rien
   d'`elementary`.
-- Les constantes nommées (`lever::numbers::pi_v<T>`…) sont le domaine [`numbers`](../numbers/README.fr.md),
+- Les constantes nommées (`lever::numbers::pi_v<T>`…) sont la bibliothèque [`numbers`](../numbers/README.fr.md),
   `<lever/numbers.hpp>`, inclus par `<lever/elementary.hpp>` : chaque type de nombres apporte sa valeur
   (S53).
 - Sur les nombres complexes sur double (`<lever/elementary/complex.hpp>`, dans `<lever/elementary.hpp>`) :
   tout type du protocole des nombres complexes (`<lever/core/complex_number.hpp>`, S53) —
-  `lever::complex<double>` le déclare, `std::complex` non —, avec les en-têtes des deux domaines dans
+  `lever::complex<double>` le déclare, `std::complex` non —, avec les en-têtes des deux bibliothèques dans
   n'importe quel ordre : `arg(z)` correctement arrondi (atan2), `abs(z)` correctement arrondi (S57 : une
   somme de carrés exacte, les milieux comparés exactement quand la phase rapide ne décide pas ; une hypoténuse pythagoricienne qui est un
   milieu va au pair),

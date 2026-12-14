@@ -4,6 +4,11 @@ Decisions taken while building the vertical skeleton (charter §6, step 2), each
 and the alternatives set aside. They follow the charter; where the charter is silent, they are
 provisional until the user reviews them (nothing is frozen before v1). Newest last.
 
+**Words (S61).** Until S60, "domain" names what is called a *library* since S61: the unit that
+`lever_add_library` declares (`integer`, `linear`…). Since S61 a *domain* is a field of mathematics or
+of physics, which classifies the libraries, and a *notion* is a header inside a library. The entries
+S1 to S60 are kept as they were written.
+
 ## S1 — Map of the skeleton's domains (2026-12-06, validated by the user)
 
 | Domain | Header | Level | Stratum | Depends on | Content |
@@ -4085,4 +4090,100 @@ the draws in `integer` and `rational` (randomness is not a property of the integ
   `lever::rational` declare the protocols; a type of the user may.
 - The two headers removed (a `breaking` change: include `<lever/random.hpp>` with `<lever/integer.hpp>`
   or `<lever/rational.hpp>`, in any order). `random` costs what it cost.
+
+## S61 — Domains, libraries, notions (2026-12-14, decided by the user)
+
+**Why.** The user asked how to order and name the parts of a library that aims at all of mathematics
+and all of physics, and read the strata as fields standing side by side. A study followed
+(2026-12-11 to 14). What it measured:
+
+- In three large libraries the fields use one another, so a field cannot be an acyclic unit: Mathlib
+  (8 771 files; 24 of its 26 mathematical folders in one cycle of imports, the files alone being
+  acyclic), SciPy 1.14 (8 of its 15 subpackages in one cycle with the imports at module level, 12
+  with all of them), SymPy 1.13 (36 subpackages in one cycle).
+- Cutting each folder of Mathlib by the structures its files use (order and algebra, then topology,
+  then measure or manifolds, then probability) removes every cycle between those bands; inside one
+  band the fields still use one another.
+- LEVER already has fields over several units: the complex numbers (`complex`, and their functions
+  in `elementary`), randomness (`generators`, `random`, `probability`), linear algebra (`algebra` for
+  the concept of a vector space, `linear`, `mdarray`); and the charter places topology and the
+  categories over several strata (§5.2, items 1 and 2).
+
+So "domain" named two things: the field and the unit. Decided with the user, one question at a time.
+
+1. **Three notions.**
+   - A **domain** is a field of mathematics or of physics, as a course or the Mathematics Subject
+     Classification names it. Domains classify and document; they stand side by side and use one
+     another: no rule of inclusion bears on them.
+   - A **library** is the unit of the architecture, what `lever_add_library` declares: its header,
+     its target `lever::<library>`, its page of documentation, its declared dependencies without a
+     cycle. Every rule of the architecture bears on libraries. A library belongs to one domain; a
+     domain may have several libraries, each placed by what it needs, not by its domain.
+   - A **notion** is a header inside a library: a type, or a family of functions.
+2. **The words**: "library" for the unit, "domain" for the classification — the user's own words, and
+   those of the previous repository (its decision 12: the namespace follows the domain, the library
+   follows the dependencies). Set aside: "domain" kept for the unit with "subject" added (the word
+   would go on naming the unit while one says it of the field); "library" and "subject", "domain"
+   retired (no word changes its meaning, but the field loses its usual name).
+3. **A field of `lever_add_library`**: `DOMAIN <identifier>`, required, a classification on which no
+   check of inclusion bears. The domains are listed with their titles in `ci/project/domains.yml`, one
+   level for now (subdomains when a domain grows). The index of the documentation is written from the
+   declarations and from the first heading of each page (`ci/project/documentation.py --write-index`),
+   and checked on every pull request.
+4. **The domains of the 23 libraries.**
+
+   | Domain | Libraries |
+   |---|---|
+   | `foundations` | `logic`, `sets` |
+   | `numbers` | `bigint`, `fpa`, `numbers`, `integer`, `rational`, `modular`, `complex`, `certified`, `real` |
+   | `algebra` | `algebra`, `polynomial` |
+   | `linear_algebra` | `linear`, `mdarray` |
+   | `analysis` | `elementary`, `special`, `measure_theory` |
+   | `probability` | `generators`, `random`, `probability` |
+   | `metrology` | `quantity` |
+   | `infrastructure` | `core` |
+
+   `bigint` (the natural numbers of the substrate) and `fpa` (floating-point arithmetic) belong to the
+   numbers: the domain is not the stratum, and a domain "machine computation" would have named the
+   stratum twice. `generators` belongs to probability, which has three libraries on three strata.
+   `mdarray` (arrays of several indices, their axes, the index notation) belongs to linear algebra;
+   set aside: a domain of its own. `core` is no field of mathematics: its domain is `infrastructure`.
+5. **The charter.** Its text was decided on 2026-12-14, in the form that includes the principle of
+   the headers without extension, validated the same day: one public header per library,
+   `<lever/<library>>`; the user never includes a notion; the libraries include one another's notions
+   (296 of the 299 include lines between libraries name one notion, 3 a whole library). The text
+   enters the charter with the pull request that makes it true, the move of the headers; until then
+   the charter keeps its words:
+
+   > ### Domain, library, notion
+   >
+   > - A **domain** is a field of mathematics or of physics, as a course or the Mathematics Subject
+   >   Classification names it (linear algebra, probability, relativity). Domains classify and
+   >   document; they stand side by side and use one another: no rule of inclusion bears on them. A
+   >   domain may have subdomains.
+   > - A **library** is the unit of the architecture: what `lever_add_library` declares — one public
+   >   header `<lever/<library>>`, without extension, a target `lever::<library>`, a page of
+   >   documentation, declared dependencies without a cycle. Every rule of this section bears on
+   >   libraries. A library belongs to one domain; a domain may have several libraries, each placed by
+   >   what it needs, not by its domain (complex numbers: `complex`, and their functions in
+   >   `elementary`).
+   > - A **notion** is a header inside a library: a type, or a family of functions. The user includes
+   >   libraries, never a notion; the libraries include one another's notions.
+
+   With it: "domain" becomes "library" where the charter means the unit (§0, the targets; §1, the
+   optional library of the distributed layer; §5.1, the metadata of `lever_add_library`, the domain
+   added; §5.2 item 6; §6, the libraries with clean boundaries), "its domain of definition" in §4.9,
+   and in §0 the includes `<lever/<library>>`, without extension. A half sentence says that the core
+   belongs to no field of mathematics (its wording is the user's to confirm).
+
+**This step** (pull request `internal`): the words in the tools and the documentation
+(`lever-libraries.json`, `--libraries`, the pages and their translations), the field `DOMAIN` and its
+list, the index by domain. No header moves and no rule changes: the double rule holds
+(`ci/project/double_rule.py`: 0 violation, 23 libraries).
+
+**Open**, for the user, one question at a time: what "placed by what it needs" implies for the strata
+(the draws of `random` are in M6 and include nothing above the substrate), the technical levels, the
+names of the libraries, and the rest of the plan of the headers without extension (the name of the
+internal directory, the seven headers kept apart, a header of the whole library, the version, the
+transition).
 
