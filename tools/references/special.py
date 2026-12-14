@@ -69,10 +69,10 @@ import elementary as ef
 from elementary import BINARY32, BINARY64, Format, from_mpf, hexd, nearest, round_dyadic
 
 ROOT = Path(__file__).resolve().parents[2]
-ERROR_FUNCTION_TABLES = ROOT / "include" / "lever" / "special" / "detail" / "error_function_tables.hpp"
-GAMMA_TABLES = ROOT / "include" / "lever" / "special" / "detail" / "gamma_tables.hpp"
-INCOMPLETE_GAMMA_TABLES = ROOT / "include" / "lever" / "special" / "detail" / "incomplete_gamma_tables.hpp"
-BESSEL_TABLES = ROOT / "include" / "lever" / "special" / "detail" / "bessel_tables.hpp"
+ERROR_FUNCTION_TABLES = ROOT / "include" / "lever" / "notions" / "special" / "detail" / "error_function_tables.hpp"
+GAMMA_TABLES = ROOT / "include" / "lever" / "notions" / "special" / "detail" / "gamma_tables.hpp"
+INCOMPLETE_GAMMA_TABLES = ROOT / "include" / "lever" / "notions" / "special" / "detail" / "incomplete_gamma_tables.hpp"
+BESSEL_TABLES = ROOT / "include" / "lever" / "notions" / "special" / "detail" / "bessel_tables.hpp"
 VECTORS = ROOT / "tests" / "special" / "vectors.hpp"
 PARAMETRIC_VECTORS = ROOT / "tests" / "special" / "parametric_vectors.hpp"
 SEED = 0x4C45_5645_525F_5346            # fixed: "LEVER_SF"

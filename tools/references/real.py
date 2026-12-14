@@ -52,7 +52,7 @@ import elementary as ef
 import fpa
 
 ROOT = Path(__file__).resolve().parents[2]
-TABLES = ROOT / "include" / "lever" / "numbers" / "detail" / "table.hpp"
+TABLES = ROOT / "include" / "lever" / "notions" / "numbers" / "detail" / "table.hpp"
 VECTORS = ROOT / "tests" / "real" / "vectors.hpp"
 SEED = 0x4C45_5645_525F_5245            # fixed: "LEVER_RE"
 MASK = (1 << 64) - 1

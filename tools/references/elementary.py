@@ -49,8 +49,8 @@ from pathlib import Path
 from mpmath import mp, mpf
 
 ROOT = Path(__file__).resolve().parents[2]
-EXPONENTIAL_TABLES = ROOT / "include" / "lever" / "elementary" / "detail" / "exponential_tables.hpp"
-TRIGONOMETRIC_TABLES = ROOT / "include" / "lever" / "elementary" / "detail" / "trigonometric_tables.hpp"
+EXPONENTIAL_TABLES = ROOT / "include" / "lever" / "notions" / "elementary" / "detail" / "exponential_tables.hpp"
+TRIGONOMETRIC_TABLES = ROOT / "include" / "lever" / "notions" / "elementary" / "detail" / "trigonometric_tables.hpp"
 VECTORS = ROOT / "tests" / "elementary" / "vectors.hpp"
 SEED = 0x4C45_5645_525F_4546            # fixed: "LEVER_EF"
 MASK = (1 << 64) - 1
