@@ -34,7 +34,7 @@ struct source {
     // A random double with exponent in [lo, hi] and a random significand.
     double spread(int lo, int hi) {
         int const e = lo + static_cast<int>(next() % static_cast<std::uint64_t>(hi - lo + 1));
-        return sign() * (1.0 + unit()) * lever::fpa::detail::two_to<double>(e);
+        return sign() * (1.0 + unit()) * lever::floating_point_arithmetic::detail::two_to<double>(e);
     }
 };
 
@@ -131,7 +131,7 @@ int main() {
             }
             double const dd = static_cast<double>(d);
             for (int const e : {0, 700, -700}) {
-                double const s = lever::fpa::detail::two_to<double>(e);
+                double const s = lever::floating_point_arithmetic::detail::two_to<double>(e);
                 check(C{a * s, b * s}, C{1.0, dd}, "near a midpoint");
             }
         }
@@ -147,7 +147,7 @@ int main() {
         for (double const nudge : {0.0, 0x1p-100, -0x1p-100}) {
             double const b = k * half_ulp + nudge;
             for (int const e : {0, 600, -600, -1030, -1060}) {
-                double const s = lever::fpa::detail::two_to<double>(e < -1022 ? -1022 : e) * (e < -1022 ? lever::fpa::detail::two_to<double>(e + 1022) : 1.0);
+                double const s = lever::floating_point_arithmetic::detail::two_to<double>(e < -1022 ? -1022 : e) * (e < -1022 ? lever::floating_point_arithmetic::detail::two_to<double>(e + 1022) : 1.0);
                 check(C{a * s, b * s}, C{1.0, 1.0}, "midpoint");
                 check(C{a * s, b * s}, C{2.0, -2.0}, "midpoint");
                 check(C{b * s, a * s}, C{0.5, 0.5}, "midpoint");

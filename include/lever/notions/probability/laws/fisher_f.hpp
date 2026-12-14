@@ -40,7 +40,7 @@
 
 #include <lever/notions/core/approximate.hpp>
 #include <lever/notions/core/contract.hpp>
-#include <lever/notions/fpa/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
 #include <lever/notions/probability/detail/arithmetic.hpp>
 #include <lever/notions/probability/detail/beta.hpp>
 #include <lever/notions/probability/detail/exact.hpp>
@@ -48,7 +48,7 @@
 #include <lever/notions/probability/law.hpp>
 #include <lever/notions/sets/infinity.hpp>
 #include <lever/notions/sets/interval.hpp>
-#include <lever/notions/special/beta.hpp>
+#include <lever/notions/special_functions/beta.hpp>
 #include <type_traits>
 
 LEVER_FPA_PROTECTED_BEGIN
@@ -113,7 +113,7 @@ public:
         if (d2_ <= 6) {
             return probability::detail::infinity;
         }
-        auto const [t_hi, t_lo] = xd::sum(xd::sum({fpa::detail::unfused_mul(2.0, d1_), 0.0}, {d2_, 0.0}), {-2.0, 0.0}); // 2d₁ + d₂ − 2
+        auto const [t_hi, t_lo] = xd::sum(xd::sum({floating_point_arithmetic::detail::unfused_mul(2.0, d1_), 0.0}, {d2_, 0.0}), {-2.0, 0.0}); // 2d₁ + d₂ − 2
         auto const [f_hi, f_lo] = sd::two_sum(d2_, -4.0);
         auto const [s_hi, s_lo] = sd::two_sum(d2_, -6.0);
         auto const [n_hi, n_lo] = xd::sum(sd::two_sum(d1_, d2_), {-2.0, 0.0}); // d₁ + d₂ − 2
@@ -154,7 +154,7 @@ public:
         d = xd::sum(d, xd::divide({0.5, 0.0}, {b, 0.0}));
         d = xd::sum(d, probability::detail::stirling_error_derivative(n_hi));
         d = xd::sum(d, xd::negated(probability::detail::stirling_error_derivative(b)));
-        h = xd::sum(h, {fpa::detail::unfused_mul(d.hi, 2.0), fpa::detail::unfused_mul(d.lo, 2.0)});
+        h = xd::sum(h, {floating_point_arithmetic::detail::unfused_mul(d.hi, 2.0), floating_point_arithmetic::detail::unfused_mul(d.lo, 2.0)});
         return h.hi + h.lo;
     }
 
@@ -251,7 +251,7 @@ public:
 private:
     friend struct probability::detail::law_access;
 
-    static constexpr double half_of(double d) noexcept { return fpa::detail::unfused_mul(d, 0.5); }
+    static constexpr double half_of(double d) noexcept { return floating_point_arithmetic::detail::unfused_mul(d, 0.5); }
     constexpr probability::detail::exact_value exact_d1() const { return probability::detail::exact_value::of(d1_); }
     constexpr probability::detail::exact_value exact_d2() const { return probability::detail::exact_value::of(d2_); }
 
@@ -267,7 +267,7 @@ private:
         }
         double const first = first_.draw_log(g);
         double const second = second_.draw_log(g);
-        return special::detail::exp_of((first - second) + (special::detail::log_of(b) - special::detail::log_of(a)));
+        return special_functions::detail::exp_of((first - second) + (special_functions::detail::log_of(b) - special_functions::detail::log_of(a)));
     }
 
     // The x with I_u(a, b) = t (1 − I_u(a, b) = t when complement), t in (0, 1).
@@ -278,8 +278,8 @@ private:
         auto const [u, w] = probability::detail::beta_inverse_xy(a, b, t, complement);
         // u (or 1 − u) below 2^−960 has lost bits: I_u(a, b) = u^a/(a B(a, b)) (1 + O(b u)), whence
         // log u = (log p + log(a B(a, b)))/a, and x = (d₂/d₁) u/(1 − u) rounded once.
-        bool const tiny_u = u.hi < 0x1p-960 && fpa::detail::unfused_mul(u.hi, b) < 0x1p-900;
-        bool const tiny_w = !tiny_u && w.hi < 0x1p-960 && fpa::detail::unfused_mul(w.hi, a) < 0x1p-900;
+        bool const tiny_u = u.hi < 0x1p-960 && floating_point_arithmetic::detail::unfused_mul(u.hi, b) < 0x1p-900;
+        bool const tiny_w = !tiny_u && w.hi < 0x1p-960 && floating_point_arithmetic::detail::unfused_mul(w.hi, a) < 0x1p-900;
         if (tiny_u || tiny_w) {
             double const s = tiny_u ? a : b;
             probability::detail::double_double const tail = tiny_u == complement ? xd::log1p_negative(-t) : xd::log_precise(t);
@@ -390,7 +390,7 @@ private:
     }
 
     static constexpr parameters const& checked(parameters const& q) {
-        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
+        floating_point_arithmetic::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(q.d1 >= 0x1p-1021 && probability::detail::is_finite(q.d1) && q.d2 >= 0x1p-1021 && probability::detail::is_finite(q.d2));
         return q;
     }

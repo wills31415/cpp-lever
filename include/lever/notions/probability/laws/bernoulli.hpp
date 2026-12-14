@@ -23,7 +23,7 @@
 
 #include <lever/notions/core/approximate.hpp>
 #include <lever/notions/core/contract.hpp>
-#include <lever/notions/fpa/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
 #include <lever/notions/measure_theory/extended.hpp>
 #include <lever/notions/probability/detail/arithmetic.hpp>
 #include <lever/notions/probability/detail/discrete.hpp>
@@ -53,7 +53,7 @@ public:
     };
 
     constexpr explicit bernoulli(parameters q) : p_(q.p) {
-        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
+        floating_point_arithmetic::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(q.p >= 0 && q.p <= 1);
     }
 

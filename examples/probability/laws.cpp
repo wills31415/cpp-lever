@@ -9,8 +9,8 @@
 #include <cstdio>
 
 int main() {
-    namespace prob = lever::probability;
-    namespace laws = prob::laws;
+    namespace proba = lever::probability;
+    namespace laws = proba::laws;
     using lever::rational;
     int failures = 0;
 
@@ -26,9 +26,9 @@ int main() {
     failures += !(exact.pmf(3) == rational(15360, 59049));
 
     // Variables on a space: drawn exactly when their law has an exact draw...
-    prob::space omega;
-    prob::variable const X(omega, n);
-    prob::variable const G(omega, laws::gamma({.shape = 2.5, .rate = 2}));
+    proba::space omega;
+    proba::variable const X(omega, n);
+    proba::variable const G(omega, laws::gamma({.shape = 2.5, .rate = 2}));
     lever::generators::philox4x64 g(2026);
     double mean = 0;
     for (std::uint64_t i = 0; i < 1000; ++i) {
@@ -41,7 +41,7 @@ int main() {
     double const y = G(g, lever::approximate);
     failures += !(y > 0);
     // An expression of variables: the same outcome gives the same value of X everywhere.
-    prob::outcome const w(omega, g);
+    proba::outcome const w(omega, g);
     failures += (X - X)(w) != 0.0;
     return failures;
 }

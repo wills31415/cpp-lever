@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/complex/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/complex/README.md sha256:47a1748589d5 -->
+<!-- translation-of: docs/complex/README.md sha256:f522555f1bfd -->
 
 Strate M2. En-tête `<lever/complex>`, cible CMake `lever::complex` (elle utilise
 `integer` et `rational`). Exemple :
@@ -51,14 +51,14 @@ lever::complex<lever::certified<double>> c;         // une paire d'encadrements
   ℤ[i]), `complex<vector<…>>` (pas de produit de deux vecteurs), les grandeurs.
 - **Compositions** : `lever::vector<lever::complex<rational>, n>`, `lever::polynomial<lever::complex<K>>`
   (X² + 1 = (X − i)(X + i) sur ℚ(i)).
-- **Fonctions** (dans [`elementary`](../elementary/README.fr.md), avec `<lever/elementary>`, dans
+- **Fonctions** (dans [`elementary_functions`](../elementary_functions/README.fr.md), avec `<lever/elementary_functions>`, dans
   n'importe quel ordre) : `arg(z)` et `abs(z)` correctement arrondis ; `exp`, `log`, `sqrt`, `sin`, `cos`,
   `tan`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` avec
   `lever::approximate`, dans des bornes publiées, les coupures de l'annexe G du C. `complex<K>` déclare
   le protocole des nombres complexes (`notions/core/complex_number.hpp`, S53) : les fonctions prennent
-  tout type qui le déclare, selon le type de ses parties, sans qu'`elementary` inclue `complex`.
+  tout type qui le déclare, selon le type de ses parties, sans qu'`elementary_functions` inclue `complex`.
 - **Puissances** (S55) : `pow(z, n)` pour un entier machine n : sur double chaque partie correctement
-  arrondie (dans `elementary`, sans étiquette : i² = −1 + 0i, (2 + 3i)² = −5 + 12i exactement), sur des
+  arrondie (dans `elementary_functions`, sans étiquette : i² = −1 + 0i, (2 + 3i)² = −5 + 12i exactement), sur des
   parties exactes la puissance exacte (un n négatif sur un corps) ; `pow(z, w)` et `pow(z, x)` avec
   `lever::approximate`, chaque partie à 3 ulps plus 2^−64 (1 + |w log z|) |z^w| près, exactes pour un
   exposant entier et sur les axes ((−4 + 0i)^0,5 = 0 + 2i).

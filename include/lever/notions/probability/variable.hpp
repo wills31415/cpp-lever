@@ -3,12 +3,12 @@
 // (X − X = 0), and a law, P ∘ X⁻¹. Only variables are drawn: X(ω) is the value of X at the outcome
 // ω, and X(g) its value at a new outcome drawn from the generator g.
 //
-//   namespace prob = lever::probability;
-//   prob::space omega;                                            // (Ω, F, P)
-//   prob::variable const X(omega, prob::laws::binomial({.trials = 10, .p = 0.3}));
-//   prob::variable const Y(omega, prob::laws::binomial({.trials = 5, .p = 0.5}));
+//   namespace proba = lever::probability;
+//   proba::space omega;                                            // (Ω, F, P)
+//   proba::variable const X(omega, proba::laws::binomial({.trials = 10, .p = 0.3}));
+//   proba::variable const Y(omega, proba::laws::binomial({.trials = 5, .p = 0.5}));
 //   lever::generators::philox4x64 g(2026);
-//   auto const w = prob::outcome(omega, g);                     // ω, from two words of g
+//   auto const w = proba::outcome(omega, g);                     // ω, from two words of g
 //   X(w); (X + Y)(w); (X - X)(w) == 0;                           // one value of X at ω
 //   for (std::uint64_t i = 0; i < n; ++i)                         // Monte Carlo, in any order, on
 //       sum += (X * Y)(g.substream(i));                           // any number of threads
@@ -42,9 +42,9 @@
 
 #include <lever/notions/core/approximate.hpp>
 #include <lever/notions/core/contract.hpp>
-#include <lever/notions/fpa/accumulator.hpp>
-#include <lever/notions/fpa/environment.hpp>
-#include <lever/notions/fpa/representation.hpp>
+#include <lever/notions/floating_point_arithmetic/accumulator.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/representation.hpp>
 #include <lever/notions/generators/philox4x64.hpp>
 #include <lever/notions/probability/law.hpp>
 #include <lever/notions/random/uniform.hpp>
@@ -184,6 +184,7 @@ template <class L>
 struct detail::is_random_variable<variable<L>> : std::true_type {};
 
 namespace detail {
+namespace fpa = floating_point_arithmetic;
 
 // The operations of expressions.
 struct op_plus {
@@ -561,7 +562,7 @@ template <class X, class G>
                                              std::integral<typename X::value_type>)
 double mean(X const& x, G const& g, std::uint64_t n, approximate_t) {
     LEVER_PRE(n > 0);
-    fpa::detail::long_accumulator total;
+    floating_point_arithmetic::detail::long_accumulator total;
     for (std::uint64_t i = 0; i < n; ++i) {
         auto stream = g.substream(i);
         if constexpr (requires { x(stream); }) {

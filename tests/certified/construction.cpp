@@ -93,7 +93,7 @@ static_assert(same_bounds(Cf(C(std::numeric_limits<double>::max())), std::numeri
 // The correct rounding, when decided; points and bounds that round alike.
 static_assert(static_cast<double>(C(0.5)) == 0.5 && static_cast<float>(C(0.1)) == 0.1f);
 static_assert(static_cast<float>(C(1) / C(3)) == 0x1.555556p-2f && static_cast<double>(Cf(0.25)) == 0.25);
-static_assert(lever::fpa::detail::sign_bit(static_cast<float>(-C(1e-300))) && !lever::fpa::detail::sign_bit(static_cast<float>(C(1e-300))));
+static_assert(lever::floating_point_arithmetic::detail::sign_bit(static_cast<float>(-C(1e-300))) && !lever::floating_point_arithmetic::detail::sign_bit(static_cast<float>(C(1e-300))));
 
 // The literal: 1/10_q is the tenth, enclosed (0.1, a double, would be refused in an operation).
 static_assert(same_bounds(C(1/10_q), 0x1.9999999999999p-4, 0x1.999999999999ap-4));
@@ -139,12 +139,12 @@ int main() {
     LEVER_TEST_CHECK(static_cast<float>(enclosure(1.5, 0x1.8000000000001p0)) == 1.5f);
     LEVER_TEST_CHECK(throws<lever::undecidable>([&] { return static_cast<double>(C(largest) + C(largest)); }));
     LEVER_TEST_CHECK(static_cast<float>(enclosure(-0x1p-200, 0x1p-200)) == 0.0f &&
-                     !lever::fpa::detail::sign_bit(static_cast<float>(enclosure(-0x1p-200, 0x1p-200))));
+                     !lever::floating_point_arithmetic::detail::sign_bit(static_cast<float>(enclosure(-0x1p-200, 0x1p-200))));
 
     // Midpoint and width.
     LEVER_TEST_CHECK(enclosure(1.0, 3.0).midpoint() == 2.0 && enclosure(1.0, 3.0).width() == 2.0);
     LEVER_TEST_CHECK(enclosure(-largest, largest).midpoint() == 0.0 && enclosure(-largest, largest).width() == inf);
-    LEVER_TEST_CHECK(C(5).width() == 0.0 && !lever::fpa::detail::sign_bit(C(5).width()));
+    LEVER_TEST_CHECK(C(5).width() == 0.0 && !lever::floating_point_arithmetic::detail::sign_bit(C(5).width()));
     LEVER_TEST_CHECK(enclosure(0x1p-1074, 0x1p-1073).midpoint() >= 0x1p-1074);
     return LEVER_TEST_RESULT();
 }

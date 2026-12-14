@@ -5,7 +5,7 @@
 // natural number type: `M::from_words(words)` builds one from its digits in base 2^64, least
 // significant first, `m.words()` gives them back, `<` orders them), and offers n.magnitude() (an M),
 // n.bit_length(), a construction from an M (the non-negative value) and from an int, and +, − and <.
-// lever::integer declares it, M = lever::bigint::natural.
+// lever::integer declares it, M = lever::big_integers::natural.
 //
 // An exact fraction declares the type of its numerator and denominator, `using lever_exact_fraction =
 // N;` (N an unbounded integer), and offers p.numerator() and p.denominator(), the fraction in lowest

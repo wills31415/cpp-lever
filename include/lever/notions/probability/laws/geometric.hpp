@@ -29,7 +29,7 @@
 
 #include <lever/notions/core/approximate.hpp>
 #include <lever/notions/core/contract.hpp>
-#include <lever/notions/fpa/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
 #include <lever/notions/measure_theory/extended.hpp>
 #include <lever/notions/probability/detail/arithmetic.hpp>
 #include <lever/notions/probability/detail/discrete.hpp>
@@ -61,7 +61,7 @@ public:
     };
 
     constexpr explicit geometric(parameters q) : p_(q.p) {
-        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
+        floating_point_arithmetic::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(q.p > 0 && q.p <= 1);
         if (p_ < 1) {
             log_q_ = probability::detail::xd::log1p_negative(-p_);
@@ -101,7 +101,7 @@ public:
         auto const [q, q_error] = sd::two_sum(1.0, -p_);
         auto const [r_hi, r_lo] = xd::unscaled(xd::normalized(q, q_error) / p_); // (1 − p)/p
         auto const [m, m_error] = xd::product(r_hi, -log_q_.hi);
-        double const m_lo = m_error + (fpa::detail::unfused_mul(r_hi, -log_q_.lo) - fpa::detail::unfused_mul(r_lo, log_q_.hi));
+        double const m_lo = m_error + (floating_point_arithmetic::detail::unfused_mul(r_hi, -log_q_.lo) - floating_point_arithmetic::detail::unfused_mul(r_lo, log_q_.hi));
         auto const [s, s_error] = sd::two_sum(m, -l_hi);
         return s + (s_error + (m_lo - l_lo));
     }
@@ -254,7 +254,7 @@ private:
         while (u == 0) {
             u = random::uniform_real<double>(g);
         }
-        double const r = special::detail::log_of(u) / log_q_.hi; // ≥ 0
+        double const r = special_functions::detail::log_of(u) / log_q_.hi; // ≥ 0
         if (!(r < 0x1p62) || r >= static_cast<double>(sets::detail::largest<I>())) {
             return sets::detail::largest<I>();
         }

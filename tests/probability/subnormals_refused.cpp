@@ -1,5 +1,5 @@
 // In an environment that flushes subnormal numbers to zero, the laws over double refuse to run and the
-// program terminates with a message (charter §4.1; lever/fpa/environment.hpp): the check is made when
+// program terminates with a message (charter §4.1; lever/notions/floating_point_arithmetic/environment.hpp): the check is made when
 // a law over double is constructed. One case per kind of law (LEVER_TEST_CASE, tests/CMakeLists.txt),
 // registered only on the processors whose mode the tests can switch (tests/support/flush.hpp).
 #include <lever/probability>

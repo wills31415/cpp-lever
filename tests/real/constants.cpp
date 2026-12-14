@@ -34,8 +34,8 @@ bool agree(real const& x, double binary64, float binary32, certified<double> con
     return static_cast<double>(x) == binary64 && static_cast<float>(x) == binary32 && binary64 == reference &&
            c64.lower() == enclosure64.lower() && c64.upper() == enclosure64.upper() &&
            c32.lower() == enclosure32.lower() && c32.upper() == enclosure32.upper() &&
-           enclosure64.upper() == lever::fpa::successor(enclosure64.lower()) &&
-           enclosure32.upper() == lever::fpa::successor(enclosure32.lower());
+           enclosure64.upper() == lever::floating_point_arithmetic::successor(enclosure64.lower()) &&
+           enclosure32.upper() == lever::floating_point_arithmetic::successor(enclosure32.lower());
 }
 
 #define LEVER_TEST_CONSTANT(name)                                                                              \

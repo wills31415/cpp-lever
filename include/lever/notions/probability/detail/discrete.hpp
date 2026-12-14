@@ -3,7 +3,7 @@
 // (design/decisions.md S23). No public guarantee of their own.
 #pragma once
 
-#include <lever/notions/bigint/natural.hpp>
+#include <lever/notions/big_integers/natural.hpp>
 #include <lever/notions/measure_theory/extended.hpp>
 #include <lever/notions/random/uniform.hpp>
 #include <lever/notions/sets/interval.hpp>
@@ -12,6 +12,7 @@
 #include <cstdint>
 
 namespace lever::probability::detail {
+namespace bigint = big_integers;
 
 // P(A) for an interval A of ℤ, given the distribution function F of a law whose support lies in the
 // representable integers: F(b) − F(a − 1) for A = [a, b], 1 − F(a − 1) and F(b) for the unbounded

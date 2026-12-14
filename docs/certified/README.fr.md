@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/certified/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/certified/README.md sha256:ee950a95e2a7 -->
+<!-- translation-of: docs/certified/README.md sha256:91033428e364 -->
 
 Strate M2. En-tête `<lever/certified>`, cible CMake `lever::certified` (elle utilise
 `integer` et `rational`). Exemple : [`examples/certified/enclosures.cpp`](../../examples/certified/enclosures.cpp).
@@ -12,7 +12,7 @@ Strate M2. En-tête `<lever/certified>`, cible CMake `lever::certified` (elle ut
 Un réel connu par un encadrement [lower, upper] de flottants F (`float` ou `double`). Garantie
 « certifiée » (charte §2.2) : chaque opération rend un encadrement qui contient le résultat exact de
 l'opération sur tous les réels des encadrements de ses opérandes. Les bornes sont arrondies vers
-l'extérieur par les arrondis dirigés de [`fpa`](../fpa/README.fr.md), jamais par le mode d'arrondi
+l'extérieur par les arrondis dirigés de [`floating_point_arithmetic`](../floating_point_arithmetic/README.fr.md), jamais par le mode d'arrondi
 du processeur : les mêmes bits partout, à la compilation aussi.
 
 ```cpp
@@ -51,8 +51,8 @@ l'extérieur).
 
 `lever::min` et `lever::max` sont les objets de [`core`](../core/README.fr.md), qualifiés (pas trouvés par la recherche dépendante des arguments).
 
-Les fonctions élémentaires s'appliquent aux nombres certifiés avec `<lever/elementary>`, dans
-n'importe quel ordre ([`elementary`](../elementary/README.fr.md)) : `certified<F>` déclare le protocole
+Les fonctions élémentaires s'appliquent aux nombres certifiés avec `<lever/elementary_functions>`, dans
+n'importe quel ordre ([`elementary_functions`](../elementary_functions/README.fr.md)) : `certified<F>` déclare le protocole
 des encadrements (`notions/core/enclosure.hpp`, S53), son accès réservé à la bibliothèque. Les
 constantes nommées viennent avec cet en-tête : `lever::numbers::pi_v<certified<double>>`, l'encadrement
 le plus serré.

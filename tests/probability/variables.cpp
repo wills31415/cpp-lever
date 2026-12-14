@@ -16,7 +16,7 @@
 
 namespace {
 
-namespace prob = lever::probability;
+namespace proba = lever::probability;
 namespace laws = lever::probability::laws;
 using lever::rational;
 using lever::generators::philox4x64;
@@ -25,17 +25,17 @@ using lever::generators::philox4x64;
 template <class L, std::size_t n>
 constexpr auto draw_from(L const& law, std::uint64_t const (&words)[n], std::size_t& read) {
     auto g = lever::test::script(words);
-    auto const value = prob::detail::law_access::draw(law, g);
+    auto const value = proba::detail::law_access::draw(law, g);
     read = g.read;
     return value;
 }
 
 constexpr bool constant_evaluation() {
-    prob::space omega;
-    prob::variable const X(omega, laws::binomial({.trials = 12, .p = 0.25}));
-    prob::variable const Y(omega, laws::discrete_uniform({.lower = 1, .upper = 6}));
+    proba::space omega;
+    proba::variable const X(omega, laws::binomial({.trials = 12, .p = 0.25}));
+    proba::variable const Y(omega, laws::discrete_uniform({.lower = 1, .upper = 6}));
     philox4x64 g(7);
-    prob::outcome const w(omega, g);
+    proba::outcome const w(omega, g);
     bool ok = (X - X)(w, lever::approximate) == 0 && (X + Y)(w, lever::approximate) == X(w, lever::approximate) + Y(w) && (2 * X)(w, lever::approximate) == X(w, lever::approximate) + X(w, lever::approximate);
     ok = ok && X(w, lever::approximate) >= 0 && X(w, lever::approximate) <= 12 && Y(w) >= 1 && Y(w) <= 6;
     return ok && omega.size() == 2;
@@ -59,11 +59,11 @@ constexpr fingerprint fingerprints[] = {
 // the compilers' step limits.
 constexpr bool fingerprint_holds(std::uint64_t i, bool with_rationals) {
     philox4x64 g(2026);
-    prob::space omega;
-    prob::variable const Z(omega, laws::normal({.mean = 1, .stddev = 3}));
-    prob::variable const E(omega, laws::exponential({.rate = 0.1}));
-    prob::variable const B(omega, laws::binomial<rational>({.trials = 50, .p = rational(2, 7)}));
-    prob::outcome const w(omega, g.substream(i));
+    proba::space omega;
+    proba::variable const Z(omega, laws::normal({.mean = 1, .stddev = 3}));
+    proba::variable const E(omega, laws::exponential({.rate = 0.1}));
+    proba::variable const B(omega, laws::binomial<rational>({.trials = 50, .p = rational(2, 7)}));
+    proba::outcome const w(omega, g.substream(i));
     return std::bit_cast<std::uint64_t>(Z(w)) == std::bit_cast<std::uint64_t>(fingerprints[i].z) &&
            std::bit_cast<std::uint64_t>(E(w)) == std::bit_cast<std::uint64_t>(fingerprints[i].e) &&
            (!with_rationals || B(w) == fingerprints[i].b);
@@ -76,28 +76,28 @@ template <class A, class B>
 concept addable = requires(A const& a, B const& b) { a + b; };
 template <class A, class B>
 concept divisible = requires(A const& a, B const& b) { a / b; };
-using integer_variable = prob::variable<laws::binomial<>>;
+using integer_variable = proba::variable<laws::binomial<>>;
 static_assert(addable<integer_variable, integer_variable> && addable<integer_variable, std::int64_t>);
 static_assert(addable<integer_variable, int> && !addable<integer_variable, double>);
 static_assert(!divisible<integer_variable, integer_variable>);
-static_assert(!std::is_copy_constructible_v<prob::space> && !std::is_move_constructible_v<prob::space>);
+static_assert(!std::is_copy_constructible_v<proba::space> && !std::is_move_constructible_v<proba::space>);
 
 } // namespace
 
 int main() {
-    prob::space omega;
-    prob::variable const X(omega, laws::binomial({.trials = 100, .p = 0.3}));
-    prob::variable const Y(omega, laws::geometric({.p = 0.2}));
-    prob::variable const B(omega, laws::bernoulli<rational>({.p = rational(1, 3)}));
+    proba::space omega;
+    proba::variable const X(omega, laws::binomial({.trials = 100, .p = 0.3}));
+    proba::variable const Y(omega, laws::geometric({.p = 0.2}));
+    proba::variable const B(omega, laws::bernoulli<rational>({.p = rational(1, 3)}));
     LEVER_TEST_CHECK(X.identity() == 0 && Y.identity() == 1 && B.identity() == 2 && omega.size() == 3);
     LEVER_TEST_CHECK(X == X);
-    prob::variable const X_copy = X;
+    proba::variable const X_copy = X;
     LEVER_TEST_CHECK(X_copy == X);
 
     philox4x64 g(2026);
     std::vector<std::int64_t> values;
     for (std::uint64_t i = 0; i < 2000; ++i) {
-        prob::outcome const w(omega, g.substream(i));
+        proba::outcome const w(omega, g.substream(i));
         std::int64_t const x = X(w, lever::approximate);
         LEVER_TEST_CHECK((X - X)(w, lever::approximate) == 0);
         LEVER_TEST_CHECK((X + Y)(w, lever::approximate) == x + Y(w, lever::approximate));
@@ -108,16 +108,16 @@ int main() {
         values.push_back(x);
     }
     // Backward, and with a variable created in between: the same values.
-    prob::variable const Z(omega, laws::binomial({.trials = 100, .p = 0.3}));
+    proba::variable const Z(omega, laws::binomial({.trials = 100, .p = 0.3}));
     for (std::uint64_t i = 2000; i-- > 0;) {
-        prob::outcome const w(omega, g.substream(i));
+        proba::outcome const w(omega, g.substream(i));
         (void)Z(w, lever::approximate);
         LEVER_TEST_CHECK(X(w, lever::approximate) == values[i]);
     }
     // Two variables of one law are distinct maps: they differ at some outcome.
     bool differ = false;
     for (std::uint64_t i = 0; i < 100; ++i) {
-        prob::outcome const w(omega, g.substream(i));
+        proba::outcome const w(omega, g.substream(i));
         differ = differ || X(w, lever::approximate) != Z(w, lever::approximate);
     }
     LEVER_TEST_CHECK(differ && !(X == Z));
@@ -126,11 +126,11 @@ int main() {
     philox4x64 h2 = h;
     std::int64_t const direct = X(h, lever::approximate);
     LEVER_TEST_CHECK(h.position() == 2);
-    LEVER_TEST_CHECK(X(prob::outcome(omega, h2), lever::approximate) == direct);
+    LEVER_TEST_CHECK(X(proba::outcome(omega, h2), lever::approximate) == direct);
 
     // Floating-point expressions: the operations of double, once each.
-    prob::space reals;
-    prob::variable const U(reals, laws::bernoulli({.p = 0.5}));
+    proba::space reals;
+    proba::variable const U(reals, laws::bernoulli({.p = 0.5}));
     (void)U;
 
     // The exact draws by inversion, on chosen words. Bernoulli of p = 1/4 over rational: X = 0 iff

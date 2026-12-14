@@ -56,8 +56,8 @@
 
 #include <lever/notions/certified/certified.hpp>
 #include <lever/notions/core/outside_domain.hpp>
-#include <lever/notions/fpa/environment.hpp>
-#include <lever/notions/fpa/representation.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/representation.hpp>
 #include <lever/notions/integer/integer.hpp>
 #include <lever/notions/logic/tribool.hpp>
 #include <lever/notions/logic/undecidable.hpp>
@@ -81,6 +81,7 @@ namespace lever {
 class real;
 
 namespace detail::reals {
+namespace fpa = floating_point_arithmetic;
 
 // A node of the graph: immutable once built, shared by every real that refers to it, with its balls
 // in a cache, one per level, each published once. An immortal node (a constant of the library, a
@@ -472,7 +473,7 @@ public:
     template <class F>
         requires detail::ieee_binary<F>
     explicit operator F() const {
-        fpa::detail::require_subnormals();
+        floating_point_arithmetic::detail::require_subnormals();
         for (int level = 0; level < detail::reals::levels; ++level) {
             detail::reals::ball const& b = node_->evaluate(level);
             if (b.radius.infinite) {
@@ -484,8 +485,8 @@ public:
             if (detail::reals::same_bits(a, c)) {
                 return a;
             }
-            if (fpa::detail::is_zero(a) && fpa::detail::is_zero(c)) {
-                return fpa::detail::opaque(F(0)); // straddles 0, rounds to zero: +0 (opaque: see certified)
+            if (floating_point_arithmetic::detail::is_zero(a) && floating_point_arithmetic::detail::is_zero(c)) {
+                return floating_point_arithmetic::detail::opaque(F(0)); // straddles 0, rounds to zero: +0 (opaque: see certified)
             }
         }
         throw undecidable();
@@ -495,9 +496,9 @@ public:
     // around the value (a point when the value is a floating-point number known exactly); at the
     // ceiling, what is proven (two ulps around a floating-point number that equals the real without
     // proof). lever::undecidable if no level bounds the real.
-    template <fpa::binary_format F>
+    template <floating_point_arithmetic::binary_format F>
     explicit operator certified<F>() const {
-        fpa::detail::require_subnormals();
+        floating_point_arithmetic::detail::require_subnormals();
         bool bounded = false;
         F lower = 0;
         F upper = 0;
@@ -510,7 +511,7 @@ public:
             lower = detail::reals::round_toward<F>(low, false);
             upper = detail::reals::round_toward<F>(high, true);
             bounded = true;
-            if (upper <= fpa::detail::next_up(lower)) {
+            if (upper <= floating_point_arithmetic::detail::next_up(lower)) {
                 break;
             }
         }
@@ -596,7 +597,7 @@ private:
 
     template <class F>
     static detail::reals::node const* of_floating(F x) {
-        fpa::detail::require_subnormals();
+        floating_point_arithmetic::detail::require_subnormals();
         if (x != x || x - x != F(0)) {
             throw lever::outside_domain("lever::real: infinities and NaN are not real numbers");
         }
@@ -687,11 +688,11 @@ real pow(real const& x, K k) {
 // A certified number with a real: certified (the real enclosed at its tightest, then the certified
 // operation).
 #define LEVER_REAL_CERTIFIED(op)                                                                               \
-    template <fpa::binary_format F>                                                                          \
+    template <floating_point_arithmetic::binary_format F>                                                                          \
     certified<F> operator op(certified<F> const& x, real const& y) {                                         \
         return x op certified<F>(y);                                                                         \
     }                                                                                                        \
-    template <fpa::binary_format F>                                                                          \
+    template <floating_point_arithmetic::binary_format F>                                                                          \
     certified<F> operator op(real const& x, certified<F> const& y) {                                         \
         return certified<F>(x) op y;                                                                         \
     }

@@ -1,7 +1,7 @@
 // The protocol of complex numbers (design/decisions.md S53): a type that declares
 // `using lever_complex_parts = K;`, offers z.real() and z.imag() (values of K) and is built from two
 // parts, Z(re, im), is a complex number over K for the functions of the library — lever::exp(z,
-// lever::approximate) of <lever/elementary> — without the domain of the functions including the
+// lever::approximate) of <lever/elementary_functions> — without the domain of the functions including the
 // type's. An honest opt-in (charter §4.6): lever::complex<K> declares it; std::complex declares
 // nothing.
 #pragma once

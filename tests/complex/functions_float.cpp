@@ -3,7 +3,7 @@
 // mpmath); arg correctly rounded (atan2 over float); pow(z, n) correctly rounded in binary32 itself,
 // against exact powers; the untagged calls refused, as over double.
 #include <lever/complex>
-#include <lever/elementary>
+#include <lever/elementary_functions>
 
 #include "../support/check.hpp"
 #include "function_vectors.hpp"
@@ -24,8 +24,8 @@ double from64(std::uint64_t b) { return std::bit_cast<double>(b); }
 
 // The ulp of float at |x| (the least subnormal below the normal range).
 double float_ulp(double x) {
-    float const f = lever::elementary::detail::to_float(x < 0 ? -x : x);
-    return static_cast<double>(lever::fpa::detail::ulp_of(f));
+    float const f = lever::elementary_functions::detail::to_float(x < 0 ? -x : x);
+    return static_cast<double>(lever::floating_point_arithmetic::detail::ulp_of(f));
 }
 
 double worst = 0;
@@ -60,7 +60,7 @@ int main() {
     for (auto const& c : vectors::float_cases) {
         C const z{from32(c.a), from32(c.b)};
         check(index, "abs", lever::abs(z), from64(c.values[0]));
-        LEVER_TEST_CHECK(lever::abs(z) == lever::elementary::detail::to_float(from64(c.values[0]))); // correctly rounded
+        LEVER_TEST_CHECK(lever::abs(z) == lever::elementary_functions::detail::to_float(from64(c.values[0]))); // correctly rounded
         LEVER_TEST_CHECK(lever::arg(z) == lever::atan2(z.imag(), z.real()));
         C const results[] = {lever::exp(z, approximate),  lever::log(z, approximate),   lever::sqrt(z, approximate),
                              lever::sin(z, approximate),  lever::cos(z, approximate),   lever::tan(z, approximate),

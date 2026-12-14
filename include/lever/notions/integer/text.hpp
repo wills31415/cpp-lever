@@ -10,7 +10,7 @@
 // otherwise no value. "-0" is zero. Costs, for n words: O(n²).
 #pragma once
 
-#include <lever/notions/bigint/text.hpp>
+#include <lever/notions/big_integers/text.hpp>
 #include <lever/notions/integer/integer.hpp>
 
 #include <optional>
@@ -21,7 +21,7 @@
 namespace lever {
 
 constexpr std::string to_decimal(integer const& n) {
-    std::string text = bigint::to_decimal(n.magnitude());
+    std::string text = big_integers::to_decimal(n.magnitude());
     if (sign(n) < 0) {
         text.insert(text.begin(), '-');
     }
@@ -34,7 +34,7 @@ constexpr std::optional<integer> from_decimal(std::string_view text) {
         negative = text.front() == '-';
         text.remove_prefix(1);
     }
-    auto magnitude = bigint::from_decimal(text);
+    auto magnitude = big_integers::from_decimal(text);
     if (!magnitude) {
         return std::nullopt;
     }

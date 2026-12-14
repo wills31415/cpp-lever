@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "ci" / "project"))
-from documentation import check, declared, domains, index, index_errors, main, tour_errors  # noqa: E402
+from documentation import alias_errors, check, declared, domains, index, index_errors, main, tour_errors  # noqa: E402
 
 
 class Fixture(unittest.TestCase):
@@ -83,7 +83,7 @@ class Index(Fixture):
             "ci/project/domains.yml": "# comment\nnumbers: Numbers | Nombres\nanalysis: Analysis | Analyse\n",
             "include/lever/notions/integer/CMakeLists.txt": "# ℤ\nlever_add_library(integer DOMAIN numbers STRATUM M2)\n",
             "include/lever/notions/bigint/CMakeLists.txt": "lever_add_library(bigint DOMAIN numbers STRATUM substrate)\n",
-            "include/lever/notions/special/CMakeLists.txt": "lever_add_library(special DOMAIN analysis STRATUM M4 GENERIC\n    DEPENDS elementary)\n",
+            "include/lever/notions/special/CMakeLists.txt": "lever_add_library(special DOMAIN analysis STRATUM M4 GENERIC ALIAS spe\n    DEPENDS elementary)\n",
             "docs/README.md": block, "docs/README.fr.md": block,
             "docs/integer/README.md": "# `integer` — ℤ, closed and exact\n", "docs/integer/README.fr.md": "# `integer` — ℤ, clos et exact\n",
             "docs/bigint/README.md": "# `bigint` — natural numbers\n", "docs/bigint/README.fr.md": "# `bigint` — les entiers naturels\n",
@@ -94,20 +94,20 @@ class Index(Fixture):
     def test_declarations_and_domains(self):
         root = self.tree(self.files())
         self.assertEqual(domains(root), [("numbers", "Numbers", "Nombres"), ("analysis", "Analysis", "Analyse")])
-        self.assertEqual(declared(root, "special"), {"domain": "analysis", "stratum": "M4", "generic": "yes"})
+        self.assertEqual(declared(root, "special"), {"domain": "analysis", "stratum": "M4", "alias": "spe", "generic": "yes"})
         self.assertEqual(declared(root, "integer"), {"domain": "numbers", "stratum": "M2"})
 
     def test_index_is_grouped_by_domain_in_stratum_order(self):
         lines, errors = index(self.tree(self.files()), french=False)
         self.assertEqual(errors, [])
-        self.assertEqual(lines, ["### Numbers", "", "| Library | Stratum | What it gives |", "|---|---|---|",
-                                 "| [`bigint`](bigint/README.md) | substrate | natural numbers |",
-                                 "| [`integer`](integer/README.md) | M2 | ℤ, closed and exact |", "",
-                                 "### Analysis", "", "| Library | Stratum | What it gives |", "|---|---|---|",
-                                 "| `special` | M4, generic | — |"])
+        self.assertEqual(lines, ["### Numbers", "", "| Library | Stratum | Alias | What it gives |", "|---|---|---|---|",
+                                 "| [`bigint`](bigint/README.md) | substrate | — | natural numbers |",
+                                 "| [`integer`](integer/README.md) | M2 | — | ℤ, closed and exact |", "",
+                                 "### Analysis", "", "| Library | Stratum | Alias | What it gives |", "|---|---|---|---|",
+                                 "| `special` | M4, generic | `spe` | — |"])
         french, _ = index(self.tree(self.files()), french=True)
-        self.assertIn("| [`integer`](integer/README.fr.md) | M2 | ℤ, clos et exact |", french)
-        self.assertIn("| [`bigint`](bigint/README.fr.md) | substrat | les entiers naturels |", french)
+        self.assertIn("| [`integer`](integer/README.fr.md) | M2 | — | ℤ, clos et exact |", french)
+        self.assertIn("| [`bigint`](bigint/README.fr.md) | substrat | — | les entiers naturels |", french)
 
     def test_write_then_check(self):
         root = self.tree(self.files())
@@ -125,6 +125,46 @@ class Index(Fixture):
         self.assertIn("markers", index_errors(self.tree(self.files(**{"docs/README.md": "no markers"})))[0])
         untitled = self.files(**{"docs/integer/README.md": "# Integers\n"})
         self.assertIn("the first heading must be", index_errors(self.tree(untitled))[0])
+
+
+class Aliases(Fixture):
+    """One alias per namespace of a library (design/decisions.md S73)."""
+
+    def files(self, **extra):
+        files = {
+            "include/lever/notions/sets/CMakeLists.txt": "lever_add_library(sets DOMAIN foundations STRATUM M0 GENERIC)\n",
+            "include/lever/notions/measure_theory/CMakeLists.txt":
+                "lever_add_library(measure_theory DOMAIN analysis STRATUM M4 GENERIC ALIAS meas DEPENDS sets)\n",
+            "include/lever/notions/random/CMakeLists.txt": "lever_add_library(random DOMAIN probability STRATUM M3 ALIAS rnd)\n",
+            "examples/sets/a.cpp": "namespace sets = lever::sets;\nnamespace meas = lever::measure_theory;\n"
+                                   "namespace laws = lever::probability::laws;\nnamespace si = lever::si;\n",
+            "docs/random/README.md": "```cpp\nnamespace rnd = lever::random;\n```\n",
+        }
+        files.update(extra)
+        return files
+
+    def test_the_declared_alias_or_the_own_name(self):
+        self.assertEqual(alias_errors(self.tree(self.files())), [])
+
+    def test_another_alias_is_refused_wherever_it_is_written(self):
+        errors = alias_errors(self.tree(self.files(**{
+            "tests/random/a.cpp": "// two\n  namespace random_draws = lever::random;\n",
+            "docs/sets/README.fr.md": "namespace s = lever::sets;\n",
+            "include/lever/notions/sets/a.hpp": "//     namespace mt = lever::measure_theory;\n"})))
+        self.assertEqual(errors, [
+            "docs/sets/README.fr.md:1: `namespace s = lever::sets;` — the alias of sets is `sets`",
+            "tests/random/a.cpp:2: `namespace random_draws = lever::random;` — the alias of random is `rnd`",
+            "include/lever/notions/sets/a.hpp:1: `namespace mt = lever::measure_theory;` — the alias of measure_theory is `meas`"])
+
+    def test_an_alias_is_no_library_and_belongs_to_one(self):
+        taken = self.files(**{"include/lever/notions/random/CMakeLists.txt":
+                              "lever_add_library(random DOMAIN probability STRATUM M3 ALIAS sets)\n",
+                              "docs/random/README.md": ""})
+        self.assertEqual(alias_errors(self.tree(taken)), ["library random: its alias `sets` is the name of a library"])
+        twice = self.files(**{"include/lever/notions/random/CMakeLists.txt":
+                              "lever_add_library(random DOMAIN probability STRATUM M3 ALIAS meas)\n",
+                              "docs/random/README.md": ""})
+        self.assertEqual(alias_errors(self.tree(twice)), ["library random: its alias `meas` is also the alias of measure_theory"])
 
 
 class Repository(unittest.TestCase):

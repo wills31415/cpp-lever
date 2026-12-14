@@ -1,7 +1,7 @@
 // Arrays, views, expressions and axes under the protocol lever_map (<lever/notions/core/pointwise.hpp>,
 // design/decisions.md S53): the image of a family by a pure functor is lever::vectorize(f) applied to
 // it — an expression evaluated in the one loop of its statement, or a node of the index notation. So
-// the functions of lever/elementary and lever/special apply to arrays with the headers of the two
+// the functions of lever/elementary_functions and lever/special_functions apply to arrays with the headers of the two
 // libraries, in any order.
 #pragma once
 

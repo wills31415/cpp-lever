@@ -2,15 +2,15 @@
 // Do not edit: run the script to regenerate; the CI's References job checks that this file is what
 // the script writes. It compiles (under the tests' warnings, as errors) when no two headers clash.
 #include <lever/algebra>
-#include <lever/bigint>
+#include <lever/big_integers>
 #include <lever/certified>
 #include <lever/complex>
 #include <lever/core>
-#include <lever/elementary>
-#include <lever/fpa>
+#include <lever/elementary_functions>
+#include <lever/floating_point_arithmetic>
 #include <lever/generators>
 #include <lever/integer>
-#include <lever/linear>
+#include <lever/linear_algebra>
 #include <lever/logic>
 #include <lever/mdarray>
 #include <lever/measure_theory>
@@ -23,7 +23,7 @@
 #include <lever/rational>
 #include <lever/real>
 #include <lever/sets>
-#include <lever/special>
+#include <lever/special_functions>
 #include <lever/version>
 
 int main() { return 0; }

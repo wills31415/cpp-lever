@@ -4,7 +4,7 @@
 
 #include <lever/certified>
 #include <lever/complex>
-#include <lever/elementary>
+#include <lever/elementary_functions>
 #include <lever/quantity>
 #include <lever/rational>
 #include <lever/real>

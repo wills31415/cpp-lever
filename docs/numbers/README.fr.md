@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/numbers/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/numbers/README.md sha256:5c150fc51104 -->
+<!-- translation-of: docs/numbers/README.md sha256:86ab24c2ed99 -->
 
 Substrat. En-tête `<lever/numbers>`, cible CMake `lever::numbers` (il n'a besoin de
 rien d'autre). Espace de noms `lever::numbers`. Exemple :
@@ -23,7 +23,7 @@ lever::numbers::pi_v<lever::real>                // π lui-même (avec <lever/re
   correct au plus proche de la valeur exacte, irrationnelle donc jamais un point milieu, les valeurs de
   `<numbers>` vérifiées contre mpmath ; `certified<F>` dans `certified` (les deux voisins autour de la
   valeur) ; `lever::real` dans `real` (le nombre exact, évalué à la demande). Ainsi `pi_v<T>` marche
-  dès que T est déclaré, sans autre en-tête ; `<lever/elementary>`, `<lever/certified>` et
+  dès que T est déclaré, sans autre en-tête ; `<lever/elementary_functions>`, `<lever/certified>` et
   `<lever/real>` incluent celui-ci.
 - **Arrondi une fois** : en double, `2 * pi_v<double> / 3` n'est pas l'arrondi correct de 2π/3 ;
   `static_cast<double>(2 * pi_v<real> / 3)` l'est.

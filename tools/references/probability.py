@@ -18,7 +18,7 @@ fractions, at the working precision).
 
 Each case holds the parameters of a law, an argument, the correct rounding of the value of a function
 of the law, and the range of results its published guarantee accepts, as two counts of doubles below
-and above the correct rounding (as in tests/special: the tests compare integers only). Guarantees, as
+and above the correct rounding (as in tests/special_functions: the tests compare integers only). Guarantees, as
 the headers publish them (forward bounds in ulps of the exact value v, Goldberg's ulp of a real):
 
     exact   the correct rounding (the moments that are rational functions of the parameters, the

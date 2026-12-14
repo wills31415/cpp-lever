@@ -6,8 +6,8 @@
 //
 // found by argument-dependent lookup, at instantiation: the order of the includes does not matter,
 // and no library includes another. f is a pure functor (S37: `using lever_pure = void`); one argument
-// at least is a family, the others are scalars. The functions of <lever/elementary> and
-// <lever/special> give each function one overload for every argument with which lever_map
+// at least is a family, the others are scalars. The functions of <lever/elementary_functions> and
+// <lever/special_functions> give each function one overload for every argument with which lever_map
 // applies, so a family receives them all; lever::pointwise<F, X…> tells whether it does.
 #pragma once
 

@@ -1,7 +1,7 @@
 // Every draw as a function of the words it reads, against tools/references/random_draws.py
 // (charter §2.2): the result, bit for bit, and the number of words read (its consumption, charter
 // §4.9), at run time and, for a sample, in constant evaluation.
-#include <lever/notions/bigint/text.hpp>
+#include <lever/notions/big_integers/text.hpp>
 #include <lever/random>
 #include <lever/integer>
 
@@ -90,8 +90,8 @@ int main() {
     LEVER_TEST_CHECK(long_comparisons > 10);
 
     for (auto const& c : vectors::big_cases) {
-        auto const n = lever::bigint::from_hex(c.n);
-        auto const expected = lever::bigint::from_hex(c.result);
+        auto const n = lever::big_integers::from_hex(c.n);
+        auto const expected = lever::big_integers::from_hex(c.result);
         LEVER_TEST_CHECK(n.has_value() && expected.has_value());
         if (!n || !expected) {
             continue;

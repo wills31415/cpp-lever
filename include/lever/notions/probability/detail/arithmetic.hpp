@@ -1,28 +1,29 @@
 // The floating-point means of the laws over double: the extended arithmetic of the special functions
-// (double-double values, with a separate exponent: <lever/notions/special/detail/extended.hpp>), and what the
+// (double-double values, with a separate exponent: <lever/notions/special_functions/detail/extended.hpp>), and what the
 // laws add to it — quotients and interpolations rounded once, the logarithm of a double-double, exact
 // splits of 64-bit integers, constants in double-double. No public guarantee of their own
 // (design/decisions.md S23); the bounds are those the laws publish.
 //
 // Writing rule (as in the special functions): the header is a protected region (charter §4.1); a
-// product whose rounded value an algorithm relies on goes through fpa::detail::unfused_mul, and the
+// product whose rounded value an algorithm relies on goes through floating_point_arithmetic::detail::unfused_mul, and the
 // error bounds hold with or without the contraction of the other products.
 #pragma once
 
-#include <lever/notions/fpa/environment.hpp>
-#include <lever/notions/fpa/representation.hpp>
-#include <lever/notions/special/detail/extended.hpp>
-#include <lever/notions/special/detail/loader.hpp>
-#include <lever/notions/special/detail/primitives.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/representation.hpp>
+#include <lever/notions/special_functions/detail/extended.hpp>
+#include <lever/notions/special_functions/detail/loader.hpp>
+#include <lever/notions/special_functions/detail/primitives.hpp>
 
 #include <cstdint>
 
 LEVER_FPA_PROTECTED_BEGIN
 
 namespace lever::probability::detail {
+namespace fpa = floating_point_arithmetic;
 
-namespace sd = lever::special::detail;
-namespace xd = lever::special::detail::extended;
+namespace sd = lever::special_functions::detail;
+namespace xd = lever::special_functions::detail::extended;
 using sd::double_double;
 using xd::scaled;
 

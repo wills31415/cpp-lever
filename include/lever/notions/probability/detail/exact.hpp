@@ -5,10 +5,10 @@
 // S23). No public guarantee of their own; slow (schoolbook big integers), for a few operations each.
 #pragma once
 
-#include <lever/notions/bigint/natural.hpp>
+#include <lever/notions/big_integers/natural.hpp>
 #include <lever/notions/core/contract.hpp>
-#include <lever/notions/fpa/representation.hpp>
-#include <lever/notions/special/detail/extended.hpp>
+#include <lever/notions/floating_point_arithmetic/representation.hpp>
+#include <lever/notions/special_functions/detail/extended.hpp>
 
 #include <bit>
 #include <concepts>
@@ -17,6 +17,8 @@
 #include <type_traits>
 
 namespace lever::probability::detail {
+namespace bigint = big_integers;
+namespace fpa = floating_point_arithmetic;
 
 class exact_value {
 public:
@@ -142,7 +144,7 @@ public:
         int const top = length - 1 + g; // exponent of the leading bit
         double magnitude_value = 0;
         if (top > 1023) {
-            magnitude_value = special::detail::infinity;
+            magnitude_value = special_functions::detail::infinity;
         } else {
             int const drop = top >= -1022 ? length - 53 : length - 53 + (-1022 - top);
             if (drop > length) { // below half the least subnormal
@@ -155,7 +157,7 @@ public:
                     ++mantissa;
                 }
                 // mantissa · 2^(g + drop): exact, or ±∞ once rounded up beyond the largest double.
-                magnitude_value = special::detail::extended::scale(static_cast<double>(mantissa), g + drop);
+                magnitude_value = special_functions::detail::extended::scale(static_cast<double>(mantissa), g + drop);
             }
         }
         return negative_ ? -magnitude_value : magnitude_value;

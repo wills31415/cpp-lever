@@ -3,10 +3,10 @@
 // 2^128 whose state is folded to 64 bits and rotated. Period 2^128 per stream, 2^127 streams (the
 // odd increments); advance(n) jumps n steps in O(log n) (Brown, "Random number generation with
 // arbitrary strides", 1994). The generator of pcg-cpp's pcg64 and of NumPy's PCG64. The 128-bit
-// arithmetic is written on 64-bit words (bigint's portable product): no __int128 is needed.
+// arithmetic is written on 64-bit words (big_integers's portable product): no __int128 is needed.
 #pragma once
 
-#include <lever/notions/bigint/word.hpp>
+#include <lever/notions/big_integers/word.hpp>
 #include <lever/notions/core/contract.hpp>
 
 #include <bit>
@@ -94,7 +94,7 @@ private:
 
     // a · b modulo 2^128.
     static constexpr uint128 multiply(uint128 a, uint128 b) noexcept {
-        auto const p = bigint::detail::multiply(a.low, b.low);
+        auto const p = big_integers::detail::multiply(a.low, b.low);
         return {p.high + a.low * b.high + a.high * b.low, p.low};
     }
 

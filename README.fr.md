@@ -2,7 +2,7 @@
 
 > Traduction française de [`README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: README.md sha256:8fa370d87af3 -->
+<!-- translation-of: README.md sha256:1c5655a29385 -->
 
 **Library for Exact, Verified and Elegant Reasoning** — une bibliothèque C++23 de mathématiques et
 de physique, bâtie sur les mathématiques d'abord et la physique en dernier.
@@ -51,7 +51,7 @@ le README ne peut pas montrer du code qui échoue.
 |---|---|---|
 | exacte | `integer`, `rational`, `modular`, `complex` sur eux, `polynomial`, matrices sur un corps | `1/3_q + 1/3_q + 1/3_q == 1` |
 | exacte (calculable) | `real` : chaque lecture est correctement arrondie, ou `lever::undecidable` | `static_cast<double>(sqrt(real(2)))` |
-| correctement arrondie | `elementary` sur `float` et `double` ; `abs`, `arg`, `pow(z, n)` complexes | `lever::exp(1.0)`, les mêmes bits partout |
+| correctement arrondie | `elementary_functions` sur `float` et `double` ; `abs`, `arg`, `pow(z, n)` complexes | `lever::exp(1.0)`, les mêmes bits partout |
 | certifiée | `certified<F>` : un encadrement de la valeur exacte | `lever::sin(certified<double>(1))` |
 | approchée, sur demande | `lever::approximate` : dans une borne publiée | `lever::erf(x, lever::approximate)` |
 

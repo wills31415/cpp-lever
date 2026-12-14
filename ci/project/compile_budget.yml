@@ -24,30 +24,30 @@ version: "14"
 arch: x86_64
 
 budgets:
-  algebra:          280_000_000   # 2026-12-14, probe 140.5 M
-  bigint:         2_500_000_000   # 2026-12-14, probe 1236.9 M
-  certified:      2_600_000_000   # 2026-12-14, probe 1322.3 M
-  complex:        1_100_000_000   # 2026-12-14, probe 539.5 M
-  core:             720_000_000   # 2026-12-14, probe 359.7 M
-  elementary:     2_700_000_000   # 2026-12-14, probe 1344.9 M
-  fpa:              620_000_000   # 2026-12-14, probe 309.3 M
-  generators:       460_000_000   # 2026-12-14, probe 227.6 M
-  integer:        2_700_000_000   # 2026-12-14, probe 1336.5 M
-  linear:           730_000_000   # 2026-12-14, probe 364.0 M
-  logic:            310_000_000   # 2026-12-14, probe 153.0 M
-  mdarray:        1_000_000_000   # 2026-12-14, probe 503.2 M
-  measure_theory:   470_000_000   # 2026-12-14, probe 236.5 M
-  modular:        1_100_000_000   # 2026-12-14, probe 558.2 M
-  numbers:          230_000_000   # 2026-12-14, probe 113.0 M
-  polynomial:       540_000_000   # 2026-12-14, probe 271.2 M
-  probability:    3_700_000_000   # 2026-12-14, probe 1850.7 M
-  quantity:         520_000_000   # 2026-12-14, probe 257.8 M
-  random:           740_000_000   # 2026-12-14, probe 367.8 M
-  rational:       2_800_000_000   # 2026-12-14, probe 1387.4 M
-  real:           3_400_000_000   # 2026-12-14, probe 1699.8 M
-  sets:             450_000_000   # 2026-12-14, probe 226.3 M
-  special:        2_300_000_000   # 2026-12-14, probe 1146.5 M
-  version:           39_000_000   # 2026-12-14, probe 19.5 M
+  algebra:                     280_000_000   # 2026-12-14, probe 140.5 M
+  big_integers:              2_500_000_000   # 2026-12-14, probe 1236.9 M
+  certified:                 2_600_000_000   # 2026-12-14, probe 1322.3 M
+  complex:                   1_100_000_000   # 2026-12-14, probe 539.5 M
+  core:                        720_000_000   # 2026-12-14, probe 359.7 M
+  elementary_functions:      2_700_000_000   # 2026-12-14, probe 1344.9 M
+  floating_point_arithmetic:   620_000_000   # 2026-12-14, probe 309.3 M
+  generators:                  460_000_000   # 2026-12-14, probe 227.6 M
+  integer:                   2_700_000_000   # 2026-12-14, probe 1336.5 M
+  linear_algebra:              730_000_000   # 2026-12-14, probe 364.0 M
+  logic:                       310_000_000   # 2026-12-14, probe 153.0 M
+  mdarray:                   1_000_000_000   # 2026-12-14, probe 503.2 M
+  measure_theory:              470_000_000   # 2026-12-14, probe 236.5 M
+  modular:                   1_100_000_000   # 2026-12-14, probe 558.2 M
+  numbers:                     230_000_000   # 2026-12-14, probe 113.0 M
+  polynomial:                  540_000_000   # 2026-12-14, probe 271.2 M
+  probability:               3_700_000_000   # 2026-12-14, probe 1850.7 M
+  quantity:                    520_000_000   # 2026-12-14, probe 257.8 M
+  random:                      740_000_000   # 2026-12-14, probe 367.8 M
+  rational:                  2_800_000_000   # 2026-12-14, probe 1387.4 M
+  real:                      3_400_000_000   # 2026-12-14, probe 1699.8 M
+  sets:                        450_000_000   # 2026-12-14, probe 226.3 M
+  special_functions:         2_300_000_000   # 2026-12-14, probe 1146.5 M
+  version:                      39_000_000   # 2026-12-14, probe 19.5 M
 
 # What the standard headers and the notions cost: the measures noted from 2026-12-06 to 2026-12-14,
 # while the budgets were declared per technical level (L0 to L5, replaced by this file's section in
@@ -55,8 +55,8 @@ budgets:
 # twice today's probe of the level, rounded, so that growth is free until it doubles the cost.
 #   baseline (no LEVER header)   19.2 M
 #   core (L0)                   129.7 M  (library cost: 110.5 M)
-#   bigint (L2)                 942.4 M  (library cost: 923.1 M; <vector> alone: 769.7 M)
-#   fpa (L2)                    309.0 M  (2026-12-06, library cost: 289.8 M; design/decisions.md S10; L2 kept: 16 % of it)
+#   big_integers (L2)                 942.4 M  (library cost: 923.1 M; <vector> alone: 769.7 M)
+#   floating_point_arithmetic (L2)                    309.0 M  (2026-12-06, library cost: 289.8 M; design/decisions.md S10; L2 kept: 16 % of it)
 #   integer (L3)               1433.7 M  (library cost: 1414.5 M; <stdexcept>, for std::domain_error: 413 M; S6)
 #   algebra (L1)                112.1 M  (2026-12-06, without the conformance suites: see design/decisions.md S4;
 #                                         112.6 M with the vector space structure)
@@ -73,7 +73,7 @@ budgets:
 #                                         <exception>: about 40 M over algebra; design/decisions.md S14;
 #                                         L1 kept: 70 % of it)
 #   certified (L3)             1542.4 M  (2026-12-06, library cost: 1523.1 M, over rational's 1479.5 M; S14;
-#                                         <lever/notions/elementary/certified.hpp>, outside the library probes: 2109.0 M,
+#                                         <lever/notions/elementary_functions/certified.hpp>, outside the library probes: 2109.0 M,
 #                                         73 % of L3; L3 kept)
 #   special (L3)               1071.6 M  (2026-12-06, library cost: 1052.3 M, elementary's included; erf, lgamma…
 #                                         with published bounds, S15: 942.8 M; with the incomplete gamma and beta
@@ -84,8 +84,8 @@ budgets:
 #                                         generators; S16; L3 kept: 10 % of it)
 #   real (L3)                  1861.3 M  (2026-12-06, library cost: 1842.0 M, over certified's 1542.0 M, of which
 #                                         <atomic> about 230 M; <memory> would add 2.18 G, <mutex> 166 M: not
-#                                         used, S17; <lever/notions/elementary/real.hpp>, outside the library probes:
-#                                         1917.1 M, <lever/notions/elementary/constants.hpp> 1545.3 M; L3 kept: 64 %)
+#                                         used, S17; <lever/notions/elementary_functions/real.hpp>, outside the library probes:
+#                                         1917.1 M, <lever/notions/elementary_functions/constants.hpp> 1545.3 M; L3 kept: 64 %)
 #   mdarray (L2)                250.5 M  (2026-12-06, library cost: 231.2 M; extents, layouts, views, arrays,
 #                                         expressions, reductions without <vector>, <memory>, <array>, <utility>;
 #                                         design/decisions.md S19; L2 kept: 13 % of it)
@@ -98,7 +98,7 @@ budgets:
 #                                         beyond L1: not used; design/decisions.md S20; L1 kept: 94 % of it)
 #   measure_theory (L4)         218.3 M  (2026-12-06, library cost: 199.1 M; sets and algebra's structures;
 #                                         design/decisions.md S20; L4 kept: 64 % of it)
-#   probability (L3)           2012.3 M  (2026-12-06, library cost: 1993.1 M; special's 1071.6 M, bigint's natural
+#   probability (L3)           2012.3 M  (2026-12-06, library cost: 1993.1 M; special's 1071.6 M, big_integers's natural
 #                                         numbers (<vector>, about 770 M) for the lazy reals and the exact moments,
 #                                         measure_theory, random; lever::rational not included; design/decisions.md
 #                                         S23; L3 kept: 69 % of it)
@@ -130,6 +130,6 @@ budgets:
 #   sets (L1)                   226.3 M  (with its conformance suite, 206.8 M without): L1 raised to
 #                                         450 M by the same rule; algebra (L1) with its suites 140.5 M
 #                                         (1 061.8 M when their report was a std::string).
-#   bigint (L2) 1 237.4 M, integer (L3) 1 336.7 M, rational (L3) 1 387.1 M with their decimal writing
+#   big_integers (L2) 1 237.4 M, integer (L3) 1 336.7 M, rational (L3) 1 387.1 M with their decimal writing
 #   and reading (<string>, <optional>: about 900 M, 0.3 s per translation unit; 318.8 M, 432.0 M and
 #   469.8 M without): within L2 and L3. The libraries that include their notions pay nothing of it.

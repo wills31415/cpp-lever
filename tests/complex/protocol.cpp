@@ -1,8 +1,8 @@
 // The protocol of complex numbers (<lever/notions/core/complex_number.hpp>, design/decisions.md S53): the
-// functions of lever/elementary apply to lever::complex<double> and to a complex type of the user that
+// functions of lever/elementary_functions apply to lever::complex<double> and to a complex type of the user that
 // declares the protocol, with the same bits; std::complex, which declares nothing, is not taken.
 #include <lever/complex>
-#include <lever/elementary>
+#include <lever/elementary_functions>
 
 #include "../support/check.hpp"
 

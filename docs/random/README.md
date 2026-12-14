@@ -1,7 +1,7 @@
 # `random` — draws with an exact law
 
 Stratum M3 (finite draws: S63). Header `<lever/random>` (it includes the generators), CMake target
-`lever::random`. Namespace `lever::random`. Example: [`examples/random/dice.cpp`](../../examples/random/dice.cpp).
+`lever::random`. Namespace `lever::random` (alias `rnd`). Example: [`examples/random/dice.cpp`](../../examples/random/dice.cpp).
 
 **Exact law**: when the generator's words are independent and uniform, every probability is the
 exact one — a die gives each face with probability exactly 1/6, not 1/6 up to a bias. A draw is a

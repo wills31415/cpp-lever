@@ -130,7 +130,7 @@ An option never silently breaks a guarantee.
   `__RECIPROCAL_MATH__`, `__NO_SIGNED_ZEROS__` (all verified under GCC 14; no reliable pragma).
 - **Clang**: local protection `#pragma float_control(precise, on, push)` + `#pragma clang fp
   contract(off)` where fma is forbidden (`float_control` re-enables it); `unfused_mul` kept;
-  rejection of `__FAST_MATH__` and `__FINITE_MATH_ONLY__`; a CI job compiling the `fpa` tests
+  rejection of `__FAST_MATH__` and `__FINITE_MATH_ONLY__`; a CI job compiling the `floating_point_arithmetic` tests
   under the undetectable options (`-fassociative-math -freciprocal-math -fno-signed-zeros
   -fno-trapping-math -ffp-contract=fast`).
 - **MSVC**: rejection of `_M_FP_FAST`; protection through `float_control`, `fp_contract`,
@@ -233,9 +233,26 @@ semantic versioning) will be set before v1.
   documentation, declared dependencies without a cycle. Every rule of this section bears on
   libraries. A library belongs to one domain; one that belongs to no field — the core, the version —
   is in `infrastructure`. A domain may have several libraries, each placed by what it needs, not by
-  its domain (complex numbers: `complex`, and their functions in `elementary`).
+  its domain (complex numbers: `complex`, and their functions in `elementary_functions`).
 - A **notion** is a header inside a library: a type, or a family of functions. The user includes
   libraries, never a notion; the libraries include one another's notions.
+
+### Names
+
+- **The name of a library says what it holds, in whole words**: its main type in the singular
+  (`integer`, `polynomial`, `quantity`), a collection in the plural (`generators`, `sets`,
+  `big_integers`), or its field (`algebra`, `probability`, `linear_algebra`,
+  `floating_point_arithmetic`). An abbreviation only when it dominates the literature and has one
+  meaning in scientific computing (`mdarray`). The name is that of the header, of the target and
+  of the page of the library.
+- **The names of a library go in `lever::` when they are the mathematical notation** (`integer`,
+  `matrix`, `exp`). A library has a namespace of its own, bearing its name, when its names are
+  common words (`sets::interval`), a catalogue (`probability::laws`), or the machinery of the
+  substrate.
+- **One alias for a namespace** that is long, or that cannot be used as it is: recommended, used
+  in all the documentation, defined by the user and never by the library (`namespace meas =
+  lever::measure_theory;`). It is decided with its library, preferring the abbreviation that the
+  field itself uses; the library declares it, and the CI checks that no other is written.
 
 ### 5.1 The stratum and the generic mark
 
@@ -250,7 +267,7 @@ semantic versioning) will be set before v1.
   geometry, probability…), with no order among them; P0 Metrology; P1 Spacetime; P2 Theories; P3
   Independent domains. Outside the strata: the core, on which everything stands, and the
   substrate, placed by need and not by its object — what the others are built on (machine
-  computation: `fpa`, big integers, mdarray, generators, execution layer), whatever its
+  computation: `floating_point_arithmetic`, big integers, mdarray, generators, execution layer), whatever its
   mathematics. The order is a diamond at its base: the substrate and the theories (M0, M1) both stand on the
   core and ignore each other; the numbers (M2) stand on both.
 - **The generic mark** (nature of the code): a generic library names no concrete type of numbers;

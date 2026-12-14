@@ -5,7 +5,7 @@
 // Over exact parts, the exact power. z^w and z^x with lever::approximate against mpmath: each part
 // within 3 ulps plus 2^−64 (1 + |w log z|) |z^w|; the integer exponents and the axes exact.
 #include <lever/complex>
-#include <lever/elementary>
+#include <lever/elementary_functions>
 
 #include "../support/check.hpp"
 #include "function_vectors.hpp"
@@ -95,7 +95,7 @@ void approximate_powers() {
         for (int part = 0; part < 2; ++part) {
             vectors::value const v = part == 0 ? c.re : c.im;
             double const x = part == 0 ? r.real() : r.imag(), hi = from(v.hi), lo = from(v.lo);
-            double const unit = lever::fpa::detail::ulp_of(hi);
+            double const unit = lever::floating_point_arithmetic::detail::ulp_of(hi);
             double const error = (x - hi) - lo < 0 ? -((x - hi) - lo) : (x - hi) - lo;
             double const allowed = 3 * unit + 0x1p-64 * (1 + scale) * modulus;
             if (error / unit > worst_ulps && (hi < 0 ? -hi : hi) > modulus * 0x1p-20) worst_ulps = error / unit;

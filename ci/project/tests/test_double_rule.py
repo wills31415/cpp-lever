@@ -355,7 +355,7 @@ class Indicators(Fixture):
 class Repository(Fixture):
     """The repository's own headers, with the libraries declared in its CMake files."""
 
-    CALL = re.compile(r"lever_add_library\(\s*(\w+)\s+DOMAIN\s+\w+\s+STRATUM\s+(\w+)(\s+GENERIC)?(?:\s+DEPENDS\s+([^)]*))?\)")
+    CALL = re.compile(r"lever_add_library\(\s*(\w+)\s+DOMAIN\s+\w+\s+STRATUM\s+(\w+)(\s+GENERIC)?(?:\s+ALIAS\s+\w+)?(?:\s+DEPENDS\s+([^)]*))?\)")
 
     def test_repository_passes(self):
         libraries = []

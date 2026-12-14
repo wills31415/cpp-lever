@@ -1,7 +1,7 @@
 # `probability` — laws and random variables
 
 Stratum M5. Header `<lever/probability>`, CMake target `lever::probability` (it uses
-`random`). Namespace `lever::probability`. Example: [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp).
+`random`). Namespace `lever::probability` (alias `proba`). Example: [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp).
 
 ## Laws — `lever::probability::laws`
 
@@ -41,14 +41,14 @@ B.pmf(3) == lever::rational(15360, 59049);   // exact
 ## Random variables — `notions/probability/variable.hpp`
 
 ```cpp
-namespace prob = lever::probability;
-prob::space omega;                                    // (Ω, F, P)
-prob::variable const X(omega, N);                     // a new independent factor of Ω
-prob::variable const Y(omega, laws::gamma({.shape = 2.5, .rate = 2}));
+namespace proba = lever::probability;
+proba::space omega;                                    // (Ω, F, P)
+proba::variable const X(omega, N);                     // a new independent factor of Ω
+proba::variable const Y(omega, laws::gamma({.shape = 2.5, .rate = 2}));
 lever::generators::philox4x64 g(2026);
 X(g);                                                 // the correct rounding of an exact draw
 Y(g, lever::approximate);                             // Y has no exact draw: asked for
-auto const w = prob::outcome(omega, g);
+auto const w = proba::outcome(omega, g);
 (X - X)(w) == 0;  (X + Y)(w, lever::approximate);     // one value of X at ω, everywhere
 ```
 
@@ -75,13 +75,13 @@ auto const E = (B >= 3) && !(B > 5);                        // ∩, ∪, complem
 auto const F = lever::equal(B, 3);                          // the event {B = 3}
 auto const Y = lever::where(A, X, 0.0);                     // max(X, 0)
 auto const D = lever::cast<double>(B);                      // static_cast of the values
-double const p = prob::mean(A, g, 100000, lever::approximate);   // P(X > 0), by Monte Carlo
+double const p = proba::mean(A, g, 100000, lever::approximate);   // P(X > 0), by Monte Carlo
 ```
 
 - **Functions**: `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sin`, `cos`, `tan`, `atan`;
   `atan2` and `pow` of two variables or with a constant; on variables of floating-point values, each
   value correctly rounded as on numbers. A variable defines the protocol `lever_map` of
-  `notions/core/pointwise.hpp` (S53), so every function of `elementary` applies to it; the special
+  `notions/core/pointwise.hpp` (S53), so every function of `elementary_functions` applies to it; the special
   functions, approximate, are refused (their tag could not reach the evaluation).
 - **Events**: `<`, `<=`, `>`, `>=` give events, combined by `&&`, `||`, `!`; the events {X = Y} and
   {X ≠ Y} are named, `lever::equal(X, Y)` and `lever::not_equal(X, Y)`, Y a variable or a constant;

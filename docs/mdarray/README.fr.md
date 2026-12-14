@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/mdarray/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/mdarray/README.md sha256:f3e12e05e0a1 -->
+<!-- translation-of: docs/mdarray/README.md sha256:e21e5c9d3009 -->
 
 Substrat. En-tête `<lever/mdarray>`, cible CMake `lever::mdarray`.
 Exemple : [`examples/mdarray/index_notation.cpp`](../../examples/mdarray/index_notation.cpp).
@@ -123,7 +123,7 @@ disent ce qu'on veut. `lever::where(c, x, y)` choisit.
 ## Fonctions
 
 Les fonctions élémentaires et spéciales s'appliquent aux tableaux et à la notation indicielle avec les
-seuls en-têtes des bibliothèques (`lever::exp(x)`, `lever::exp(x[i])`, voir [`elementary`](../elementary/README.fr.md)) :
+seuls en-têtes des bibliothèques (`lever::exp(x)`, `lever::exp(x[i])`, voir [`elementary_functions`](../elementary_functions/README.fr.md)) :
 toute famille de `mdarray` définit le protocole `lever_map` de `notions/core/pointwise.hpp` (S53) ;
 une fonction de l'utilisateur passe par `lever::vectorize(f)` : `soft[i] = f(x[i]) / lever::sum[j](f(x[j]))`.
 

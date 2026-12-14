@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/real/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/real/README.md sha256:445526b14c43 -->
+<!-- translation-of: docs/real/README.md sha256:b235e988c5c4 -->
 
 Strate M2. En-tête `<lever/real>`, cible CMake `lever::real` (elle utilise `integer`,
 `rational` et `certified`). Exemple : [`examples/real/exact_reals.cpp`](../../examples/real/exact_reals.cpp).
@@ -29,7 +29,7 @@ y == 0;                                      // indécis : l'égalité des réel
   serré. Les fonctions élémentaires sur les réels (`lever::exp(x)`…, `notions/real/functions.hpp`) et
   les constantes nommées comme réels (`lever::numbers::pi_v<real>`) viennent avec `<lever/real>`
   lui-même (S53) : leurs noyaux calculent sur les boules de `real` et n'ont besoin de rien
-  d'`elementary`. Toutes les fonctions d'`elementary` y sont ; `asin`, `acos` et les fonctions
+  d'`elementary_functions`. Toutes les fonctions d'`elementary_functions` y sont ; `asin`, `acos` et les fonctions
   hyperboliques sont leurs définitions par `exp`, `log`, `sqrt` et `atan2`, exactes comme le reste
   (une lecture paie une compensation, comme `asinh` loin sous 0, des bits qu'il lui faut).
 - **Garantie « exacte »** (charte §2.2) : chaque lecture est l'arrondi correct (au plus proche, à

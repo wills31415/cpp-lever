@@ -20,7 +20,7 @@
 #pragma once
 
 #include <lever/notions/algebra/structures.hpp>
-#include <lever/notions/bigint/natural.hpp>
+#include <lever/notions/big_integers/natural.hpp>
 #include <lever/notions/core/outside_domain.hpp>
 #include <lever/notions/integer/integer.hpp>
 #include <lever/notions/rational/ratio.hpp>
@@ -226,7 +226,7 @@ public:
         } else {
             scaled_d <<= static_cast<std::size_t>(scale);
         }
-        auto [m, r] = bigint::divide(scaled_n, scaled_d);
+        auto [m, r] = big_integers::divide(scaled_n, scaled_d);
         r <<= 1;
         auto const half = r <=> scaled_d;
         if (half > 0 || (half == 0 && m.bit(0))) {
@@ -278,7 +278,7 @@ public:
 private:
     // a / b for b ≠ 0 dividing a.
     static constexpr integer divide_exactly(integer const& a, integer const& b) {
-        integer q(bigint::divide(a.magnitude(), b.magnitude()).quotient);
+        integer q(big_integers::divide(a.magnitude(), b.magnitude()).quotient);
         return sign(a) == sign(b) ? q : -std::move(q);
     }
 

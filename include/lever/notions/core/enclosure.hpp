@@ -1,7 +1,7 @@
 // The protocol of enclosures (design/decisions.md S53): a type that declares
 // `using lever_enclosure_bounds = F;` and `using lever_enclosure_access = A;`, offers x.lower() and
 // x.upper() (values of F), and whose access builds it from two bounds, A::from_bounds(low, high), is an
-// enclosure over F for the functions of the library — lever::exp(x) of <lever/elementary> —
+// enclosure over F for the functions of the library — lever::exp(x) of <lever/elementary_functions> —
 // without the domain of the functions including the type's. The access is the type's own, in a detail
 // namespace: an enclosure is born from an exact value or from a computation of the library (S14), never
 // from bounds a user states. lever::certified<F> declares it.

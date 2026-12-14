@@ -24,7 +24,7 @@
 
 #include <lever/notions/core/approximate.hpp>
 #include <lever/notions/core/contract.hpp>
-#include <lever/notions/fpa/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
 #include <lever/notions/probability/detail/arithmetic.hpp>
 #include <lever/notions/probability/detail/exact.hpp>
 #include <lever/notions/probability/detail/lazy.hpp>
@@ -51,7 +51,7 @@ public:
     };
 
     constexpr explicit exponential(parameters q) : rate_(q.rate) {
-        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
+        floating_point_arithmetic::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(q.rate > 0 && probability::detail::is_finite(q.rate));
     }
 
@@ -86,7 +86,7 @@ public:
         if (!(x >= 0)) {
             return probability::detail::is_nan(x) ? x : 0.0;
         }
-        double const y = fpa::detail::unfused_mul(rate_, x); // λx rounded: to choose the regime
+        double const y = floating_point_arithmetic::detail::unfused_mul(rate_, x); // λx rounded: to choose the regime
         if (y > 1460) {                                       // λ e^(−λx) < 2^−1075, +∞ included
             return 0;
         }
@@ -103,7 +103,7 @@ public:
         if (!(x >= 0)) {
             return probability::detail::is_nan(x) ? x : -probability::detail::infinity;
         }
-        double const y = fpa::detail::unfused_mul(rate_, x);
+        double const y = floating_point_arithmetic::detail::unfused_mul(rate_, x);
         if (y > 0x1p100) { // log λ below half an ulp
             return -y;
         }
@@ -121,7 +121,7 @@ public:
         if (!(x > 0)) {
             return probability::detail::is_nan(x) ? x : 0.0;
         }
-        double const y = fpa::detail::unfused_mul(rate_, x);
+        double const y = floating_point_arithmetic::detail::unfused_mul(rate_, x);
         if (y > 40) { // e^−40 < 2^−57
             return 1;
         }
@@ -138,7 +138,7 @@ public:
         if (!(x > 0)) {
             return probability::detail::is_nan(x) ? x : 1.0;
         }
-        double const y = fpa::detail::unfused_mul(rate_, x);
+        double const y = floating_point_arithmetic::detail::unfused_mul(rate_, x);
         if (y > 746) { // below 2^−1076
             return 0;
         }

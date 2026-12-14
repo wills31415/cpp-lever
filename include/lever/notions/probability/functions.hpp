@@ -3,23 +3,23 @@
 // array a family indexed by positions; the operations are the same, each family evaluates them its
 // way (an array in one loop over its positions, a variable at an outcome).
 //
-//     namespace prob = lever::probability;
-//     prob::variable const X(omega, prob::laws::normal({.mean = 0, .stddev = 1}));
+//     namespace proba = lever::probability;
+//     proba::variable const X(omega, proba::laws::normal({.mean = 0, .stddev = 1}));
 //     auto const Z = lever::exp(X) / (1.0 + lever::exp(X));    // the logistic function of X
 //     auto const A = X > 0.0;                                   // an event, {ω : X(ω) > 0}
 //     auto const E = lever::equal(N, 3);                        // the event {ω : N(ω) = 3}
 //     auto const Y = lever::where(A, X, 0.0);                   // max(X, 0)
 //     auto const N = lever::cast<double>(B);                    // a variable of integers, as doubles
-//     double const p = prob::mean(A, g, 100000, lever::approximate);   // P(X > 0), estimated
+//     double const p = proba::mean(A, g, 100000, lever::approximate);   // P(X > 0), estimated
 //
-// The elementary functions (<lever/elementary>: exp, exp2, expm1, log, log2, log10, log1p, sin,
+// The elementary functions (<lever/elementary_functions>: exp, exp2, expm1, log, log2, log10, log1p, sin,
 // cos, tan, atan; atan2 and pow of two variables, or of a variable and a constant) apply to variables
 // through the protocol lever_map (S53): X(ω) ↦ f(X(ω)), correctly rounded as on numbers. Evaluated at
 // an outcome as every expression of variables; a variable that occurs twice has the same value (R2).
 #pragma once
 
 #include <lever/notions/core/pointwise.hpp>
-#include <lever/elementary> // lever::exp(X) with <lever/probability> alone: probability depends on elementary
+#include <lever/elementary_functions> // lever::exp(X) with <lever/probability> alone: probability depends on elementary
 #include <lever/notions/probability/variable.hpp>
 
 #include <concepts>
@@ -92,7 +92,7 @@ struct probability::detail::is_random_variable<lever::detail::variable_functions
 // Random variables under the protocol lever_map (<lever/notions/core/pointwise.hpp>, design/decisions.md S53):
 // the image of a variable by a pure functor f is the variable ω ↦ f(X(ω)), a node of its expression,
 // evaluated at an outcome as every expression of variables; with two variables of one space, or a
-// variable and a constant of its value type. So every function of lever/elementary applies to
+// variable and a constant of its value type. So every function of lever/elementary_functions applies to
 // variables (S48); an approximate functor (lever_approximate: the special functions) is refused, its
 // tag could not reach the evaluation.
 namespace probability::detail {

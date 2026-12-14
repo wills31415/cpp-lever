@@ -74,14 +74,14 @@ decided) and `lever::shape_mismatch` (operands whose shapes do not fit); `what()
 The protocol of families on which a function applies pointwise (S53): a family — an array of
 `mdarray`, a random variable of `probability`, a type of the user — defines `lever_map(f, x…)`, the
 image of the family by the pure functor f, found by argument-dependent lookup at instantiation (the
-order of the includes does not matter). The functions of `elementary` and `special` apply to every
+order of the includes does not matter). The functions of `elementary_functions` and `special_functions` apply to every
 argument for which it exists; `lever::pointwise<F, X…>` tells whether it does.
 
 ## Complex numbers — `notions/core/complex_number.hpp`
 
 The protocol of complex numbers (S53): a type that declares `using lever_complex_parts = K;`, offers
 `real()` and `imag()` and is built from two parts is a complex number over K for the functions of
-`elementary` (`lever::complex_number`, `lever::complex_number_over<Z, K>`). `lever::complex<K>`
+`elementary_functions` (`lever::complex_number`, `lever::complex_number_over<Z, K>`). `lever::complex<K>`
 declares it.
 
 ## Exact numbers — `notions/core/exact_number.hpp`
@@ -97,7 +97,7 @@ declare them.
 
 The protocol of enclosures (S53): a type that declares `lever_enclosure_bounds` (F) and
 `lever_enclosure_access` (its own access, in a detail namespace, with `from_bounds(low, high)`), and
-offers `lower()` and `upper()`, is an enclosure over F for the functions of `elementary`
+offers `lower()` and `upper()`, is an enclosure over F for the functions of `elementary_functions`
 (`lever::enclosure`). `lever::certified<F>` declares it; the access stays the library's (S14).
 
 ## Shapes — `notions/core/shape.hpp`

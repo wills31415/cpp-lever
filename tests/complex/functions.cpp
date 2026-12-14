@@ -3,7 +3,7 @@
 // last place of the exact value (abs correctly rounded, bit for bit; exp 3 or 5, log 3, sqrt 3; sin, cos, sinh, cosh 3 or 5, tan
 // and tanh 5, asin, acos, asinh, acosh 5, atan and atanh 3); arg correctly rounded; the branch cuts,
 // signed zeros and infinities of C's Annex G; the untagged calls refused.
-#include <lever/elementary> // before the type: the order does not matter (S53)
+#include <lever/elementary_functions> // before the type: the order does not matter (S53)
 #include <lever/complex>
 
 #include "../support/check.hpp"
@@ -30,7 +30,7 @@ double ulps(double x, vectors::value v) {
     if (hi == std::numeric_limits<double>::infinity() || hi == -std::numeric_limits<double>::infinity()) {
         return x == hi ? 0 : 1e9;
     }
-    double const unit = lever::fpa::detail::ulp_of(hi);
+    double const unit = lever::floating_point_arithmetic::detail::ulp_of(hi);
     double const error = (x - hi) - lo; // x − hi exact when x is near hi (Sterbenz)
     return (error < 0 ? -error : error) / unit;
 }

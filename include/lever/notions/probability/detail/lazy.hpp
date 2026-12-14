@@ -26,10 +26,10 @@
 // and option set (charter R3).
 #pragma once
 
-#include <lever/notions/bigint/natural.hpp>
-#include <lever/notions/bigint/word.hpp>
-#include <lever/notions/fpa/environment.hpp>
-#include <lever/notions/fpa/representation.hpp>
+#include <lever/notions/big_integers/natural.hpp>
+#include <lever/notions/big_integers/word.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/representation.hpp>
 #include <lever/notions/probability/detail/arithmetic.hpp>
 #include <lever/notions/random/uniform.hpp>
 
@@ -42,6 +42,8 @@
 LEVER_FPA_PROTECTED_BEGIN
 
 namespace lever::probability::detail {
+namespace bigint = big_integers;
+namespace fpa = floating_point_arithmetic;
 
 using bigint::natural;
 

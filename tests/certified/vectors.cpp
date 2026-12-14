@@ -6,7 +6,7 @@
 #include <lever/certified>
 #include <lever/rational>
 
-#include "../fpa/bits.hpp"
+#include "../floating_point_arithmetic/bits.hpp"
 #include "../support/check.hpp"
 #include "check.hpp"
 #include "vectors.hpp"
@@ -104,8 +104,8 @@ constexpr bool moderate(Case const& c) {
     int const limit = sizeof(U) == 8 ? 500 : 60;
     for (U const bits : {c.a, c.b, c.c, c.d}) {
         auto const x = from_bits(bits);
-        int const e = lever::fpa::detail::exponent_of(x);
-        if (!lever::fpa::detail::is_zero(x) && (e > limit || e < -limit)) {
+        int const e = lever::floating_point_arithmetic::detail::exponent_of(x);
+        if (!lever::floating_point_arithmetic::detail::is_zero(x) && (e > limit || e < -limit)) {
             return false;
         }
     }

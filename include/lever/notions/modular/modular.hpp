@@ -55,7 +55,7 @@ public:
     constexpr modular(integer const& value) : value_(0) { // implicit: ℤ → ℤ/nℤ
         auto const& words = value.magnitude().words();
         for (std::size_t i = words.size(); i-- > 0;) {
-            value_ = n == 1 ? 0 : bigint::detail::divide({words[i], value_}, n).remainder;
+            value_ = n == 1 ? 0 : big_integers::detail::divide({words[i], value_}, n).remainder;
         }
         if (sign(value) < 0 && value_ != 0) {
             value_ = n - value_;

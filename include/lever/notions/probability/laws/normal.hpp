@@ -27,7 +27,7 @@
 
 #include <lever/notions/core/approximate.hpp>
 #include <lever/notions/core/contract.hpp>
-#include <lever/notions/fpa/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
 #include <lever/notions/probability/detail/arithmetic.hpp>
 #include <lever/notions/probability/detail/exact.hpp>
 #include <lever/notions/probability/detail/gaussian.hpp>
@@ -57,7 +57,7 @@ public:
     };
 
     constexpr explicit normal(parameters q) : mean_(q.mean), sigma_(q.stddev) {
-        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
+        floating_point_arithmetic::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(probability::detail::is_finite(q.mean) && q.stddev > 0 && probability::detail::is_finite(q.stddev));
     }
 
@@ -84,7 +84,7 @@ public:
     constexpr double pdf(double x, approximate_t) const noexcept {
         namespace sd = probability::detail::sd;
         namespace xd = probability::detail::xd;
-        namespace fp = fpa::detail;
+        namespace fp = floating_point_arithmetic::detail;
         auto const [z_hi, z_lo] = probability::detail::standardize(x, mean_, sigma_);
         double const a = probability::detail::magnitude(z_hi);
         if (!(a < 54.6)) { // e^(−z²/2)/(σ√2π) < 2^−1075; NaN
@@ -103,7 +103,7 @@ public:
     // −z²/2 − log σ − log(2π)/2.
     constexpr double log_pdf(double x, approximate_t) const noexcept {
         namespace sd = probability::detail::sd;
-        namespace fp = fpa::detail;
+        namespace fp = floating_point_arithmetic::detail;
         auto const [z_hi, z_lo] = probability::detail::standardize(x, mean_, sigma_);
         double const a = probability::detail::magnitude(z_hi);
         if (!(a < 0x1p500)) { // z²/2 dominates (−∞ included); NaN
@@ -210,7 +210,7 @@ private:
     // z/√2 in double-double.
     constexpr probability::detail::double_double scaled_argument(double x) const noexcept {
         namespace sd = probability::detail::sd;
-        namespace fp = fpa::detail;
+        namespace fp = floating_point_arithmetic::detail;
         auto const [z_hi, z_lo] = probability::detail::standardize(x, mean_, sigma_);
         if (z_hi == 0 || !probability::detail::is_finite(z_hi)) {
             return {z_hi, 0.0};

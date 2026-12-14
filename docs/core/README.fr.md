@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/core/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/core/README.md sha256:522f9246ee95 -->
+<!-- translation-of: docs/core/README.md sha256:98490627108e -->
 
 Hors strates. En-tête `<lever/core>`, cible CMake `lever::core`.
 Exemple : [`examples/core/contracts.cpp`](../../examples/core/contracts.cpp).
@@ -81,14 +81,14 @@ message.
 Le protocole des familles auxquelles une fonction s'applique point par point (S53) : une famille — un
 tableau de `mdarray`, une variable aléatoire de `probability`, un type de l'utilisateur — définit
 `lever_map(f, x…)`, l'image de la famille par le foncteur pur f, trouvé par la recherche dépendante des
-arguments à l'instanciation (l'ordre des inclusions ne compte pas). Les fonctions d'`elementary` et de
-`special` s'appliquent à tout argument pour lequel il existe ; `lever::pointwise<F, X…>` dit s'il existe.
+arguments à l'instanciation (l'ordre des inclusions ne compte pas). Les fonctions d'`elementary_functions` et de
+`special_functions` s'appliquent à tout argument pour lequel il existe ; `lever::pointwise<F, X…>` dit s'il existe.
 
 ## Nombres complexes — `notions/core/complex_number.hpp`
 
 Le protocole des nombres complexes (S53) : un type qui déclare `using lever_complex_parts = K;`, offre
 `real()` et `imag()` et se construit à partir de deux parties est un nombre complexe sur K pour les
-fonctions d'`elementary` (`lever::complex_number`, `lever::complex_number_over<Z, K>`).
+fonctions d'`elementary_functions` (`lever::complex_number`, `lever::complex_number_over<Z, K>`).
 `lever::complex<K>` le déclare.
 
 ## Nombres exacts — `notions/core/exact_number.hpp`
@@ -105,7 +105,7 @@ et `lever::rational` les déclarent.
 Le protocole des encadrements (S53) : un type qui déclare `lever_enclosure_bounds` (F) et
 `lever_enclosure_access` (son propre accès, dans un espace de noms de détail, avec
 `from_bounds(low, high)`), et offre `lower()` et `upper()`, est un encadrement sur F pour les fonctions
-d'`elementary` (`lever::enclosure`). `lever::certified<F>` le déclare ; l'accès reste celui de la
+d'`elementary_functions` (`lever::enclosure`). `lever::certified<F>` le déclare ; l'accès reste celui de la
 bibliothèque (S14).
 
 ## Formes — `notions/core/shape.hpp`

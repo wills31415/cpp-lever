@@ -26,7 +26,7 @@
 
 #include <lever/notions/core/approximate.hpp>
 #include <lever/notions/core/contract.hpp>
-#include <lever/notions/fpa/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
 #include <lever/notions/measure_theory/extended.hpp>
 #include <lever/notions/measure_theory/measures.hpp>
 #include <lever/notions/probability/detail/arithmetic.hpp>
@@ -55,7 +55,7 @@ public:
     };
 
     constexpr explicit uniform(parameters q) : low_(q.lower), high_(q.upper) {
-        fpa::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
+        floating_point_arithmetic::detail::require_subnormals(); // first: a precondition on a subnormal parameter would read it as 0
         LEVER_PRE(q.lower < q.upper && probability::detail::is_finite(q.lower) && probability::detail::is_finite(q.upper));
     }
 
@@ -186,7 +186,7 @@ private:
             auto const [d, e] = sd::two_sum(high_, -low_);
             return {d, e, 0};
         }
-        auto const [d, e] = sd::two_sum(fpa::detail::unfused_mul(high_, 0.5), -fpa::detail::unfused_mul(low_, 0.5));
+        auto const [d, e] = sd::two_sum(floating_point_arithmetic::detail::unfused_mul(high_, 0.5), -floating_point_arithmetic::detail::unfused_mul(low_, 0.5));
         return {d, e, 1};
     }
     // A rounded value kept in [a, b) (the rounding may reach b).

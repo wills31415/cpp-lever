@@ -4,7 +4,7 @@
 #include <lever/notions/algebra/conformance.hpp>
 #include <lever/complex>
 #include <lever/integer>
-#include <lever/linear>
+#include <lever/linear_algebra>
 #include <lever/modular>
 #include <lever/polynomial>
 #include <lever/rational>

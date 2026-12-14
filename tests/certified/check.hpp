@@ -6,7 +6,7 @@
 
 #include <lever/certified>
 #include <lever/notions/core/mix.hpp>
-#include <lever/notions/fpa/representation.hpp>
+#include <lever/notions/floating_point_arithmetic/representation.hpp>
 #include <lever/rational>
 
 #include <bit>
@@ -34,8 +34,8 @@ constexpr bool same_bounds(certified<F> const& x, certified<F> const& y) {
 // No bound is −0 (the bounds are cleaned to +0).
 template <class F>
 constexpr bool clean(certified<F> const& x) {
-    using lever::fpa::detail::is_zero;
-    using lever::fpa::detail::sign_bit;
+    using lever::floating_point_arithmetic::detail::is_zero;
+    using lever::floating_point_arithmetic::detail::sign_bit;
     return !(is_zero(x.lower()) && sign_bit(x.lower())) && !(is_zero(x.upper()) && sign_bit(x.upper()));
 }
 
@@ -49,7 +49,7 @@ F round_down(rational const& q) {
     if (r == -std::numeric_limits<F>::infinity()) {
         return r;
     }
-    return rational(r) <= q ? r : lever::fpa::predecessor(r);
+    return rational(r) <= q ? r : lever::floating_point_arithmetic::predecessor(r);
 }
 
 template <class F>
@@ -98,7 +98,7 @@ certified<F> drawn_enclosure(std::uint64_t u) {
     F a = drawn<F>(lever::mix(u, 10));
     switch (lever::mix(u, 11) % 4) {
     case 0: return enclosure(a, a);
-    case 1: return a == std::numeric_limits<F>::max() ? enclosure(a, a) : enclosure(a, lever::fpa::successor(a));
+    case 1: return a == std::numeric_limits<F>::max() ? enclosure(a, a) : enclosure(a, lever::floating_point_arithmetic::successor(a));
     default: break;
     }
     F b = drawn<F>(lever::mix(u, 12));

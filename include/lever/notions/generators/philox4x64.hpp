@@ -16,7 +16,7 @@
 // (Random123 and NumPy carry: their words differ from these after 2^64 blocks only).
 #pragma once
 
-#include <lever/notions/bigint/word.hpp>
+#include <lever/notions/big_integers/word.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -58,8 +58,8 @@ public:
                 k.words[0] += 0x9E3779B97F4A7C15ull; // Weyl constants of the key schedule
                 k.words[1] += 0xBB67AE8584CAA73Bull;
             }
-            auto const p0 = bigint::detail::multiply(0xD2E7470EE14C6C93ull, c.words[0]);
-            auto const p1 = bigint::detail::multiply(0xCA5A826395121157ull, c.words[2]);
+            auto const p0 = big_integers::detail::multiply(0xD2E7470EE14C6C93ull, c.words[0]);
+            auto const p1 = big_integers::detail::multiply(0xCA5A826395121157ull, c.words[2]);
             c = {{p1.high ^ c.words[1] ^ k.words[0], p1.low, p0.high ^ c.words[3] ^ k.words[1], p0.low}};
         }
         return c;

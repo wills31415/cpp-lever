@@ -1,5 +1,5 @@
 // lever::integer: the integers ℤ, without bound, closed and exact (charter §4.6): every operation
-// returns the true value. Sign and magnitude, the magnitude a lever::bigint::natural; zero is never
+// returns the true value. Sign and magnitude, the magnitude a lever::big_integers::natural; zero is never
 // negative. Regular; constexpr wherever the substrate is (a value cannot outlive a constant
 // evaluation, since it owns an allocation: check results in a function, as tests/integer does).
 //
@@ -20,7 +20,7 @@
 #pragma once
 
 #include <lever/notions/algebra/structures.hpp>
-#include <lever/notions/bigint/natural.hpp>
+#include <lever/notions/big_integers/natural.hpp>
 #include <lever/notions/core/contract.hpp>
 #include <lever/notions/core/floating.hpp>
 #include <lever/notions/core/outside_domain.hpp>
@@ -63,8 +63,8 @@ class integer {
 public:
     using lever_structure = structures::commutative_ring; // a Euclidean domain, once declared (S6)
     // An unbounded integer (<lever/notions/core/exact_number.hpp>, S60): its magnitude a natural.
-    using lever_unbounded_integer = bigint::natural;
-    using natural = bigint::natural;
+    using lever_unbounded_integer = big_integers::natural;
+    using natural = big_integers::natural;
 
     // Zero.
     constexpr integer() noexcept = default;
@@ -83,7 +83,7 @@ public:
         if constexpr (sizeof(U) <= sizeof(natural::word)) {
             magnitude_ = natural(static_cast<natural::word>(m));
         } else {
-            bigint::word_array words;
+            big_integers::word_array words;
             for (; m != 0; m >>= 64) {
                 words.push_back(static_cast<natural::word>(m));
             }
@@ -110,7 +110,7 @@ public:
         for (; y >= two_64; ++k) {
             y /= two_64;
         }
-        bigint::word_array words(k + 1);
+        big_integers::word_array words(k + 1);
         for (std::size_t i = k + 1; i-- > 0;) {
             auto const w = static_cast<natural::word>(y); // y < 2^64: truncation, exact
             words[i] = w;
@@ -285,6 +285,7 @@ constexpr integer abs(integer n) noexcept {
 }
 
 namespace detail {
+namespace bigint = big_integers;
 
 struct euclidean_division {
     integer quotient;
@@ -318,7 +319,7 @@ constexpr integer rem_euclid(integer const& a, integer const& b) { return detail
 
 // Greatest common divisor, ≥ 0 (gcd(0, 0) = 0): binary algorithm on the magnitudes.
 constexpr integer gcd(integer const& a, integer const& b) {
-    return integer(bigint::gcd(a.magnitude(), b.magnitude()));
+    return integer(big_integers::gcd(a.magnitude(), b.magnitude()));
 }
 
 // n^k for k ≥ 0 (0^0 = 1), by binary exponentiation. Narrow contract: k ≥ 0.

@@ -1,7 +1,7 @@
 // Every operation of lever::modular<n> against the reference vectors of Python's int
 // (tools/references/modular.py, charter §2.2), for each modulus of the vectors: sums, differences,
 // products, units and inverses, powers of every sign, and the residues of machine and big integers.
-#include <lever/notions/bigint/text.hpp>
+#include <lever/notions/big_integers/text.hpp>
 #include <lever/modular>
 
 #include "../support/check.hpp"
@@ -24,7 +24,7 @@ integer parse(std::string_view text) {
     if (negative) {
         text.remove_prefix(1);
     }
-    auto const magnitude = lever::bigint::from_hex(text);
+    auto const magnitude = lever::big_integers::from_hex(text);
     if (!magnitude) {
         std::fprintf(stderr, "invalid vector: %.*s\n", static_cast<int>(text.size()), text.data());
         ++lever::test::failures;

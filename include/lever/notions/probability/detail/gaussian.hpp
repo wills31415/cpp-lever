@@ -3,14 +3,15 @@
 // guarantee of their own (design/decisions.md S23); the bounds are those the normal law publishes.
 #pragma once
 
-#include <lever/notions/fpa/environment.hpp>
+#include <lever/notions/floating_point_arithmetic/environment.hpp>
 #include <lever/notions/probability/detail/arithmetic.hpp>
-#include <lever/notions/special/detail/error_function_tables.hpp>
-#include <lever/notions/special/error_function.hpp>
+#include <lever/notions/special_functions/detail/error_function_tables.hpp>
+#include <lever/notions/special_functions/error_function.hpp>
 
 LEVER_FPA_PROTECTED_BEGIN
 
 namespace lever::probability::detail {
+namespace fpa = floating_point_arithmetic;
 
 inline constexpr double inv_sqrt2_hi = 0x1.6a09e667f3bcdp-1, inv_sqrt2_lo = -0x1.bdd3413b26456p-55; // 1/√2
 inline constexpr double sqrt2_hi = 0x1.6a09e667f3bcdp+0, sqrt2_lo = -0x1.bdd3413b26456p-54;         // √2

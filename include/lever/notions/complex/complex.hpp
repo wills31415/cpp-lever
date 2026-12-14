@@ -26,7 +26,7 @@
 // zero part has the sign IEEE arithmetic gives the textbook formula (+0 where it gives NaN). Over
 // double, a fast path with the same bits: double-double arithmetic, a bound on its error and a test
 // of the rounding (Ziv's strategy; about 55 ns for z · w, 115 ns for z / w). Otherwise, and over
-// float: exact products (two_product) and a correctly rounded sum (fpa::sum) when no product
+// float: exact products (two_product) and a correctly rounded sum (floating_point_arithmetic::sum) when no product
 // underflows, exact rational arithmetic otherwise and for the division (about 20 µs). With an infinite or NaN part: the
 // textbook formula in IEEE arithmetic, and for the division the recovery of infinities of C's
 // Annex G (a nonzero number over zero is infinite, a finite number over an infinite one is zero).
@@ -36,9 +36,9 @@
 
 #include <lever/notions/algebra/structures.hpp>
 #include <lever/notions/core/contract.hpp>
-#include <lever/notions/fpa/error_free.hpp>
-#include <lever/notions/fpa/representation.hpp>
-#include <lever/notions/fpa/sum.hpp>
+#include <lever/notions/floating_point_arithmetic/error_free.hpp>
+#include <lever/notions/floating_point_arithmetic/representation.hpp>
+#include <lever/notions/floating_point_arithmetic/sum.hpp>
 #include <lever/notions/rational/rational.hpp>
 
 #include <bit>
@@ -47,7 +47,7 @@
 #include <type_traits>
 
 // The floating-point code keeps its precise semantics under any compiler option (charter §4.1; the
-// protected region of fpa, <lever/notions/fpa/environment.hpp>).
+// protected region of floating_point_arithmetic, <lever/notions/floating_point_arithmetic/environment.hpp>).
 LEVER_FPA_PROTECTED_BEGIN
 
 namespace lever {
@@ -64,6 +64,7 @@ concept complex_component = !std::integral<K> && std::copyable<K> && std::constr
 };
 
 namespace detail::complex_numbers {
+namespace fpa = floating_point_arithmetic;
 
 // The structure complex<K> declares (void: none).
 template <class K>
@@ -426,7 +427,7 @@ public:
     using lever_structure = decltype(detail::complex_numbers::structure<K>());
     using value_type = K;
     // The protocol of complex numbers (<lever/notions/core/complex_number.hpp>, design/decisions.md S53): the
-    // functions of lever/elementary apply to it, by the type of its parts.
+    // functions of lever/elementary_functions apply to it, by the type of its parts.
     using lever_complex_parts = K;
 
     // Zero.
@@ -534,7 +535,7 @@ complex(K, K) -> complex<K>;
 // exact parts (ℤ[i], ℚ(i), 𝔽ₚ[i]…), enclosed over certified parts, exact over computable ones. z^0 = 1
 // (0^0 included). n < 0 when complex<K> divides (a field, or a number type that is not a ring):
 // 1/z^|n|, the division of K deciding z = 0 (lever::outside_domain over ℚ); over a ring that is not a
-// field, a narrow contract: n ≥ 0. Over float and double: lever::pow of <lever/elementary>, each
+// field, a narrow contract: n ≥ 0. Over float and double: lever::pow of <lever/elementary_functions>, each
 // part correctly rounded.
 template <class K, std::integral N>
     requires(!std::same_as<std::remove_cv_t<N>, bool> && !detail::complex_numbers::floating<K>)

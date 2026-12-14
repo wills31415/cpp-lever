@@ -1,7 +1,7 @@
 # `measure_theory` — measures on the line with exact masses
 
 Stratum M4, generic. Header `<lever/measure_theory>`, CMake target `lever::measure_theory`.
-Namespace `lever::measure_theory`.
+Namespace `lever::measure_theory` (alias `meas`).
 Example: [`examples/measure_theory/measures.cpp`](../../examples/measure_theory/measures.cpp).
 
 A measure μ on the Borel sets of the line (the real line, or ℤ for a discrete order) is determined,
