@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 """The double rule (charter §5.1), checked on the include graph of include/lever/.
 
-    double_rule.py --libraries <build>/lever-libraries.json [--root .]
+    double_rule.py --libraries <build>/lever-libraries.json [--root .] [--write]
 
 The libraries' metadata (name, level L0..L5, stratum, DEPENDS) come from CMake, the single source:
 lever_finalize() writes lever-libraries.json at configure time. Rules, for an include from a header
 of library A into a header of library B ≠ A:
 
-1. Strata M0 < … < M7 < P0 < … < P3: B is never of a higher stratum than A; within one stratum, B
-   is in the DEPENDS of A, and the declared dependencies have no cycle. Libraries outside the strata
-   (`none`, the core, and `substrate`) may be included by anyone; they include only `none` libraries,
-   and `substrate` ones too for a `substrate` library; between two libraries of the same class
-   (`none` or `substrate`), B is in the DEPENDS of A, as within a stratum.
+1. Strata M0 < … < M7 < P0 < … < P3: B is never of a higher stratum than A. Libraries outside the
+   strata (`none`, the core, and `substrate`) may be included by anyone; they include only `none`
+   libraries, and `substrate` ones too for a `substrate` library.
 2. L1 and L2 ignore each other.
 3. L1, L4 and L5 include no L3 header, except a named specialization: the include line carries the
    comment `// lever: specialization`.
@@ -29,6 +27,13 @@ And the layout of the headers (design/decisions.md S62):
 8. No library is named `notions` (the directory of the notions) or by a file name that Windows
    reserves (`con`, `aux`, `nul`…).
 9. An example includes public headers only, as a user does: never `<lever/notions/…>`.
+
+And the dependencies (design/decisions.md S64):
+
+10. Every dependency between libraries is declared, and every declaration is used: B is in the
+    DEPENDS of A exactly when a header of A includes a header of B — the core excepted, which every
+    library may include and none declares. The declared dependencies have no cycle. `--write`
+    writes the DEPENDS of every lever_add_library call from the includes (configure again after it).
 
 Every violation is printed as `path:line: rule N: message`; the exit status is 1 if there is one.
 Indicators (non-blocking) are printed and appended to $GITHUB_STEP_SUMMARY when it is set.
@@ -51,6 +56,8 @@ from select_tests import include_directives, resolve  # noqa: E402
 STRATA = [f"M{i}" for i in range(8)] + [f"P{i}" for i in range(4)]
 OUTSIDE = {"none": "L0", "substrate": "L2"}   # stratum outside the strata → its level
 SPECIALIZATION = re.compile(r"//\s*lever:\s*specialization\b")
+IMPLICIT = "core"   # every library may include it; none declares it (rule 10)
+WIDTH = 100         # of the lines that --write writes
 
 
 @dataclass(frozen=True)
@@ -93,9 +100,7 @@ def public(logical: str) -> bool:
 def stratum_rule(a: Library, b: Library) -> str | None:
     """Rule 1 for an include (or a dependency) from A to B ≠ A; None when allowed."""
     if a.stratum == b.stratum:
-        if b.name in a.depends:
-            return None
-        return f"{a.name} includes {b.name} of the same stratum ({a.stratum}) without declaring it in DEPENDS"
+        return None
     if b.stratum in OUTSIDE:
         if a.stratum not in OUTSIDE or b.stratum == "none":
             return None
@@ -105,6 +110,13 @@ def stratum_rule(a: Library, b: Library) -> str | None:
     if STRATA.index(b.stratum) > STRATA.index(a.stratum):
         return f"{a.name} ({a.stratum}) includes {b.name} of the higher stratum {b.stratum}"
     return None
+
+
+def declared_rule(a: Library, b: Library) -> str | None:
+    """Rule 10 for an include from A to B ≠ A: B is declared, unless it is the core."""
+    if b.name == IMPLICIT or b.name in a.depends:
+        return None
+    return f"{a.name} includes {b.name} without declaring it in DEPENDS (double_rule.py --write writes it)"
 
 
 def levels_rule(a: Library, b: Library) -> str | None:
@@ -227,7 +239,11 @@ class Checker:
             for name in library.depends:
                 target = self.libraries.get(name)
                 if target is None:
-                    self.report(path, line, 1, f"{library.name} depends on {name}, which is not a declared library")
+                    self.report(path, line, 10, f"{library.name} depends on {name}, which is not a declared library")
+                    continue
+                if name == IMPLICIT:
+                    self.report(path, line, 10, f"{library.name} declares {IMPLICIT} in DEPENDS: every library may "
+                                                f"include it, none declares it")
                     continue
                 for rule, message in ((1, stratum_rule(library, target)), (2, levels_rule(library, target))):
                     if message and name != library.name:
@@ -235,7 +251,7 @@ class Checker:
         graph = {d.name: {n for n in d.depends if n in self.libraries} for d in self.libraries.values()}
         for cycle in cycles(graph):
             path, line = self.declaration(self.libraries[cycle[0]])
-            self.report(path, line, 1, "the declared dependencies have a cycle: " + " → ".join(cycle + cycle[:1]))
+            self.report(path, line, 10, "the declared dependencies have a cycle: " + " → ".join(cycle + cycle[:1]))
 
     def collect_headers(self) -> None:
         for include_dir in self.include_dirs:
@@ -277,9 +293,43 @@ class Checker:
                     continue
                 self.library_graph[source.name].add(target.name)
                 for rule, message in ((1, stratum_rule(source, target)), (2, levels_rule(source, target)),
-                                      (3, realization_rule(source, target, directive.text))):
+                                      (3, realization_rule(source, target, directive.text)),
+                                      (10, declared_rule(source, target))):
                     if message:
                         self.report(*where, rule, message)
+
+    def check_declarations(self) -> None:
+        """Rule 10, the other way: a declared dependency is included."""
+        for library in self.libraries.values():
+            for name in library.depends:
+                if name in self.libraries and name != IMPLICIT and name not in self.library_graph[library.name]:
+                    self.report(*self.declaration(library), 10,
+                                f"{library.name} declares {name} in DEPENDS and includes none of its headers "
+                                f"(double_rule.py --write removes it)")
+
+    def write_declarations(self) -> list[str]:
+        """Writes the DEPENDS of every lever_add_library call from the include graph; the files changed."""
+        changed = []
+        for library in self.libraries.values():
+            source = self.root / library.declared
+            text = source.read_text(encoding="utf-8")
+            call = re.search(rf"lever_add_library\(\s*({re.escape(library.name)}\b[^)]*)\)", text)
+            if call is None:
+                raise SystemExit(f"{library.declared}: no lever_add_library({library.name} …) call")
+            head = "lever_add_library(" + " ".join(re.split(r"\bDEPENDS\b", call.group(1))[0].split())
+            names = sorted(self.library_graph[library.name] - {IMPLICIT})
+            lines = [head + "".join(f" {word}" for word in ["DEPENDS", *names] if names)]
+            if len(lines[0]) + 1 > WIDTH:                           # the closing parenthesis counts
+                lines = [head, "    DEPENDS"]                       # the dependencies on lines of their own
+                for name in names:
+                    if len(lines[-1]) + 1 + len(name) + 1 > WIDTH:
+                        lines.append(" " * 11)
+                    lines[-1] += " " + name
+            new = text[:call.start()] + "\n".join(lines) + ")" + text[call.end():]
+            if new != text:
+                source.write_text(new, encoding="utf-8")
+                changed.append(library.declared)
+        return changed
 
     def check_public_headers(self) -> None:
         """Rule 7: a public header holds only includes and reaches every notion of its library."""
@@ -319,6 +369,7 @@ class Checker:
         self.check_metadata()
         self.collect_headers()
         self.check_includes()
+        self.check_declarations()
         self.check_header_cycles()
         self.check_public_headers()
         self.check_examples()
@@ -371,9 +422,17 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--libraries", type=Path, required=True, help="lever-libraries.json written by CMake")
     parser.add_argument("--root", type=Path, default=Path("."), help="repository root")
+    parser.add_argument("--write", action="store_true",
+                        help="write the DEPENDS of every library from the includes, then stop (configure again)")
     args = parser.parse_args(argv)
     checker = Checker(args.libraries, args.root)
     violations = checker.run()
+    if args.write:
+        changed = checker.write_declarations()
+        for path in changed:
+            print(f"DEPENDS written: {path}")
+        print(f"{len(changed)} declaration(s) written" + ("; configure again before the check." if changed else "."))
+        return 0
     for violation in violations:
         print(violation)
     print(f"Double rule: {len(violations)} violation(s), {len(checker.libraries)} libraries, "

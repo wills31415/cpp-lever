@@ -250,10 +250,12 @@ semantic versioning) will be set before v1.
 
 The letters: L for level, M for mathematics, P for physics.
 
-**Double rule**, checked on the include graph: never an include from a higher stratum (within a
-stratum, includes are declared and acyclic); L1 and L2 ignore each other; L1, L4, L5 include no
-concrete type from L3 except through a named specialization. Domain, level and stratum are metadata
-of `lever_add_library`. Indicators in CI: depth of the graph, include utilization rate, strongly
+**Double rule**, checked on the include graph: never an include from a higher stratum; L1 and L2
+ignore each other; L1, L4, L5 include no concrete type from L3 except through a named
+specialization. **Every dependency between libraries is declared**, and every declaration is used:
+what a library includes is written in its declaration (the core excepted, which all include),
+checked both ways and acyclic. Domain, level, stratum and dependencies are metadata of
+`lever_add_library`. Indicators in CI: depth of the graph, include utilization rate, strongly
 connected components. Fallback if impractical: levels only.
 
 ### 5.2 Placement

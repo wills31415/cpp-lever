@@ -19,9 +19,11 @@ branch); `.github/workflows/` only wires the layers together.
 ## Double rule
 
 `ci/project/double_rule.py` checks the double rule of charter §5.1 on the include graph of
-`include/lever/`, in the Architecture job, blocking: no include from a higher stratum (within a
-stratum, and between two core or two substrate libraries, only through `DEPENDS`, without cycle);
-core and substrate include only core (substrate also substrate); L1 and L2 ignore each other; L1,
+`include/lever/`, in the Architecture job, blocking: no include from a higher stratum; core and
+substrate include only core (substrate also substrate); every dependency between libraries is
+declared in `DEPENDS` and every declaration is used, the core excepted, without cycle
+(`double_rule.py --write` writes the declarations from the includes: design/decisions.md S64); L1
+and L2 ignore each other; L1,
 L4 and L5 include no L3 header except a named specialization, an include line ending with
 `// lever: specialization`; every header belongs to a declared library (its public header
 `lever/<name>`, without extension, and its notions `lever/notions/<name>/…`); the include graph of the

@@ -19,6 +19,11 @@ def library(name, level, stratum, *depends):
             "declared": f"include/lever/notions/{name}/CMakeLists.txt"}
 
 
+def depending(libraries, **depends):
+    """The libraries, with the DEPENDS given by name (`fpa="core base"`)."""
+    return [dict(d, depends=depends[d["name"]].split()) if d["name"] in depends else d for d in libraries]
+
+
 class Fixture(unittest.TestCase):
     """A temporary repository: libraries (JSON) and headers {logical path: text}."""
 
@@ -37,7 +42,8 @@ class Fixture(unittest.TestCase):
         for d in libraries:
             cmake = root / d["declared"]
             cmake.parent.mkdir(parents=True, exist_ok=True)
-            cmake.write_text(f"# {d['name']}\nlever_add_library({d['name']} LEVEL {d['level']} STRATUM {d['stratum']})\n")
+            depends = "".join(f" {word}" for word in ["DEPENDS", *d["depends"]] if d["depends"])
+            cmake.write_text(f"# {d['name']}\nlever_add_library({d['name']} LEVEL {d['level']} STRATUM {d['stratum']}{depends})\n")
         (root / "build").mkdir(exist_ok=True)
         libraries_file = root / "build" / "lever-libraries.json"
         libraries_file.write_text(json.dumps({"libraries": libraries}))
@@ -57,7 +63,7 @@ def includes(*targets, comment=""):
 
 class Strata(Fixture):
     def test_lower_stratum_allowed(self):
-        self.assertEqual(self.rules([library("order", "L1", "M1"), library("integer", "L3", "M2")],
+        self.assertEqual(self.rules([library("order", "L1", "M1"), library("integer", "L3", "M2", "order")],
                                     {"lever/integer": includes("lever/order")}), [])
 
     def test_higher_stratum_refused(self):
@@ -65,29 +71,22 @@ class Strata(Fixture):
                               {"lever/notions/order/lattice.hpp": "#pragma once\n\n#include <lever/integer>\n"})
         self.assertEqual([str(v) for v in found],
                          ["include/lever/notions/order/lattice.hpp:3: rule 1: order (M1) includes integer of the "
-                          "higher stratum M2"])
+                          "higher stratum M2",
+                          "include/lever/notions/order/lattice.hpp:3: rule 10: order includes integer without "
+                          "declaring it in DEPENDS (double_rule.py --write writes it)"])
 
     def test_metrology_is_above_every_mathematical_stratum(self):
-        self.assertEqual(self.rules([library("random", "L4", "M7"), library("units", "L5", "P0")],
+        self.assertEqual(self.rules([library("random", "L4", "M7", "units"), library("units", "L5", "P0")],
                                     {"lever/random": includes("lever/units")}), [1])
 
-    def test_same_stratum_needs_depends(self):
-        headers = {"lever/group": includes("lever/order")}
-        self.assertEqual(self.rules([library("group", "L1", "M1"), library("order", "L1", "M1")], headers), [1])
-        self.assertEqual(self.rules([library("group", "L1", "M1", "order"), library("order", "L1", "M1")], headers), [])
-
-    def test_depends_cycle_refused(self):
-        _, found = self.check([library("group", "L1", "M1", "order"), library("order", "L1", "M1", "group")], {})
-        self.assertEqual(len(found), 1)
-        self.assertIn("cycle: group → order → group", found[0].message)
-        self.assertEqual((found[0].path, found[0].line), ("include/lever/notions/group/CMakeLists.txt", 2))
-
-    def test_depends_on_higher_stratum_or_unknown_refused(self):
-        self.assertEqual(self.rules([library("order", "L1", "M1", "integer"), library("integer", "L3", "M2")], {}), [1])
-        self.assertEqual(self.rules([library("order", "L1", "M1", "ghost")], {}), [1])
+    def test_depends_on_higher_stratum_refused(self):
+        _, found = self.check([library("order", "L1", "M1", "integer"), library("integer", "L4", "M2")],
+                              {"lever/order": includes("lever/integer")})
+        self.assertEqual([(v.path, v.line, v.rule) for v in found],            # the declaration, and the include
+                         [("include/lever/notions/order/CMakeLists.txt", 2, 1), ("include/lever/order", 2, 1)])
 
     def test_relative_include_belongs_to_the_included_library(self):
-        self.assertEqual(self.rules([library("order", "L1", "M1"), library("integer", "L4", "M2")],
+        self.assertEqual(self.rules([library("order", "L1", "M1", "integer"), library("integer", "L4", "M2")],
                                     {"lever/notions/order/a.hpp": '#include "../integer/b.hpp"\n',
                                      "lever/notions/integer/b.hpp": "#pragma once\n"}), [1, 6])   # and quotes: rule 6
 
@@ -97,21 +96,20 @@ class OutsideStrata(Fixture):
                library("mdarray", "L2", "substrate"), library("tensor", "L4", "M3")]
 
     def test_anyone_includes_core_and_substrate(self):
-        self.assertEqual(self.rules(self.LIBRARIES, {"lever/tensor": includes("lever/core", "lever/fpa"),
-                                                   "lever/fpa": includes("lever/core")}), [])
+        self.assertEqual(self.rules(depending(self.LIBRARIES, tensor="fpa"),
+                                    {"lever/tensor": includes("lever/core", "lever/fpa"),
+                                     "lever/fpa": includes("lever/core")}), [])
 
     def test_core_includes_no_substrate_and_no_stratum(self):
-        self.assertEqual(self.rules(self.LIBRARIES, {"lever/core": includes("lever/fpa")}), [1])
-        self.assertEqual(self.rules(self.LIBRARIES, {"lever/core": includes("lever/tensor")}), [1])
+        self.assertEqual(self.rules(depending(self.LIBRARIES, core="fpa"), {"lever/core": includes("lever/fpa")}), [1])
+        self.assertEqual(self.rules(depending(self.LIBRARIES, core="tensor"), {"lever/core": includes("lever/tensor")}), [1])
 
     def test_substrate_includes_no_stratum(self):
-        self.assertEqual(self.rules(self.LIBRARIES, {"lever/fpa": includes("lever/tensor")}), [1])
+        self.assertEqual(self.rules(depending(self.LIBRARIES, fpa="tensor"), {"lever/fpa": includes("lever/tensor")}), [1])
 
-    def test_same_class_needs_depends(self):
-        self.assertEqual(self.rules(self.LIBRARIES, {"lever/mdarray": includes("lever/fpa")}), [1])
-        self.assertEqual(self.rules(self.LIBRARIES, {"lever/core": includes("lever/base")}), [1])
-        declared = self.LIBRARIES[:3] + [library("mdarray", "L2", "substrate", "fpa")] + self.LIBRARIES[4:]
-        self.assertEqual(self.rules(declared, {"lever/mdarray": includes("lever/fpa")}), [])
+    def test_same_class_allowed_when_declared(self):
+        self.assertEqual(self.rules(depending(self.LIBRARIES, mdarray="fpa", core="base"),
+                                    {"lever/mdarray": includes("lever/fpa"), "lever/core": includes("lever/base")}), [])
 
     def test_level_must_match_the_class(self):
         self.assertEqual(self.rules([library("core", "L1", "none")], {}), [1])
@@ -123,22 +121,89 @@ class Levels(Fixture):
                library("real", "L3", "M2"), library("analysis", "L4", "M4"), library("ring", "L1", "M3")]
 
     def test_theories_and_substrate_ignore_each_other(self):
-        self.assertEqual(self.rules(self.LIBRARIES, {"lever/order": includes("lever/fpa")}), [2])
+        self.assertEqual(self.rules(depending(self.LIBRARIES, order="fpa"), {"lever/order": includes("lever/fpa")}), [2])
 
     def test_realizations_may_use_both(self):
-        self.assertEqual(self.rules(self.LIBRARIES, {"lever/real": includes("lever/fpa", "lever/order")}), [])
+        self.assertEqual(self.rules(depending(self.LIBRARIES, real="fpa order"),
+                                    {"lever/real": includes("lever/fpa", "lever/order")}), [])
 
     def test_no_realization_in_theories_constructions_physics(self):
-        self.assertEqual(self.rules(self.LIBRARIES, {"lever/analysis": includes("lever/real")}), [3])
-        self.assertEqual(self.rules(self.LIBRARIES, {"lever/ring": includes("lever/real")}), [3])
+        self.assertEqual(self.rules(depending(self.LIBRARIES, analysis="real"), {"lever/analysis": includes("lever/real")}), [3])
+        self.assertEqual(self.rules(depending(self.LIBRARIES, ring="real"), {"lever/ring": includes("lever/real")}), [3])
 
     def test_named_specialization_allowed(self):
-        self.assertEqual(self.rules(self.LIBRARIES, {
+        self.assertEqual(self.rules(depending(self.LIBRARIES, analysis="real"), {
             "lever/notions/analysis/real.hpp": includes("lever/real", comment="  // lever: specialization")}), [])
 
     def test_specialization_does_not_lift_the_strata(self):
-        self.assertEqual(self.rules([library("order", "L1", "M1"), library("real", "L3", "M2")], {
+        self.assertEqual(self.rules([library("order", "L1", "M1", "real"), library("real", "L3", "M2")], {
             "lever/order": includes("lever/real", comment="  // lever: specialization")}), [1])
+
+
+class Declarations(Fixture):
+    """Rule 10 (design/decisions.md S64): every dependency is declared, every declaration is used."""
+
+    LIBRARIES = [library("core", "L0", "none"), library("order", "L1", "M1"), library("group", "L1", "M1"),
+                 library("integer", "L3", "M2")]
+
+    def test_every_include_is_declared_whatever_the_stratum(self):
+        same = {"lever/group": includes("lever/order")}
+        self.assertEqual(self.rules(self.LIBRARIES, same), [10])
+        self.assertEqual(self.rules(depending(self.LIBRARIES, group="order"), same), [])
+        lower = {"lever/integer": includes("lever/order")}
+        self.assertEqual(self.rules(self.LIBRARIES, lower), [10])
+        self.assertEqual(self.rules(depending(self.LIBRARIES, integer="order"), lower), [])
+
+    def test_the_core_is_implicit(self):
+        headers = {"lever/integer": includes("lever/core")}
+        self.assertEqual(self.rules(self.LIBRARIES, headers), [])
+        _, found = self.check(depending(self.LIBRARIES, integer="core"), headers)
+        self.assertEqual([(v.path, v.line, v.rule) for v in found], [("include/lever/notions/integer/CMakeLists.txt", 2, 10)])
+        self.assertIn("none declares it", found[0].message)
+
+    def test_a_declaration_is_used(self):
+        _, found = self.check(depending(self.LIBRARIES, integer="order"), {})
+        self.assertEqual([(v.path, v.line, v.rule) for v in found], [("include/lever/notions/integer/CMakeLists.txt", 2, 10)])
+        self.assertIn("includes none of its headers", found[0].message)
+
+    def test_unknown_library_refused(self):
+        self.assertEqual(self.rules(depending(self.LIBRARIES, order="ghost"), {}), [10])
+
+    def test_cycle_refused(self):
+        _, found = self.check(depending(self.LIBRARIES, group="order", order="group"),
+                              {"lever/notions/group/a.hpp": includes("lever/notions/order/b.hpp"),
+                               "lever/notions/order/b.hpp": "#pragma once\n",
+                               "lever/notions/order/c.hpp": includes("lever/notions/group/d.hpp"),
+                               "lever/notions/group/d.hpp": "#pragma once\n"})     # no cycle of headers
+        self.assertEqual(len(found), 1)
+        self.assertIn("cycle: group → order → group", found[0].message)
+        self.assertEqual((found[0].path, found[0].line, found[0].rule), ("include/lever/notions/group/CMakeLists.txt", 2, 10))
+
+    def test_write(self):
+        libraries = self.LIBRARIES + [library(name, "L3", "M2") for name in
+                                      ("a_long_library_name", "another_long_library_name", "a_third_long_library_name",
+                                       "yet_another_long_library_name")]
+        libraries_file, root = self.tree(depending(libraries, order="group"), {
+            "lever/integer": includes("lever/core", "lever/order", "lever/group"),
+            "lever/group": includes("lever/order", "lever/a_long_library_name", "lever/another_long_library_name",
+                                    "lever/a_third_long_library_name", "lever/yet_another_long_library_name",
+                                    "lever/integer")})
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(main(["--libraries", str(libraries_file), "--root", str(root), "--write"]), 0)
+        self.assertIn("3 declaration(s) written; configure again", out.getvalue())
+
+        def declaration(name):
+            return (root / "include" / "lever" / "notions" / name / "CMakeLists.txt").read_text()
+        self.assertEqual(declaration("integer"), "# integer\nlever_add_library(integer LEVEL L3 STRATUM M2 DEPENDS group order)\n")
+        self.assertEqual(declaration("order"), "# order\nlever_add_library(order LEVEL L1 STRATUM M1)\n")      # removed
+        self.assertEqual(declaration("core"), "# core\nlever_add_library(core LEVEL L0 STRATUM none)\n")       # untouched
+        self.assertEqual(declaration("group"), "# group\nlever_add_library(group LEVEL L1 STRATUM M1\n"
+                                               "    DEPENDS a_long_library_name a_third_long_library_name another_long_library_name "
+                                               "integer order\n"
+                                               "            yet_another_long_library_name)\n")
+        with contextlib.redirect_stdout(io.StringIO()) as out:        # written once: nothing more to write
+            self.assertEqual(main(["--libraries", str(libraries_file), "--root", str(root), "--write"]), 0)
+        self.assertIn("0 declaration(s) written.", out.getvalue())
 
 
 class Ownership(Fixture):
@@ -154,8 +219,8 @@ class StrataIndicators(Fixture):
     """Non-blocking: the declared stratum beside the highest included (charter §5.2 item 7)."""
 
     def test_gaps_widest_first(self):
-        libraries = [library("core", "L0", "none"), library("order", "L1", "M1"), library("integer", "L3", "M2"),
-                     library("draws", "L3", "M6"), library("laws", "L3", "M6", "draws")]
+        libraries = [library("core", "L0", "none"), library("order", "L1", "M1"), library("integer", "L3", "M2", "order"),
+                     library("draws", "L3", "M6"), library("laws", "L3", "M6", "draws", "integer")]
         checker, found = self.check(libraries, {"lever/notions/integer/a.hpp": includes("lever/order"),
                                                 "lever/notions/draws/a.hpp": includes("lever/core"),
                                                 "lever/notions/laws/a.hpp": includes("lever/draws", "lever/integer")})

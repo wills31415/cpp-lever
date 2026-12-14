@@ -2,7 +2,7 @@
 
 > Traduction française de [`design/charter.md`](charter.md), qui est la source et fait référence.
 
-<!-- translation-of: design/charter.md sha256:966ad590f1ab -->
+<!-- translation-of: design/charter.md sha256:9b7890ff97c1 -->
 
 Statut : charte confrontée à une recherche documentaire,
 décisions 1 à 30 tranchées avec l'utilisateur. À figer après le squelette vertical, qui doit
@@ -256,10 +256,12 @@ d'aléa et sa sémantique des valeurs exceptionnelles. Une politique de stabilit
 
 Les lettres : L pour level, M pour mathematics, P pour physics.
 
-**Double règle**, vérifiée par le graphe d'inclusion : jamais d'inclusion d'une strate plus haute
-(dans une strate, inclusions déclarées et sans cycle) ; L1 et L2 s'ignorent ; L1, L4, L5 n'incluent
-aucun type concret de L3 sauf spécialisation nommée. Domaine, niveau et strate sont des métadonnées
-de `lever_add_library`. Indicateurs en CI : profondeur du graphe, taux d'utilisation des inclusions,
+**Double règle**, vérifiée par le graphe d'inclusion : jamais d'inclusion d'une strate plus haute ;
+L1 et L2 s'ignorent ; L1, L4, L5 n'incluent aucun type concret de L3 sauf spécialisation nommée.
+**Toute dépendance entre bibliothèques est déclarée**, et toute déclaration est utilisée : ce qu'une
+bibliothèque inclut est écrit dans sa déclaration (le noyau excepté, que toutes incluent), vérifié
+dans les deux sens et sans cycle. Domaine, niveau, strate et dépendances sont des métadonnées de
+`lever_add_library`. Indicateurs en CI : profondeur du graphe, taux d'utilisation des inclusions,
 composantes fortement connexes. Repli si impraticable : niveaux seuls.
 
 ### 5.2 Placement
