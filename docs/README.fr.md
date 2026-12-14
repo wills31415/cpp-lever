@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:de61f9b342b2 -->
+<!-- translation-of: docs/README.md sha256:d699116f9a0b -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls
 pour les mathématiques et la physique. Cette documentation suit les bibliothèques de LEVER, rangées
@@ -93,6 +93,9 @@ pull request :
    spécialisation nommée.
 4. Toute dépendance entre bibliothèques est déclarée là où la bibliothèque est construite, et toute
    déclaration est utilisée ; les dépendances déclarées sont sans cycle.
+5. Toute bibliothèque générique est testée avec des types écrits comme un utilisateur les écrirait
+   — un corps fini, un anneau qui n'est pas un corps, un corps ordonné de fractions — que la
+   bibliothèque n'a jamais vus (`tests/support/foreign.hpp`).
 
 **Ce que cela change pour l'utilisateur.** Inclure une bibliothèque n'apporte que ce qui est en
 dessous : un en-tête coûte ce dont ses notions ont besoin. Et quand deux bibliothèques doivent

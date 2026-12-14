@@ -38,6 +38,14 @@ And the dependencies (design/decisions.md S64):
     library may include and none declares. The declared dependencies have no cycle. `--write`
     writes the DEPENDS of every lever_add_library call from the includes (configure again after it).
 
+And the direct check of what the generic mark promises (design/decisions.md S67):
+
+11. Every GENERIC library has a test with types of a user: `tests/<library>/foreign.cpp`, which
+    includes `../support/foreign.hpp` (types written outside the namespace lever, unknown to the
+    library) and no concrete library of the strata — the test would prove nothing if a number type
+    of LEVER were there to lean on. A generic library with nothing to instantiate is listed with its
+    reason in ci/project/foreign_test_exceptions.txt, and an entry that is no longer true is refused.
+
 Every violation is printed as `path:line: rule N: message`; the exit status is 1 if there is one.
 Indicators (non-blocking) are printed and appended to $GITHUB_STEP_SUMMARY when it is set.
 """
@@ -61,6 +69,8 @@ OUTSIDE = ("none", "substrate")               # outside the strata: the core, th
 THEORIES = ("M0", "M1")
 SPECIALIZATION = re.compile(r"//\s*lever:\s*specialization\b")
 IMPLICIT = "core"   # every library may include it; none declares it (rule 10)
+FOREIGN_TYPES = "../support/foreign.hpp"                      # what a foreign test includes (rule 11)
+FOREIGN_EXCEPTIONS = "ci/project/foreign_test_exceptions.txt"
 WIDTH = 100         # of the lines that --write writes
 
 
@@ -356,6 +366,52 @@ class Checker:
                     self.report(self.show(paths[notion]), 1, 7,
                                 f"{notion} is reached by no include of <lever/{name}>: a user could not have it")
 
+    def foreign_exceptions(self) -> dict[str, tuple[int, str]]:
+        """The generic libraries declared to have nothing to instantiate: name → (line, reason)."""
+        path = self.root / FOREIGN_EXCEPTIONS
+        entries: dict[str, tuple[int, str]] = {}
+        for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines() if path.is_file() else [], 1):
+            line = raw.split("#", 1)[0].strip()
+            if not line:
+                continue
+            name, _, reason = (part.strip() for part in line.partition(":"))
+            if not reason:
+                self.report(FOREIGN_EXCEPTIONS, number, 11, f"`{line}`: expected `<library>: <why it has nothing to instantiate>`")
+            entries[name] = (number, reason)
+        return entries
+
+    def check_foreign_tests(self) -> None:
+        """Rule 11: a generic library is tested with types of a user."""
+        exceptions = self.foreign_exceptions()
+        for name, library in self.libraries.items():
+            test = self.root / "tests" / name / "foreign.cpp"
+            if name in exceptions:
+                number = exceptions[name][0]
+                if not library.generic:
+                    self.report(FOREIGN_EXCEPTIONS, number, 11, f"{name} is not marked GENERIC: the entry is to remove")
+                elif test.is_file():
+                    self.report(FOREIGN_EXCEPTIONS, number, 11, f"{name} has its test {self.show(test)}: the entry is to remove")
+                continue
+            if not library.generic:
+                continue
+            if not test.is_file():
+                self.report(*self.declaration(library), 11,
+                            f"{name} is marked GENERIC and has no test with types of a user: tests/{name}/foreign.cpp, "
+                            f"which includes \"{FOREIGN_TYPES}\" (or an entry with its reason in {FOREIGN_EXCEPTIONS})")
+                continue
+            directives = list(include_directives(test))
+            if not any(directive.relative == FOREIGN_TYPES for directive in directives):
+                self.report(self.show(test), 1, 11, f"the test with types of a user includes \"{FOREIGN_TYPES}\"")
+            for directive in directives:
+                target = self.libraries.get(owner(directive.library))
+                if target is not None and not target.generic and target.stratum not in OUTSIDE:
+                    self.report(self.show(test), directive.line, 11,
+                                f"a test with types of a user includes <{directive.library}>, of the concrete library "
+                                f"{target.name}: it would prove nothing")
+        for name, (number, _) in exceptions.items():
+            if name not in self.libraries:
+                self.report(FOREIGN_EXCEPTIONS, number, 11, f"{name} is not a declared library: the entry is to remove")
+
     def check_examples(self) -> None:
         """Rule 9: an example includes public headers only."""
         examples = self.root / "examples"
@@ -374,6 +430,7 @@ class Checker:
         self.check_header_cycles()
         self.check_public_headers()
         self.check_examples()
+        self.check_foreign_tests()
         self.violations.sort()
         return self.violations
 

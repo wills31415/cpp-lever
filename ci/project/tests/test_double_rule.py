@@ -27,7 +27,9 @@ def depending(libraries, **depends):
 class Fixture(unittest.TestCase):
     """A temporary repository: libraries (JSON) and headers {logical path: text}."""
 
-    def tree(self, libraries, headers):
+    def tree(self, libraries, headers, files=None):
+        """`files`: other files of the repository {path: text}; a generic library gets its test with
+        types of a user unless `files` says otherwise (None: no such test)."""
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         root = Path(directory.name)
@@ -45,17 +47,23 @@ class Fixture(unittest.TestCase):
             depends = "".join(f" {word}" for word in ["DEPENDS", *d["depends"]] if d["depends"])
             generic = " GENERIC" if d["generic"] else ""
             cmake.write_text(f"# {d['name']}\nlever_add_library({d['name']} STRATUM {d['stratum']}{generic}{depends})\n")
+        others = {f"tests/{d['name']}/foreign.cpp": '#include "../support/foreign.hpp"\n' for d in libraries if d["generic"]}
+        others.update(files or {})
+        for name, text in others.items():
+            if text is not None:
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text)
         (root / "build").mkdir(exist_ok=True)
         libraries_file = root / "build" / "lever-libraries.json"
         libraries_file.write_text(json.dumps({"libraries": libraries}))
         return libraries_file, root
 
-    def check(self, libraries, headers):
-        checker = Checker(*self.tree(libraries, headers))
+    def check(self, libraries, headers, files=None):
+        checker = Checker(*self.tree(libraries, headers, files))
         return checker, checker.run()
 
-    def rules(self, libraries, headers):
-        return sorted({v.rule for v in self.check(libraries, headers)[1]})
+    def rules(self, libraries, headers, files=None):
+        return sorted({v.rule for v in self.check(libraries, headers, files)[1]})
 
 
 def includes(*targets, comment=""):
@@ -152,6 +160,37 @@ class Generic(Fixture):
     def test_specialization_does_not_lift_the_strata(self):
         self.assertEqual(self.rules([library("order", "M1", "real", generic=True), library("real", "M2")], {
             "lever/order": includes("lever/real", comment="  // lever: specialization")}), [1])
+
+
+class ForeignTests(Fixture):
+    """Rule 11 (design/decisions.md S67): a generic library is tested with types of a user."""
+
+    LIBRARIES = [library("core", "none"), library("logic", "M0", generic=True), library("real", "M2"),
+                 library("ring", "M3", generic=True)]
+    TEST, EXCEPTIONS = "tests/ring/foreign.cpp", "ci/project/foreign_test_exceptions.txt"
+    FOREIGN = '#include <lever/ring>\n\n#include "../support/foreign.hpp"\n'
+
+    def found(self, files, libraries=None):
+        _, found = self.check(libraries or self.LIBRARIES, {}, files)
+        return [(v.path, v.line, v.rule) for v in found]
+
+    def test_a_generic_library_has_its_test(self):
+        self.assertEqual(self.found({self.TEST: self.FOREIGN}), [])
+        self.assertEqual(self.found({self.TEST: None}), [("include/lever/notions/ring/CMakeLists.txt", 2, 11)])
+        self.assertEqual(self.found({}, [library("core", "none"), library("real", "M2")]), [])       # concrete: none asked
+
+    def test_the_test_uses_the_types_of_a_user_and_no_concrete_library(self):
+        self.assertEqual(self.found({self.TEST: "#include <lever/ring>\n"}), [(self.TEST, 1, 11)])
+        leaning = self.FOREIGN + "#include <lever/logic>\n#include <lever/core>\n#include <lever/notions/real/a.hpp>\n"
+        self.assertEqual(self.found({self.TEST: leaning}), [(self.TEST, 6, 11)])                       # real only
+
+    def test_exceptions_are_declared_with_a_reason_and_stay_true(self):
+        no_test = {"tests/logic/foreign.cpp": None}
+        self.assertEqual(self.found(no_test | {self.EXCEPTIONS: "# why\nlogic: no type parameter\n"}), [])
+        self.assertEqual(self.found(no_test | {self.EXCEPTIONS: "logic\n"}), [(self.EXCEPTIONS, 1, 11)])       # no reason
+        self.assertEqual(self.found({self.EXCEPTIONS: "logic: no type parameter\n"}), [(self.EXCEPTIONS, 1, 11)])   # it has one
+        self.assertEqual(self.found({self.EXCEPTIONS: "real: concrete\n\nghost: gone\n"}),
+                         [(self.EXCEPTIONS, 1, 11), (self.EXCEPTIONS, 3, 11)])
 
 
 class Declarations(Fixture):

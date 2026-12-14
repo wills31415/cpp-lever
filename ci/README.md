@@ -25,7 +25,10 @@ declared in `DEPENDS` and every declaration is used, the core excepted, without 
 (`double_rule.py --write` writes the declarations from the includes: design/decisions.md S64); the
 theories (strata M0 and M1) include no library of the substrate; a library marked `GENERIC`
 includes no library of the strata that is not, except a named specialization, an include line
-ending with `// lever: specialization` (design/decisions.md S66); every header belongs to a declared library (its public header
+ending with `// lever: specialization` (design/decisions.md S66), and has a test with types of a
+user, `tests/<library>/foreign.cpp`, which includes `tests/support/foreign.hpp` and no concrete
+library — or an entry with its reason in `ci/project/foreign_test_exceptions.txt`
+(design/decisions.md S67); every header belongs to a declared library (its public header
 `lever/<name>`, without extension, and its notions `lever/notions/<name>/…`); the include graph of the
 headers has no cycle. The libraries come from CMake, the single source: `lever_add_library` records
 domain, stratum, the `GENERIC` mark and `DEPENDS`, and the configure step writes `lever-libraries.json` in the

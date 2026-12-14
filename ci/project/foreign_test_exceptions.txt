@@ -1,0 +1,4 @@
+# Generic libraries with nothing to instantiate with a type of a user (ci/project/double_rule.py,
+# rule 11; design/decisions.md S67): one per line, `<library>: <reason>`. Every other library marked
+# GENERIC has its test tests/<library>/foreign.cpp. An entry that is no longer true is refused.
+logic: no type parameter — the verdicts tribool and undecidable are concrete, and a theory only by their stratum
