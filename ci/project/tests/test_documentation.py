@@ -81,9 +81,9 @@ class Index(Fixture):
         block = "# index\n<!-- index: begin -->\n<!-- index: end -->\n"
         files = {
             "ci/project/domains.yml": "# comment\nnumbers: Numbers | Nombres\nanalysis: Analysis | Analyse\n",
-            "include/lever/notions/integer/CMakeLists.txt": "# ℤ\nlever_add_library(integer DOMAIN numbers LEVEL L3 STRATUM M2)\n",
-            "include/lever/notions/bigint/CMakeLists.txt": "lever_add_library(bigint DOMAIN numbers LEVEL L2 STRATUM substrate)\n",
-            "include/lever/notions/special/CMakeLists.txt": "lever_add_library(special DOMAIN analysis LEVEL L3 STRATUM M4\n    DEPENDS elementary)\n",
+            "include/lever/notions/integer/CMakeLists.txt": "# ℤ\nlever_add_library(integer DOMAIN numbers STRATUM M2)\n",
+            "include/lever/notions/bigint/CMakeLists.txt": "lever_add_library(bigint DOMAIN numbers STRATUM substrate)\n",
+            "include/lever/notions/special/CMakeLists.txt": "lever_add_library(special DOMAIN analysis STRATUM M4 GENERIC\n    DEPENDS elementary)\n",
             "docs/README.md": block, "docs/README.fr.md": block,
             "docs/integer/README.md": "# `integer` — ℤ, closed and exact\n", "docs/integer/README.fr.md": "# `integer` — ℤ, clos et exact\n",
             "docs/bigint/README.md": "# `bigint` — natural numbers\n", "docs/bigint/README.fr.md": "# `bigint` — les entiers naturels\n",
@@ -94,19 +94,20 @@ class Index(Fixture):
     def test_declarations_and_domains(self):
         root = self.tree(self.files())
         self.assertEqual(domains(root), [("numbers", "Numbers", "Nombres"), ("analysis", "Analysis", "Analyse")])
-        self.assertEqual(declared(root, "special"), {"domain": "analysis", "level": "L3", "stratum": "M4"})
+        self.assertEqual(declared(root, "special"), {"domain": "analysis", "stratum": "M4", "generic": "yes"})
+        self.assertEqual(declared(root, "integer"), {"domain": "numbers", "stratum": "M2"})
 
     def test_index_is_grouped_by_domain_in_stratum_order(self):
         lines, errors = index(self.tree(self.files()), french=False)
         self.assertEqual(errors, [])
-        self.assertEqual(lines, ["### Numbers", "", "| Library | Level, stratum | What it gives |", "|---|---|---|",
-                                 "| [`bigint`](bigint/README.md) | L2, substrate | natural numbers |",
-                                 "| [`integer`](integer/README.md) | L3, M2 | ℤ, closed and exact |", "",
-                                 "### Analysis", "", "| Library | Level, stratum | What it gives |", "|---|---|---|",
-                                 "| `special` | L3, M4 | — |"])
+        self.assertEqual(lines, ["### Numbers", "", "| Library | Stratum | What it gives |", "|---|---|---|",
+                                 "| [`bigint`](bigint/README.md) | substrate | natural numbers |",
+                                 "| [`integer`](integer/README.md) | M2 | ℤ, closed and exact |", "",
+                                 "### Analysis", "", "| Library | Stratum | What it gives |", "|---|---|---|",
+                                 "| `special` | M4, generic | — |"])
         french, _ = index(self.tree(self.files()), french=True)
-        self.assertIn("| [`integer`](integer/README.fr.md) | L3, M2 | ℤ, clos et exact |", french)
-        self.assertIn("| [`bigint`](bigint/README.fr.md) | L2, substrat | les entiers naturels |", french)
+        self.assertIn("| [`integer`](integer/README.fr.md) | M2 | ℤ, clos et exact |", french)
+        self.assertIn("| [`bigint`](bigint/README.fr.md) | substrat | les entiers naturels |", french)
 
     def test_write_then_check(self):
         root = self.tree(self.files())
@@ -117,9 +118,9 @@ class Index(Fixture):
         self.assertTrue((root / "docs/README.md").read_text(encoding="utf-8").startswith("# index\n<!-- index: begin -->\n### Numbers"))
 
     def test_unknown_domain_missing_markers_and_title(self):
-        unknown = self.files(**{"include/lever/notions/bigint/CMakeLists.txt": "lever_add_library(bigint DOMAIN machines LEVEL L2 STRATUM substrate)\n"})
+        unknown = self.files(**{"include/lever/notions/bigint/CMakeLists.txt": "lever_add_library(bigint DOMAIN machines STRATUM substrate)\n"})
         self.assertIn("DOMAIN machines is not a domain", index_errors(self.tree(unknown))[0])
-        missing = self.files(**{"include/lever/notions/bigint/CMakeLists.txt": "lever_add_library(bigint LEVEL L2 STRATUM substrate)\n"})
+        missing = self.files(**{"include/lever/notions/bigint/CMakeLists.txt": "lever_add_library(bigint STRATUM substrate)\n"})
         self.assertIn("DOMAIN (none)", index_errors(self.tree(missing))[0])
         self.assertIn("markers", index_errors(self.tree(self.files(**{"docs/README.md": "no markers"})))[0])
         untitled = self.files(**{"docs/integer/README.md": "# Integers\n"})

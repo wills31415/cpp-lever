@@ -4415,3 +4415,52 @@ library carries the set of notions its object needs and includes only towards a 
 points more of forbidden pairs on the plan for eight new words; to reconsider if the branches pass
 some forty libraries, and for physics, where the regimes (c, G, ħ) are such a lattice.
 
+## S66 — A generic mark in place of the technical levels; a budget per library (2026-12-14, decided by the user)
+
+**Why.** The technical level (L0 to L5) repeated the stratum: L0 was the core, L2 the substrate, L1
+the strata M0 and M1, L5 the stratum P0; only M3 and M4 held two levels, L3 and L4, which is one
+bit. L5, "Physics", named no nature of code (`quantity` is generic, as `linear` is). On the
+study's plan 86 libraries of 107 would have been L3. What the levels checked was two rules, and
+what they keyed was the compile budgets, one ceiling per level set by its most expensive library:
+`random` (368 M instructions) stood under the 2 900 M that `real` (1 700 M) had required, and
+could have grown eightfold in silence.
+
+**Decided with the user.**
+
+1. **`LEVEL` is no more; a library of the strata may be marked `GENERIC`.** A generic library
+   names no concrete type of numbers: it is written over the theories (the strata M0 and M1,
+   generic themselves) and so works for a type its user writes. Seven libraries bear the mark:
+   `logic`, `sets`, `algebra`, `linear`, `polynomial`, `measure_theory`, `quantity`. Set aside:
+   three kinds (theory, construction, realization) — "theory" repeats the stratum, and the core
+   and the substrate would need a kind by convention; keeping the six levels; checking nothing.
+2. **The two rules are kept as they were**, on the stratum and the mark (`double_rule.py`): the
+   theories include no library of the substrate (the other direction was already the rule of the
+   strata); a generic library includes no library of the strata that is not generic, except on a
+   line marked `// lever: specialization`. Counted on the 23 libraries of the study: the same
+   pairs are forbidden as by the levels (15 by the first rule, 33 by the second, three more than
+   before S63 because `random`, now in M3, was formerly above the generic libraries).
+3. **A budget per library**, in `ci/project/compile_budget.yml`: twice the probe of the library
+   when the budget was declared or last raised, rounded to two digits, with its date. A library
+   grows freely until it doubles; beyond, the budget is raised by `compile_budget.py --write` and
+   the raise shows in the diff. The budget never bends a public interface (S43). The 24 budgets
+   are written from the probes of the Architecture job of pull request #163. Set aside: two
+   budgets by the mark, a budget per stratum — a cheap library would still stand under the
+   ceiling of an expensive one.
+
+**To review, as the user asked: the two rules themselves.** They are indirect guards: they look at
+the includes to protect something else. What they protect, and a direct check for each, to be
+decided one at a time:
+
+- *a user pays only for what a library needs* (both rules): the budget per library, decided here;
+- *a type written by the user works in generic code* (the second rule): nothing else checks it
+  today — the tests of `linear` use `matrix<rational>` —, a test of each generic library with a
+  type written in the test would;
+- *the direction between a generic library and a concrete one of the same stratum is fixed
+  beforehand* (the second rule): a rule saying where a function of one library applied to a type
+  of another lives.
+
+Known weakness of the second rule: the charter says "no concrete *type*", the check refuses every
+header of a concrete library, functions included, and generic code of analysis will need the
+functions of `elementary`. Once the direct checks exist, each rule stays as an early warning or
+goes.
+

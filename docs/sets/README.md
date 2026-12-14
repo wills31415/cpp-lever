@@ -1,6 +1,6 @@
 # `sets` — intervals with honest membership
 
-Level L1, stratum M0. Header `<lever/sets>`, CMake target `lever::sets` (it uses `logic`).
+Stratum M0, generic. Header `<lever/sets>`, CMake target `lever::sets` (it uses `logic`).
 Namespace `lever::sets`. Example: [`examples/sets/intervals.cpp`](../../examples/sets/intervals.cpp).
 
 ## `lever::sets::interval<T>` — `notions/sets/interval.hpp`

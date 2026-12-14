@@ -22,13 +22,13 @@ branch); `.github/workflows/` only wires the layers together.
 `include/lever/`, in the Architecture job, blocking: no include from a higher stratum; core and
 substrate include only core (substrate also substrate); every dependency between libraries is
 declared in `DEPENDS` and every declaration is used, the core excepted, without cycle
-(`double_rule.py --write` writes the declarations from the includes: design/decisions.md S64); L1
-and L2 ignore each other; L1,
-L4 and L5 include no L3 header except a named specialization, an include line ending with
-`// lever: specialization`; every header belongs to a declared library (its public header
+(`double_rule.py --write` writes the declarations from the includes: design/decisions.md S64); the
+theories (strata M0 and M1) include no library of the substrate; a library marked `GENERIC`
+includes no library of the strata that is not, except a named specialization, an include line
+ending with `// lever: specialization` (design/decisions.md S66); every header belongs to a declared library (its public header
 `lever/<name>`, without extension, and its notions `lever/notions/<name>/…`); the include graph of the
 headers has no cycle. The libraries come from CMake, the single source: `lever_add_library` records
-domain, level, stratum and `DEPENDS`, and the configure step writes `lever-libraries.json` in the
+domain, stratum, the `GENERIC` mark and `DEPENDS`, and the configure step writes `lever-libraries.json` in the
 build tree.
 
 The same job checks the layout of the headers (design/decisions.md S62), blocking: no include between
@@ -65,10 +65,14 @@ job, blocking) fails when the two disagree; `--write` writes it.
 §4.3, §7.3), in the Architecture job, blocking: one probe unit per library (`#include
 <lever/<library>>`, libraries from `lever-libraries.json`) is compiled with `-std=c++23
 -fsyntax-only` under valgrind callgrind, whose count is exact and identical from run to run (the
-driver's and the compiler's processes summed). A probe above the absolute budget of its level, a
-library of a level without a budget, or a measuring configuration other than the declared one fails
-the job. The budgets, the measuring configuration and how the numbers were chosen are in
-`ci/project/compile_budget.yml` (flat `key: value` lines, read without a YAML library). A baseline
+driver's and the compiler's processes summed). A probe above the budget of its library, a
+library without a budget, a budget of what is no library, or a measuring configuration other than
+the declared one fails the job. Each library has its budget in `ci/project/compile_budget.yml`,
+twice its probe when it was declared or last raised (design/decisions.md S66): a library grows
+freely until it doubles its cost, and `compile_budget.py --write`, run in the measuring
+configuration, declares the budget of a new library and raises one that is exceeded — the raise
+shows in the diff with its date (a budget never bends an interface). The file is a YAML subset,
+read without a YAML library. A baseline
 probe that includes nothing from LEVER gives the library's own cost (probe minus baseline), shown
 with every count in the step summary, for information. Declared limits: the budget is measured
 with GCC on Linux only, the Architecture job's configuration; the macOS runner has no instruction

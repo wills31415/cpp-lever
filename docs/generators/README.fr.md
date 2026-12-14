@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/generators/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/generators/README.md sha256:ca34ffb07c6e -->
+<!-- translation-of: docs/generators/README.md sha256:2a125bdf07e8 -->
 
-Niveau L2 (substrat). En-tête `<lever/generators>`, cible CMake `lever::generators` (elle
+Substrat. En-tête `<lever/generators>`, cible CMake `lever::generators` (elle
 utilise `bigint`). Espace de noms `lever::generators`.
 Exemple : [`examples/generators/substreams.cpp`](../../examples/generators/substreams.cpp).
 

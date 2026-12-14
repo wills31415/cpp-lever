@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/linear/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/linear/README.md sha256:6f41abb3b6bb -->
+<!-- translation-of: docs/linear/README.md sha256:f2d1c688ba95 -->
 
-Niveau L4, strate M3. En-tête `<lever/linear>`, cible CMake `lever::linear`.
+Strate M3, générique. En-tête `<lever/linear>`, cible CMake `lever::linear`.
 Exemples : [`examples/linear/vectors.cpp`](../../examples/linear/vectors.cpp),
 [`examples/linear/exact_elimination.cpp`](../../examples/linear/exact_elimination.cpp),
 [`examples/linear/matrices_and_arrays.cpp`](../../examples/linear/matrices_and_arrays.cpp).

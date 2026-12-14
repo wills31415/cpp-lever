@@ -1,11 +1,20 @@
-# Compile-time budget per technical level (charter §4.3, §7.3), read by ci/project/compile_budget.py.
+# Compile-time budget of each library (charter §4.3, §7.3; design/decisions.md S66), read and written
+# by ci/project/compile_budget.py.
 #
 # A budget is an absolute number of instructions: those executed by the compiler on the probe unit
-# of a library (`#include <lever/<library>.hpp>`, then `int main() {}`), compiled with
+# of a library (`#include <lever/<library>>`, then `int main() {}`), compiled with
 # `-std=c++23 -fsyntax-only` and counted by valgrind callgrind (exact, identical from run to run).
-# A library whose probe exceeds the budget of its level is a defect (blocking, Architecture job).
+# A library whose probe exceeds its budget, or that has none, is a defect (blocking, Architecture
+# job).
 #
-# Format: flat `key: value` lines and `#` comments (a YAML subset, parsed without a YAML library).
+# The rule: a budget is twice the probe of its library when it was declared or last raised, rounded
+# to two digits, so that a library grows freely until it doubles its cost. A budget never bends a
+# public interface (design/decisions.md S43): when the growth is wanted, the budget is raised, and
+# the raise shows here with its date. `compile_budget.py --write` declares the budget of a new
+# library and raises one that is exceeded; it writes nothing else.
+#
+# Format: a YAML subset, parsed without a YAML library — `#` comments, three flat `key: value`
+# lines, then the section `budgets:` with one indented line per library.
 #
 # Measuring configuration: the budgets hold for this toolchain, version and architecture only (the
 # Architecture job's, from the Project file). The check refuses another one: measure again and
@@ -14,7 +23,35 @@ toolchain: gcc
 version: "14"
 arch: x86_64
 
-# Budgets, in instructions. How they were chosen (2026-12-06, pinned gcc:14.4.0 container): about
+budgets:
+  algebra:          280_000_000   # 2026-12-14, probe 140.5 M
+  bigint:         2_500_000_000   # 2026-12-14, probe 1236.9 M
+  certified:      2_600_000_000   # 2026-12-14, probe 1322.3 M
+  complex:        1_100_000_000   # 2026-12-14, probe 539.5 M
+  core:             720_000_000   # 2026-12-14, probe 359.7 M
+  elementary:     2_700_000_000   # 2026-12-14, probe 1344.9 M
+  fpa:              620_000_000   # 2026-12-14, probe 309.3 M
+  generators:       460_000_000   # 2026-12-14, probe 227.6 M
+  integer:        2_700_000_000   # 2026-12-14, probe 1336.5 M
+  linear:           730_000_000   # 2026-12-14, probe 364.0 M
+  logic:            310_000_000   # 2026-12-14, probe 153.0 M
+  mdarray:        1_000_000_000   # 2026-12-14, probe 503.2 M
+  measure_theory:   470_000_000   # 2026-12-14, probe 236.5 M
+  modular:        1_100_000_000   # 2026-12-14, probe 558.2 M
+  numbers:          230_000_000   # 2026-12-14, probe 113.0 M
+  polynomial:       540_000_000   # 2026-12-14, probe 271.2 M
+  probability:    3_700_000_000   # 2026-12-14, probe 1850.7 M
+  quantity:         520_000_000   # 2026-12-14, probe 257.8 M
+  random:           740_000_000   # 2026-12-14, probe 367.8 M
+  rational:       2_800_000_000   # 2026-12-14, probe 1387.4 M
+  real:           3_400_000_000   # 2026-12-14, probe 1699.8 M
+  sets:             450_000_000   # 2026-12-14, probe 226.3 M
+  special:        2_300_000_000   # 2026-12-14, probe 1146.5 M
+  version:           39_000_000   # 2026-12-14, probe 19.5 M
+
+# What the standard headers and the notions cost: the measures noted from 2026-12-06 to 2026-12-14,
+# while the budgets were declared per technical level (L0 to L5, replaced by this file's section in
+# S66). Kept for the figures; the levels they name are no more.
 # twice today's probe of the level, rounded, so that growth is free until it doubles the cost.
 #   baseline (no LEVER header)   19.2 M
 #   core (L0)                   129.7 M  (library cost: 110.5 M)
@@ -96,11 +133,3 @@ arch: x86_64
 #   bigint (L2) 1 237.4 M, integer (L3) 1 336.7 M, rational (L3) 1 387.1 M with their decimal writing
 #   and reading (<string>, <optional>: about 900 M, 0.3 s per translation unit; 318.8 M, 432.0 M and
 #   469.8 M without): within L2 and L3. The libraries that include their notions pay nothing of it.
-# A level without a budget has no library yet: the check fails for a library of such a level, and
-# its budget is declared in the same change, from its first probe, by the same rule.
-L0: 720_000_000
-L1: 450_000_000
-L2: 1_900_000_000
-L3: 2_900_000_000
-L4: 720_000_000
-L5: 320_000_000

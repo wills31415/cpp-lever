@@ -1,6 +1,6 @@
 # `complex` — K[i] over a ring or a number type
 
-Level L3, stratum M2. Header `<lever/complex>`, CMake target `lever::complex` (it uses `integer`
+Stratum M2. Header `<lever/complex>`, CMake target `lever::complex` (it uses `integer`
 and `rational`). Example:
 [`examples/complex/gaussian_and_exact.cpp`](../../examples/complex/gaussian_and_exact.cpp).
 

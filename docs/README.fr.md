@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:8664a9378d24 -->
+<!-- translation-of: docs/README.md sha256:de61f9b342b2 -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls
 pour les mathématiques et la physique. Cette documentation suit les bibliothèques de LEVER, rangées
@@ -63,34 +63,36 @@ Trois mots (design/decisions.md S61, S62 ; charte §5) :
   fonctions. L'utilisateur inclut des bibliothèques, jamais une notion ; les bibliothèques incluent
   les notions les unes des autres.
 
-## Niveaux et strates
+## Strates et marque générique
 
-Chaque bibliothèque a deux coordonnées (charte §5.1). Les lettres : L pour level, M pour mathematics, P
-pour physics.
+Chaque bibliothèque a une strate, et peut porter la marque générique (charte §5.1). Les lettres : M
+pour mathematics, P pour physics.
 
-- **Le niveau technique** dit de quelle nature est le code d'une bibliothèque : **L0** Noyau
-  (contrats, options du compilateur, les protocoles) ; **L1** Théories (concepts et axiomes :
-  logique, ensembles, structures algébriques) ; **L2** Substrat (la machinerie sur laquelle les
-  autres sont bâtis : grands entiers, arithmétique flottante, tableaux, générateurs, constantes) ;
-  **L3** Réalisations (les types de nombres et les fonctions sur eux) ; **L4** Constructions
-  (génériques sur les théories : vecteurs et matrices, polynômes, mesures) ; **L5** Physique.
 - **La strate de contenu** dit où se placent les notions de la bibliothèque dans l'ordre des
   mathématiques : **M0** Logique et ensembles ; **M1** Structures mères (ordre, algèbre générale,
   noyau de la topologie) ; **M2** Nombres ; **M3** Structures composées ; **M4** Analyse ; **M5**
   Branches (ce qui demande, en plus de l'analyse, une notion de plus : géométrie différentielle,
   probabilités… ; sans ordre entre elles) ; puis **P0** Métrologie, **P1** Espace-temps, **P2**
-  Théories, **P3** Domaines indépendants. Le substrat (L2) et le noyau (L0)
-  sont hors strate.
+  Théories, **P3** Domaines indépendants. Deux sortes de bibliothèques sont hors strate, en
+  dessous : le noyau (contrats, options du compilateur, les protocoles), puis le substrat (la
+  machinerie sur laquelle les autres sont bâties : grands entiers, arithmétique flottante, tableaux,
+  générateurs, constantes).
+- **La marque générique** dit de quelle nature est le code d'une bibliothèque. Une bibliothèque
+  générique ne nomme aucun type de nombres concret : elle est écrite sur les théories (les strates
+  M0 et M1 : logique, ensembles, structures algébriques), et marche donc pour un type que son
+  utilisateur écrit — vecteurs et matrices, polynômes, mesures, grandeurs physiques. Les autres
+  sont concrètes : les types de nombres et les fonctions sur eux.
 
 **La double règle**, vérifiée sur le graphe des inclusions par le job Architecture de la CI à chaque
 pull request :
 
 1. Une bibliothèque n'inclut jamais une bibliothèque d'une strate plus haute : `complex` (M2) ne
-   peut pas inclure `elementary` (M4), quoi qu'elle y gagne ; dans une strate, les inclusions sont
-   déclarées et sans cycle.
-2. Les théories (L1) et le substrat (L2) s'ignorent.
-3. Les théories (L1), les constructions (L4) et la physique (L5) n'incluent aucun type de nombres
-   concret (L3), sauf par une spécialisation nommée.
+   peut pas inclure `elementary` (M4), quoi qu'elle y gagne.
+2. Les théories (M0, M1) n'incluent aucune bibliothèque du substrat.
+3. Une bibliothèque générique n'inclut aucune bibliothèque concrète des strates, sauf par une
+   spécialisation nommée.
+4. Toute dépendance entre bibliothèques est déclarée là où la bibliothèque est construite, et toute
+   déclaration est utilisée ; les dépendances déclarées sont sans cycle.
 
 **Ce que cela change pour l'utilisateur.** Inclure une bibliothèque n'apporte que ce qui est en
 dessous : un en-tête coûte ce dont ses notions ont besoin. Et quand deux bibliothèques doivent
@@ -101,9 +103,9 @@ les en-têtes des deux bibliothèques, dans n'importe quel ordre, `lever::exp(z,
 marche sur un `lever::complex<double>`, sans jamais demander un troisième en-tête à inclure à la
 main (charte §5.2).
 
-Chaque bibliothèque déclare son domaine et ses coordonnées là où elle est construite,
-`lever_add_library(<nom> DOMAIN numbers LEVEL L3 STRATUM M2)` dans
-`include/lever/<nom>/CMakeLists.txt`, la source unique des vérifications.
+Chaque bibliothèque déclare son domaine, sa strate, la marque générique et ses dépendances là où
+elle est construite, `lever_add_library(<nom> DOMAIN linear_algebra STRATUM M3 GENERIC DEPENDS
+algebra)` dans `include/lever/notions/<nom>/CMakeLists.txt`, la source unique des vérifications.
 
 ## Bibliothèques, par domaine
 
@@ -114,67 +116,67 @@ de chaque page (`python3 ci/project/documentation.py --write-index` ; la CI le v
 <!-- index: begin -->
 ### Fondements
 
-| Bibliothèque | Niveau, strate | Ce qu'elle apporte |
+| Bibliothèque | Strate | Ce qu'elle apporte |
 |---|---|---|
-| [`logic`](logic/README.fr.md) | L1, M0 | la vérité qu'on ne peut pas toujours trancher |
-| [`sets`](sets/README.fr.md) | L1, M0 | des intervalles à l'appartenance honnête |
+| [`logic`](logic/README.fr.md) | M0, générique | la vérité qu'on ne peut pas toujours trancher |
+| [`sets`](sets/README.fr.md) | M0, générique | des intervalles à l'appartenance honnête |
 
 ### Nombres
 
-| Bibliothèque | Niveau, strate | Ce qu'elle apporte |
+| Bibliothèque | Strate | Ce qu'elle apporte |
 |---|---|---|
-| [`bigint`](bigint/README.fr.md) | L2, substrat | les entiers naturels sans borne |
-| [`fpa`](fpa/README.fr.md) | L2, substrat | arithmétique flottante |
-| [`numbers`](numbers/README.fr.md) | L2, substrat | constantes mathématiques nommées |
-| [`certified`](certified/README.fr.md) | L3, M2 | des réels connus par un encadrement |
-| [`complex`](complex/README.fr.md) | L3, M2 | K[i] sur un anneau ou un type de nombres |
-| [`integer`](integer/README.fr.md) | L3, M2 | ℤ, clos et exact |
-| [`modular`](modular/README.fr.md) | L3, M2 | ℤ/nℤ et les corps premiers |
-| [`rational`](rational/README.fr.md) | L3, M2 | ℚ, clos et exact |
-| [`real`](real/README.fr.md) | L3, M2 | les réels calculables |
+| [`bigint`](bigint/README.fr.md) | substrat | les entiers naturels sans borne |
+| [`fpa`](fpa/README.fr.md) | substrat | arithmétique flottante |
+| [`numbers`](numbers/README.fr.md) | substrat | constantes mathématiques nommées |
+| [`certified`](certified/README.fr.md) | M2 | des réels connus par un encadrement |
+| [`complex`](complex/README.fr.md) | M2 | K[i] sur un anneau ou un type de nombres |
+| [`integer`](integer/README.fr.md) | M2 | ℤ, clos et exact |
+| [`modular`](modular/README.fr.md) | M2 | ℤ/nℤ et les corps premiers |
+| [`rational`](rational/README.fr.md) | M2 | ℚ, clos et exact |
+| [`real`](real/README.fr.md) | M2 | les réels calculables |
 
 ### Algèbre
 
-| Bibliothèque | Niveau, strate | Ce qu'elle apporte |
+| Bibliothèque | Strate | Ce qu'elle apporte |
 |---|---|---|
-| [`algebra`](algebra/README.fr.md) | L1, M1 | des structures par adhésion explicite |
-| [`polynomial`](polynomial/README.fr.md) | L4, M3 | K[X] sur un anneau |
+| [`algebra`](algebra/README.fr.md) | M1, générique | des structures par adhésion explicite |
+| [`polynomial`](polynomial/README.fr.md) | M3, générique | K[X] sur un anneau |
 
 ### Algèbre linéaire
 
-| Bibliothèque | Niveau, strate | Ce qu'elle apporte |
+| Bibliothèque | Strate | Ce qu'elle apporte |
 |---|---|---|
-| [`mdarray`](mdarray/README.fr.md) | L2, substrat | tableaux multidimensionnels et notation indicielle |
-| [`linear`](linear/README.fr.md) | L4, M3 | Kⁿ et les matrices sur un corps quelconque |
+| [`mdarray`](mdarray/README.fr.md) | substrat | tableaux multidimensionnels et notation indicielle |
+| [`linear`](linear/README.fr.md) | M3, générique | Kⁿ et les matrices sur un corps quelconque |
 
 ### Analyse
 
-| Bibliothèque | Niveau, strate | Ce qu'elle apporte |
+| Bibliothèque | Strate | Ce qu'elle apporte |
 |---|---|---|
-| [`elementary`](elementary/README.fr.md) | L3, M4 | des fonctions élémentaires correctement arrondies |
-| [`measure_theory`](measure_theory/README.fr.md) | L4, M4 | des mesures sur la droite à masses exactes |
-| [`special`](special/README.fr.md) | L3, M4 | des fonctions spéciales à bornes publiées |
+| [`elementary`](elementary/README.fr.md) | M4 | des fonctions élémentaires correctement arrondies |
+| [`measure_theory`](measure_theory/README.fr.md) | M4, générique | des mesures sur la droite à masses exactes |
+| [`special`](special/README.fr.md) | M4 | des fonctions spéciales à bornes publiées |
 
 ### Probabilités
 
-| Bibliothèque | Niveau, strate | Ce qu'elle apporte |
+| Bibliothèque | Strate | Ce qu'elle apporte |
 |---|---|---|
-| [`generators`](generators/README.fr.md) | L2, substrat | les sources de bits aléatoires |
-| [`random`](random/README.fr.md) | L3, M3 | des tirages de loi exacte |
-| [`probability`](probability/README.fr.md) | L3, M5 | lois et variables aléatoires |
+| [`generators`](generators/README.fr.md) | substrat | les sources de bits aléatoires |
+| [`random`](random/README.fr.md) | M3 | des tirages de loi exacte |
+| [`probability`](probability/README.fr.md) | M5 | lois et variables aléatoires |
 
 ### Métrologie
 
-| Bibliothèque | Niveau, strate | Ce qu'elle apporte |
+| Bibliothèque | Strate | Ce qu'elle apporte |
 |---|---|---|
-| [`quantity`](quantity/README.fr.md) | L5, P0 | grandeurs physiques |
+| [`quantity`](quantity/README.fr.md) | P0, générique | grandeurs physiques |
 
 ### Infrastructure
 
-| Bibliothèque | Niveau, strate | Ce qu'elle apporte |
+| Bibliothèque | Strate | Ce qu'elle apporte |
 |---|---|---|
-| [`core`](core/README.fr.md) | L0 | ce sur quoi toutes les bibliothèques s'appuient |
-| [`version`](version/README.fr.md) | L0 | la version de C++ LEVER |
+| [`core`](core/README.fr.md) | — | ce sur quoi toutes les bibliothèques s'appuient |
+| [`version`](version/README.fr.md) | — | la version de C++ LEVER |
 <!-- index: end -->
 
 Une bibliothèque sans lien n'est pas encore documentée : ses en-têtes la décrivent en attendant

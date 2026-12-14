@@ -1,6 +1,6 @@
 # `version` — the version of C++ LEVER
 
-Level L0 (outside the strata), domain infrastructure. Header `<lever/version>`, CMake target
+Outside the strata, domain infrastructure. Header `<lever/version>`, CMake target
 `lever::version`. Example: [`examples/version/which.cpp`](../../examples/version/which.cpp).
 
 As `<version>` is to the standard library: what a program may ask before it includes anything else.
