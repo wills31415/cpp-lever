@@ -3,17 +3,19 @@
 
     double_rule.py --libraries <build>/lever-libraries.json [--root .] [--write]
 
-The libraries' metadata (name, level L0..L5, stratum, DEPENDS) come from CMake, the single source:
-lever_finalize() writes lever-libraries.json at configure time. Rules, for an include from a header
-of library A into a header of library B ≠ A:
+The libraries' metadata (name, stratum, the GENERIC mark, DEPENDS) come from CMake, the single
+source: lever_finalize() writes lever-libraries.json at configure time. Rules, for an include from a
+header of library A into a header of library B ≠ A:
 
 1. Strata M0 < … < M5 < P0 < … < P3: B is never of a higher stratum than A (M5 holds the branches,
    with no order among them: design/decisions.md S65). Libraries outside the
    strata (`none`, the core, and `substrate`) may be included by anyone; they include only `none`
    libraries, and `substrate` ones too for a `substrate` library.
-2. L1 and L2 ignore each other.
-3. L1, L4 and L5 include no L3 header, except a named specialization: the include line carries the
-   comment `// lever: specialization`.
+2. The theories (the strata M0 and M1) include no library of the substrate: axioms do not depend on
+   the machine, and what a theory includes nearly every library pays.
+3. A GENERIC library names no concrete type of numbers: it includes no library of the strata that
+   is not GENERIC, except a named specialization — the include line carries the comment
+   `// lever: specialization`. The mark is for the libraries of the strata (design/decisions.md S66).
 4. Every header belongs to exactly one declared library: its public header include/lever/<name>
    (without extension) and its notions, everything under include/lever/notions/<name>/.
 5. The include graph of the headers has no cycle (charter §7.3: "double rule and cycles", blocking).
@@ -36,6 +38,14 @@ And the dependencies (design/decisions.md S64):
     library may include and none declares. The declared dependencies have no cycle. `--write`
     writes the DEPENDS of every lever_add_library call from the includes (configure again after it).
 
+And the direct check of what the generic mark promises (design/decisions.md S67):
+
+11. Every GENERIC library has a test with types of a user: `tests/<library>/foreign.cpp`, which
+    includes `../support/foreign.hpp` (types written outside the namespace lever, unknown to the
+    library) and no concrete library of the strata — the test would prove nothing if a number type
+    of LEVER were there to lean on. A generic library with nothing to instantiate is listed with its
+    reason in ci/project/foreign_test_exceptions.txt, and an entry that is no longer true is refused.
+
 Every violation is printed as `path:line: rule N: message`; the exit status is 1 if there is one.
 Indicators (non-blocking) are printed and appended to $GITHUB_STEP_SUMMARY when it is set.
 """
@@ -55,16 +65,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "adapters" / "cpp")
 from select_tests import include_directives, resolve  # noqa: E402
 
 STRATA = [f"M{i}" for i in range(6)] + [f"P{i}" for i in range(4)]
-OUTSIDE = {"none": "L0", "substrate": "L2"}   # stratum outside the strata → its level
+OUTSIDE = ("none", "substrate")               # outside the strata: the core, then the substrate
+THEORIES = ("M0", "M1")
 SPECIALIZATION = re.compile(r"//\s*lever:\s*specialization\b")
 IMPLICIT = "core"   # every library may include it; none declares it (rule 10)
+FOREIGN_TYPES = "../support/foreign.hpp"                      # what a foreign test includes (rule 11)
+FOREIGN_EXCEPTIONS = "ci/project/foreign_test_exceptions.txt"
 WIDTH = 100         # of the lines that --write writes
 
 
 @dataclass(frozen=True)
 class Library:
     name: str
-    level: str
+    generic: bool
     stratum: str
     depends: tuple[str, ...]
     declared: str
@@ -120,17 +133,18 @@ def declared_rule(a: Library, b: Library) -> str | None:
     return f"{a.name} includes {b.name} without declaring it in DEPENDS (double_rule.py --write writes it)"
 
 
-def levels_rule(a: Library, b: Library) -> str | None:
-    """Rule 2: L1 and L2 ignore each other."""
-    if {a.level, b.level} == {"L1", "L2"}:
-        return f"{a.name} ({a.level}) includes {b.name} ({b.level}): L1 and L2 ignore each other"
+def theories_rule(a: Library, b: Library) -> str | None:
+    """Rule 2: the theories include no library of the substrate."""
+    if a.stratum in THEORIES and b.stratum == "substrate":
+        return f"{a.name} ({a.stratum}, a theory) includes {b.name} of the substrate"
     return None
 
 
-def realization_rule(a: Library, b: Library, line: str) -> str | None:
-    """Rule 3: L1, L4, L5 include no L3 header except through a named specialization."""
-    if a.level in ("L1", "L4", "L5") and b.level == "L3" and not SPECIALIZATION.search(line):
-        return (f"{a.name} ({a.level}) includes {b.name} (L3) outside a named specialization "
+def generic_rule(a: Library, b: Library, line: str) -> str | None:
+    """Rule 3: a generic library includes no concrete library of the strata except through a named
+    specialization."""
+    if a.generic and not b.generic and b.stratum not in OUTSIDE and not SPECIALIZATION.search(line):
+        return (f"{a.name} (generic) includes {b.name}, which is not, outside a named specialization "
                 f"(mark the line `// lever: specialization`)")
     return None
 
@@ -198,7 +212,7 @@ class Checker:
     def __init__(self, libraries_file: Path, root: Path):
         self.root = root.resolve()
         data = json.loads(libraries_file.read_text(encoding="utf-8"))
-        self.libraries = {d["name"]: Library(d["name"], d["level"], d["stratum"], tuple(d["depends"]),
+        self.libraries = {d["name"]: Library(d["name"], bool(d["generic"]), d["stratum"], tuple(d["depends"]),
                                           d["declared"]) for d in data["libraries"]}
         self.include_dirs = (self.root / "include",)
         self.violations: list[Violation] = []
@@ -230,13 +244,9 @@ class Checker:
             if library.name in RESERVED:
                 self.report(path, line, 8, f"{library.name} cannot name a library: `notions` is the directory of "
                                            f"the notions, and Windows reserves the others as file names")
-            expected = OUTSIDE.get(library.stratum)
-            if expected and library.level != expected:
-                self.report(path, line, 1, f"{library.name}: stratum {library.stratum} requires level {expected}, "
-                                           f"not {library.level}")
-            if not expected and library.level in OUTSIDE.values():
-                self.report(path, line, 1, f"{library.name}: level {library.level} is outside the strata, "
-                                           f"not in stratum {library.stratum}")
+            if library.generic and library.stratum in OUTSIDE:
+                self.report(path, line, 3, f"{library.name} is outside the strata ({library.stratum}): GENERIC marks "
+                                           f"a library of the strata")
             for name in library.depends:
                 target = self.libraries.get(name)
                 if target is None:
@@ -246,7 +256,7 @@ class Checker:
                     self.report(path, line, 10, f"{library.name} declares {IMPLICIT} in DEPENDS: every library may "
                                                 f"include it, none declares it")
                     continue
-                for rule, message in ((1, stratum_rule(library, target)), (2, levels_rule(library, target))):
+                for rule, message in ((1, stratum_rule(library, target)), (2, theories_rule(library, target))):
                     if message and name != library.name:
                         self.report(path, line, rule, f"DEPENDS: {message}")
         graph = {d.name: {n for n in d.depends if n in self.libraries} for d in self.libraries.values()}
@@ -293,8 +303,8 @@ class Checker:
                 if source is None or source.name == target.name:
                     continue
                 self.library_graph[source.name].add(target.name)
-                for rule, message in ((1, stratum_rule(source, target)), (2, levels_rule(source, target)),
-                                      (3, realization_rule(source, target, directive.text)),
+                for rule, message in ((1, stratum_rule(source, target)), (2, theories_rule(source, target)),
+                                      (3, generic_rule(source, target, directive.text)),
                                       (10, declared_rule(source, target))):
                     if message:
                         self.report(*where, rule, message)
@@ -356,6 +366,52 @@ class Checker:
                     self.report(self.show(paths[notion]), 1, 7,
                                 f"{notion} is reached by no include of <lever/{name}>: a user could not have it")
 
+    def foreign_exceptions(self) -> dict[str, tuple[int, str]]:
+        """The generic libraries declared to have nothing to instantiate: name → (line, reason)."""
+        path = self.root / FOREIGN_EXCEPTIONS
+        entries: dict[str, tuple[int, str]] = {}
+        for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines() if path.is_file() else [], 1):
+            line = raw.split("#", 1)[0].strip()
+            if not line:
+                continue
+            name, _, reason = (part.strip() for part in line.partition(":"))
+            if not reason:
+                self.report(FOREIGN_EXCEPTIONS, number, 11, f"`{line}`: expected `<library>: <why it has nothing to instantiate>`")
+            entries[name] = (number, reason)
+        return entries
+
+    def check_foreign_tests(self) -> None:
+        """Rule 11: a generic library is tested with types of a user."""
+        exceptions = self.foreign_exceptions()
+        for name, library in self.libraries.items():
+            test = self.root / "tests" / name / "foreign.cpp"
+            if name in exceptions:
+                number = exceptions[name][0]
+                if not library.generic:
+                    self.report(FOREIGN_EXCEPTIONS, number, 11, f"{name} is not marked GENERIC: the entry is to remove")
+                elif test.is_file():
+                    self.report(FOREIGN_EXCEPTIONS, number, 11, f"{name} has its test {self.show(test)}: the entry is to remove")
+                continue
+            if not library.generic:
+                continue
+            if not test.is_file():
+                self.report(*self.declaration(library), 11,
+                            f"{name} is marked GENERIC and has no test with types of a user: tests/{name}/foreign.cpp, "
+                            f"which includes \"{FOREIGN_TYPES}\" (or an entry with its reason in {FOREIGN_EXCEPTIONS})")
+                continue
+            directives = list(include_directives(test))
+            if not any(directive.relative == FOREIGN_TYPES for directive in directives):
+                self.report(self.show(test), 1, 11, f"the test with types of a user includes \"{FOREIGN_TYPES}\"")
+            for directive in directives:
+                target = self.libraries.get(owner(directive.library))
+                if target is not None and not target.generic and target.stratum not in OUTSIDE:
+                    self.report(self.show(test), directive.line, 11,
+                                f"a test with types of a user includes <{directive.library}>, of the concrete library "
+                                f"{target.name}: it would prove nothing")
+        for name, (number, _) in exceptions.items():
+            if name not in self.libraries:
+                self.report(FOREIGN_EXCEPTIONS, number, 11, f"{name} is not a declared library: the entry is to remove")
+
     def check_examples(self) -> None:
         """Rule 9: an example includes public headers only."""
         examples = self.root / "examples"
@@ -374,6 +430,7 @@ class Checker:
         self.check_header_cycles()
         self.check_public_headers()
         self.check_examples()
+        self.check_foreign_tests()
         self.violations.sort()
         return self.violations
 

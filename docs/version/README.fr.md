@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/version/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/version/README.md sha256:16bbfbb71a02 -->
+<!-- translation-of: docs/version/README.md sha256:122e822e5d2b -->
 
-Niveau L0 (hors strate), domaine infrastructure. En-tête `<lever/version>`, cible CMake
+Hors strates, domaine infrastructure. En-tête `<lever/version>`, cible CMake
 `lever::version`. Exemple : [`examples/version/which.cpp`](../../examples/version/which.cpp).
 
 Ce que `<version>` est à la bibliothèque standard : ce qu'un programme peut demander avant d'inclure

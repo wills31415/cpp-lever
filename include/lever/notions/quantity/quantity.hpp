@@ -89,7 +89,7 @@ concept scalar = integral<T> || floating<T> || field<T>;
 // type whose significand holds it; a floating-point type into one that holds all its values), and for
 // any other type an implicit conversion that braces accept.
 // The significant bits of a machine number, and its sign (without <limits>: 86 M instructions of
-// compile time, a quarter of L5's budget).
+// compile time).
 template <class T>
 consteval int digits() {
     if constexpr (std::same_as<T, float>) {
@@ -146,6 +146,25 @@ consteval bool exact_factor() {
     }
 }
 
+// The integer n in a field T. A field promises T(int) and nothing wider (lever::ring): a type of
+// the user may take an int only, and an int64 given to it would be narrowed in silence — one
+// astronomical unit times one hour is 538 552 334 520 000 m·s. So n is given whole where braces
+// accept it, and is otherwise rebuilt from digits of 15 bits with the operations of the field.
+template <class T>
+constexpr T field_integer(std::int64_t n) {
+    if constexpr (requires { T{n}; }) {
+        return T{n};
+    } else {
+        std::uint64_t const size = n < 0 ? std::uint64_t{0} - static_cast<std::uint64_t>(n) : static_cast<std::uint64_t>(n);
+        T const base(1 << 15);
+        T r(0);
+        for (int shift = 60; shift >= 0; shift -= 15) {
+            r = static_cast<T>(static_cast<T>(r * base) + T(static_cast<int>((size >> shift) & 0x7fff)));
+        }
+        return n < 0 ? static_cast<T>(-r) : r;
+    }
+}
+
 // x · f, f exact for T (exact_factor).
 template <class T, magnitude f>
 constexpr T apply(T const& x) {
@@ -164,10 +183,10 @@ constexpr T apply(T const& x) {
         // A field: x · p · 10^e / q.
         T r = x;
         T const ten(10);
-        r = static_cast<T>(r * T(f.coefficient.num));
+        r = static_cast<T>(r * field_integer<T>(f.coefficient.num));
         for (int i = 0; i < f.ten; ++i) r = static_cast<T>(r * ten);
         for (int i = 0; i < -f.ten; ++i) r = static_cast<T>(r / ten);
-        return static_cast<T>(r / T(f.coefficient.den));
+        return static_cast<T>(r / field_integer<T>(f.coefficient.den));
     }
 }
 

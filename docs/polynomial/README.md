@@ -1,6 +1,6 @@
 # `polynomial` — K[X] over a ring
 
-Level L4, stratum M3. Header `<lever/polynomial>`, CMake target `lever::polynomial` (generic: it
+Stratum M3, generic. Header `<lever/polynomial>`, CMake target `lever::polynomial` (generic: it
 names no number type). Example:
 [`examples/polynomial/roots_and_gcd.cpp`](../../examples/polynomial/roots_and_gcd.cpp).
 

@@ -2,7 +2,7 @@
 
 > Traduction française de [`design/charter.md`](charter.md), qui est la source et fait référence.
 
-<!-- translation-of: design/charter.md sha256:65a372c4f3fb -->
+<!-- translation-of: design/charter.md sha256:9b7ab2d6f0e1 -->
 
 Statut : charte confrontée à une recherche documentaire,
 décisions 1 à 30 tranchées avec l'utilisateur. À figer après le squelette vertical, qui doit
@@ -146,7 +146,7 @@ Une option ne casse jamais une garantie en silence.
 Portée par la bibliothèque, jamais par l'utilisateur : ce qui se lit comme les mathématiques se
 comporte comme les mathématiques, à la vitesse du code écrit à la main. Acceptée en échange d'un
 gain réel ; **confinée**, **testée** à proportion de son risque, **mesurée** dans ce qui atteint
-l'utilisateur (temps de compilation par niveau, messages d'erreur).
+l'utilisateur (temps de compilation par bibliothèque, messages d'erreur).
 
 - **Types réguliers** : tout objet rendu est régulier (copie, affectation, égalité cohérentes),
   nommé « vue », une expression, ou un nombre dont l'égalité n'est pas décidable (certifié, réel :
@@ -164,7 +164,7 @@ l'utilisateur (temps de compilation par niveau, messages d'erreur).
 ### 4.3 Temps
 
 Le temps d'exécution prime sur le temps de compilation ; ni l'un ni l'autre ne prime sur les
-invariants. Budget de compilation par en-tête public, mesuré en CI (unité témoin par niveau, trois
+invariants. Budget de compilation par en-tête public, mesuré en CI (unité témoin par bibliothèque, trois
 compilateurs) ; un dépassement est un défaut.
 
 ### 4.4 Erreurs
@@ -243,27 +243,29 @@ d'aléa et sa sémantique des valeurs exceptionnelles. Une politique de stabilit
   fonctions. L'utilisateur inclut des bibliothèques, jamais une notion ; les bibliothèques incluent
   les notions les unes des autres.
 
-### 5.1 Deux coordonnées
+### 5.1 La strate et la marque générique
 
-- **Niveau technique** (nature du code), en losange : L0 Noyau ; L1 Théories (concepts, axiomes) ;
-  L2 Substrat (`fpa`, grands entiers, mdarray, générateurs, couche d'exécution) ; L3 Réalisations
-  (types de nombres, réaliseurs de ef et sf) ; L4 Constructions (génériques sur les théories) ; L5
-  Physique.
 - **Strate de contenu** (ordre mathématique) : M0 Logique et ensembles ; M1 Structures mères (ordre,
   algèbre générale, noyau de topologie, catégories comme vocabulaire) ; M2 Nombres ; M3 Structures
   composées ; M4 Analyse ; M5 Branches : ce qui demande, en plus de l'analyse, une notion de plus
   (géométrie différentielle, probabilités…), sans ordre entre elles ; P0 Métrologie ; P1
-  Espace-temps ; P2 Théories ; P3 Domaines indépendants. Le substrat est hors strate.
+  Espace-temps ; P2 Théories ; P3 Domaines indépendants. Hors strate, en dessous : le noyau, puis
+  le substrat (le calcul machine : `fpa`, grands entiers, mdarray, générateurs, couche d'exécution).
+- **La marque générique** (nature du code) : une bibliothèque générique ne nomme aucun type de
+  nombres concret ; elle est écrite sur les théories — les strates M0 et M1, elles-mêmes
+  génériques. Les autres sont concrètes : les types de nombres, les réaliseurs de ef et sf.
 
-Les lettres : L pour level, M pour mathematics, P pour physics.
+Les lettres : M pour mathematics, P pour physics.
 
 **Double règle**, vérifiée par le graphe d'inclusion : jamais d'inclusion d'une strate plus haute ;
-L1 et L2 s'ignorent ; L1, L4, L5 n'incluent aucun type concret de L3 sauf spécialisation nommée.
+les théories n'incluent aucune bibliothèque du substrat ; une bibliothèque générique n'inclut
+aucune bibliothèque concrète des strates sauf spécialisation nommée.
 **Toute dépendance entre bibliothèques est déclarée**, et toute déclaration est utilisée : ce qu'une
 bibliothèque inclut est écrit dans sa déclaration (le noyau excepté, que toutes incluent), vérifié
-dans les deux sens et sans cycle. Domaine, niveau, strate et dépendances sont des métadonnées de
-`lever_add_library`. Indicateurs en CI : profondeur du graphe, taux d'utilisation des inclusions,
-composantes fortement connexes. Repli si impraticable : niveaux seuls.
+dans les deux sens et sans cycle. Domaine, strate, marque générique et dépendances sont des
+métadonnées de `lever_add_library`. Indicateurs en CI : profondeur du graphe, taux d'utilisation des
+inclusions, composantes fortement connexes. Repli si impraticable : les dépendances déclarées et la
+marque générique seules.
 
 ### 5.2 Placement
 
@@ -398,7 +400,7 @@ automatiquement, jamais écrites à la main.
   d'exécution existe ; ThreadSanitizer là où la capacité existe, déclenché par chemins, complet en
   run de fond.
 - **Budget de compilation** : vérifier d'abord la lecture des compteurs d'instructions sur les
-  runners ; mesure en instructions, bloquante seulement au-delà d'un budget absolu par niveau ;
+  runners ; mesure en instructions, bloquante seulement au-delà d'un budget absolu par bibliothèque ;
   temps médian relevé ailleurs.
 - **Mutation et fuzzing** : runs de fond ; mutation du diff en PR, non bloquante, après mesure du coût.
 - **En-têtes précompilés** : mesurés sur le squelette ; s'ils sont adoptés, seulement stables, ajoutés

@@ -1,6 +1,6 @@
 # `core` — what every library relies on
 
-Level L0 (outside the strata). Header `<lever/core>`, CMake target `lever::core`.
+Outside the strata. Header `<lever/core>`, CMake target `lever::core`.
 Example: [`examples/core/contracts.cpp`](../../examples/core/contracts.cpp).
 
 ## Narrow contracts — `notions/core/contract.hpp`

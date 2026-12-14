@@ -142,7 +142,7 @@ An option never silently breaks a guarantee.
 
 Carried by the library, never by the user: what reads like mathematics behaves like mathematics,
 at the speed of hand-written code. Accepted in exchange for a real gain; **confined**, **tested**
-in proportion to its risk, **measured** in what reaches the user (compile time per level, error
+in proportion to its risk, **measured** in what reaches the user (compile time per library, error
 messages).
 
 - **Regular types**: every returned object is regular (consistent copy, assignment, equality),
@@ -160,7 +160,7 @@ messages).
 ### 4.3 Time
 
 Run time takes precedence over compile time; neither takes precedence over the invariants.
-Compile-time budget per public header, measured in CI (a probe unit per level, three
+Compile-time budget per public header, measured in CI (a probe unit per library, three
 compilers); exceeding it is a defect.
 
 ### 4.4 Errors
@@ -237,27 +237,28 @@ semantic versioning) will be set before v1.
 - A **notion** is a header inside a library: a type, or a family of functions. The user includes
   libraries, never a notion; the libraries include one another's notions.
 
-### 5.1 Two coordinates
+### 5.1 The stratum and the generic mark
 
-- **Technical level** (nature of the code), forming a diamond: L0 Core; L1 Theories (concepts,
-  axioms); L2 Substrate (`fpa`, big integers, mdarray, generators, execution layer); L3
-  Realizations (number types, realizers of ef and sf); L4 Constructions (generic over the
-  theories); L5 Physics.
 - **Content stratum** (mathematical order): M0 Logic and sets; M1 Mother structures (order,
   general algebra, core of topology, categories as vocabulary); M2 Numbers; M3 Composite
   structures; M4 Analysis; M5 Branches: what requires, beyond analysis, one more notion
   (differential geometry, probability…), with no order among them; P0 Metrology; P1 Spacetime; P2
-  Theories; P3 Independent domains. The substrate is outside the strata.
+  Theories; P3 Independent domains. Outside the strata, below them: the core, then the substrate
+  (machine computation: `fpa`, big integers, mdarray, generators, execution layer).
+- **The generic mark** (nature of the code): a generic library names no concrete type of numbers;
+  it is written over the theories — the strata M0 and M1, generic themselves. The others are
+  concrete: the number types, the realizers of ef and sf.
 
-The letters: L for level, M for mathematics, P for physics.
+The letters: M for mathematics, P for physics.
 
-**Double rule**, checked on the include graph: never an include from a higher stratum; L1 and L2
-ignore each other; L1, L4, L5 include no concrete type from L3 except through a named
-specialization. **Every dependency between libraries is declared**, and every declaration is used:
+**Double rule**, checked on the include graph: never an include from a higher stratum; the
+theories include no library of the substrate; a generic library includes no concrete library of
+the strata except through a named specialization. **Every dependency between libraries is declared**, and every declaration is used:
 what a library includes is written in its declaration (the core excepted, which all include),
-checked both ways and acyclic. Domain, level, stratum and dependencies are metadata of
+checked both ways and acyclic. Domain, stratum, generic mark and dependencies are metadata of
 `lever_add_library`. Indicators in CI: depth of the graph, include utilization rate, strongly
-connected components. Fallback if impractical: levels only.
+connected components. Fallback if impractical: the declared dependencies and the generic mark
+only.
 
 ### 5.2 Placement
 
@@ -393,7 +394,7 @@ automatically, never written by hand.
   layer exists; ThreadSanitizer where the capability exists, triggered by paths, complete in a
   background run.
 - **Compile-time budget**: first verify that instruction counters can be read on the runners;
-  measurement in instructions, blocking only beyond an absolute budget per level; median time
+  measurement in instructions, blocking only beyond an absolute budget per library; median time
   recorded elsewhere.
 - **Mutation and fuzzing**: background runs; mutation of the diff in PRs, non-blocking, after
   measuring the cost.

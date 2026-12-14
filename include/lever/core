@@ -1,5 +1,5 @@
 // -*- C++ -*-
-// Core (L0): what every other library may rely on.
+// Core (outside the strata): what every other library may rely on.
 //
 //   contracts                 LEVER_PRE, LEVER_POST, LEVER_ASSERT and their semantics
 //   compiler options          the options that break a guarantee are refused here (charter §4.1)

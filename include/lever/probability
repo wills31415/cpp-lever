@@ -1,5 +1,5 @@
 // -*- C++ -*-
-// Probability (L3 Realizations, M5 Branches; design/decisions.md S23, S65): the laws of probability as
+// Probability (M5 Branches; design/decisions.md S23, S65): the laws of probability as
 // objects, and the random variables that are drawn from them.
 //
 //   probability_law<L>, discrete_law<L>,   what a law is (<lever/notions/probability/law.hpp>): a probability

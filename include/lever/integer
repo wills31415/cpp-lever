@@ -1,5 +1,5 @@
 // -*- C++ -*-
-// Integers (L3, M2): lever::integer, the integers ℤ, closed and exact, with their decimal writing
+// Integers (M2): lever::integer, the integers ℤ, closed and exact, with their decimal writing
 // and reading, lever::to_decimal and lever::from_decimal (design/decisions.md S6, S62).
 #pragma once
 

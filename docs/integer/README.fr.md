@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/integer/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/integer/README.md sha256:5be79dad6e07 -->
+<!-- translation-of: docs/integer/README.md sha256:5f50b52f8d93 -->
 
-Niveau L3, strate M2. En-tête `<lever/integer>`, cible CMake `lever::integer`.
+Strate M2. En-tête `<lever/integer>`, cible CMake `lever::integer`.
 Exemple : [`examples/integer/factorial.cpp`](../../examples/integer/factorial.cpp).
 
 ## `lever::integer` — `notions/integer/integer.hpp`
