@@ -3,14 +3,14 @@
 // array a family indexed by positions; the operations are the same, each family evaluates them its
 // way (an array in one loop over its positions, a variable at an outcome).
 //
-//     namespace prob = lever::probability;
-//     prob::variable const X(omega, prob::laws::normal({.mean = 0, .stddev = 1}));
+//     namespace proba = lever::probability;
+//     proba::variable const X(omega, proba::laws::normal({.mean = 0, .stddev = 1}));
 //     auto const Z = lever::exp(X) / (1.0 + lever::exp(X));    // the logistic function of X
 //     auto const A = X > 0.0;                                   // an event, {ω : X(ω) > 0}
 //     auto const E = lever::equal(N, 3);                        // the event {ω : N(ω) = 3}
 //     auto const Y = lever::where(A, X, 0.0);                   // max(X, 0)
 //     auto const N = lever::cast<double>(B);                    // a variable of integers, as doubles
-//     double const p = prob::mean(A, g, 100000, lever::approximate);   // P(X > 0), estimated
+//     double const p = proba::mean(A, g, 100000, lever::approximate);   // P(X > 0), estimated
 //
 // The elementary functions (<lever/elementary>: exp, exp2, expm1, log, log2, log10, log1p, sin,
 // cos, tan, atan; atan2 and pow of two variables, or of a variable and a constant) apply to variables

@@ -13,7 +13,7 @@
 
 namespace {
 
-namespace prob = lever::probability;
+namespace proba = lever::probability;
 namespace laws = lever::probability::laws;
 using lever::rational;
 using lever::generators::philox4x64;
@@ -31,15 +31,15 @@ constexpr bool close(double u, double v, std::int64_t count) {
     return i - j <= count && j - i <= count;
 }
 
-static_assert(prob::continuous_law<laws::gamma<>> && prob::continuous_law<laws::chi_squared<>> &&
-              prob::continuous_law<laws::beta<>> && prob::continuous_law<laws::student_t<>> &&
-              prob::continuous_law<laws::fisher_f<>>);
+static_assert(proba::continuous_law<laws::gamma<>> && proba::continuous_law<laws::chi_squared<>> &&
+              proba::continuous_law<laws::beta<>> && proba::continuous_law<laws::student_t<>> &&
+              proba::continuous_law<laws::fisher_f<>>);
 // Their draws are approximate: drawn only when asked with lever::approximate (S27).
 template <class L>
 concept drawn_exactly = lever::probability::detail::law_access::drawable<L, lever::generators::philox4x64>;
 static_assert(!drawn_exactly<laws::gamma<>> && !drawn_exactly<laws::chi_squared<>> && !drawn_exactly<laws::beta<>> &&
               !drawn_exactly<laws::student_t<>> && !drawn_exactly<laws::fisher_f<>>);
-static_assert(!prob::exact_law<laws::gamma<>> && !prob::exact_law<laws::beta<>>);
+static_assert(!proba::exact_law<laws::gamma<>> && !proba::exact_law<laws::beta<>>);
 
 // Draws of each law at the outcomes of a generator: the same at run time and in constant evaluation.
 struct draws {
@@ -48,17 +48,17 @@ struct draws {
 
 constexpr draws draw_at(std::uint64_t i) {
     philox4x64 g(2026);
-    prob::space omega;
-    prob::variable const G1(omega, laws::gamma({.shape = 2.5, .rate = 2}));
-    prob::variable const G2(omega, laws::gamma({.shape = 0.3, .rate = 1}));
-    prob::variable const C(omega, laws::chi_squared({.degrees_of_freedom = 3}));
-    prob::variable const B1(omega, laws::beta({.alpha = 2, .beta = 5}));
-    prob::variable const B2(omega, laws::beta({.alpha = 0.5, .beta = 0.25}));
-    prob::variable const T1(omega, laws::student_t({.degrees_of_freedom = 5}));
-    prob::variable const T2(omega, laws::student_t({.degrees_of_freedom = 0.7}));
-    prob::variable const F1(omega, laws::fisher_f({.d1 = 5, .d2 = 10}));
-    prob::variable const F2(omega, laws::fisher_f({.d1 = 1, .d2 = 0.5}));
-    prob::outcome const w(omega, g.substream(i));
+    proba::space omega;
+    proba::variable const G1(omega, laws::gamma({.shape = 2.5, .rate = 2}));
+    proba::variable const G2(omega, laws::gamma({.shape = 0.3, .rate = 1}));
+    proba::variable const C(omega, laws::chi_squared({.degrees_of_freedom = 3}));
+    proba::variable const B1(omega, laws::beta({.alpha = 2, .beta = 5}));
+    proba::variable const B2(omega, laws::beta({.alpha = 0.5, .beta = 0.25}));
+    proba::variable const T1(omega, laws::student_t({.degrees_of_freedom = 5}));
+    proba::variable const T2(omega, laws::student_t({.degrees_of_freedom = 0.7}));
+    proba::variable const F1(omega, laws::fisher_f({.d1 = 5, .d2 = 10}));
+    proba::variable const F2(omega, laws::fisher_f({.d1 = 1, .d2 = 0.5}));
+    proba::outcome const w(omega, g.substream(i));
     return {G1(w, lever::approximate), G2(w, lever::approximate), C(w, lever::approximate), B1(w, lever::approximate), B2(w, lever::approximate), T1(w, lever::approximate), T2(w, lever::approximate), F1(w, lever::approximate), F2(w, lever::approximate)};
 }
 

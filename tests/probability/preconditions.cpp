@@ -8,7 +8,7 @@
 #include <cstdint>
 
 int main() {
-    namespace prob = lever::probability;
+    namespace proba = lever::probability;
     namespace laws = lever::probability::laws;
     using lever::rational;
     [[maybe_unused]] volatile int one = 1;
@@ -26,19 +26,19 @@ int main() {
 #elif LEVER_TEST_CASE == 6
     bool const result = laws::bernoulli<rational>({.p = rational(2 * one)}).mean() > 0;
 #elif LEVER_TEST_CASE == 7
-    prob::space first;
-    prob::space second;
-    prob::variable const X(first, laws::bernoulli({.p = 0.5}));
-    bool const result = X(prob::outcome(second, g)) > 0;
+    proba::space first;
+    proba::space second;
+    proba::variable const X(first, laws::bernoulli({.p = 0.5}));
+    bool const result = X(proba::outcome(second, g)) > 0;
 #elif LEVER_TEST_CASE == 8
-    prob::space first;
-    prob::space second;
-    prob::variable const X(first, laws::bernoulli({.p = 0.5}));
-    prob::variable const Y(second, laws::bernoulli({.p = 0.5}));
+    proba::space first;
+    proba::space second;
+    proba::variable const X(first, laws::bernoulli({.p = 0.5}));
+    proba::variable const Y(second, laws::bernoulli({.p = 0.5}));
     bool const result = (X + Y)(g) > 0;
 #elif LEVER_TEST_CASE == 9
-    prob::space omega;
-    prob::variable const X(omega, laws::discrete_uniform({.lower = INT64_MAX - one, .upper = INT64_MAX}));
+    proba::space omega;
+    proba::variable const X(omega, laws::discrete_uniform({.lower = INT64_MAX - one, .upper = INT64_MAX}));
     bool const result = (X + X)(g) > 0;
 #elif LEVER_TEST_CASE == 10
     bool const result = laws::gamma({.shape = 0.0 * one, .rate = 1}).mean() > 0;

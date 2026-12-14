@@ -104,8 +104,11 @@ def check(root: Path) -> list[str]:
 DOMAINS = Path("ci/project/domains.yml")
 INDEX_BEGIN, INDEX_END = "<!-- index: begin -->", "<!-- index: end -->"
 STRATA = ["none", "substrate"] + [f"M{i}" for i in range(6)] + [f"P{i}" for i in range(4)]
-INDEX_WORDS = {False: ("Library", "Stratum", "What it gives", "substrate", "README.md", "generic"),
-               True: ("Bibliothèque", "Strate", "Ce qu'elle apporte", "substrat", "README.fr.md", "générique")}
+INDEX_WORDS = {False: ("Library", "Stratum", "What it gives", "substrate", "README.md", "generic", "Alias"),
+               True: ("Bibliothèque", "Strate", "Ce qu'elle apporte", "substrat", "README.fr.md", "générique", "Alias")}
+# `namespace <alias> = lever::<library>;`: the alias a text gives to the namespace of a library.
+ALIAS_USE = re.compile(r"\bnamespace\s+([A-Za-z_]\w*)\s*=\s*(?:::)?lever::([a-z][a-z0-9_]*)\s*;")
+ALIAS_TREES = ("docs", "examples", "tests", "include")
 
 
 def domains(root: Path) -> list[tuple[str, str, str]]:
@@ -122,12 +125,12 @@ def domains(root: Path) -> list[tuple[str, str, str]]:
 
 
 def declared(root: Path, library: str) -> dict[str, str]:
-    """The DOMAIN and the STRATUM of a library, and `generic` when it bears the mark, from its
-    lever_add_library(…)."""
+    """The DOMAIN and the STRATUM of a library, its ALIAS when it declares one, and `generic` when it
+    bears the mark, from its lever_add_library(…)."""
     path = root / "include" / "lever" / "notions" / library / "CMakeLists.txt"
     call = re.search(rf"lever_add_library\(\s*{re.escape(library)}\b([^)]*)\)", path.read_text(encoding="utf-8"))
     words = call.group(1).split() if call else []
-    data = {key.lower(): words[i + 1] for i, key in enumerate(words[:-1]) if key in ("DOMAIN", "STRATUM")}
+    data = {key.lower(): words[i + 1] for i, key in enumerate(words[:-1]) if key in ("DOMAIN", "STRATUM", "ALIAS")}
     return data | ({"generic": "yes"} if "GENERIC" in words else {})
 
 
@@ -143,7 +146,7 @@ def title(root: Path, library: str, french: bool) -> str | None:
 
 def index(root: Path, french: bool) -> tuple[list[str], list[str]]:
     """The index by domain, as lines, and what prevents writing it."""
-    name, coordinates, gives, substrate, readme, generic = INDEX_WORDS[french]
+    name, coordinates, gives, substrate, readme, generic, alias = INDEX_WORDS[french]
     known, errors, by_domain = dict.fromkeys(d[0] for d in domains(root)), [], {}
     for library in libraries(root):
         data = declared(root, library)
@@ -156,7 +159,8 @@ def index(root: Path, french: bool) -> tuple[list[str], list[str]]:
         rows = sorted(by_domain.get(identifier, []), key=lambda r: (STRATA.index(r[1].get("stratum", "none")), r[0]))
         if not rows:
             continue
-        lines += [f"### {french_title if french else english}", "", f"| {name} | {coordinates} | {gives} |", "|---|---|---|"]
+        lines += [f"### {french_title if french else english}", "", f"| {name} | {coordinates} | {alias} | {gives} |",
+                  "|---|---|---|---|"]
         for library, data in rows:
             stratum = {"none": "—", "substrate": substrate}.get(data.get("stratum", "none"), data.get("stratum"))
             stratum += f", {generic}" if "generic" in data else ""
@@ -165,7 +169,8 @@ def index(root: Path, french: bool) -> tuple[list[str], list[str]]:
             if documented and what is None:
                 errors.append(f"docs/{library}/{readme}: the first heading must be `# `{library}` — <what it gives>`")
             link = f"[`{library}`]({library}/{readme})" if documented else f"`{library}`"
-            lines.append(f"| {link} | {stratum} | {what or '—'} |")
+            short = f"`{data['alias']}`" if "alias" in data else "—"
+            lines.append(f"| {link} | {stratum} | {short} | {what or '—'} |")
         lines.append("")
     return lines[:-1] if lines else lines, errors
 
@@ -196,6 +201,35 @@ def index_errors(root: Path, write: bool = False) -> list[str]:
 
 TOUR = "examples/tour.cpp"
 TOUR_MARKER = "<!-- examples/tour.cpp -->"
+
+
+def alias_errors(root: Path) -> list[str]:
+    """One alias per namespace of a library (design/decisions.md S73): the one it declares (ALIAS), or
+    its own name when it declares none; the documentation, the examples and the tests use no other. An
+    alias is neither the name of a library nor the alias of another."""
+    data = {library: declared(root, library) for library in libraries(root)}
+    errors, owners = [], {}
+    for library, values in data.items():
+        if (alias := values.get("alias")) is None:
+            continue
+        if alias in data:
+            errors.append(f"library {library}: its alias `{alias}` is the name of a library")
+        if alias in owners:
+            errors.append(f"library {library}: its alias `{alias}` is also the alias of {owners[alias]}")
+        owners.setdefault(alias, library)
+    for tree in ALIAS_TREES:
+        for path in sorted(p for p in (root / tree).rglob("*") if p.is_file() and p.suffix in (".md", ".cpp", ".hpp", "")):
+            try:
+                text = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+            for number, line in enumerate(text.splitlines(), 1):
+                for used, library in ALIAS_USE.findall(line):
+                    expected = data.get(library, {}).get("alias", library)
+                    if library in data and used != expected:
+                        errors.append(f"{path.relative_to(root).as_posix()}:{number}: `namespace {used} = lever::{library};` — "
+                                      f"the alias of {library} is `{expected}`")
+    return errors
 
 
 def tour_errors(root: Path) -> list[str]:
@@ -234,7 +268,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--write-index", action="store_true", help="write the index by domain of docs/README*.md")
     args = parser.parse_args(argv)
     written = index_errors(args.root, write=True) if args.write_index else []
-    errors = check(args.root) + tour_errors(args.root) + (written if args.write_index else index_errors(args.root))
+    errors = (check(args.root) + tour_errors(args.root) + alias_errors(args.root)
+              + (written if args.write_index else index_errors(args.root)))
     known, waiting = libraries(args.root), pending(args.root)
     for error in errors:
         print(f"::error title=Documentation::{error}")

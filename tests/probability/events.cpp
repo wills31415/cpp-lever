@@ -15,7 +15,7 @@ namespace {
 
 double distance(double a, double b) { return a > b ? a - b : b - a; }
 
-namespace prob = lever::probability;
+namespace proba = lever::probability;
 namespace laws = lever::probability::laws;
 using lever::generators::philox4x64;
 
@@ -31,10 +31,10 @@ template <class X>
 concept equals_a_constant = requires(X const& x) { x == 3; }; // {X = 3} is lever::equal(X, 3)
 
 constexpr bool constant_evaluation() {
-    prob::space omega;
-    prob::variable const B(omega, laws::binomial({.trials = 12, .p = 0.25}));
+    proba::space omega;
+    proba::variable const B(omega, laws::binomial({.trials = 12, .p = 0.25}));
     philox4x64 g(7);
-    prob::outcome const w(omega, g);
+    proba::outcome const w(omega, g);
     auto const b = B(w, lever::approximate);
     auto const A = (B >= 3) && !(B > 6);
     return A(w, lever::approximate) == (b >= 3 && b <= 6) && (B < B)(w, lever::approximate) == false &&
@@ -47,10 +47,10 @@ static_assert(constant_evaluation());
 } // namespace
 
 int main() {
-    prob::space omega;
-    prob::variable const X(omega, laws::normal({.mean = 0, .stddev = 1}));
-    prob::variable const U(omega, laws::uniform({.lower = 0.5, .upper = 2.0}));
-    prob::variable const N(omega, laws::poisson({.mean = 3.0}));
+    proba::space omega;
+    proba::variable const X(omega, laws::normal({.mean = 0, .stddev = 1}));
+    proba::variable const U(omega, laws::uniform({.lower = 0.5, .upper = 2.0}));
+    proba::variable const N(omega, laws::poisson({.mean = 3.0}));
     philox4x64 g(2026);
 
     // At each outcome, the expression is the same operation on the values, bit for bit.
@@ -60,7 +60,7 @@ int main() {
     auto const Y = lever::where(A, X, 0.0);
     auto const W = lever::where(X < U, 1.0, U);
     for (std::uint64_t i = 0; i < 1000; ++i) {
-        prob::outcome const w(omega, g);
+        proba::outcome const w(omega, g);
         double const x = X(w), u = U(w, lever::approximate); // the uniform law over double: approximate draws
         LEVER_TEST_CHECK(std::bit_cast<std::uint64_t>(Z(w)) == std::bit_cast<std::uint64_t>(lever::exp(x) / (1.0 + lever::exp(x))));
         double const l = lever::log1p(u) + lever::atan2(x, u) - lever::fpa::detail::unfused_mul(lever::pow(u, 2.5), lever::sin(x));
@@ -78,13 +78,13 @@ int main() {
     // The Monte Carlo mean: P(X > 0) ≈ 1/2, E[max(X, 0)] ≈ 1/√(2π), E[N] ≈ 3, with n = 10⁵ (within
     // 5 standard errors: the bits are fixed by the seed, so this is a deterministic check).
     std::uint64_t const n = 100000;
-    LEVER_TEST_CHECK(distance(prob::mean(A, g, n, lever::approximate), 0.5) < 5 * 0.5 / 316.0);
-    LEVER_TEST_CHECK(distance(prob::mean(Y, g, n, lever::approximate), 0.3989422804014327) < 5 * 0.6 / 316.0);
-    LEVER_TEST_CHECK(distance(prob::mean(N, g, n, lever::approximate), 3.0) < 5 * 1.74 / 316.0);
+    LEVER_TEST_CHECK(distance(proba::mean(A, g, n, lever::approximate), 0.5) < 5 * 0.5 / 316.0);
+    LEVER_TEST_CHECK(distance(proba::mean(Y, g, n, lever::approximate), 0.3989422804014327) < 5 * 0.6 / 316.0);
+    LEVER_TEST_CHECK(distance(proba::mean(N, g, n, lever::approximate), 3.0) < 5 * 1.74 / 316.0);
     // P(N = 3) = e⁻³ 3³/3! ≈ 0.22404 (standard deviation of the indicator √(p(1 − p)) ≈ 0.417).
-    LEVER_TEST_CHECK(distance(prob::mean(lever::equal(N, 3), g, n, lever::approximate), 0.22404180765538775) < 5 * 0.417 / 316.0);
+    LEVER_TEST_CHECK(distance(proba::mean(lever::equal(N, 3), g, n, lever::approximate), 0.22404180765538775) < 5 * 0.417 / 316.0);
     // The same bits whatever the order: the mean of the first n outcomes is a function of (g, n).
-    LEVER_TEST_CHECK(prob::mean(Z, g, 1000, lever::approximate) == prob::mean(Z, philox4x64(2026), 1000, lever::approximate));
+    LEVER_TEST_CHECK(proba::mean(Z, g, 1000, lever::approximate) == proba::mean(Z, philox4x64(2026), 1000, lever::approximate));
 
     // Refused at compile time: functions on variables of integers, events of different spaces' types,
     // the order of events, == against a constant (== is the equality of two variables, a bool).

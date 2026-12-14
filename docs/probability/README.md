@@ -41,14 +41,14 @@ B.pmf(3) == lever::rational(15360, 59049);   // exact
 ## Random variables — `notions/probability/variable.hpp`
 
 ```cpp
-namespace prob = lever::probability;
-prob::space omega;                                    // (Ω, F, P)
-prob::variable const X(omega, N);                     // a new independent factor of Ω
-prob::variable const Y(omega, laws::gamma({.shape = 2.5, .rate = 2}));
+namespace proba = lever::probability;
+proba::space omega;                                    // (Ω, F, P)
+proba::variable const X(omega, N);                     // a new independent factor of Ω
+proba::variable const Y(omega, laws::gamma({.shape = 2.5, .rate = 2}));
 lever::generators::philox4x64 g(2026);
 X(g);                                                 // the correct rounding of an exact draw
 Y(g, lever::approximate);                             // Y has no exact draw: asked for
-auto const w = prob::outcome(omega, g);
+auto const w = proba::outcome(omega, g);
 (X - X)(w) == 0;  (X + Y)(w, lever::approximate);     // one value of X at ω, everywhere
 ```
 
@@ -75,7 +75,7 @@ auto const E = (B >= 3) && !(B > 5);                        // ∩, ∪, complem
 auto const F = lever::equal(B, 3);                          // the event {B = 3}
 auto const Y = lever::where(A, X, 0.0);                     // max(X, 0)
 auto const D = lever::cast<double>(B);                      // static_cast of the values
-double const p = prob::mean(A, g, 100000, lever::approximate);   // P(X > 0), by Monte Carlo
+double const p = proba::mean(A, g, 100000, lever::approximate);   // P(X > 0), by Monte Carlo
 ```
 
 - **Functions**: `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sin`, `cos`, `tan`, `atan`;

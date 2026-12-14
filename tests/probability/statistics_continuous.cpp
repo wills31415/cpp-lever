@@ -14,13 +14,13 @@ int main() {
     // Laws on ℝ: 32 equiprobable bins.
     laws::uniform const u({.lower = 2, .upper = 6});
     auto const pu = bins_of(u, 32, bounds);
-    s.goodness_of_fit("uniform(2, 6)", pu, n, continuous_experiment(bounds, [u](prob::space& omega) { return prob::variable(omega, u); }));
+    s.goodness_of_fit("uniform(2, 6)", pu, n, continuous_experiment(bounds, [u](proba::space& omega) { return proba::variable(omega, u); }));
     laws::exponential const e({.rate = 2});
     auto const pe = bins_of(e, 32, bounds);
     s.goodness_of_fit("exponential(2), exact", pe, n,
-                      continuous_experiment(bounds, [e](prob::space& omega) { return prob::variable(omega, e); }));
+                      continuous_experiment(bounds, [e](proba::space& omega) { return proba::variable(omega, e); }));
     laws::normal const z({.mean = 1, .stddev = 2});
     auto const pz = bins_of(z, 32, bounds);
-    s.goodness_of_fit("normal(1, 2), exact", pz, n, continuous_experiment(bounds, [z](prob::space& omega) { return prob::variable(omega, z); }));
+    s.goodness_of_fit("normal(1, 2), exact", pz, n, continuous_experiment(bounds, [z](proba::space& omega) { return proba::variable(omega, z); }));
     return s.verdict();
 }

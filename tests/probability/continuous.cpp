@@ -16,16 +16,16 @@
 
 namespace {
 
-namespace prob = lever::probability;
+namespace proba = lever::probability;
 namespace laws = lever::probability::laws;
 namespace meas = lever::measure_theory;
 using lever::rational;
 using interval = lever::sets::interval<rational>;
 using exact_mass = meas::extended_nonnegative<rational>;
 
-static_assert(prob::continuous_law<laws::normal<>> && prob::continuous_law<laws::exponential<>> &&
-              prob::continuous_law<laws::uniform<>> && prob::continuous_law<laws::uniform<rational>>);
-static_assert(prob::exact_law<laws::uniform<rational>> && !prob::exact_law<laws::uniform<>>);
+static_assert(proba::continuous_law<laws::normal<>> && proba::continuous_law<laws::exponential<>> &&
+              proba::continuous_law<laws::uniform<>> && proba::continuous_law<laws::uniform<rational>>);
+static_assert(proba::exact_law<laws::uniform<rational>> && !proba::exact_law<laws::uniform<>>);
 // Whether a law is drawn exactly is whether X(g) compiles (S27).
 template <class L>
 concept drawn_exactly = lever::probability::detail::law_access::drawable<L, lever::generators::philox4x64>;
@@ -65,7 +65,7 @@ rational draw_point(std::uint64_t i) { return rational(static_cast<std::int64_t>
 template <class L, std::size_t n>
 constexpr double draw_from(L const& law, std::uint64_t const (&words)[n], std::size_t& read) {
     auto g = lever::test::script(words);
-    double const value = prob::detail::law_access::draw(law, g);
+    double const value = proba::detail::law_access::draw(law, g);
     read = g.read;
     return value;
 }
@@ -139,13 +139,13 @@ int main() {
 
     // The exact draws: a variable of law N reads its stream; its values are the correct rounding of the
     // exact draws, the same in constant evaluation.
-    prob::space omega;
-    prob::variable const Z(omega, laws::normal({.mean = 0, .stddev = 1}));
-    prob::variable const E(omega, laws::exponential({.rate = 1}));
+    proba::space omega;
+    proba::variable const Z(omega, laws::normal({.mean = 0, .stddev = 1}));
+    proba::variable const E(omega, laws::exponential({.rate = 1}));
     lever::generators::philox4x64 g(1);
     double sum = 0;
     for (std::uint64_t i = 0; i < 20000; ++i) {
-        prob::outcome const w(omega, g.substream(i));
+        proba::outcome const w(omega, g.substream(i));
         double const z = Z(w);
         double const x = E(w);
         LEVER_TEST_CHECK(x >= 0 && (Z - Z)(w) == 0 && (Z * Z)(w) == z * z);

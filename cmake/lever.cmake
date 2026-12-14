@@ -3,7 +3,7 @@
 # on the include graph with these metadata.
 #
 #     lever_add_library(<name> DOMAIN <domain> STRATUM <M0..M5|P0..P3|substrate|none>
-#                       [GENERIC] [DEPENDS <library>...])
+#                       [GENERIC] [ALIAS <alias>] [DEPENDS <library>...])
 #
 # creates the interface target lever::<name>; lever::lever aggregates every library. The library owns
 # its public header include/lever/<name> (without extension, the only one a user includes) and its
@@ -13,6 +13,10 @@
 # ci/project/documentation.py checks them). GENERIC marks a library of the strata that names no
 # concrete type of numbers: it is written over the theories, and includes no library of the strata
 # that is not generic, except on a line marked `// lever: specialization` (design/decisions.md S66).
+# ALIAS gives the one alias of the library's namespace lever::<name>, when that name is long or
+# cannot be used as it is (`namespace meas = lever::measure_theory;`): an alias is defined by the
+# user, never by the library, and ci/project/documentation.py checks that the documentation, the
+# examples and the tests use this one and no other (design/decisions.md S73).
 # DEPENDS declares every library whose headers its own
 # include, the core excepted (every library may include it): the target lever::<name> links them, and
 # the Architecture job checks the declaration against the includes, both ways (design/decisions.md
@@ -32,7 +36,7 @@ target_include_directories(lever INTERFACE
 install(TARGETS lever EXPORT lever-targets)
 
 function(lever_add_library name)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "GENERIC" "DOMAIN;STRATUM" "DEPENDS")
+    cmake_parse_arguments(PARSE_ARGV 1 arg "GENERIC" "DOMAIN;STRATUM;ALIAS" "DEPENDS")
     if(arg_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "lever_add_library(${name}): unknown arguments '${arg_UNPARSED_ARGUMENTS}'")
     endif()
@@ -44,6 +48,9 @@ function(lever_add_library name)
     endif()
     if(NOT arg_STRATUM MATCHES "^(M[0-5]|P[0-3]|substrate|none)$")
         message(FATAL_ERROR "lever_add_library(${name}): unknown STRATUM '${arg_STRATUM}'")
+    endif()
+    if(DEFINED arg_ALIAS AND NOT arg_ALIAS MATCHES "^[a-z][a-z0-9_]*$")
+        message(FATAL_ERROR "lever_add_library(${name}): ALIAS must match [a-z][a-z0-9_]*, got '${arg_ALIAS}'")
     endif()
     set(target lever_${name})
     add_library(${target} INTERFACE)

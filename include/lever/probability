@@ -16,11 +16,11 @@
 //   laws::gamma, chi_squared, beta,        the gamma family (design/decisions.md S24), over double
 //   student_t, fisher_f
 //
-//   namespace prob = lever::probability;
-//   prob::laws::normal const N({.mean = 1, .stddev = 2});
+//   namespace proba = lever::probability;
+//   proba::laws::normal const N({.mean = 1, .stddev = 2});
 //   N.cdf(3.0, lever::approximate); N.quantile(0.975, lever::approximate); N.variance();
-//   prob::space omega;
-//   prob::variable const X(omega, N);
+//   proba::space omega;
+//   proba::variable const X(omega, N);
 //   double const x = X(g);                 // the correct rounding of an exact normal draw
 //
 // Each law's header publishes the guarantee of each of its functions (correctly rounded, or a bound

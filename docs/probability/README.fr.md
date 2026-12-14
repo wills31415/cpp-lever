@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/probability/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/probability/README.md sha256:7719e5149225 -->
+<!-- translation-of: docs/probability/README.md sha256:1edd05164557 -->
 
 Strate M5. En-tête `<lever/probability>`, cible CMake `lever::probability` (elle
 utilise `random`). Espace de noms `lever::probability`. Exemple : [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp).
@@ -46,14 +46,14 @@ B.pmf(3) == lever::rational(15360, 59049);   // exact
 ## Variables aléatoires — `notions/probability/variable.hpp`
 
 ```cpp
-namespace prob = lever::probability;
-prob::space omega;                                    // (Ω, F, P)
-prob::variable const X(omega, N);                     // un nouveau facteur indépendant de Ω
-prob::variable const Y(omega, laws::gamma({.shape = 2.5, .rate = 2}));
+namespace proba = lever::probability;
+proba::space omega;                                    // (Ω, F, P)
+proba::variable const X(omega, N);                     // un nouveau facteur indépendant de Ω
+proba::variable const Y(omega, laws::gamma({.shape = 2.5, .rate = 2}));
 lever::generators::philox4x64 g(2026);
 X(g);                                                 // l'arrondi correct d'un tirage exact
 Y(g, lever::approximate);                             // Y n'a pas de tirage exact : demandé
-auto const w = prob::outcome(omega, g);
+auto const w = proba::outcome(omega, g);
 (X - X)(w) == 0;  (X + Y)(w, lever::approximate);     // une seule valeur de X en ω, partout
 ```
 
@@ -81,7 +81,7 @@ auto const E = (B >= 3) && !(B > 5);                        // ∩, ∪, complé
 auto const F = lever::equal(B, 3);                          // l'événement {B = 3}
 auto const Y = lever::where(A, X, 0.0);                     // max(X, 0)
 auto const D = lever::cast<double>(B);                      // static_cast des valeurs
-double const p = prob::mean(A, g, 100000, lever::approximate);   // P(X > 0), par Monte-Carlo
+double const p = proba::mean(A, g, 100000, lever::approximate);   // P(X > 0), par Monte-Carlo
 ```
 
 - **Fonctions** : `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sin`, `cos`, `tan`, `atan` ;

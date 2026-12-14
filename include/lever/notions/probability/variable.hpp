@@ -3,12 +3,12 @@
 // (X − X = 0), and a law, P ∘ X⁻¹. Only variables are drawn: X(ω) is the value of X at the outcome
 // ω, and X(g) its value at a new outcome drawn from the generator g.
 //
-//   namespace prob = lever::probability;
-//   prob::space omega;                                            // (Ω, F, P)
-//   prob::variable const X(omega, prob::laws::binomial({.trials = 10, .p = 0.3}));
-//   prob::variable const Y(omega, prob::laws::binomial({.trials = 5, .p = 0.5}));
+//   namespace proba = lever::probability;
+//   proba::space omega;                                            // (Ω, F, P)
+//   proba::variable const X(omega, proba::laws::binomial({.trials = 10, .p = 0.3}));
+//   proba::variable const Y(omega, proba::laws::binomial({.trials = 5, .p = 0.5}));
 //   lever::generators::philox4x64 g(2026);
-//   auto const w = prob::outcome(omega, g);                     // ω, from two words of g
+//   auto const w = proba::outcome(omega, g);                     // ω, from two words of g
 //   X(w); (X + Y)(w); (X - X)(w) == 0;                           // one value of X at ω
 //   for (std::uint64_t i = 0; i < n; ++i)                         // Monte Carlo, in any order, on
 //       sum += (X * Y)(g.substream(i));                           // any number of threads

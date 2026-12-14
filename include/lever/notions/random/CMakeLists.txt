@@ -3,4 +3,4 @@
 # permutations — from any generator of the substrate; over unbounded integers and exact fractions by
 # the protocols of the core. Their object, a draw in a finite set, needs no limit and no measure: the
 # stratum of the finite constructions, whatever the domain (probability).
-lever_add_library(random DOMAIN probability STRATUM M3 DEPENDS bigint generators)
+lever_add_library(random DOMAIN probability STRATUM M3 ALIAS rnd DEPENDS bigint generators)

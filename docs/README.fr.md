@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:f92cdfb4994b -->
+<!-- translation-of: docs/README.md sha256:6563b9718db1 -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls
 pour les mathématiques et la physique. Cette documentation suit les bibliothèques de LEVER, rangées
@@ -127,67 +127,67 @@ de chaque page (`python3 ci/project/documentation.py --write-index` ; la CI le v
 <!-- index: begin -->
 ### Fondements
 
-| Bibliothèque | Strate | Ce qu'elle apporte |
-|---|---|---|
-| [`logic`](logic/README.fr.md) | M0, générique | la vérité qu'on ne peut pas toujours trancher |
-| [`sets`](sets/README.fr.md) | M0, générique | des intervalles à l'appartenance honnête |
+| Bibliothèque | Strate | Alias | Ce qu'elle apporte |
+|---|---|---|---|
+| [`logic`](logic/README.fr.md) | M0, générique | — | la vérité qu'on ne peut pas toujours trancher |
+| [`sets`](sets/README.fr.md) | M0, générique | — | des intervalles à l'appartenance honnête |
 
 ### Nombres
 
-| Bibliothèque | Strate | Ce qu'elle apporte |
-|---|---|---|
-| [`bigint`](bigint/README.fr.md) | substrat | les entiers naturels sans borne |
-| [`fpa`](fpa/README.fr.md) | substrat | arithmétique flottante |
-| [`numbers`](numbers/README.fr.md) | substrat | constantes mathématiques nommées |
-| [`certified`](certified/README.fr.md) | M2 | des réels connus par un encadrement |
-| [`complex`](complex/README.fr.md) | M2 | K[i] sur un anneau ou un type de nombres |
-| [`integer`](integer/README.fr.md) | M2 | ℤ, clos et exact |
-| [`modular`](modular/README.fr.md) | M2 | ℤ/nℤ et les corps premiers |
-| [`rational`](rational/README.fr.md) | M2 | ℚ, clos et exact |
-| [`real`](real/README.fr.md) | M2 | les réels calculables |
+| Bibliothèque | Strate | Alias | Ce qu'elle apporte |
+|---|---|---|---|
+| [`bigint`](bigint/README.fr.md) | substrat | — | les entiers naturels sans borne |
+| [`fpa`](fpa/README.fr.md) | substrat | — | arithmétique flottante |
+| [`numbers`](numbers/README.fr.md) | substrat | — | constantes mathématiques nommées |
+| [`certified`](certified/README.fr.md) | M2 | — | des réels connus par un encadrement |
+| [`complex`](complex/README.fr.md) | M2 | — | K[i] sur un anneau ou un type de nombres |
+| [`integer`](integer/README.fr.md) | M2 | — | ℤ, clos et exact |
+| [`modular`](modular/README.fr.md) | M2 | — | ℤ/nℤ et les corps premiers |
+| [`rational`](rational/README.fr.md) | M2 | — | ℚ, clos et exact |
+| [`real`](real/README.fr.md) | M2 | — | les réels calculables |
 
 ### Algèbre
 
-| Bibliothèque | Strate | Ce qu'elle apporte |
-|---|---|---|
-| [`algebra`](algebra/README.fr.md) | M1, générique | des structures par adhésion explicite |
-| [`polynomial`](polynomial/README.fr.md) | M3, générique | K[X] sur un anneau |
+| Bibliothèque | Strate | Alias | Ce qu'elle apporte |
+|---|---|---|---|
+| [`algebra`](algebra/README.fr.md) | M1, générique | — | des structures par adhésion explicite |
+| [`polynomial`](polynomial/README.fr.md) | M3, générique | — | K[X] sur un anneau |
 
 ### Algèbre linéaire
 
-| Bibliothèque | Strate | Ce qu'elle apporte |
-|---|---|---|
-| [`mdarray`](mdarray/README.fr.md) | substrat | tableaux multidimensionnels et notation indicielle |
-| [`linear`](linear/README.fr.md) | M3, générique | Kⁿ et les matrices sur un corps quelconque |
+| Bibliothèque | Strate | Alias | Ce qu'elle apporte |
+|---|---|---|---|
+| [`mdarray`](mdarray/README.fr.md) | substrat | — | tableaux multidimensionnels et notation indicielle |
+| [`linear`](linear/README.fr.md) | M3, générique | — | Kⁿ et les matrices sur un corps quelconque |
 
 ### Analyse
 
-| Bibliothèque | Strate | Ce qu'elle apporte |
-|---|---|---|
-| [`elementary`](elementary/README.fr.md) | M4 | des fonctions élémentaires correctement arrondies |
-| [`measure_theory`](measure_theory/README.fr.md) | M4, générique | des mesures sur la droite à masses exactes |
-| [`special`](special/README.fr.md) | M4 | des fonctions spéciales à bornes publiées |
+| Bibliothèque | Strate | Alias | Ce qu'elle apporte |
+|---|---|---|---|
+| [`elementary`](elementary/README.fr.md) | M4 | — | des fonctions élémentaires correctement arrondies |
+| [`measure_theory`](measure_theory/README.fr.md) | M4, générique | `meas` | des mesures sur la droite à masses exactes |
+| [`special`](special/README.fr.md) | M4 | — | des fonctions spéciales à bornes publiées |
 
 ### Probabilités
 
-| Bibliothèque | Strate | Ce qu'elle apporte |
-|---|---|---|
-| [`generators`](generators/README.fr.md) | substrat | les sources de bits aléatoires |
-| [`random`](random/README.fr.md) | M3 | des tirages de loi exacte |
-| [`probability`](probability/README.fr.md) | M5 | lois et variables aléatoires |
+| Bibliothèque | Strate | Alias | Ce qu'elle apporte |
+|---|---|---|---|
+| [`generators`](generators/README.fr.md) | substrat | — | les sources de bits aléatoires |
+| [`random`](random/README.fr.md) | M3 | `rnd` | des tirages de loi exacte |
+| [`probability`](probability/README.fr.md) | M5 | `proba` | lois et variables aléatoires |
 
 ### Métrologie
 
-| Bibliothèque | Strate | Ce qu'elle apporte |
-|---|---|---|
-| [`quantity`](quantity/README.fr.md) | P0, générique | grandeurs physiques |
+| Bibliothèque | Strate | Alias | Ce qu'elle apporte |
+|---|---|---|---|
+| [`quantity`](quantity/README.fr.md) | P0, générique | — | grandeurs physiques |
 
 ### Infrastructure
 
-| Bibliothèque | Strate | Ce qu'elle apporte |
-|---|---|---|
-| [`core`](core/README.fr.md) | — | ce sur quoi toutes les bibliothèques s'appuient |
-| [`version`](version/README.fr.md) | — | la version de C++ LEVER |
+| Bibliothèque | Strate | Alias | Ce qu'elle apporte |
+|---|---|---|---|
+| [`core`](core/README.fr.md) | — | — | ce sur quoi toutes les bibliothèques s'appuient |
+| [`version`](version/README.fr.md) | — | — | la version de C++ LEVER |
 <!-- index: end -->
 
 Une bibliothèque sans lien n'est pas encore documentée : ses en-têtes la décrivent en attendant

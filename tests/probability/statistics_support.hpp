@@ -17,7 +17,7 @@
 
 namespace lever::test::probability_statistics {
 
-namespace prob = lever::probability;
+namespace proba = lever::probability;
 namespace laws = lever::probability::laws;
 using lever::rational;
 using lever::generators::philox4x64;
@@ -43,8 +43,8 @@ template <class L>
 auto discrete_experiment(L law, std::int64_t first, std::int64_t last) {
     bool const lower_tail = first > law.support().lower();
     return [law, first, last, lower_tail](philox4x64 g, std::uint64_t n) {
-        prob::space omega;
-        prob::variable const X(omega, law);
+        proba::space omega;
+        proba::variable const X(omega, law);
         counts c(static_cast<std::size_t>(last - first) + 1 + (lower_tail ? 1 : 0), 0);
         for (std::uint64_t i = 0; i < n; ++i) {
             std::int64_t const k = X(g, lever::approximate);
@@ -77,7 +77,7 @@ std::vector<double> bins_of(L const& law, std::size_t m, std::vector<double>& bo
 template <class X>
 auto continuous_experiment(std::vector<double> bounds, X make) {
     return [bounds, make](philox4x64 g, std::uint64_t n) {
-        prob::space omega;
+        proba::space omega;
         auto const variable = make(omega);
         counts c(bounds.size() + 1, 0);
         for (std::uint64_t i = 0; i < n; ++i) {

@@ -15,7 +15,7 @@ int main() {
     auto const fit = [&s, &bounds](char const* name, auto const& law) {
         auto const probabilities = bins_of(law, 32, bounds);
         s.goodness_of_fit(name, probabilities, n,
-                          continuous_experiment(bounds, [law](prob::space& omega) { return prob::variable(omega, law); }));
+                          continuous_experiment(bounds, [law](proba::space& omega) { return proba::variable(omega, law); }));
     };
     fit("gamma(2.5, 2)", laws::gamma({.shape = 2.5, .rate = 2}));
     fit("gamma(0.3, 1), Γ(a + 1) U^(1/a)", laws::gamma({.shape = 0.3, .rate = 1}));

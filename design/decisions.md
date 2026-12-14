@@ -4647,3 +4647,55 @@ neither the matrices nor the polynomials. No criteria at all.
 a second physical library is written; the study found that units, spacetime and theories read one
 another in another library of physics).
 
+## S72 — When a library has a namespace of its own (2026-12-14, decided by the user)
+
+**Why.** Eight libraries have a namespace of their own (`lever::sets::interval`) and sixteen put
+their names in `lever::` (`lever::integer`, `lever::exp`); no rule said which, as one of the
+studies of S64 noted. The twenty-four cases followed one logic all the same.
+
+**Decided with the user**: that logic is the rule, and nothing changes in the code.
+
+| The names of the library are | Examples | They go |
+|---|---|---|
+| the mathematical notation itself | `integer`, `matrix`, `polynomial`, `exp` | in `lever::` |
+| common words, which would clash with others | `interval`, `open` (`sets`); `uniform`, `shuffle` (`random`); `measure`, `dirac` (`measure_theory`) | in its own namespace |
+| a catalogue | the laws (`probability::laws::normal`), the generators, the constants (`numbers::pi_v`) | in its own namespace |
+| the machinery of the substrate | `bigint::natural`, `fpa::two_sum` | in its own namespace |
+
+The namespace of a library bears its name. Set aside: a namespace for every library (the notation
+would go: `lever::elementary::exp(x)`, `lever::linear::matrix`); everything in `lever::` (`open`,
+`normal`, `uniform`, `measure` would clash among libraries and with the user's names).
+
+## S73 — The alias of a namespace: the earlier decisions taken over (2026-12-14, decided by the user)
+
+**Why.** An alias is written by the user (`namespace meas = lever::measure_theory;`); three were
+in use in the examples, the tests and the documentation, with no rule to choose one and nothing to
+keep them the same everywhere. A rule of formation was proposed first ("the first letters, three
+at least"); the user judged the question subtler, to be seen case by case, and sent back to the
+repository this one refounds, where it had been settled: a principle, five rules of formation and
+a table of some seventy aliases decided one by one, often with their reason (`quadr`, because
+`quad` is the quadruple precision; `optim`, because `opt` is an option; `meas`, because `mt`
+clashes with `std::mt19937`).
+
+**Decided with the user**: those decisions are taken over.
+
+1. **The principle.** One canonical alias for a namespace that is long, or that cannot be used as
+   it is: recommended, used in all the documentation, defined by the user and never by the
+   library — as `np` for NumPy. A short namespace is used under its own name (`sets`, `fpa`).
+2. **The formation**, as a guide and not as a mechanism: a name of one word gives a recognizable
+   truncation (`proba`); several words give their initials; if the result is a common word, a
+   frequent name of variable or another name of the library, a truncation of the words; it is
+   checked against the names of the library and the units; it is no fragment that already has a
+   meaning in programming (`str`, `ptr`, `num`, `idx`).
+3. **Each alias is decided with the user when its library is written**, preferring the
+   abbreviation that the field itself uses; the earlier table is the starting register, and an
+   alias in it may be reviewed at that moment (the general relativity: `grel` there, perhaps `gr`).
+4. **Declared once, checked by the CI**: `lever_add_library(… ALIAS meas …)`;
+   `ci/project/documentation.py` refuses another alias for the namespace of a library in the
+   documentation, the examples, the tests and the comments of the headers, an alias that is the
+   name of a library, and one alias declared by two libraries. The index of the documentation
+   shows it.
+5. Today: `meas` (`measure_theory`), `rnd` (`random`: `rand` and `random` are functions of C) and
+   `proba` (`probability`) — the examples and the tests wrote `prob`, a drift of the refoundation
+   from the alias decided earlier, corrected here.
+

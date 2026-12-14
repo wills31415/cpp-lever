@@ -14,20 +14,20 @@
 
 namespace {
 
-namespace prob = lever::probability;
+namespace proba = lever::probability;
 namespace laws = lever::probability::laws;
 namespace meas = lever::measure_theory;
 using lever::rational;
 using interval = lever::sets::interval<std::int64_t>;
 using exact_mass = meas::extended_nonnegative<rational>;
 
-static_assert(prob::discrete_law<laws::binomial<>>);
-static_assert(prob::discrete_law<laws::binomial<rational>>);
-static_assert(prob::exact_law<laws::binomial<rational>>);
-static_assert(prob::exact_law<laws::geometric<rational>>);
-static_assert(prob::exact_law<laws::bernoulli<rational>>);
-static_assert(prob::exact_law<laws::discrete_uniform<rational>>);
-static_assert(!prob::exact_law<laws::binomial<>>);
+static_assert(proba::discrete_law<laws::binomial<>>);
+static_assert(proba::discrete_law<laws::binomial<rational>>);
+static_assert(proba::exact_law<laws::binomial<rational>>);
+static_assert(proba::exact_law<laws::geometric<rational>>);
+static_assert(proba::exact_law<laws::bernoulli<rational>>);
+static_assert(proba::exact_law<laws::discrete_uniform<rational>>);
+static_assert(!proba::exact_law<laws::binomial<>>);
 static_assert(!meas::measure<laws::geometric<>>);
 // Whether a law is drawn exactly is whether X(g) compiles (S27).
 template <class L>
