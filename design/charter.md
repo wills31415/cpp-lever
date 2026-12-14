@@ -282,6 +282,12 @@ only.
    type brings its functions and its text, a structure its conformance suite. A notion that stands
    higher than its mathematics requires is only less reusable: it moves down when a lower library
    needs it.
+8. **A function applied to a type of another library lives with the function or with the type,
+   never elsewhere.** With the function, when it is written on what the type declares by a
+   protocol (its parts, its bounds, its elements): it then holds for every type that declares it,
+   those of the user included, and its library does not include the type's. With the type, when
+   its algorithm needs the representation of the type: the type then brings the function (item 7).
+   Never in a third library (item 6).
 
 ### 5.3 Symbolic level
 

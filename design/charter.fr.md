@@ -2,7 +2,7 @@
 
 > Traduction française de [`design/charter.md`](charter.md), qui est la source et fait référence.
 
-<!-- translation-of: design/charter.md sha256:9b7ab2d6f0e1 -->
+<!-- translation-of: design/charter.md sha256:a5aa617df74b -->
 
 Statut : charte confrontée à une recherche documentaire,
 décisions 1 à 30 tranchées avec l'utilisateur. À figer après le squelette vertical, qui doit
@@ -290,6 +290,12 @@ marque générique seules.
    vient avec lui : un type de nombres apporte ses fonctions et son écriture, une structure sa suite
    de conformité. Une notion placée plus haut que ses mathématiques ne l'exigent est seulement moins
    réutilisable : elle descend quand une bibliothèque plus basse en a besoin.
+8. **Une fonction appliquée au type d'une autre bibliothèque vit avec la fonction ou avec le type,
+   jamais ailleurs.** Avec la fonction, quand elle s'écrit sur ce que le type déclare par un
+   protocole (ses parties, ses bornes, ses éléments) : elle vaut alors pour tout type qui le
+   déclare, ceux de l'utilisateur compris, et sa bibliothèque n'inclut pas celle du type. Avec le
+   type, quand son algorithme a besoin de la représentation du type : le type apporte alors la
+   fonction (point 7). Jamais dans une troisième bibliothèque (point 6).
 
 ### 5.3 Niveau symbolique
 

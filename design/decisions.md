@@ -4500,3 +4500,40 @@ tries every notion: it guards against forgetting, not against a thin test. With 
 the rule "a generic library includes no concrete library" is, for genericity, an early warning;
 its other roles (the cost, the direction between two libraries) are the next lines of the review.
 
+## S68 — A function applied to a type of another library lives with the function or with the type (2026-12-14, decided by the user)
+
+**Why.** Last line of the review of S66: the rule "a generic library includes no concrete library"
+also fixes beforehand the direction between two libraries, and no written rule said where a
+function of one library applied to a type of another lives. The decisions had always gone the same
+way, case by case (S53, S60, S62):
+
+| A function on a type of another library | Where it lives | Why |
+|---|---|---|
+| `exp` of a complex number, of an enclosure | with the function (`elementary`) | written on the parts or the bounds, which the type declares by a protocol of `core` |
+| `exp` of an array, of a random variable | with the function (`elementary`) | one protocol (`lever_map`) for every family |
+| the draws of exact integers and fractions | with the function (`random`) | the protocol of exact numbers |
+| `exp` of a real number | with the type (`real`) | its algorithm computes on the balls of the real |
+| the decimal text of an integer | with the type (`integer`) | written on its words |
+
+**Decided with the user**: the rule enters the charter (§5.2, item 8). With the function, when it
+is written on what the type declares by a protocol: it then holds for every type that declares
+it, those of the user included, and its library does not include the type's. With the type, when
+its algorithm needs the representation of the type. Never in a third library (item 6).
+
+**What it decides.** The gamma function of a real number computes on the representation of the
+real: with `real` (whose budget is raised, or beside which a second library is created, when the
+cost says so); `special` never includes `real`. A fraction-free determinant over the integers is
+written on the operations of a ring: with `linear`, for every ring, those of the user included. A
+type of the user that declares the protocol of complex numbers receives every function of
+`elementary`.
+
+**Set aside.** Always with the type: `complex` (M2) would hold the exponential and the sine, whose
+algorithms are those of `elementary` (M4) — impossible without a copy. Always with the function:
+`elementary` would include `real`, and every user of `exp(double)` would pay 1 700 M instructions
+more.
+
+**Open.** Generic code that needs `exp` or `sqrt` on its number type: it cannot include
+`elementary`, a concrete library, and the functions have no name declared below it. It is where
+the rule on the includes of a generic library is too wide (S66: the charter says "no concrete
+*type*", the check refuses every header of a concrete library).
+
