@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/mdarray/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/mdarray/README.md sha256:d868e0227494 -->
+<!-- translation-of: docs/mdarray/README.md sha256:fac9ccdef2ed -->
 
 Niveau L2 (substrat). En-tête `<lever/mdarray.hpp>`, cible CMake `lever::mdarray`.
 Exemple : [`examples/mdarray/index_notation.cpp`](../../examples/mdarray/index_notation.cpp).
@@ -35,7 +35,7 @@ compilation ; des dynamiques lèvent `lever::shape_mismatch` (une comparaison pa
 famille qui déclare le protocole `lever::contiguous_row_major` de `<lever/core/shape.hpp>` — une
 `lever::matrix`, ou un type de l'utilisateur. Les étendues statiques sont gardées ; la vue écrit dans x
 sauf si x est const ; un temporaire est refusé (ses éléments meurent avec lui). Aucun en-tête au-delà
-de ceux des deux domaines.
+de ceux des deux bibliothèques.
 
 ```cpp
 lever::matrix<rational, 2, 2> a{{1, -2}, {-3, 4}};
@@ -123,7 +123,7 @@ disent ce qu'on veut. `lever::where(c, x, y)` choisit.
 ## Fonctions
 
 Les fonctions élémentaires et spéciales s'appliquent aux tableaux et à la notation indicielle avec les
-seuls en-têtes des domaines (`lever::exp(x)`, `lever::exp(x[i])`, voir [`elementary`](../elementary/README.fr.md)) :
+seuls en-têtes des bibliothèques (`lever::exp(x)`, `lever::exp(x[i])`, voir [`elementary`](../elementary/README.fr.md)) :
 toute famille de `mdarray` définit le protocole `lever_map` de `<lever/core/pointwise.hpp>` (S53) ;
 une fonction de l'utilisateur passe par `lever::vectorize(f)` : `soft[i] = f(x[i]) / lever::sum[j](f(x[j]))`.
 

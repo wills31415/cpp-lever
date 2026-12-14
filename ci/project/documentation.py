@@ -1,23 +1,31 @@
 #!/usr/bin/env python3
-"""Every domain has its documentation and an example (charter §4.9).
+"""Every library has its documentation and an example (charter §4.9).
 
     documentation.py [--root ROOT]
 
-A domain is a directory include/lever/<domain>/ with a CMakeLists.txt. It needs:
+A library is a directory include/lever/<library>/ with a CMakeLists.txt. It needs:
 
-- docs/<domain>/README.md, linked from docs/README.md;
-- docs/<domain>/README.fr.md, its French translation (a translation-of marker naming the English
+- docs/<library>/README.md, linked from docs/README.md;
+- docs/<library>/README.fr.md, its French translation (a translation-of marker naming the English
   file: ci/engine/translations.py reports it when it lags);
-- at least one example, examples/<domain>/<task>.cpp, built and run as a test.
+- at least one example, examples/<library>/<task>.cpp, built and run as a test.
 
 And the tour: the code block of README.md and README.fr.md after the marker <!-- examples/tour.cpp -->
 is, word for word, the block of examples/tour.cpp between `// tour: begin` and `// tour: end` (the
 example is built and run as a test: the README cannot show code that fails).
 
-docs/README.md and docs/README.fr.md are the index. A domain not documented yet is listed in
-ci/project/documentation_pending.txt; the check fails on a domain neither documented nor pending, on
-a pending domain that is complete (remove it from the list), and on a directory of docs/ or
-examples/ that names no domain.
+docs/README.md and docs/README.fr.md are the index. A library not documented yet is listed in
+ci/project/documentation_pending.txt; the check fails on a library neither documented nor pending, on
+a pending library that is complete (remove it from the list), and on a directory of docs/ or
+examples/ that names no library.
+
+And the index by domain (design/decisions.md S61): each library names its domain, lever_add_library(
+<name> DOMAIN <identifier> …), one of ci/project/domains.yml. The block of docs/README.md and of
+docs/README.fr.md between <!-- index: begin --> and <!-- index: end --> is written from these
+declarations: one table per domain, each library with its level, its stratum and the title of its
+page (the first line of docs/<library>/README.md, `# `<library>` — <what it gives>`).
+
+    documentation.py --write-index     writes the two blocks; without it, a block that differs fails
 """
 
 from __future__ import annotations
@@ -31,7 +39,7 @@ PENDING = Path("ci/project/documentation_pending.txt")
 MARKER = re.compile(r"<!--\s*translation-of:\s*(\S+)\s+sha256:[0-9a-f]+\s*-->")
 
 
-def domains(root: Path) -> list[str]:
+def libraries(root: Path) -> list[str]:
     base = root / "include" / "lever"
     return sorted(p.parent.name for p in base.glob("*/CMakeLists.txt"))
 
@@ -49,27 +57,27 @@ def translates(path: Path, source: str) -> bool:
     return bool(match) and match.group(1) == source
 
 
-def missing(root: Path, domain: str) -> list[str]:
-    """What the domain lacks, empty when complete."""
+def missing(root: Path, library: str) -> list[str]:
+    """What the library lacks, empty when complete."""
     lacks = []
-    readme = f"docs/{domain}/README.md"
+    readme = f"docs/{library}/README.md"
     if not (root / readme).is_file():
         lacks.append(readme)
     index = root / "docs" / "README.md"
-    if not index.is_file() or f"({domain}/README.md)" not in index.read_text(encoding="utf-8"):
-        lacks.append(f"a link to {domain}/README.md in docs/README.md")
-    french = root / "docs" / domain / "README.fr.md"
+    if not index.is_file() or f"({library}/README.md)" not in index.read_text(encoding="utf-8"):
+        lacks.append(f"a link to {library}/README.md in docs/README.md")
+    french = root / "docs" / library / "README.fr.md"
     if not translates(french, readme):
-        lacks.append(f"docs/{domain}/README.fr.md (translation-of: {readme})")
-    examples = root / "examples" / domain
+        lacks.append(f"docs/{library}/README.fr.md (translation-of: {readme})")
+    examples = root / "examples" / library
     if not (examples.is_dir() and any(examples.glob("*.cpp"))):
-        lacks.append(f"an example, examples/{domain}/<task>.cpp")
+        lacks.append(f"an example, examples/{library}/<task>.cpp")
     return lacks
 
 
 def check(root: Path) -> list[str]:
     errors = []
-    known = domains(root)
+    known = libraries(root)
     waiting = pending(root)
     for name in ("docs/README.md", "docs/README.fr.md"):
         if not (root / name).is_file():
@@ -78,18 +86,108 @@ def check(root: Path) -> list[str]:
         errors.append("docs/README.fr.md declares no translation-of: docs/README.md")
     for name in waiting:
         if name not in known:
-            errors.append(f"{PENDING}: {name} is no domain")
-    for domain in known:
-        lacks = missing(root, domain)
-        if lacks and domain not in waiting:
-            errors.append(f"domain {domain} lacks: " + "; ".join(lacks))
-        if not lacks and domain in waiting:
-            errors.append(f"domain {domain} is documented: remove it from {PENDING}")
+            errors.append(f"{PENDING}: {name} is no library")
+    for library in known:
+        lacks = missing(root, library)
+        if lacks and library not in waiting:
+            errors.append(f"library {library} lacks: " + "; ".join(lacks))
+        if not lacks and library in waiting:
+            errors.append(f"library {library} is documented: remove it from {PENDING}")
     for top in ("docs", "examples"):
         base = root / top
         for child in sorted(p for p in base.iterdir() if p.is_dir()) if base.is_dir() else []:
             if child.name not in known:
-                errors.append(f"{top}/{child.name}/ names no domain (include/lever/{child.name}/)")
+                errors.append(f"{top}/{child.name}/ names no library (include/lever/{child.name}/)")
+    return errors
+
+
+DOMAINS = Path("ci/project/domains.yml")
+INDEX_BEGIN, INDEX_END = "<!-- index: begin -->", "<!-- index: end -->"
+STRATA = ["none", "substrate"] + [f"M{i}" for i in range(8)] + [f"P{i}" for i in range(4)]
+INDEX_WORDS = {False: ("Library", "Level, stratum", "What it gives", "substrate", "README.md"),
+               True: ("Bibliothèque", "Niveau, strate", "Ce qu'elle apporte", "substrat", "README.fr.md")}
+
+
+def domains(root: Path) -> list[tuple[str, str, str]]:
+    """The declared domains, in order: (identifier, English title, French title)."""
+    path = root / DOMAINS
+    found = []
+    for line in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
+        line = line.split("#", 1)[0].strip()
+        if line:
+            identifier, _, titles = line.partition(":")
+            english, _, french = titles.partition("|")
+            found.append((identifier.strip(), english.strip(), french.strip()))
+    return found
+
+
+def declared(root: Path, library: str) -> dict[str, str]:
+    """The DOMAIN, LEVEL and STRATUM of a library, from its lever_add_library(…)."""
+    path = root / "include" / "lever" / library / "CMakeLists.txt"
+    call = re.search(rf"lever_add_library\(\s*{re.escape(library)}\b([^)]*)\)", path.read_text(encoding="utf-8"))
+    words = call.group(1).split() if call else []
+    return {key.lower(): words[i + 1] for i, key in enumerate(words[:-1]) if key in ("DOMAIN", "LEVEL", "STRATUM")}
+
+
+def title(root: Path, library: str, french: bool) -> str | None:
+    """What the page of a library says it gives: its first heading, `# `<library>` — <what it gives>`."""
+    path = root / "docs" / library / INDEX_WORDS[french][4]
+    for line in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
+        match = re.fullmatch(rf"# `{re.escape(library)}` — (.+)", line.strip())
+        if match:
+            return match.group(1)
+    return None
+
+
+def index(root: Path, french: bool) -> tuple[list[str], list[str]]:
+    """The index by domain, as lines, and what prevents writing it."""
+    name, coordinates, gives, substrate, readme = INDEX_WORDS[french]
+    known, errors, by_domain = dict.fromkeys(d[0] for d in domains(root)), [], {}
+    for library in libraries(root):
+        data = declared(root, library)
+        if data.get("domain") not in known:
+            errors.append(f"library {library}: DOMAIN {data.get('domain', '(none)')} is not a domain of {DOMAINS}")
+            continue
+        by_domain.setdefault(data["domain"], []).append((library, data))
+    lines = []
+    for identifier, english, french_title in domains(root):
+        rows = sorted(by_domain.get(identifier, []), key=lambda r: (STRATA.index(r[1].get("stratum", "none")), r[0]))
+        if not rows:
+            continue
+        lines += [f"### {french_title if french else english}", "", f"| {name} | {coordinates} | {gives} |", "|---|---|---|"]
+        for library, data in rows:
+            stratum = {"none": "", "substrate": f", {substrate}"}.get(data.get("stratum", "none"), f", {data.get('stratum')}")
+            what = title(root, library, french)
+            documented = (root / "docs" / library / readme).is_file()
+            if documented and what is None:
+                errors.append(f"docs/{library}/{readme}: the first heading must be `# `{library}` — <what it gives>`")
+            link = f"[`{library}`]({library}/{readme})" if documented else f"`{library}`"
+            lines.append(f"| {link} | {data.get('level', '')}{stratum} | {what or '—'} |")
+        lines.append("")
+    return lines[:-1] if lines else lines, errors
+
+
+def index_errors(root: Path, write: bool = False) -> list[str]:
+    """The index blocks of docs/README.md and docs/README.fr.md against the declarations (or writes them)."""
+    errors = []
+    for french, name in ((False, "docs/README.md"), (True, "docs/README.fr.md")):
+        path = root / name
+        if not path.is_file():
+            continue                                   # reported by check()
+        expected, problems = index(root, french)
+        errors += [problem for problem in problems if problem not in errors]   # a declaration: reported once
+        text = path.read_text(encoding="utf-8").splitlines()
+        if INDEX_BEGIN not in text or INDEX_END not in text or text.index(INDEX_BEGIN) > text.index(INDEX_END):
+            errors.append(f"{name}: the markers {INDEX_BEGIN} and {INDEX_END} around the index are missing")
+            continue
+        begin, end = text.index(INDEX_BEGIN), text.index(INDEX_END)
+        if text[begin + 1:end] == expected:
+            continue
+        if write and not problems:
+            path.write_text("\n".join(text[:begin + 1] + expected + text[end:]) + "\n", encoding="utf-8")
+        else:
+            errors.append(f"{name}: the index differs from the libraries' declarations "
+                          f"(run ci/project/documentation.py --write-index)")
     return errors
 
 
@@ -130,12 +228,14 @@ def tour_errors(root: Path) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+    parser.add_argument("--write-index", action="store_true", help="write the index by domain of docs/README*.md")
     args = parser.parse_args(argv)
-    errors = check(args.root) + tour_errors(args.root)
-    known, waiting = domains(args.root), pending(args.root)
+    written = index_errors(args.root, write=True) if args.write_index else []
+    errors = check(args.root) + tour_errors(args.root) + (written if args.write_index else index_errors(args.root))
+    known, waiting = libraries(args.root), pending(args.root)
     for error in errors:
         print(f"::error title=Documentation::{error}")
-    print(f"Domains documented: {len(known) - len(waiting)} of {len(known)}"
+    print(f"Libraries documented: {len(known) - len(waiting)} of {len(known)}"
           + (f"; pending: {', '.join(waiting)}" if waiting else ""))
     return 1 if errors else 0
 

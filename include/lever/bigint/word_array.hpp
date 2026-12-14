@@ -1,6 +1,6 @@
 // lever::bigint::word_array: the storage of the big integers, a growable array of 64-bit words, usable
 // in constant evaluation (C++20 allocates there: new[] and delete[] within one evaluation). It
-// replaces std::vector, whose header cost the domains built on big integers about 770 M instructions
+// replaces std::vector, whose header cost the libraries built on big integers about 770 M instructions
 // of compile time under GCC, half of `rational` (design/decisions.md S27): what the big integers use
 // of a vector, nothing more.
 //

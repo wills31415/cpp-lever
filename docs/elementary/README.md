@@ -30,7 +30,7 @@ Each function applied pointwise to any family that defines the protocol `lever_m
 `<lever/core/pointwise.hpp>` (design/decisions.md S53) — an array, a view, an expression or the index
 notation of [`mdarray`](../mdarray/README.md), evaluated in the one loop of the statement (S35); a
 random variable of [`probability`](../probability/README.md) (S48); a type of the user. With the headers
-of the two domains, in any order, and no other:
+of the two libraries, in any order, and no other:
 
 ```cpp
 a = lever::exp(x);    ≡    a[i] = lever::exp(x[i]);    ≡    a[i] = lever::exp(x)[i];
@@ -45,16 +45,16 @@ found by argument-dependent lookup, and receives every function at once.
 
 - On enclosures (`<lever/elementary/certified.hpp>`, in `<lever/elementary.hpp>`): the same functions
   on any type of the protocol of enclosures (`<lever/core/enclosure.hpp>`, S53; `lever::certified<F>`
-  declares it), enclosures rounded outward, with the headers of the two domains in any order. The
+  declares it), enclosures rounded outward, with the headers of the two libraries in any order. The
   result is built through the type's own access, never from a user's bounds (S14).
 - On real numbers: the same functions come with [`real`](../real/README.md) itself (`<lever/real.hpp>`,
   S53): their kernels compute on its balls and need nothing of `elementary`.
-- The named constants (`lever::numbers::pi_v<T>`…) are the domain [`numbers`](../numbers/README.md),
+- The named constants (`lever::numbers::pi_v<T>`…) are the library [`numbers`](../numbers/README.md),
   `<lever/numbers.hpp>`, included by `<lever/elementary.hpp>`: each type of numbers brings its value
   (S53).
 - On complex numbers over double (`<lever/elementary/complex.hpp>`, in `<lever/elementary.hpp>`): any
   type of the protocol of complex numbers (`<lever/core/complex_number.hpp>`, S53) — `lever::complex<double>`
-  declares it, `std::complex` does not —, with the headers of the two domains in any order: `arg(z)`
+  declares it, `std::complex` does not —, with the headers of the two libraries in any order: `arg(z)`
   correctly rounded (atan2), `abs(z)` correctly rounded (S57: an exact sum of squares, the midpoints
   compared exactly when the fast phase does not decide; a Pythagorean hypotenuse that is a midpoint goes
   to even), and `exp`, `log`, `sqrt`, the trigonometric and hyperbolic functions and their inverses (`sin` …

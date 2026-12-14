@@ -15,9 +15,9 @@
 // the C standard. Qualify the calls (lever::exp): with `using namespace lever`, exp(2.0) is
 // ambiguous with ::exp of <math.h>, which is not correctly rounded. Design: design/decisions.md S13.
 // On families — arrays, random variables, a type of the user that defines the protocol lever_map of
-// <lever/core/pointwise.hpp> — pointwise, with the headers of the two domains (S53).
+// <lever/core/pointwise.hpp> — pointwise, with the headers of the two libraries (S53).
 // On enclosures (certified numbers: the protocol of <lever/core/enclosure.hpp>) and complex numbers
-// (<lever/core/complex_number.hpp>), with the headers of the two domains (S53); on real numbers:
+// (<lever/core/complex_number.hpp>), with the headers of the two libraries (S53); on real numbers:
 // with <lever/real.hpp> itself (S17, S53). The named constants (lever::numbers::pi_v…): <lever/numbers.hpp>,
 // included here (S53).
 #pragma once

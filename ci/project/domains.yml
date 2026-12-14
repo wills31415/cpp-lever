@@ -1,0 +1,18 @@
+# The domains of the library (design/decisions.md S61): the fields of mathematics and of physics that
+# classify its libraries. A domain classifies and documents; no rule of inclusion bears on it. One
+# line per domain, in the order of the documentation's index:
+#
+#     <identifier>: <English title> | <French title>
+#
+# A library names its domain where it is built, lever_add_library(<name> DOMAIN <identifier> …);
+# ci/project/documentation.py refuses a domain that is not listed here and writes the index of
+# docs/README.md and docs/README.fr.md from this file. Format: flat `key: value` lines and `#`
+# comments (a YAML subset, parsed without a YAML library).
+foundations: Foundations | Fondements
+numbers: Numbers | Nombres
+algebra: Algebra | Algèbre
+linear_algebra: Linear algebra | Algèbre linéaire
+analysis: Analysis | Analyse
+probability: Probability | Probabilités
+metrology: Metrology | Métrologie
+infrastructure: Infrastructure | Infrastructure

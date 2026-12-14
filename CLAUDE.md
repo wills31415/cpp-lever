@@ -14,7 +14,7 @@ decision follows it. `design/charter.fr.md` is its French translation.
   messages, PR titles and bodies. French is only the first translation of the documentation.
   Conversation with the user: French.
 - Names: namespace `lever`; includes `<lever/…>` (path follows the namespace); CMake package
-  `find_package(lever)`, targets `lever::<domain>` and `lever::lever`; macros `LEVER_…`. In prose,
+  `find_package(lever)`, targets `lever::<library>` and `lever::lever`; macros `LEVER_…`. In prose,
   always **LEVER** (an acronym), **C++ LEVER** in titles, never "Lever".
 
 ## Rules
@@ -39,12 +39,12 @@ decision follows it. `design/charter.fr.md` is its French translation.
 
 ## Documentation and examples (charter §4.9)
 
-- `docs/<domain>/README.md` (English) and `README.fr.md` (its translation, stamped with
+- `docs/<library>/README.md` (English) and `README.fr.md` (its translation, stamped with
   `ci/engine/translations.py stamp`), linked from `docs/README.md`; at least one example,
-  `examples/<domain>/<task>.cpp`, built and run as a test (it returns nonzero when a result differs).
-  `ci/project/documentation.py` checks it; undocumented domains wait in
+  `examples/<library>/<task>.cpp`, built and run as a test (it returns nonzero when a result differs).
+  `ci/project/documentation.py` checks it; undocumented libraries wait in
   `ci/project/documentation_pending.txt`.
-- A pull request that changes what a domain offers updates its documentation and examples.
+- A pull request that changes what a library offers updates its documentation and examples.
 
 ## Circuit (charter §7.2)
 

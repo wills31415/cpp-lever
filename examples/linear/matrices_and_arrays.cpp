@@ -1,6 +1,6 @@
 // Matrices and arrays together (docs/linear/README.md, design/decisions.md S51): a matrix read from an
 // array, and the entries of a matrix seen as an array, without copy, for the pointwise operations —
-// with the headers of the two domains only. Built and run as the test
+// with the headers of the two libraries only. Built and run as the test
 // example.linear.matrices_and_arrays; it returns nonzero if a result differs.
 
 #include <lever/linear.hpp>

@@ -1,4 +1,4 @@
-// The domain header is usable on its own and under the default options.
+// The library's header is usable on its own and under the default options.
 #include <lever/core.hpp>
 
 #include "../support/check.hpp"

@@ -2,7 +2,7 @@
 
 > Traduction française de [`README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: README.md sha256:43bfda52fd45 -->
+<!-- translation-of: README.md sha256:136f0541939c -->
 
 **Library for Exact, Verified and Elegant Reasoning** — une bibliothèque C++23 de mathématiques et
 de physique, bâtie sur les mathématiques d'abord et la physique en dernier.
@@ -61,13 +61,15 @@ d'options que la CI couvre, en évaluation constante aussi.
 
 ## Organisation
 
-La bibliothèque est un ensemble de **domaines**, chacun un dossier de `include/lever/` avec sa cible
-CMake `lever::<domaine>`. Chaque domaine a deux coordonnées : un **niveau technique** (L0 noyau à L5
-physique : la nature de son code) et une **strate de contenu** (M0 logique et ensembles à M7, puis P0
-à P3 pour la physique : la place de sa notion dans l'ordre des mathématiques). Un domaine n'inclut
-que des strates plus basses, vérifié à chaque pull request ; deux domaines qui travaillent ensemble
-partagent un protocole défini en dessous des deux, jamais un en-tête à inclure à la main. Le détail,
-et le tableau des domaines, sont dans [`docs/README.fr.md`](docs/README.fr.md#niveaux-et-strates).
+LEVER est un ensemble de **bibliothèques**, chacune un dossier de `include/lever/` avec sa cible
+CMake `lever::<bibliothèque>`, classées par **domaine** (un champ des mathématiques ou de la
+physique : nombres, algèbre linéaire, probabilités…). Chaque bibliothèque a deux coordonnées : un
+**niveau technique** (L0 noyau à L5 physique : la nature de son code) et une **strate de contenu**
+(M0 logique et ensembles à M7, puis P0 à P3 pour la physique : la place de ses notions dans l'ordre
+des mathématiques). Une bibliothèque n'inclut que des strates plus basses, vérifié à chaque pull
+request ; deux bibliothèques qui travaillent ensemble partagent un protocole défini en dessous des
+deux, jamais un en-tête à inclure à la main. Le détail, et les bibliothèques par domaine, sont dans
+[`docs/README.fr.md`](docs/README.fr.md#niveaux-et-strates).
 
 ## Utilisation
 
@@ -75,8 +77,8 @@ C++23, en-têtes seulement, CMake :
 
 ```cmake
 find_package(lever REQUIRED)
-target_link_libraries(app PRIVATE lever::lever)      # tous les domaines
-target_link_libraries(app PRIVATE lever::rational)   # ou un domaine et ce qu'il demande
+target_link_libraries(app PRIVATE lever::lever)      # toutes les bibliothèques
+target_link_libraries(app PRIVATE lever::rational)   # ou une bibliothèque et ce qu'elle demande
 ```
 
 Vérifiée sous Linux (x86-64 et arm64) avec GCC 14 et 16 et Clang 18 et 23, sous macOS avec Apple
@@ -99,7 +101,7 @@ pour atteindre la meilleure conception.
 
 ## Documentation
 
-[`docs/`](docs/README.fr.md), un dossier par domaine, chacun avec sa traduction française ; des
+[`docs/`](docs/README.fr.md), un dossier par bibliothèque, chacun avec sa traduction française ; des
 exemples dans [`examples/`](examples). En anglais : [`README.md`](README.md).
 
 ## Licence

@@ -11,7 +11,7 @@
 //   shuffle(sequence, g)          a uniform permutation in place
 //
 // Draws over exact numbers — lever::integer, lever::rational, every type of the protocols of
-// <lever/core/exact_number.hpp> — with the headers of the two domains, in any order (S60):
+// <lever/core/exact_number.hpp> — with the headers of the two libraries, in any order (S60):
 // uniform_below(n, g) and uniform_int(a, b, g) for an unbounded integer, bernoulli_trial(p, g) for an
 // exact fraction.
 //

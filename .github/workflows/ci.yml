@@ -65,7 +65,7 @@ jobs:
         # A translation lagging behind its source is reported, never blocking (charter §0).
         run: python3 ci/engine/translations.py check
       - name: Documentation and examples
-        # Every domain has its documentation, its French translation and an example (charter §4.9).
+        # Every library has its documentation, its French translation and an example (charter §4.9).
         run: python3 ci/project/documentation.py
       - name: Circuit rules
         # One kind label, a changelog fragment, one PR at a time, branch up to date (charter §7.2).

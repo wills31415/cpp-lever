@@ -1,3 +1,3 @@
 # Integers (L3 Realizations, M2 Numbers): lever::integer, ℤ closed and exact, on the big integers of
 # the substrate; opts in to the commutative rings of algebra (a lower stratum: no DEPENDS).
-lever_add_library(integer LEVEL L3 STRATUM M2)
+lever_add_library(integer DOMAIN numbers LEVEL L3 STRATUM M2)

@@ -1,5 +1,5 @@
 # Tests: one executable per file, named after its path (tests/core/contract_observe.cpp ->
-# core.contract_observe). Every tests/<domain>/*.cpp is a test on its own: adding one touches no
+# core.contract_observe). Every tests/<library>/*.cpp is a test on its own: adding one touches no
 # build file. Only tests that need options are declared, before the automatic registration:
 #
 #     lever_add_test(<path> [NAME <name>] [SEMANTIC <semantic>] [DEFINITIONS <definition>...]
@@ -46,13 +46,13 @@ endfunction()
 # -fno-trapping-math nor -ffp-contract=fast (no macro that <lever/core/floating.hpp> could refuse);
 # the protected regions of the fpa, elementary, certified, special, real and complex headers keep their results exact (or
 # within their published bounds) under them
-# (<lever/fpa/environment.hpp>). Every test of the domains listed here is therefore built a second
+# (<lever/fpa/environment.hpp>). Every test of the libraries listed here is therefore built a second
 # time with these options, as <name>.undetectable_options (label floating-options), and must pass.
 # GCC announces the same options by macros and is refused at compile time instead; MSVC has no
 # such options besides /fp:fast, refused too.
 set(LEVER_UNDETECTABLE_OPTIONS -fassociative-math -freciprocal-math -fno-signed-zeros -fno-trapping-math
     -ffp-contract=fast)
-set(LEVER_UNDETECTABLE_OPTIONS_DOMAINS fpa elementary certified special real probability complex)
+set(LEVER_UNDETECTABLE_OPTIONS_LIBRARIES fpa elementary certified special real probability complex)
 option(LEVER_UNDETECTABLE_OPTIONS_TESTS "Build the tests of charter 4.1 under Clang's undetectable options" ON)
 set(lever_undetectable_options_variant FALSE)
 if(LEVER_UNDETECTABLE_OPTIONS_TESTS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT MSVC)
@@ -73,8 +73,8 @@ function(lever_add_test path)
         string(REPLACE "/" "." name ${name})
     endif()
     set(targets ${name})
-    string(REGEX MATCH "^[^/]+" domain ${path})
-    if(lever_undetectable_options_variant AND domain IN_LIST LEVER_UNDETECTABLE_OPTIONS_DOMAINS)
+    string(REGEX MATCH "^[^/]+" library ${path})
+    if(lever_undetectable_options_variant AND library IN_LIST LEVER_UNDETECTABLE_OPTIONS_LIBRARIES)
         list(APPEND targets ${name}.undetectable_options)
     endif()
     foreach(target IN LISTS targets)
@@ -304,13 +304,13 @@ else()
 endif()
 # The refusal is checked through core's header, and through fpa's, elementary's, certified's,
 # special's, real's and probability's, which must include it.
-foreach(domain core fpa elementary certified special real probability)
+foreach(library core fpa elementary certified special real probability)
     foreach(case IN LISTS cases)
         string(REGEX MATCH "^([a-z_]+):(.*)$" _ "${case}")
         separate_arguments(options NATIVE_COMMAND "${CMAKE_MATCH_2}")
         # The refusal must name the first option of the case, not merely any refused option.
         list(GET options 0 refused)
-        lever_add_compile_fail_test(${domain}.floating_refused.${CMAKE_MATCH_1} ${domain}/floating_refused.cpp
+        lever_add_compile_fail_test(${library}.floating_refused.${CMAKE_MATCH_1} ${library}/floating_refused.cpp
                                     OPTIONS ${options} EXPECT "C\\+\\+ LEVER refuses ${refused}"
                                     LABEL floating-options)
     endforeach()
@@ -376,8 +376,8 @@ foreach(source IN LISTS sources)
     endif()
 endforeach()
 
-# Examples (docs/): examples/<domain>/<task>.cpp, each built and run as the test
-# example.<domain>.<task>, selected by the include graph like a test (ci/adapters/cpp/select_tests.py).
+# Examples (docs/): examples/<library>/<task>.cpp, each built and run as the test
+# example.<library>.<task>, selected by the include graph like a test (ci/adapters/cpp/select_tests.py).
 # An example checks what it shows and returns nonzero when a result differs.
 file(GLOB_RECURSE lever_examples RELATIVE ${PROJECT_SOURCE_DIR} CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/examples/*.cpp)
 foreach(path IN LISTS lever_examples)

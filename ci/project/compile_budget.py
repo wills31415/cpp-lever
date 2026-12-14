@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Compile-time budget per technical level (charter §4.3, §7.3), measured in instructions.
 
-    compile_budget.py --domains <build>/lever-domains.json [--budgets ci/project/compile_budget.yml]
+    compile_budget.py --libraries <build>/lever-libraries.json [--budgets ci/project/compile_budget.yml]
                       [--cxx g++] [--root .] [--toolchain gcc --version 14]
 
-One probe unit per domain, `#include <lever/<domain>.hpp>`, and a baseline probe that includes
+One probe unit per library, `#include <lever/<library>.hpp>`, and a baseline probe that includes
 nothing from LEVER. Each probe is compiled with `<cxx> -std=c++23 -fsyntax-only` under
 `valgrind --tool=callgrind --trace-children=yes`: the instruction count is exact, identical from
 run to run for the same paths and environment (a time or a hardware counter would vary); the
@@ -12,7 +12,7 @@ probes are written in `<build>/compile-budget/` and compiled in a fixed environm
 prints one `Collected` line per process (the driver and the compiler proper); the count of a probe
 is their sum.
 
-Blocking: a domain whose probe exceeds the budget of its level, or whose level has no budget, and a
+Blocking: a library whose probe exceeds the budget of its level, or whose level has no budget, and a
 measuring configuration (toolchain, version, architecture) other than the one the budgets were
 declared for. The table of all probes and the library's own cost (probe minus baseline) are
 printed and appended to $GITHUB_STEP_SUMMARY when it is set.
@@ -49,7 +49,7 @@ class Budgets:
 
 @dataclass(frozen=True)
 class Probe:
-    name: str                         # domain name, or BASELINE
+    name: str                         # library name, or BASELINE
     level: str                        # "" for the baseline
     count: int
 
@@ -99,7 +99,7 @@ def configuration_mismatch(budgets: Budgets, actual: dict[str, str]) -> list[str
 
 
 def over_budget(probes: list[Probe], budgets: Budgets) -> list[str]:
-    """One message per domain probe above the budget of its level, or with no budget declared."""
+    """One message per library probe above the budget of its level, or with no budget declared."""
     found = []
     for probe in probes:
         if not probe.level:
@@ -140,7 +140,7 @@ def measure(cxx: str, source: Path, include_dirs: list[Path]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--domains", type=Path, required=True, help="lever-domains.json written by CMake")
+    parser.add_argument("--libraries", type=Path, required=True, help="lever-libraries.json written by CMake")
     parser.add_argument("--budgets", type=Path, default=Path(__file__).with_name("compile_budget.yml"))
     parser.add_argument("--cxx", default=os.environ.get("CXX", "g++"), help="compiler (default: $CXX)")
     parser.add_argument("--root", type=Path, default=Path("."), help="repository root")
@@ -162,16 +162,16 @@ def main(argv: list[str] | None = None) -> int:
     if unchecked:
         print(f"Note: {', '.join(unchecked)} not given; the configuration is not checked against the budgets.")
 
-    data = json.loads(args.domains.read_text(encoding="utf-8"))
+    data = json.loads(args.libraries.read_text(encoding="utf-8"))
     include_dirs = [(args.root / "include").resolve()]
     if data.get("generated"):
-        include_dirs.append((args.domains.parent / data["generated"]).resolve())
+        include_dirs.append((args.libraries.parent / data["generated"]).resolve())
     units = [(BASELINE, "", "int main() {}\n")]
     units += [(d["name"], d["level"], f"#include <lever/{d['name']}.hpp>\nint main() {{}}\n")
-              for d in sorted(data["domains"], key=lambda d: d["name"])]
+              for d in sorted(data["libraries"], key=lambda d: d["name"])]
 
     probes = []
-    directory = args.domains.parent.resolve() / "compile-budget"     # fixed path, in the build tree
+    directory = args.libraries.parent.resolve() / "compile-budget"     # fixed path, in the build tree
     directory.mkdir(exist_ok=True)
     for name, level, text in units:
         source = directory / f"probe_{name.strip('()')}.cpp"
@@ -188,7 +188,7 @@ def main(argv: list[str] | None = None) -> int:
     rows = table(probes, budgets)
     header = ("Probe", "Level", "Instructions", "Library cost", "Budget", "Use")
     print(f"Compile budget ({args.cxx} {' '.join(FLAGS)}): {len(failures)} failure(s), "
-          f"{len(probes) - 1} domain probe(s).")
+          f"{len(probes) - 1} library probe(s).")
     widths = [max(len(row[i]) for row in [header, *rows]) for i in range(len(header))]
     for row in [header, *rows]:
         print("  " + "  ".join(cell.rjust(width) if i >= 2 else cell.ljust(width)

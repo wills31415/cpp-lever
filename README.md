@@ -56,12 +56,13 @@ constant evaluation too.
 
 ## Organisation
 
-The library is a set of **domains**, each a folder of `include/lever/` with its CMake target
-`lever::<domain>`. Each domain has two coordinates: a **technical level** (L0 core to L5 physics:
-what kind of code it is) and a **content stratum** (M0 logic and sets to M7, then P0 to P3 for
-physics: where its notion stands in the order of mathematics). A domain includes only lower strata,
-checked on every pull request; two domains that work together share a protocol defined below both,
-never a header to include by hand. The details, and the table of the domains, are in
+LEVER is a set of **libraries**, each a folder of `include/lever/` with its CMake target
+`lever::<library>`, classified by **domain** (a field of mathematics or of physics: numbers, linear
+algebra, probability…). Each library has two coordinates: a **technical level** (L0 core to L5
+physics: what kind of code it is) and a **content stratum** (M0 logic and sets to M7, then P0 to P3
+for physics: where its notions stand in the order of mathematics). A library includes only lower
+strata, checked on every pull request; two libraries that work together share a protocol defined
+below both, never a header to include by hand. The details, and the libraries by domain, are in
 [`docs/README.md`](docs/README.md#levels-and-strata).
 
 ## Using it
@@ -70,8 +71,8 @@ C++23, headers only, CMake:
 
 ```cmake
 find_package(lever REQUIRED)
-target_link_libraries(app PRIVATE lever::lever)      # every domain
-target_link_libraries(app PRIVATE lever::rational)   # or one domain and what it needs
+target_link_libraries(app PRIVATE lever::lever)      # every library
+target_link_libraries(app PRIVATE lever::rational)   # or one library and what it needs
 ```
 
 Verified on Linux (x86-64 and arm64) with GCC 14 and 16 and Clang 18 and 23, on macOS with Apple
@@ -94,7 +95,7 @@ reach the best design.
 
 ## Documentation
 
-[`docs/`](docs/README.md), one folder per domain, each with its French translation; examples in
+[`docs/`](docs/README.md), one folder per library, each with its French translation; examples in
 [`examples/`](examples). In French: [`README.fr.md`](README.fr.md).
 
 ## Licence

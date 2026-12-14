@@ -28,7 +28,7 @@
 //
 // For every type of the protocol of complex numbers over double (<lever/core/complex_number.hpp>:
 // lever::complex<double> declares it), without including it: part of <lever/elementary.hpp>, and
-// lever::exp(z, lever::approximate) works with the headers of the two domains, in any order (S53).
+// lever::exp(z, lever::approximate) works with the headers of the two libraries, in any order (S53).
 #pragma once
 
 #include <lever/core/approximate.hpp>

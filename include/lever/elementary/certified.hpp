@@ -30,7 +30,7 @@
 //
 // For every type of the protocol of enclosures (<lever/core/enclosure.hpp>: lever::certified<F>
 // declares it), without including it: part of <lever/elementary.hpp>, and lever::exp(x) works with the
-// headers of the two domains, in any order (S53).
+// headers of the two libraries, in any order (S53).
 #pragma once
 
 #include <lever/core/enclosure.hpp>

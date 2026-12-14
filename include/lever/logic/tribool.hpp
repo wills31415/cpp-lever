@@ -11,7 +11,7 @@
 // verdict of a question decided by a rigorous computation, so true is proven, false is refuted (the
 // computation is the witness), and undecided is undecided at the precision of the computation;
 // "probable" never arises from it. The four-outcome verdict of identities (charter §1) will join
-// this domain, with the conversion from tribool (design/decisions.md S14).
+// this library, with the conversion from tribool (design/decisions.md S14).
 //
 // Connectives of the strong three-valued logic of Kleene (Kleene, Introduction to
 // Metamathematics, 1952, §64): false ∧ undecided = false, true ∨ undecided = true,

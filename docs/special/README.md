@@ -45,7 +45,7 @@ computes it, and the tagged code does not change.
 Each function applied pointwise to any family that defines the protocol `lever_map` of
 `<lever/core/pointwise.hpp>` (design/decisions.md S53) — an array, an expression or the index notation
 of [`mdarray`](../mdarray/README.md) — with the tag as on numbers: `lever::erfc(x, lever::approximate)`,
-`r[i] = lever::gamma_p(a[i], x[i], lever::approximate)` (S35). With the headers of the two domains, in
+`r[i] = lever::gamma_p(a[i], x[i], lever::approximate)` (S35). With the headers of the two libraries, in
 any order. The functors are marked approximate: a random variable refuses them (its evaluation asks for
 the reference, S48).
 

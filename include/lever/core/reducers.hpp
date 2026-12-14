@@ -7,7 +7,7 @@
 //     auto m = lever::max(x, lever::certified<double>(0));   // of two certified numbers (certified)
 //
 // One object per name for the whole library: a name of namespace lever cannot be both an object and
-// a function, so the meanings come from the domains, each through a hook found by argument-dependent
+// a function, so the meanings come from the libraries, each through a hook found by argument-dependent
 // lookup in namespace lever::detail::reducers:
 //
 //     lever_reduce(Kind, arguments…)        what lever::sum(arguments…) means for those arguments
@@ -16,7 +16,7 @@
 // A hook that refuses returns lever::detail::reducers::refusal<Why>, Why a type that names the rule:
 // the object's overload is then deleted with Why among its template arguments, so the message names
 // the rule (printed by GCC and Clang with the deleted candidate) and the traits say it
-// (`requires { lever::sum(a > 0); }` is false). Without a domain that gives a meaning, a call matches
+// (`requires { lever::sum(a > 0); }` is false). Without a library that gives a meaning, a call matches
 // nothing.
 //
 // The objects are not found by argument-dependent lookup: write lever::min (or a using-declaration),

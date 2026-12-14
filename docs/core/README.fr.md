@@ -1,8 +1,8 @@
-# `core` — ce sur quoi tous les domaines s'appuient
+# `core` — ce sur quoi toutes les bibliothèques s'appuient
 
 > Traduction française de [`docs/core/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/core/README.md sha256:91f7e4182729 -->
+<!-- translation-of: docs/core/README.md sha256:0cb54cf7800c -->
 
 Niveau L0 (hors strates). En-tête `<lever/core.hpp>`, cible CMake `lever::core`.
 Exemple : [`examples/core/contracts.cpp`](../../examples/core/contracts.cpp).
@@ -117,7 +117,7 @@ l'exécution ne s'accordent pas : `a + b` de tableaux, le produit de matrices (c
 `lever::contiguous_row_major<T>`, le protocole des familles rangées ligne par ligne (S51) : un type qui
 déclare `static constexpr bool lever_row_major = true;` et offre `rank()`, `static_extent(r)`,
 `extent(r)` et `data()` est vu comme un tableau sans copie par `lever::as_mdarray` — `lever::matrix`
-le déclare. Le protocole vit ici, sous les deux domaines, pour qu'aucun n'inclue l'autre et qu'aucun
+le déclare. Le protocole vit ici, sous les deux bibliothèques, pour qu'aucune n'inclue l'autre et qu'aucun
 en-tête de pont ne soit nécessaire.
 
 ## Réducteurs — `<lever/core/reducers.hpp>`
@@ -125,7 +125,7 @@ en-tête de pont ne soit nécessaire.
 Les objets `lever::sum`, `prod`, `min`, `max`, `all`, `any`, `count`, `argmin` et `argmax`, un par nom
 pour toute la bibliothèque : leurs parenthèses prennent des valeurs (`lever::sum(x)`,
 `lever::max(a, b)`), leurs crochets des axes (`lever::sum[j](a[i, j])`). Les sens viennent des
-domaines, chacun par un point d'accroche trouvé par la recherche dépendante des arguments : tableaux
+bibliothèques, chacun par un point d'accroche trouvé par la recherche dépendante des arguments : tableaux
 et axes de `mdarray`, le plus petit et le plus grand de deux nombres certifiés de `certified`. Un refus
 est une surcharge supprimée dont l'argument de modèle nomme la règle : le message dit pourquoi, et
 `requires { lever::sum(…); }` est faux.
@@ -144,11 +144,11 @@ Générées depuis le fichier `VERSION` par CMake.
 ## Suites de conformité — `<lever/core/conformance.hpp>`
 
 Le cadre des suites de conformité (un rapport, les options d'une exécution, la boucle sur les cas
-qui s'arrête au premier contre-exemple). Les suites elles-mêmes appartiennent aux domaines de leurs
+qui s'arrête au premier contre-exemple). Les suites elles-mêmes appartiennent aux bibliothèques de leurs
 notions (`algebra`, `sets`, `measure_theory`). Non inclus par `<lever/core.hpp>` : il coûte
 `<string>`, que paient les tests, pas les utilisateurs.
 
 ## Conception
 
-[`design/decisions.md`](../../design/decisions.md) : S1 (la carte des domaines), S3 (suites de
-conformité), S4 (ce qu'inclut l'en-tête d'un domaine), S26 et S28 (les réducteurs).
+[`design/decisions.md`](../../design/decisions.md) : S1 (la carte des bibliothèques), S3 (suites de
+conformité), S4 (ce qu'inclut l'en-tête d'une bibliothèque), S26 et S28 (les réducteurs).

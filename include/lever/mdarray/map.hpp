@@ -2,7 +2,7 @@
 // design/decisions.md S53): the image of a family by a pure functor is lever::vectorize(f) applied to
 // it — an expression evaluated in the one loop of its statement, or a node of the index notation. So
 // the functions of lever/elementary and lever/special apply to arrays with the headers of the two
-// domains, in any order.
+// libraries, in any order.
 #pragma once
 
 #include <lever/core/pointwise.hpp>

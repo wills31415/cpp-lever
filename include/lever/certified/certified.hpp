@@ -92,7 +92,7 @@ concept exact_real = machine_integer<T> || std::same_as<T, integer> || std::same
                      std::same_as<T, ratio>;
 
 // The access of the library to the bounds of a certified number: for the functions of other
-// domains that compute an enclosure (the elementary functions), and for the tests. Not for users:
+// libraries that compute an enclosure (the elementary functions), and for the tests. Not for users:
 // a certified number is born from an exact value or from a computation (design/decisions.md S14).
 struct certified_access {
     // [low, high], computed: low ≤ high, neither is NaN, low < +∞ and high > −∞ (narrow contract,

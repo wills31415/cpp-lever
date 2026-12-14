@@ -1,4 +1,4 @@
-# `core` — what every domain relies on
+# `core` — what every library relies on
 
 Level L0 (outside the strata). Header `<lever/core.hpp>`, CMake target `lever::core`.
 Example: [`examples/core/contracts.cpp`](../../examples/core/contracts.cpp).
@@ -109,14 +109,14 @@ offers `lower()` and `upper()`, is an enclosure over F for the functions of `ele
 `lever::contiguous_row_major<T>`, the protocol of families stored row by row (S51): a type that
 declares `static constexpr bool lever_row_major = true;` and offers `rank()`, `static_extent(r)`,
 `extent(r)` and `data()` is seen as an array without copy by `lever::as_mdarray` — `lever::matrix`
-declares it. The protocol lives here, below both domains, so that neither includes the other and no
+declares it. The protocol lives here, below both libraries, so that neither includes the other and no
 bridge header is needed.
 
 ## Reducers — `<lever/core/reducers.hpp>`
 
 The objects `lever::sum`, `prod`, `min`, `max`, `all`, `any`, `count`, `argmin` and `argmax`, one per
 name for the whole library: their parentheses take values (`lever::sum(x)`, `lever::max(a, b)`), their
-brackets take axes (`lever::sum[j](a[i, j])`). The meanings come from the domains, each through a hook
+brackets take axes (`lever::sum[j](a[i, j])`). The meanings come from the libraries, each through a hook
 found by argument-dependent lookup: arrays and axes from `mdarray`, the least and greatest of two
 certified numbers from `certified`. A refusal is a deleted overload whose template argument names the
 rule, so the message says why and `requires { lever::sum(…); }` is false.
@@ -134,11 +134,11 @@ Generated from the file `VERSION` by CMake.
 ## Conformance suites — `<lever/core/conformance.hpp>`
 
 The frame of the conformance suites (a report, the options of a run, the loop over cases that stops
-at the first counterexample). The suites themselves belong to the domains of their notions
+at the first counterexample). The suites themselves belong to the libraries of their notions
 (`algebra`, `sets`, `measure_theory`). Not included by `<lever/core.hpp>`: it costs `<string>`, which
 the tests pay, not the users.
 
 ## Design
 
-[`design/decisions.md`](../../design/decisions.md): S1 (the map of the domains), S3 (conformance
-suites), S4 (what a domain's header includes), S26 and S28 (the reducers).
+[`design/decisions.md`](../../design/decisions.md): S1 (the map of the libraries), S3 (conformance
+suites), S4 (what a library's header includes), S26 and S28 (the reducers).

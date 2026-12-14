@@ -2,25 +2,27 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:28ed2c1bbf10 -->
+<!-- translation-of: docs/README.md sha256:3f431df67d70 -->
 
-**Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls pour
-les mathématiques et la physique. Cette documentation suit les domaines de la bibliothèque : un
-dossier par domaine, un `README.md` par dossier, chacun avec sa traduction française
-(`README.fr.md`). Les exemples cités sont dans [`examples/`](../examples), compilés et exécutés par
-la CI comme des tests ; la conception de chaque domaine (choix, algorithmes, mesures) est dans
-[`design/decisions.md`](../design/decisions.md), sous la charte [`design/charter.md`](../design/charter.md).
+**Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls
+pour les mathématiques et la physique. Cette documentation suit les bibliothèques de LEVER, rangées
+par domaine : un dossier par bibliothèque, un `README.md` par dossier, chacun avec sa traduction
+française (`README.fr.md`). Les exemples cités sont dans [`examples/`](../examples), compilés et
+exécutés par la CI comme des tests ; la conception de chaque bibliothèque (choix, algorithmes,
+mesures) est dans [`design/decisions.md`](../design/decisions.md), sous la charte
+[`design/charter.md`](../design/charter.md).
 
 ## Utiliser la bibliothèque
 
 ```cmake
 find_package(lever REQUIRED)
-target_link_libraries(app PRIVATE lever::lever)      # tous les domaines
-target_link_libraries(app PRIVATE lever::rational)   # ou un domaine et ce dont il a besoin
+target_link_libraries(app PRIVATE lever::lever)      # toutes les bibliothèques
+target_link_libraries(app PRIVATE lever::rational)   # ou une bibliothèque et ce dont elle a besoin
 ```
 
-Les en-têtes suivent l'espace de noms : `#include <lever/rational.hpp>` pour un domaine, `#include
-<lever/rational/rational.hpp>` pour une de ses notions. Tout est dans l'espace de noms `lever`.
+Les en-têtes suivent l'espace de noms : `#include <lever/rational.hpp>` pour une bibliothèque,
+`#include <lever/rational/rational.hpp>` pour une de ses notions. Tout est dans l'espace de noms
+`lever`.
 
 ## Conventions communes
 
@@ -43,74 +45,132 @@ Les en-têtes suivent l'espace de noms : `#include <lever/rational.hpp>` pour un
   mis à zéro sont refusés à l'exécution.
 - **`constexpr`** partout où le standard le permet.
 
+## Domaines, bibliothèques, notions
+
+Trois mots (design/decisions.md S61) :
+
+- Un **domaine** est un champ des mathématiques ou de la physique, tel qu'un cours le nomme (algèbre
+  linéaire, probabilités). Les domaines classent les bibliothèques, dans l'index ci-dessous ; ils
+  sont côte à côte et s'emploient les uns les autres, et aucune règle d'inclusion ne porte sur eux.
+- Une **bibliothèque** est l'unité de LEVER : son en-tête `<lever/<bibliothèque>.hpp>`, sa cible
+  `lever::<bibliothèque>`, son dossier dans cette documentation, ses dépendances déclarées et sans
+  cycle. Un domaine peut avoir plusieurs bibliothèques, chacune placée par ce dont elle a besoin,
+  non par son domaine : les nombres complexes sont dans `complex`, leurs fonctions dans
+  `elementary`.
+- Une **notion** est un en-tête d'une bibliothèque : un type, ou une famille de fonctions.
+
 ## Niveaux et strates
 
-Chaque domaine a deux coordonnées (charte §5.1). Les lettres : L pour level, M pour mathematics, P
+Chaque bibliothèque a deux coordonnées (charte §5.1). Les lettres : L pour level, M pour mathematics, P
 pour physics.
 
-- **Le niveau technique** dit de quelle nature est le code d'un domaine : **L0** Noyau (contrats,
-  options du compilateur, les protocoles) ; **L1** Théories (concepts et axiomes : logique, ensembles,
-  structures algébriques) ; **L2** Substrat (la machinerie sur laquelle les autres sont bâtis : grands
-  entiers, arithmétique flottante, tableaux, générateurs, constantes) ; **L3** Réalisations (les types
-  de nombres et les fonctions sur eux) ; **L4** Constructions (génériques sur les théories : vecteurs
-  et matrices, polynômes, mesures) ; **L5** Physique.
-- **La strate de contenu** dit où se place la notion du domaine dans l'ordre des mathématiques :
-  **M0** Logique et ensembles ; **M1** Structures mères (ordre, algèbre générale, noyau de la
-  topologie) ; **M2** Nombres ; **M3** Structures composées ; **M4** Analyse ; **M5** Géométrie ;
-  **M6** Aléa ; **M7** Branches indépendantes ; puis **P0** Métrologie, **P1** Espace-temps, **P2**
-  Théories, **P3** Domaines indépendants. Le substrat (L2) et le noyau (L0) sont hors strate.
+- **Le niveau technique** dit de quelle nature est le code d'une bibliothèque : **L0** Noyau
+  (contrats, options du compilateur, les protocoles) ; **L1** Théories (concepts et axiomes :
+  logique, ensembles, structures algébriques) ; **L2** Substrat (la machinerie sur laquelle les
+  autres sont bâtis : grands entiers, arithmétique flottante, tableaux, générateurs, constantes) ;
+  **L3** Réalisations (les types de nombres et les fonctions sur eux) ; **L4** Constructions
+  (génériques sur les théories : vecteurs et matrices, polynômes, mesures) ; **L5** Physique.
+- **La strate de contenu** dit où se placent les notions de la bibliothèque dans l'ordre des
+  mathématiques : **M0** Logique et ensembles ; **M1** Structures mères (ordre, algèbre générale,
+  noyau de la topologie) ; **M2** Nombres ; **M3** Structures composées ; **M4** Analyse ; **M5**
+  Géométrie ; **M6** Aléa ; **M7** Branches indépendantes ; puis **P0** Métrologie, **P1**
+  Espace-temps, **P2** Théories, **P3** Domaines indépendants. Le substrat (L2) et le noyau (L0)
+  sont hors strate.
 
 **La double règle**, vérifiée sur le graphe des inclusions par le job Architecture de la CI à chaque
 pull request :
 
-1. Un domaine n'inclut jamais un domaine d'une strate plus haute : `complex` (M2) ne peut pas
-   inclure `elementary` (M4), quoi qu'il y gagne ; dans une strate, les inclusions sont déclarées et
-   sans cycle.
+1. Une bibliothèque n'inclut jamais une bibliothèque d'une strate plus haute : `complex` (M2) ne
+   peut pas inclure `elementary` (M4), quoi qu'elle y gagne ; dans une strate, les inclusions sont
+   déclarées et sans cycle.
 2. Les théories (L1) et le substrat (L2) s'ignorent.
 3. Les théories (L1), les constructions (L4) et la physique (L5) n'incluent aucun type de nombres
    concret (L3), sauf par une spécialisation nommée.
 
-**Ce que cela change pour l'utilisateur.** Inclure un domaine n'apporte que ce qui est en dessous :
-un en-tête coûte ce dont sa notion a besoin. Et quand deux domaines doivent travailler ensemble — les
-fonctions d'`elementary` sur les complexes de `complex`, sur les tableaux de `mdarray`, sur les
-encadrements de `certified` —, chacun lit un protocole défini en dessous des deux (dans `core`),
-trouvé par la recherche dépendante des arguments ou déclaré par le type : avec les en-têtes des deux
-domaines, dans n'importe quel ordre, `lever::exp(z, lever::approximate)` marche sur un
-`lever::complex<double>`, sans jamais demander un troisième en-tête à inclure à la main (charte §5.2).
+**Ce que cela change pour l'utilisateur.** Inclure une bibliothèque n'apporte que ce qui est en
+dessous : un en-tête coûte ce dont ses notions ont besoin. Et quand deux bibliothèques doivent
+travailler ensemble — les fonctions d'`elementary` sur les complexes de `complex`, sur les tableaux
+de `mdarray`, sur les encadrements de `certified` —, chacune lit un protocole défini en dessous des
+deux (dans `core`), trouvé par la recherche dépendante des arguments ou déclaré par le type : avec
+les en-têtes des deux bibliothèques, dans n'importe quel ordre, `lever::exp(z, lever::approximate)`
+marche sur un `lever::complex<double>`, sans jamais demander un troisième en-tête à inclure à la
+main (charte §5.2).
 
-Chaque domaine déclare ses coordonnées là où il est construit, `lever_add_library(<nom> LEVEL L3
-STRATUM M2)` dans `include/lever/<nom>/CMakeLists.txt`, la source unique des vérifications.
+Chaque bibliothèque déclare son domaine et ses coordonnées là où elle est construite,
+`lever_add_library(<nom> DOMAIN numbers LEVEL L3 STRATUM M2)` dans
+`include/lever/<nom>/CMakeLists.txt`, la source unique des vérifications.
 
-## Domaines
+## Bibliothèques, par domaine
 
-Chaque domaine avec ses coordonnées ; la règle ci-dessus est vérifiée sur le graphe des inclusions.
+Chaque bibliothèque avec ses coordonnées, sous son domaine ; la règle ci-dessus est vérifiée sur le
+graphe des inclusions. Cet index est écrit à partir des déclarations des bibliothèques et du titre
+de chaque page (`python3 ci/project/documentation.py --write-index` ; la CI le vérifie).
 
-| Domaine | Niveau, strate | Contenu |
+<!-- index: begin -->
+### Fondements
+
+| Bibliothèque | Niveau, strate | Ce qu'elle apporte |
 |---|---|---|
-| [`core`](core/README.fr.md) | L0 | contrats, options du compilateur, mélange par compteur, version |
-| [`logic`](logic/README.fr.md) | L1, M0 | valeurs de vérité à trois valeurs, `undecidable` |
-| [`sets`](sets/README.fr.md) | L1, M0 | intervalles à appartenance honnête |
-| [`algebra`](algebra/README.fr.md) | L1, M1 | structures par adhésion explicite, suites de conformité |
-| [`bigint`](bigint/README.fr.md) | L2, substrat | entiers naturels sur des mots de 64 bits |
-| [`fpa`](fpa/README.fr.md) | L2, substrat | arithmétique flottante : transformations exactes, arrondis, sommes |
-| [`numbers`](numbers/README.fr.md) | L2, substrat | constantes nommées : π, e, ln 2… dans tout type de nombres |
-| [`generators`](generators/README.fr.md) | L2, substrat | générateurs de bits : Philox4x64, SplitMix64, xoshiro256++, PCG64 |
-| [`mdarray`](mdarray/README.fr.md) | L2, substrat | tableaux multidimensionnels, notation indicielle, réductions |
-| [`integer`](integer/README.fr.md) | L3, M2 | ℤ, clos et exact |
-| [`rational`](rational/README.fr.md) | L3, M2 | ℚ, clos et exact ; rationnels de compilation |
-| [`modular`](modular/README.fr.md) | L3, M2 | ℤ/nℤ et les corps premiers ; primalité ; restes chinois |
-| [`complex`](complex/README.fr.md) | L3, M2 | K[i] sur un anneau ; complex<double> correctement arrondi |
-| [`certified`](certified/README.fr.md) | L3, M2 | réels connus par un encadrement |
-| [`real`](real/README.fr.md) | L3, M2 | réels calculables |
-| [`elementary`](elementary/README.fr.md) | L3, M4 | fonctions élémentaires correctement arrondies |
-| [`special`](special/README.fr.md) | L3, M4 | fonctions spéciales à bornes publiées |
-| [`random`](random/README.fr.md) | L3, M6 | tirages de loi exacte |
-| [`probability`](probability/README.fr.md) | L3, M6 | lois comme objets, variables aléatoires |
-| [`linear`](linear/README.fr.md) | L4, M3 | Kⁿ et les matrices sur un corps quelconque ; élimination exacte |
-| [`polynomial`](polynomial/README.fr.md) | L4, M3 | K[X] sur tout anneau ; division et pgcd sur un corps |
-| [`measure_theory`](measure_theory/README.fr.md) | L4, M4 | mesures sur la droite à masses exactes |
-| [`quantity`](quantity/README.fr.md) | L5, P0 | grandeurs physiques : le type de nombres d'abord, l'unité dans le type, conversions exactes ; le SI |
+| [`logic`](logic/README.fr.md) | L1, M0 | la vérité qu'on ne peut pas toujours trancher |
+| [`sets`](sets/README.fr.md) | L1, M0 | des intervalles à l'appartenance honnête |
 
-Un domaine sans lien n'est pas encore documenté : ses en-têtes le décrivent en attendant
-(`ci/project/documentation_pending.txt` les liste ; la CI vérifie que chaque domaine a sa
+### Nombres
+
+| Bibliothèque | Niveau, strate | Ce qu'elle apporte |
+|---|---|---|
+| [`bigint`](bigint/README.fr.md) | L2, substrat | les entiers naturels sans borne |
+| [`fpa`](fpa/README.fr.md) | L2, substrat | arithmétique flottante |
+| [`numbers`](numbers/README.fr.md) | L2, substrat | constantes mathématiques nommées |
+| [`certified`](certified/README.fr.md) | L3, M2 | des réels connus par un encadrement |
+| [`complex`](complex/README.fr.md) | L3, M2 | K[i] sur un anneau ou un type de nombres |
+| [`integer`](integer/README.fr.md) | L3, M2 | ℤ, clos et exact |
+| [`modular`](modular/README.fr.md) | L3, M2 | ℤ/nℤ et les corps premiers |
+| [`rational`](rational/README.fr.md) | L3, M2 | ℚ, clos et exact |
+| [`real`](real/README.fr.md) | L3, M2 | les réels calculables |
+
+### Algèbre
+
+| Bibliothèque | Niveau, strate | Ce qu'elle apporte |
+|---|---|---|
+| [`algebra`](algebra/README.fr.md) | L1, M1 | des structures par adhésion explicite |
+| [`polynomial`](polynomial/README.fr.md) | L4, M3 | K[X] sur un anneau |
+
+### Algèbre linéaire
+
+| Bibliothèque | Niveau, strate | Ce qu'elle apporte |
+|---|---|---|
+| [`mdarray`](mdarray/README.fr.md) | L2, substrat | tableaux multidimensionnels et notation indicielle |
+| [`linear`](linear/README.fr.md) | L4, M3 | Kⁿ et les matrices sur un corps quelconque |
+
+### Analyse
+
+| Bibliothèque | Niveau, strate | Ce qu'elle apporte |
+|---|---|---|
+| [`elementary`](elementary/README.fr.md) | L3, M4 | des fonctions élémentaires correctement arrondies |
+| [`measure_theory`](measure_theory/README.fr.md) | L4, M4 | des mesures sur la droite à masses exactes |
+| [`special`](special/README.fr.md) | L3, M4 | des fonctions spéciales à bornes publiées |
+
+### Probabilités
+
+| Bibliothèque | Niveau, strate | Ce qu'elle apporte |
+|---|---|---|
+| [`generators`](generators/README.fr.md) | L2, substrat | les sources de bits aléatoires |
+| [`probability`](probability/README.fr.md) | L3, M6 | lois et variables aléatoires |
+| [`random`](random/README.fr.md) | L3, M6 | des tirages de loi exacte |
+
+### Métrologie
+
+| Bibliothèque | Niveau, strate | Ce qu'elle apporte |
+|---|---|---|
+| [`quantity`](quantity/README.fr.md) | L5, P0 | grandeurs physiques |
+
+### Infrastructure
+
+| Bibliothèque | Niveau, strate | Ce qu'elle apporte |
+|---|---|---|
+| [`core`](core/README.fr.md) | L0 | ce sur quoi toutes les bibliothèques s'appuient |
+<!-- index: end -->
+
+Une bibliothèque sans lien n'est pas encore documentée : ses en-têtes la décrivent en attendant
+(`ci/project/documentation_pending.txt` les liste ; la CI vérifie que chaque bibliothèque a sa
 documentation, sa traduction et un exemple).

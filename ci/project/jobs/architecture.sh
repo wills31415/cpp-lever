@@ -14,16 +14,16 @@ headers() {
 }
 
 double_rule() {
-    # Strata, levels and ownership on the include graph (charter §5.1); domains from CMake.
+    # Strata, levels and ownership on the include graph (charter §5.1); libraries from CMake.
     { command -v python3 > /dev/null || apt_install python3; } &&
-        python3 ci/project/double_rule.py --domains build/headers/lever-domains.json
+        python3 ci/project/double_rule.py --libraries build/headers/lever-libraries.json
 }
 
 compile_budget() {
     # Instructions per probe unit (valgrind, exact), blocking beyond the budget of the level;
     # budgets in ci/project/compile_budget.yml.
     { command -v valgrind > /dev/null || apt_install valgrind; } &&
-        python3 ci/project/compile_budget.py --domains build/headers/lever-domains.json
+        python3 ci/project/compile_budget.py --libraries build/headers/lever-libraries.json
 }
 
 step "Prefixed macros" ci/project/check_macros.sh
