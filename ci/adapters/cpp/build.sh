@@ -38,8 +38,12 @@ case "$variant:$msvc" in
     fma:true)           type=Release flags="$msvc_base /arch:AVX2 /fp:contract" ;;
     verification:false) type=Debug flags="-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer $hardening"
                         args+=("-DCMAKE_CXX_FLAGS_DEBUG=-g -O1" -DLEVER_CONTRACT_SEMANTIC=enforce) ;;
-    verification:true)  type=Debug flags="$msvc_base /fsanitize=address" # ASan excludes /RTC1 and incremental linking
-                        args+=("-DCMAKE_CXX_FLAGS_DEBUG=/Zi /Ob0 /Od" "-DCMAKE_EXE_LINKER_FLAGS_DEBUG=/debug /INCREMENTAL:NO"
+    # ASan excludes /RTC1 and incremental linking. /O1 as the other toolchains' -O1: without
+    # optimization (/Od, what CMake's Debug flags give once /RTC1 is removed) the tests ran seven
+    # times slower than under any other toolchain (issue #157), and the charter leaves compilation
+    # without optimization uncovered (§7.8).
+    verification:true)  type=Debug flags="$msvc_base /fsanitize=address"
+                        args+=("-DCMAKE_CXX_FLAGS_DEBUG=/Zi /O1" "-DCMAKE_EXE_LINKER_FLAGS_DEBUG=/debug /INCREMENTAL:NO"
                                -DLEVER_CONTRACT_SEMANTIC=enforce)
                         # The tests load the ASan runtime of the toolset.
                         asan=$(ls -d "/c/Program Files/Microsoft Visual Studio/"*/*/VC/Tools/MSVC/*/bin/Hostx64/x64 | tail -1)
@@ -62,13 +66,14 @@ if [[ $variant != release || ${LATEST:-false} != true ]]; then
     args+=(-DLEVER_UNDETECTABLE_OPTIONS_TESTS=OFF)
 fi
 REPEAT=5
+jobs=4             # tests at a time, in the first pass and in the repetition
 test_timeout=300   # seconds per test (ctest --timeout)
 
 set -x
 cmake -S . -B "$build" "${generator[@]}" -DCMAKE_BUILD_TYPE=$type "-DCMAKE_CXX_FLAGS=$flags" "${args[@]}" "$@"
-cmake --build "$build" --config $type --parallel 4
+cmake --build "$build" --config $type --parallel $jobs
 status=0
-ctest --test-dir "$build" -C $type --output-on-failure --parallel 4 --no-tests=$no_tests --timeout $test_timeout \
+ctest --test-dir "$build" -C $type --output-on-failure --parallel $jobs --no-tests=$no_tests --timeout $test_timeout \
       --output-junit junit.xml ${filter[@]+"${filter[@]}"} || status=$?
 set +x
 
@@ -87,10 +92,12 @@ if [[ -f $build/junit.xml ]]; then
 fi
 (( status == 0 )) || exit $status
 
-# New or changed tests, again and again: a flaky test fails one of the runs.
+# New or changed tests, again and again: a flaky test fails one of the runs. As many at a time as
+# in the first pass: one at a time, a pull request that changes every test spent most of its job
+# here (issue #157), and a test that fails only beside others would pass.
 sources=$(printf '%s\n' "${REPEAT_SOURCES:-}" | sed '/^$/d' | sed 's/[.]/\\./g' | paste -sd '|' -)
 if [[ -n $sources ]]; then
     echo "Repeating the new or changed tests $REPEAT times: $sources"
-    ctest --test-dir "$build" -C $type --output-on-failure --timeout $test_timeout --no-tests=ignore \
+    ctest --test-dir "$build" -C $type --output-on-failure --parallel $jobs --timeout $test_timeout --no-tests=ignore \
           -L "^src=($sources)\$" ${filter[@]+"${filter[@]}"} --repeat until-fail:$REPEAT
 fi
