@@ -243,17 +243,19 @@ semantic versioning) will be set before v1.
   general algebra, core of topology, categories as vocabulary); M2 Numbers; M3 Composite
   structures; M4 Analysis; M5 Branches: what requires, beyond analysis, one more notion
   (differential geometry, probability…), with no order among them; P0 Metrology; P1 Spacetime; P2
-  Theories; P3 Independent domains. Outside the strata, below them: the core, then the substrate
-  (machine computation: `fpa`, big integers, mdarray, generators, execution layer).
+  Theories; P3 Independent domains. Outside the strata: the core, on which everything stands, and
+  the substrate (machine computation: `fpa`, big integers, mdarray, generators, execution layer).
+  The order is a diamond at its base: the substrate and the theories (M0, M1) both stand on the
+  core and ignore each other; the numbers (M2) stand on both.
 - **The generic mark** (nature of the code): a generic library names no concrete type of numbers;
   it is written over the theories — the strata M0 and M1, generic themselves. The others are
   concrete: the number types, the realizers of ef and sf.
 
 The letters: M for mathematics, P for physics.
 
-**Double rule**, checked on the include graph: never an include from a higher stratum; the
-theories include no library of the substrate; a generic library includes no concrete library of
-the strata except through a named specialization. **Every dependency between libraries is declared**, and every declaration is used:
+**Double rule**, checked on the include graph: never an include against the order of the strata —
+from a higher stratum, or between the substrate and the theories —; a generic library includes no
+concrete library of the strata except through a named specialization. **Every dependency between libraries is declared**, and every declaration is used:
 what a library includes is written in its declaration (the core excepted, which all include),
 checked both ways and acyclic. Domain, stratum, generic mark and dependencies are metadata of
 `lever_add_library`. Indicators in CI: depth of the graph, include utilization rate, strongly

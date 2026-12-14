@@ -127,15 +127,18 @@ class OutsideStrata(Fixture):
 
 
 class Generic(Fixture):
-    """Rules 2 and 3 (design/decisions.md S66): the theories and the substrate, the generic mark."""
+    """The base of the order (rule 1; design/decisions.md S69) and the generic mark (rule 3; S66)."""
 
     LIBRARIES = [library("core", "none"), library("fpa", "substrate"), library("logic", "M0", generic=True),
                  library("order", "M1", generic=True), library("real", "M2"), library("ring", "M3", generic=True),
                  library("analysis", "M4", generic=True), library("functions", "M4")]
 
-    def test_theories_include_no_substrate(self):
-        self.assertEqual(self.rules(depending(self.LIBRARIES, order="fpa"), {"lever/order": includes("lever/fpa")}), [2])
-        self.assertEqual(self.rules(depending(self.LIBRARIES, logic="fpa"), {"lever/logic": includes("lever/fpa")}), [2])
+    def test_theories_and_substrate_ignore_each_other(self):
+        self.assertEqual(self.rules(depending(self.LIBRARIES, order="fpa"), {"lever/order": includes("lever/fpa")}), [1])
+        self.assertEqual(self.rules(depending(self.LIBRARIES, logic="fpa"), {"lever/logic": includes("lever/fpa")}), [1])
+        self.assertEqual(self.rules(depending(self.LIBRARIES, fpa="logic"), {"lever/fpa": includes("lever/logic")}), [1])
+        _, found = self.check(depending(self.LIBRARIES, order="fpa"), {"lever/order": includes("lever/fpa")})
+        self.assertIn("the theories and the substrate ignore each other", found[-1].message)
 
     def test_above_the_theories_anyone_includes_the_substrate(self):
         self.assertEqual(self.rules(depending(self.LIBRARIES, real="fpa order", ring="fpa"),

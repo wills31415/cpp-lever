@@ -64,9 +64,11 @@ mathematics, P for physics.
   Numbers; **M3** Composite structures; **M4** Analysis; **M5** Branches (what requires, beyond
   analysis, one more notion: differential geometry, probability…; no order among them); then **P0**
   Metrology, **P1** Spacetime, **P2** Theories, **P3** Independent domains. Two kinds of libraries
-  stand outside the strata, below them: the core (contracts, compiler options, the protocols), then
-  the substrate (the machinery the others are built on: big integers, floating-point arithmetic,
-  arrays, generators, constants).
+  stand outside the strata: the core (contracts, compiler options, the protocols), on which
+  everything stands, and the substrate (the machinery of machine computation: big integers,
+  floating-point arithmetic, arrays, generators, constants). The order is a diamond at its base: the
+  substrate and the theories (M0, M1) both stand on the core and ignore each other; the numbers (M2)
+  stand on both.
 - **The generic mark** says what kind of code a library is. A generic library names no concrete
   type of numbers: it is written over the theories (the strata M0 and M1: logic, sets, algebraic
   structures), and so works for a type its user writes — vectors and matrices, polynomials,
@@ -75,14 +77,13 @@ mathematics, P for physics.
 
 **The double rule**, checked on the include graph by the CI's Architecture job on every pull request:
 
-1. A library never includes a library of a higher stratum: `complex` (M2) cannot include `elementary`
-   (M4), whatever it would gain.
-2. The theories (M0, M1) include no library of the substrate.
-3. A generic library includes no concrete library of the strata, except through a named
+1. A library never includes against the order of the strata: `complex` (M2) cannot include `elementary`
+   (M4), whatever it would gain; and the substrate and the theories ignore each other.
+2. A generic library includes no concrete library of the strata, except through a named
    specialization.
-4. Every dependency between libraries is declared where the library is built, and every declaration
+3. Every dependency between libraries is declared where the library is built, and every declaration
    is used; the declared dependencies have no cycle.
-5. Every generic library is tested with types written as a user would write them — a finite field,
+4. Every generic library is tested with types written as a user would write them — a finite field,
    a ring that is no field, an ordered field of fractions — that the library has never seen
    (`tests/support/foreign.hpp`).
 

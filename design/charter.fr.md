@@ -2,7 +2,7 @@
 
 > Traduction française de [`design/charter.md`](charter.md), qui est la source et fait référence.
 
-<!-- translation-of: design/charter.md sha256:a5aa617df74b -->
+<!-- translation-of: design/charter.md sha256:1ef11282ca3d -->
 
 Statut : charte confrontée à une recherche documentaire,
 décisions 1 à 30 tranchées avec l'utilisateur. À figer après le squelette vertical, qui doit
@@ -249,17 +249,19 @@ d'aléa et sa sémantique des valeurs exceptionnelles. Une politique de stabilit
   algèbre générale, noyau de topologie, catégories comme vocabulaire) ; M2 Nombres ; M3 Structures
   composées ; M4 Analyse ; M5 Branches : ce qui demande, en plus de l'analyse, une notion de plus
   (géométrie différentielle, probabilités…), sans ordre entre elles ; P0 Métrologie ; P1
-  Espace-temps ; P2 Théories ; P3 Domaines indépendants. Hors strate, en dessous : le noyau, puis
-  le substrat (le calcul machine : `fpa`, grands entiers, mdarray, générateurs, couche d'exécution).
+  Espace-temps ; P2 Théories ; P3 Domaines indépendants. Hors strate : le noyau, sur lequel tout
+  repose, et le substrat (le calcul machine : `fpa`, grands entiers, mdarray, générateurs, couche
+  d'exécution). L'ordre est un losange à sa base : le substrat et les théories (M0, M1) reposent
+  tous deux sur le noyau et s'ignorent ; les nombres (M2) reposent sur les deux.
 - **La marque générique** (nature du code) : une bibliothèque générique ne nomme aucun type de
   nombres concret ; elle est écrite sur les théories — les strates M0 et M1, elles-mêmes
   génériques. Les autres sont concrètes : les types de nombres, les réaliseurs de ef et sf.
 
 Les lettres : M pour mathematics, P pour physics.
 
-**Double règle**, vérifiée par le graphe d'inclusion : jamais d'inclusion d'une strate plus haute ;
-les théories n'incluent aucune bibliothèque du substrat ; une bibliothèque générique n'inclut
-aucune bibliothèque concrète des strates sauf spécialisation nommée.
+**Double règle**, vérifiée par le graphe d'inclusion : jamais d'inclusion contre l'ordre des
+strates — d'une strate plus haute, ou entre le substrat et les théories — ; une bibliothèque
+générique n'inclut aucune bibliothèque concrète des strates sauf spécialisation nommée.
 **Toute dépendance entre bibliothèques est déclarée**, et toute déclaration est utilisée : ce qu'une
 bibliothèque inclut est écrit dans sa déclaration (le noyau excepté, que toutes incluent), vérifié
 dans les deux sens et sans cycle. Domaine, strate, marque générique et dépendances sont des

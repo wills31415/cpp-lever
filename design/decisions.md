@@ -4537,3 +4537,34 @@ more.
 the rule on the includes of a generic library is too wide (S66: the charter says "no concrete
 *type*", the check refuses every header of a concrete library).
 
+## S69 — The review of the two rules on includes: one kept, one said as the shape of the order (2026-12-14, decided by the user)
+
+**Why.** S66 kept the two rules that the technical levels checked and listed how to review them,
+as the user asked: each guarded something else from afar. The three direct checks now exist — a
+compile budget per library (S66), a test of each generic library with types of a user (S67, whose
+first run found a defect in `quantity`), and the rule that says where a function applied to a
+type of another library lives (S68). What becomes of the two rules:
+
+**Decided with the user.**
+
+1. **"A generic library includes no concrete library of the strata" is kept.** It is the part of
+   S68 that a machine checks: `linear` never includes `rational` to treat it apart. Its way out
+   exists and stays: a line marked `// lever: specialization`, which a reviewer sees.
+2. **Generic code that needs the functions of analysis on machine numbers** — `exp`, `sqrt` of a
+   `double`, which live in `elementary`, a concrete library — includes their notion on such a
+   marked line. Its genericity is guarded by its test with types of a user, its cost by its
+   budget. Set aside for now: the names of the functions declared below, as objects that find
+   their realization (generic code would include only the names, and the user the realization):
+   a heavier design of `elementary`'s interface, to take up when a real library shows the need,
+   with measures.
+3. **"The theories include no library of the substrate" is no rule of its own: it is the shape of
+   the order of the strata**, which is a diamond at its base (the charter said so of the levels).
+   The substrate and the theories (M0, M1) both stand on the core and ignore each other; the
+   numbers (M2) stand on both. Nothing changes in what is checked: the checker reports it under the
+   order of the strata (rule 1). Set aside: dropping it — the budget of `algebra` would refuse an
+   expensive library of the substrate, and let a cheap one in.
+
+The double rule, as the charter now states it (§5.1): never an include against the order of the
+strata; a generic library includes no concrete library except through a named specialization;
+every dependency is declared.
+

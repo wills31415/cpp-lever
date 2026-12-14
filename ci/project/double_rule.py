@@ -7,12 +7,13 @@ The libraries' metadata (name, stratum, the GENERIC mark, DEPENDS) come from CMa
 source: lever_finalize() writes lever-libraries.json at configure time. Rules, for an include from a
 header of library A into a header of library B ≠ A:
 
-1. Strata M0 < … < M5 < P0 < … < P3: B is never of a higher stratum than A (M5 holds the branches,
-   with no order among them: design/decisions.md S65). Libraries outside the
-   strata (`none`, the core, and `substrate`) may be included by anyone; they include only `none`
-   libraries, and `substrate` ones too for a `substrate` library.
-2. The theories (the strata M0 and M1) include no library of the substrate: axioms do not depend on
-   the machine, and what a theory includes nearly every library pays.
+1. The order of the strata. M0 < … < M5 < P0 < … < P3: B is never of a higher stratum than A (M5
+   holds the branches, with no order among them: design/decisions.md S65). Outside the strata, the
+   core (`none`) stands below everything and includes only itself. The order is a diamond at its
+   base: the substrate and the theories (M0, M1) both stand on the core and ignore each other — a
+   `substrate` library includes only the core and the substrate, a theory includes no library of
+   the substrate —, and the numbers (M2) stand on both (design/decisions.md S69).
+2. (Now the base of rule 1: the theories and the substrate.)
 3. A GENERIC library names no concrete type of numbers: it includes no library of the strata that
    is not GENERIC, except a named specialization — the include line carries the comment
    `// lever: specialization`. The mark is for the libraries of the strata (design/decisions.md S66).
@@ -115,6 +116,9 @@ def stratum_rule(a: Library, b: Library) -> str | None:
     """Rule 1 for an include (or a dependency) from A to B ≠ A; None when allowed."""
     if a.stratum == b.stratum:
         return None
+    if a.stratum in THEORIES and b.stratum == "substrate":
+        return (f"{a.name} ({a.stratum}, a theory) includes {b.name} of the substrate: the theories and the "
+                f"substrate ignore each other")
     if b.stratum in OUTSIDE:
         if a.stratum not in OUTSIDE or b.stratum == "none":
             return None
@@ -131,13 +135,6 @@ def declared_rule(a: Library, b: Library) -> str | None:
     if b.name == IMPLICIT or b.name in a.depends:
         return None
     return f"{a.name} includes {b.name} without declaring it in DEPENDS (double_rule.py --write writes it)"
-
-
-def theories_rule(a: Library, b: Library) -> str | None:
-    """Rule 2: the theories include no library of the substrate."""
-    if a.stratum in THEORIES and b.stratum == "substrate":
-        return f"{a.name} ({a.stratum}, a theory) includes {b.name} of the substrate"
-    return None
 
 
 def generic_rule(a: Library, b: Library, line: str) -> str | None:
@@ -256,9 +253,9 @@ class Checker:
                     self.report(path, line, 10, f"{library.name} declares {IMPLICIT} in DEPENDS: every library may "
                                                 f"include it, none declares it")
                     continue
-                for rule, message in ((1, stratum_rule(library, target)), (2, theories_rule(library, target))):
-                    if message and name != library.name:
-                        self.report(path, line, rule, f"DEPENDS: {message}")
+                message = stratum_rule(library, target)
+                if message and name != library.name:
+                    self.report(path, line, 1, f"DEPENDS: {message}")
         graph = {d.name: {n for n in d.depends if n in self.libraries} for d in self.libraries.values()}
         for cycle in cycles(graph):
             path, line = self.declaration(self.libraries[cycle[0]])
@@ -303,7 +300,7 @@ class Checker:
                 if source is None or source.name == target.name:
                     continue
                 self.library_graph[source.name].add(target.name)
-                for rule, message in ((1, stratum_rule(source, target)), (2, theories_rule(source, target)),
+                for rule, message in ((1, stratum_rule(source, target)),
                                       (3, generic_rule(source, target, directive.text)),
                                       (10, declared_rule(source, target))):
                     if message:

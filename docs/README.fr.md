@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:d699116f9a0b -->
+<!-- translation-of: docs/README.md sha256:6581f78ceb8b -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls
 pour les mathématiques et la physique. Cette documentation suit les bibliothèques de LEVER, rangées
@@ -73,10 +73,11 @@ pour mathematics, P pour physics.
   noyau de la topologie) ; **M2** Nombres ; **M3** Structures composées ; **M4** Analyse ; **M5**
   Branches (ce qui demande, en plus de l'analyse, une notion de plus : géométrie différentielle,
   probabilités… ; sans ordre entre elles) ; puis **P0** Métrologie, **P1** Espace-temps, **P2**
-  Théories, **P3** Domaines indépendants. Deux sortes de bibliothèques sont hors strate, en
-  dessous : le noyau (contrats, options du compilateur, les protocoles), puis le substrat (la
-  machinerie sur laquelle les autres sont bâties : grands entiers, arithmétique flottante, tableaux,
-  générateurs, constantes).
+  Théories, **P3** Domaines indépendants. Deux sortes de bibliothèques sont hors strate : le noyau
+  (contrats, options du compilateur, les protocoles), sur lequel tout repose, et le substrat (la
+  machinerie du calcul machine : grands entiers, arithmétique flottante, tableaux, générateurs,
+  constantes). L'ordre est un losange à sa base : le substrat et les théories (M0, M1) reposent
+  tous deux sur le noyau et s'ignorent ; les nombres (M2) reposent sur les deux.
 - **La marque générique** dit de quelle nature est le code d'une bibliothèque. Une bibliothèque
   générique ne nomme aucun type de nombres concret : elle est écrite sur les théories (les strates
   M0 et M1 : logique, ensembles, structures algébriques), et marche donc pour un type que son
@@ -86,14 +87,14 @@ pour mathematics, P pour physics.
 **La double règle**, vérifiée sur le graphe des inclusions par le job Architecture de la CI à chaque
 pull request :
 
-1. Une bibliothèque n'inclut jamais une bibliothèque d'une strate plus haute : `complex` (M2) ne
-   peut pas inclure `elementary` (M4), quoi qu'elle y gagne.
-2. Les théories (M0, M1) n'incluent aucune bibliothèque du substrat.
-3. Une bibliothèque générique n'inclut aucune bibliothèque concrète des strates, sauf par une
+1. Une bibliothèque n'inclut jamais contre l'ordre des strates : `complex` (M2) ne
+   peut pas inclure `elementary` (M4), quoi qu'elle y gagne ; et le substrat et les théories
+   s'ignorent.
+2. Une bibliothèque générique n'inclut aucune bibliothèque concrète des strates, sauf par une
    spécialisation nommée.
-4. Toute dépendance entre bibliothèques est déclarée là où la bibliothèque est construite, et toute
+3. Toute dépendance entre bibliothèques est déclarée là où la bibliothèque est construite, et toute
    déclaration est utilisée ; les dépendances déclarées sont sans cycle.
-5. Toute bibliothèque générique est testée avec des types écrits comme un utilisateur les écrirait
+4. Toute bibliothèque générique est testée avec des types écrits comme un utilisateur les écrirait
    — un corps fini, un anneau qui n'est pas un corps, un corps ordonné de fractions — que la
    bibliothèque n'a jamais vus (`tests/support/foreign.hpp`).
 
