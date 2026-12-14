@@ -4287,3 +4287,52 @@ Tested: the 344 tests (Apple Clang, warnings as errors); GCC 14: every header co
 the double rule and its new rules (0 violation, 24 libraries, 161 headers), the compile budgets, the
 Names job (0 conflict); the package installed and consumed; the generators of references.
 
+## S63 — The stratum of a library is that of its object; `random` in M3 (2026-12-14, decided by the user)
+
+**Why.** S61 says that a library is placed by what it needs, not by its domain; but three rules
+were at work in the placements, and the study's plan of a hundred libraries showed where they part.
+By the name of the domain — the rule that had put `random` in M6, "Randomness" — eleven needs of
+that plan would go upward (the randomized algorithms of linear algebra, of geometry and of
+optimization need draws; interpolation and finite elements need meshes), and `random` in M6 would
+push twenty-four libraries of analysis and geometry into M6. By what the code includes, a stratum
+is a remark, not a promise: `elementary`, whose code needs only floating-point numbers, would
+stand at the bottom, anyone could include it, and the stratum of a library would change in
+silence with its next include.
+
+**Decided with the user.**
+
+1. **The stratum is declared, and it is that of the library's object**: a library is about one
+   object — a type, a family of functions, a theory — and stands in the lowest stratum where that
+   object can be defined, whatever its domain (charter §5.2, item 7, the text decided the same day).
+   `elementary` stays in M4: its object, the functions of analysis on the machine numbers, is
+   defined by limits (S13 said so already).
+2. **What is computed from the object alone comes with it.** A library of computation does not cut
+   along the definitions as a library of proofs does: Mathlib has ℝ at depth 44 of its import
+   graph, with no file of topology below it, and the exponential at depth 89, in its analysis, 128
+   files of topology below; here `real` brings the exponential of a real, computed from the reals
+   alone (S53), as it brings its text, and as a structure brings its conformance suite (S62). The
+   clause is checked by the double rule itself: such code includes nothing above the stratum. Set
+   aside: the functions of the reals moved to a library of M4, as Mathlib does (no transcendental
+   function below M4, but two headers for the exponential of a real, and S53 undone).
+3. **A notion that stands higher than its mathematics requires is only less reusable**: it moves
+   down when a lower library needs it (the modulus and the integer powers of a complex number over
+   double are in `elementary`, M4; nothing below needs them yet).
+4. **`random` moves from M6 to M3.** Its object is the draw with an exact law in a finite set —
+   `uniform_below`, `uniform_int`, `shuffle`, Bernoulli trials, the floats of [0, 1) each with its
+   probability —, defined with finite sets and numbers, with no limit and no measure; its code
+   includes nothing above the substrate. M3, the finite constructions on numbers, rather than M2,
+   which holds the numbers themselves: a draw is no number. Its domain stays probability, which now
+   has three libraries on three strata (`generators` in the substrate, `random` in M3,
+   `probability` in M6). `probability` includes it as a lower stratum: no `DEPENDS`. Nothing
+   changes for a user. A randomized algorithm on integers (Miller–Rabin) will live in a library of
+   M3, not in `modular`.
+
+**An indicator**, non-blocking (`ci/project/double_rule.py`): for each library, its declared
+stratum beside the highest one it includes, the widest gaps first. A gap is no fault — `elementary`
+is declared M4 and includes at most M0 —, it is a placement to look at: the gap of `random` was the
+widest of the library (M6 declared, the substrate included).
+
+**Open**, for the user, one question at a time: the names of the strata (they read as domains:
+"Analysis", "Randomness"), the role of M7, how a domain is cut into libraries, the technical
+levels.
+

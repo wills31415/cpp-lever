@@ -146,8 +146,8 @@ This index is written from the libraries' declarations and from the title of eac
 | Library | Level, stratum | What it gives |
 |---|---|---|
 | [`generators`](generators/README.md) | L2, substrate | sources of random bits |
+| [`random`](random/README.md) | L3, M3 | draws with an exact law |
 | [`probability`](probability/README.md) | L3, M6 | laws and random variables |
-| [`random`](random/README.md) | L3, M6 | draws with an exact law |
 
 ### Metrology
 

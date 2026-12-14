@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:e5c710f714e4 -->
+<!-- translation-of: docs/README.md sha256:9a6ac7418c6f -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls
 pour les mathématiques et la physique. Cette documentation suit les bibliothèques de LEVER, rangées
@@ -159,8 +159,8 @@ de chaque page (`python3 ci/project/documentation.py --write-index` ; la CI le v
 | Bibliothèque | Niveau, strate | Ce qu'elle apporte |
 |---|---|---|
 | [`generators`](generators/README.fr.md) | L2, substrat | les sources de bits aléatoires |
+| [`random`](random/README.fr.md) | L3, M3 | des tirages de loi exacte |
 | [`probability`](probability/README.fr.md) | L3, M6 | lois et variables aléatoires |
-| [`random`](random/README.fr.md) | L3, M6 | des tirages de loi exacte |
 
 ### Métrologie
 

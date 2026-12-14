@@ -150,6 +150,22 @@ class Ownership(Fixture):
         self.assertEqual(self.rules([library("core", "L0", "none")], {"lever/core": includes("lever/ghost")}), [4])
 
 
+class StrataIndicators(Fixture):
+    """Non-blocking: the declared stratum beside the highest included (charter §5.2 item 7)."""
+
+    def test_gaps_widest_first(self):
+        libraries = [library("core", "L0", "none"), library("order", "L1", "M1"), library("integer", "L3", "M2"),
+                     library("draws", "L3", "M6"), library("laws", "L3", "M6", "draws")]
+        checker, found = self.check(libraries, {"lever/notions/integer/a.hpp": includes("lever/order"),
+                                                "lever/notions/draws/a.hpp": includes("lever/core"),
+                                                "lever/notions/laws/a.hpp": includes("lever/draws", "lever/integer")})
+        self.assertEqual(found, [])
+        rows = [row for row in checker.indicators() if row[0].startswith("Stratum of")]
+        self.assertEqual(rows, [("Stratum of draws", "declared M6, includes at most the core only"),      # 8 strata
+                                ("Stratum of order", "declared M1, includes at most the core only"),      # 3
+                                ("Stratum of integer", "declared M2, includes at most M1")])              # 1
+
+
 class Layout(Fixture):
     """The layout of the headers (design/decisions.md S62): rules 6 to 9."""
 

@@ -2,9 +2,9 @@
 
 > Traduction française de [`docs/random/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/random/README.md sha256:0e1ec6d283f6 -->
+<!-- translation-of: docs/random/README.md sha256:b0ff8cf4b243 -->
 
-Niveau L3, strate M6. En-tête `<lever/random>` (il inclut les générateurs), cible CMake
+Niveau L3, strate M3 (des tirages finis : S63). En-tête `<lever/random>` (il inclut les générateurs), cible CMake
 `lever::random`. Espace de noms `lever::random`. Exemple : [`examples/random/dice.cpp`](../../examples/random/dice.cpp).
 
 **Loi exacte** : quand les mots du générateur sont indépendants et uniformes, chaque probabilité est
