@@ -40,6 +40,14 @@ function(lever_test_options target)
     else()
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
     endif()
+    # No core dump on abort() under Linux: the system's handler costs half a second per terminating
+    # test, and saturates the runner when hundreds of them follow one another (issue #155).
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        get_target_property(type ${target} TYPE)
+        if(type STREQUAL "EXECUTABLE")
+            target_sources(${target} PRIVATE ${PROJECT_SOURCE_DIR}/tests/support/linux_abort.cpp)
+        endif()
+    endif()
 endfunction()
 
 # Charter §4.1: Clang announces neither -fassociative-math, -freciprocal-math, -fno-signed-zeros,
