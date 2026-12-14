@@ -4336,3 +4336,48 @@ widest of the library (M6 declared, the substrate included).
 "Analysis", "Randomness"), the role of M7, how a domain is cut into libraries, the technical
 levels.
 
+## S64 — Every dependency between libraries is declared (2026-12-14, decided by the user)
+
+**Why.** `DEPENDS` was required inside a stratum only: a library could include any library of a
+lower stratum with no declaration and no trace. Counted on the repository: 70 dependencies between
+the 24 libraries, 13 declared, 58 written nowhere but in the includes, and one declared that no
+header used (`complex` on `integer`); the exported targets linked 12 of the 70. On the study's
+plan of 107 libraries the chain of strata permitted 2 733 inclusions that no need asks for, beside
+452 needs of which 306 would be declared nowhere: the strata forbid going up and say nothing of
+what goes down, and with some forty libraries per stratum the graph of who includes whom is the
+architecture.
+
+The same day three independent studies, asked by the user, looked for a model radically different
+from this one — the practice of large code bases and formal libraries, models rebuilt from the
+structure of mathematics and measured on the plan and on Mathlib's import graph, and an attempt to
+break the model in place. None found a better one; all three kept the unit (the library, its
+notions, an acyclic graph checked on the includes) and asked for the same first correction. Every
+system surveyed that has no cycle between its units declares every direct dependency and compares
+the declarations with the real ones (Bazel requires it of every rule:
+bazel.build/concepts/dependencies); a graph alone decides nothing beforehand, a chain alone lets
+everything go down in silence: the two are complements.
+
+**Decided with the user.**
+
+1. **`DEPENDS` lists every library whose headers a library includes**, whatever the strata. The
+   core is excepted: every library may include it, none declares it.
+2. **Checked both ways** by the Architecture job (`ci/project/double_rule.py`, rule 10): an include
+   of an undeclared library is refused, and so is a declaration that no include uses. The declared
+   dependencies have no cycle.
+3. **Written by the tool, not by hand**: `double_rule.py --write` writes the `DEPENDS` of every
+   `lever_add_library` call from the includes. A pull request that adds a dependency shows it in
+   the diff of a declaration.
+4. **One source**: the declaration is the inventory, and the target `lever::<name>` links what it
+   lists. Set aside: a generated file beside the declarations (two sources to keep equal); the
+   transitive closure in the declaration (it hides what a library itself includes).
+5. The rule of the strata is unchanged: it now reads as a promise beside the declarations, no
+   longer as a licence to include without saying so.
+
+**Open**, for the user, one question at a time (the studies agree on the first two): one stratum
+of branches above M4 in place of M5 to M7, where the order is a convention; the technical levels
+reduced to a kind; promises that a library never reaches another (an exact library never includes
+`fpa`); a rule for the cost of compilation, which shaped the protocols of S53 and S60 and that no
+coordinate states; where a function of one library applied to a type of another lives; the entry
+criteria of M0 to M4 and the boundary between M2 and M3 (finite fields need polynomials); the
+substrate, placed by need; the order of the physical strata.
+

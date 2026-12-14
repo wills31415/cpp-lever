@@ -10,8 +10,10 @@
 # notions, everything under include/lever/notions/<name>/ (design/decisions.md S62). DOMAIN names the field of
 # mathematics or of physics the library belongs to: a classification, for the documentation, on
 # which no rule of inclusion bears (the domains are listed in ci/project/domains.yml, and
-# ci/project/documentation.py checks them). DEPENDS declares the libraries of the same stratum (or
-# both outside the strata) that it may include. lever_finalize() writes these metadata to
+# ci/project/documentation.py checks them). DEPENDS declares every library whose headers its own
+# include, the core excepted (every library may include it): the target lever::<name> links them, and
+# the Architecture job checks the declaration against the includes, both ways (design/decisions.md
+# S64; `ci/project/double_rule.py --write` writes it). lever_finalize() writes these metadata to
 # ${PROJECT_BINARY_DIR}/lever-libraries.json, the single source of ci/project/double_rule.py.
 
 include(GNUInstallDirs)
