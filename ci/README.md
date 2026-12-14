@@ -35,7 +35,9 @@ the includer's directory first); one public header per library, which holds only
 `<lever/…>` and reaches every notion of its library outside the `detail/` directories; no library
 named `notions` or by a file name that Windows reserves; and an example includes public headers only,
 as a user does. Indicators (depth of the library graph, strongly connected components of the header graph,
-headers per library) are printed and shown in the step summary, non-blocking.
+headers per
+library, and for each library its declared stratum beside the highest one it includes — the stratum is
+that of the library's object, charter §5.2 item 7: a wide gap is a placement to look at, not a fault) are printed and shown in the step summary, non-blocking.
 
 ## Domains and the index
 

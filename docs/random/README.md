@@ -1,6 +1,6 @@
 # `random` — draws with an exact law
 
-Level L3, stratum M6. Header `<lever/random>` (it includes the generators), CMake target
+Level L3, stratum M3 (finite draws: S63). Header `<lever/random>` (it includes the generators), CMake target
 `lever::random`. Namespace `lever::random`. Example: [`examples/random/dice.cpp`](../../examples/random/dice.cpp).
 
 **Exact law**: when the generator's words are independent and uniform, every probability is the

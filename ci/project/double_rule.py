@@ -331,6 +331,23 @@ class Checker:
         for cycle in cycles(self.header_graph):
             self.report(self.show(paths[cycle[0]]), 1, 5, "include cycle: " + " → ".join(cycle + cycle[:1]))
 
+    def strata_indicators(self) -> list[tuple[str, str]]:
+        """For each library of a stratum, its declared stratum beside the highest it includes (charter
+        §5.2 item 7: the stratum is that of the library's object, declared; a wide gap is a placement
+        to look at, not a fault). The widest gaps first; a library that includes its own stratum's
+        height is left out."""
+        order = ["none", "substrate", *STRATA]
+        rows = []
+        for name, library in self.libraries.items():
+            if library.stratum in OUTSIDE:
+                continue
+            highest = max((self.libraries[n].stratum for n in self.library_graph[name]), key=order.index, default="none")
+            gap = order.index(library.stratum) - order.index(highest)
+            if gap > 0:
+                included = {"none": "the core only"}.get(highest, highest)
+                rows.append((gap, name, (f"Stratum of {name}", f"declared {library.stratum}, includes at most {included}")))
+        return [row for _, _, row in sorted(rows, key=lambda r: (-r[0], r[1]))]
+
     def indicators(self) -> list[tuple[str, str]]:
         header_components = components(self.header_graph)
         header_cycles = cycles(self.header_graph)
@@ -345,6 +362,7 @@ class Checker:
         ]
         rows += [("Header cycle", " → ".join(c + c[:1])) for c in header_cycles]
         rows += [(f"Headers of {name}", str(count)) for name, count in sorted(per_library.items())]
+        rows += self.strata_indicators()
         rows.append(("Include usage rate", "not measured yet (needs compiler tooling)"))
         return rows
 

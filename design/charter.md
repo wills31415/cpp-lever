@@ -272,6 +272,12 @@ connected components. Fallback if impractical: levels only.
    `lever_complex_parts`, `lever_enclosure_access`: an honest opt-in, §4.6). The headers of the two
    libraries, in any order, are always enough: never a third header to include by hand, never a
    result that depends on the order of the includes (S51, S53).
+7. **The stratum of a library is that of its object.** A library is about one object — a type, a
+   family of functions, a theory — and stands in the lowest stratum where that object can be
+   defined, whatever its domain. What is computed from the object alone comes with it: a number
+   type brings its functions and its text, a structure its conformance suite. A notion that stands
+   higher than its mathematics requires is only less reusable: it moves down when a lower library
+   needs it.
 
 ### 5.3 Symbolic level
 

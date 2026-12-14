@@ -2,7 +2,7 @@
 
 > Traduction française de [`design/charter.md`](charter.md), qui est la source et fait référence.
 
-<!-- translation-of: design/charter.md sha256:3aa968841d53 -->
+<!-- translation-of: design/charter.md sha256:966ad590f1ab -->
 
 Statut : charte confrontée à une recherche documentaire,
 décisions 1 à 30 tranchées avec l'utilisateur. À figer après le squelette vertical, qui doit
@@ -279,6 +279,12 @@ composantes fortement connexes. Repli si impraticable : niveaux seuls.
    `lever_enclosure_access` : une adhésion honnête, §4.6). Les en-têtes des deux bibliothèques, dans
    n'importe quel ordre, suffisent toujours : jamais un troisième en-tête à inclure à la main,
    jamais un résultat qui dépend de l'ordre des inclusions (S51, S53).
+7. **La strate d'une bibliothèque est celle de son objet.** Une bibliothèque parle d'un objet — un
+   type, une famille de fonctions, une théorie — et se place dans la strate la plus basse où cet
+   objet peut être défini, quel que soit son domaine. Ce qui se calcule à partir de l'objet seul
+   vient avec lui : un type de nombres apporte ses fonctions et son écriture, une structure sa suite
+   de conformité. Une notion placée plus haut que ses mathématiques ne l'exigent est seulement moins
+   réutilisable : elle descend quand une bibliothèque plus basse en a besoin.
 
 ### 5.3 Niveau symbolique
 
