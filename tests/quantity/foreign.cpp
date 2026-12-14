@@ -51,6 +51,14 @@ int main() {
     LEVER_TEST_CHECK(w * (gf7(2) * si::second) == gf7(3) * si::metre);
     LEVER_TEST_CHECK((gf7(1) * si::kilometre).in(si::metre) == gf7(6));
 
+    // A factor that fits in no int: one astronomical unit times one hour is 538 552 334 520 000 m·s.
+    // These types take an int and nothing wider, which is all that a field promises: the factor is
+    // rebuilt with their operations, never narrowed (538 552 334 520 000 = 3 mod 7).
+    auto const wide = si::astronomical_unit * si::hour;
+    LEVER_TEST_CHECK((fraction(1) * wide).in(si::metre * si::second) == fraction(538'552'334'520'000, 1));
+    LEVER_TEST_CHECK((gf7(1) * wide).in(si::metre * si::second) == gf7(3));
+    LEVER_TEST_CHECK((fraction(538'552'334'520'000, 1) * (si::metre * si::second)).in(wide) == fraction(1));
+
     LEVER_TEST_CHECK(lever::test::failure(lever::conformance::check_vector_space<lever::quantity<gf7, si::metre>, gf7>(
         [](std::uint64_t u) { return foreign::draw_gf7(u) * si::metre; }, foreign::draw_gf7)).empty());
     LEVER_TEST_CHECK(lever::test::failure(lever::conformance::check_vector_space<lever::quantity<fraction, si::second>, fraction>(

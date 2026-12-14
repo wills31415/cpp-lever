@@ -4482,7 +4482,13 @@ the number types of the library only.
 2. **A test per generic library**, `tests/<library>/foreign.cpp`, which instantiates its notions
    with these types and includes no concrete library: a number type of LEVER to lean on would
    prove nothing. Written for `algebra`, `sets`, `linear`, `polynomial`, `measure_theory` and
-   `quantity`; all six passed as they were written — the libraries were generic.
+   `quantity`. All six passed as they were written under GCC and Clang; MSVC refused the sixth,
+   and it was right: `quantity` gave a unit factor to the number type as a 64-bit integer, where a
+   field promises a constructor from `int` only. For a field of the user that takes an `int`, a
+   factor that fits in no `int` (one astronomical unit times one hour: 538 552 334 520 000 m·s)
+   was narrowed in silence — 5 instead of 3 in 𝔽₇. The factor is now rebuilt with the operations
+   of the field (`field_integer`). The first run of the direct check found what the rule on
+   includes could not see.
 3. **Checked by the CI** (`double_rule.py`, rule 11): a library marked `GENERIC` without this test
    is refused, and so is a test that includes a concrete library. Set aside: the tests without the
    check — the promise would then rest on whoever creates the next generic library remembering it.
