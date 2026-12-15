@@ -5,7 +5,8 @@ Each one is keyed by a run id, its kind and its subject (the job, or the pull re
 
 - timeout: a job of a CI run reached its time limit (the provider reports it `cancelled` and says
   so in an annotation; cancellations by a newer run of the branch, by hand or by the background
-  rule are not timeouts). Key: the run.
+  rule are not timeouts), whatever the conclusion of the run: `cancelled`, or `failure` when
+  another job failed. Key: the run.
 - unstable: the same job on the same head commit both succeeded and failed (across runs or
   attempts). A failure at the circuit-rules step or at the release gate depends on the pull
   request and the issues, not on the commit; a failed required check that only aggregates failed
@@ -227,8 +228,8 @@ class History:
     def timeouts(self) -> list[Anomaly]:
         out = []
         for run in self.runs:
-            if run["conclusion"] not in ("cancelled", "timed_out"):
-                continue
+            if run["conclusion"] == "success":
+                continue   # a run that failed elsewhere may hold a timeout too (issue #186)
             for job in self.jobs_of(run):
                 c = job.get("conclusion")
                 note = None
