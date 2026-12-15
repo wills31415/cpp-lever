@@ -5441,3 +5441,55 @@ the user. These three laws do not depend on it.
 - The conformance of a measure; exact probabilities of their variables; constant evaluation.
 - One statistical test of the exact draw per law, with three hypotheses added to the session; three
   narrow contracts.
+
+## S86 — A law is a probability measure: the constructions of measures over an exact field are laws (2026-12-15, decided by the user)
+
+**Why.** Family 1 of the remaining laws includes the mixtures and the truncated laws. Over an exact
+field they already existed as measures (`⅓·P + ⅔·Q`, `restriction`, S20 to S83), but no variable could
+be drawn from them: they lacked what made a law. The question (L2) also decided whether the Dirac and
+categorical laws are types or constructions.
+
+**Decided with the user**: **(C)**. Now, every exact probability measure on ℤ is a law. Later, over
+`double`, the same spelling (`0.5 * N1 + 0.5 * N2`) will give an approximate mixture law, with a
+studied bound. Only the laws that the literature names with parameters get a type of their own (the
+categorical law). Set aside:
+- (A) alone, which left the version over `double` undecided;
+- (B) dedicated types (`laws::mixture`, `laws::truncated`), which would give two spellings of one
+  object over an exact field. Their full interface will come with the version over `double`.
+
+**What follows** (written from it, to review):
+
+- *`exact_law` is the mathematical definition*: a measure of `measure_theory` on the line, its masses
+  in an exact field. The concept no longer asks for `probability_law`'s members. Its total mass is 1
+  where it becomes a variable: a narrow contract, checked once, by the variable's constructor. The
+  laws of `laws::` over an exact field keep their own interface. `detail::law_types<L>` gives the type
+  of the points and of the real numbers of either kind.
+- *The draw of a construction on ℤ* is the inversion of its masses: the least k with U < F(k),
+  F(k) = μ(]−∞, k]), found from 0 outwards by an exponential search, then by bisection, so it costs
+  O(log |k|) masses. It is exact, on the lazy uniform U that the laws' own inversions read. On the
+  same words it gives their value, bit for bit, so the statistical tests of those draws cover it.
+  A law that has its own algorithm keeps it.
+- *The conditional law* `proba::conditional(P, B)` = P(· ∩ B)/P(B), a scaled restriction. It is the
+  truncated law, under its mathematical name. Narrow contract: 0 < P(B) < ∞.
+- *The moments* of a construction are not known: `expectation` and `variance` refuse it, through a
+  deleted overload that names the rule, and `covariance` requires both laws to have them. A mixture
+  that gives its moments can come later.
+- *The probability of an event* of such variables is exact (S84): the cut of the line asks the
+  construction for the masses of its pieces.
+- *Not here*:
+  - the Dirac law on ℤ with rational masses is `meas::dirac_measure<std::int64_t, rational>(k)`
+    (a shorter spelling is to propose);
+  - the categorical law (a type, next);
+  - the measures on ℝ over an exact field, which still have no draw (S23).
+
+**Checked**:
+- The generic inversion gives, for 400 outcomes each, the value of the laws' own inversion on the same
+  words: binomial, geometric, negative binomial, hypergeometric, beta-binomial (as 1 · law).
+- Below 0, it gives the value of the walk of `detail::invert` from the least point, for a mixture of a
+  uniform law on {−9, …, −2} and a geometric law.
+- Exact probabilities: the sum of two dice (6 − |k − 7|)/36; a mixture's distribution function;
+  independence with a convolution.
+- The geometric law given X ≥ 3 is the geometric law moved by 3 (it forgets its past), and a law
+  given an interval it fully charges is itself.
+- The refusal of the moments; constant evaluation; two narrow contracts.
+- Two mutations of the search are each caught.

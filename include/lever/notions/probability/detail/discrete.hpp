@@ -6,6 +6,7 @@
 #include <lever/notions/big_integers/natural.hpp>
 #include <lever/notions/measure_theory/extended.hpp>
 #include <lever/notions/random/uniform.hpp>
+#include <lever/notions/sets/infinity.hpp>
 #include <lever/notions/sets/interval.hpp>
 
 #include <cstddef>
@@ -90,6 +91,56 @@ constexpr I invert(I first, NextCdf next_cdf, G& g) {
             return k;
         }
     }
+}
+
+// The exact draw of a probability measure μ on ℤ by inversion, when it has no algorithm of its own
+// (a construction of measures, S86): the least k with U < F(k), F(k) = μ(]−∞, k]) an exact rational,
+// found by an exponential search from 0 outwards, then by bisection. The value is drawn from μ exactly
+// when U is uniform; O(log |k|) masses of μ.
+template <class I, class M, class G>
+constexpr I invert_measure(M const& mu, G& g) {
+    lazy_uniform<G> u(g);
+    auto const under = [&](I k) { // U < F(k)
+        auto const f = mu(sets::interval<I>(-sets::infinity, k)).value();
+        return u.below(f.numerator().magnitude(), f.denominator().magnitude());
+    };
+    I const least = sets::detail::smallest<I>(), most = sets::detail::largest<I>();
+    I low = 0, high = 0; // !(U < F(low)), U < F(high), low < high
+    if (under(0)) {
+        I step = 1;
+        for (;;) { // downwards from 0
+            I const next = high < static_cast<I>(least + step) ? least : static_cast<I>(high - step); // no overflow
+            if (!under(next)) {
+                low = next;
+                break;
+            }
+            if (next == least) {
+                return least;
+            }
+            high = next;
+            step = step > (most >> 1) ? most : static_cast<I>(2 * step);
+        }
+    } else {
+        I step = 1;
+        for (;;) { // upwards from 0; F(most) = 1 > U ends it
+            I const next = low > static_cast<I>(most - step) ? most : static_cast<I>(low + step);
+            if (under(next)) {
+                high = next;
+                break;
+            }
+            low = next;
+            step = step > (most >> 1) ? most : static_cast<I>(2 * step);
+        }
+    }
+    while (high - low > 1) {
+        I const middle = static_cast<I>(low + (high - low) / 2);
+        if (under(middle)) {
+            high = middle;
+        } else {
+            low = middle;
+        }
+    }
+    return high;
 }
 
 } // namespace lever::probability::detail
