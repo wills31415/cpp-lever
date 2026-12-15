@@ -12,6 +12,7 @@
 //     sets::interval<lever::rational>(3, 1).is_empty();         // a > b: the empty set
 //     unit.contains(0.5);  unit.subset_of(other);  unit == other;
 //     intersection(unit, other);  convex_hull(unit, other);     // the smallest interval containing both
+//     difference(unit, other);                                  // I ∖ J: at most two intervals, disjoint
 //
 // Membership is honest (charter §1, §2.1): x ∈ I is decided by comparing x with the bounds, so its
 // type is the type of those comparisons. For a double, an integer or a rational the answer is a
@@ -33,6 +34,10 @@
 // bounds. `==` is the equality of sets, `subset_of` the inclusion; both are decided.
 // The default interval is the empty set, so the type is regular.
 //
+// The intervals are a semiring of sets (notions/sets/semiring.hpp; design/decisions.md S80): the
+// intersection of two intervals is an interval, and their difference I ∖ J the union of at most two
+// disjoint intervals — the points of I below J and those above —, a sets::finite_union.
+//
 // Contracts: the bounds are numbers (not NaN); lower() and upper() require a nonempty interval with a
 // finite bound on that side, except for a floating-point T, where an unbounded side gives ∓∞. Every
 // other function has a wide contract. Costs: O(1) comparisons and copies of T.
@@ -40,10 +45,13 @@
 
 #include <lever/notions/core/contract.hpp>
 #include <lever/notions/logic/tribool.hpp>
+#include <lever/notions/core/detail/buffer.hpp>
 #include <lever/notions/sets/discrete.hpp>
+#include <lever/notions/sets/finite_union.hpp>
 #include <lever/notions/sets/infinity.hpp>
 
 #include <concepts>
+#include <cstddef>
 #include <type_traits>
 
 namespace lever::sets {
@@ -280,6 +288,38 @@ public:
         result.low_ = lower_admits_more(first.low_, second.low_) ? first.low_ : second.low_;
         result.high_ = upper_admits_more(first.high_, second.high_) ? first.high_ : second.high_;
         return result;
+    }
+
+    // I ∖ J: the points of I below J and those above it — at most two intervals, disjoint.
+    friend constexpr finite_union<interval> difference(interval const& first, interval const& second) {
+        if (first.empty_ || second.empty_) {
+            return finite_union<interval>(first);
+        }
+        lever::detail::buffer<interval> pieces(2);
+        std::size_t kept = 0;
+        if (!second.low_.infinite) { // below J: up to its lower bound, excluded when J includes it
+            interval below = first;
+            side end{second.low_.value, !second.low_.open, false}; // not const: GCC 14 refuses, in constant evaluation, a const aggregate whose member allocates
+            if (upper_admits_more(below.high_, end)) {
+                below.high_ = end;
+            }
+            below.normalize();
+            if (!below.empty_) {
+                pieces.data()[kept++] = below;
+            }
+        }
+        if (!second.high_.infinite) { // above J: from its upper bound, excluded when J includes it
+            interval above = first;
+            side start{second.high_.value, !second.high_.open, false};
+            if (lower_admits_more(above.low_, start)) {
+                above.low_ = start;
+            }
+            above.normalize();
+            if (!above.empty_) {
+                pieces.data()[kept++] = above;
+            }
+        }
+        return detail::union_access::of_disjoint(static_cast<lever::detail::buffer<interval>&&>(pieces), kept);
     }
 
 private:

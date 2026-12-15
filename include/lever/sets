@@ -1,16 +1,24 @@
 // -*- C++ -*-
-// Sets (generic, M0 Logic and sets; design/decisions.md S20).
+// Sets (generic, M0 Logic and sets; design/decisions.md S20, S80).
 //
 //   lever::sets::interval<T>          an interval of the line: bounds included, excluded
 //                                     (sets::open(a)) or infinite (±sets::infinity); membership
 //                                     decided (bool) or not (lever::tribool), inclusion, equality,
-//                                     intersection, convex hull
+//                                     intersection, convex hull, difference
 //   lever::sets::discrete_order<T>    whether intervals with bounds of type T are sets of integers
+//   lever::sets::product(A, B, …)     the cartesian product A × B × …, and sets::power<n>(A) = Aⁿ
+//   lever::sets::finite_union<S>      a finite union of disjoint sets of a family: what a
+//                                     difference is
+//   lever::sets::semiring_of_sets<S>  a family on which a measure is given
 //
-//   lever::conformance::…             the conformance suite of the operations on sets (S62)
+//   lever::conformance::…             the conformance suites of the operations on sets (S62) and of a
+//                                     semiring of sets
 #pragma once
 
 #include <lever/notions/sets/conformance.hpp>
 #include <lever/notions/sets/discrete.hpp>
+#include <lever/notions/sets/finite_union.hpp>
 #include <lever/notions/sets/infinity.hpp>
 #include <lever/notions/sets/interval.hpp>
+#include <lever/notions/sets/product.hpp>
+#include <lever/notions/sets/semiring.hpp>

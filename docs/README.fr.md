@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:654755f80aa6 -->
+<!-- translation-of: docs/README.md sha256:819d9958823b -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls
 pour les mathématiques et la physique. Cette documentation suit les bibliothèques de LEVER, rangées
@@ -130,7 +130,7 @@ de chaque page (`python3 ci/project/documentation.py --write-index` ; la CI le v
 | Bibliothèque | Strate | Alias | Ce qu'elle apporte |
 |---|---|---|---|
 | [`logic`](logic/README.fr.md) | M0, générique | — | la vérité qu'on ne peut pas toujours trancher |
-| [`sets`](sets/README.fr.md) | M0, générique | — | des intervalles à l'appartenance honnête |
+| [`sets`](sets/README.fr.md) | M0, générique | — | des intervalles, leurs produits, une appartenance honnête |
 
 ### Nombres
 

@@ -16,11 +16,19 @@
 // Membership may be a lever::tribool (an undecided comparison): a law on memberships is then
 // refuted only when both of its sides are decided and differ (the verdict "certified" of charter
 // §2.2); with bool memberships the verdict is exact. Inclusion and equality are decided (bool).
+//
+// And the suite of a semiring of sets (design/decisions.md S80), check_semiring_of_sets, on the same
+// samples — the laws of the difference, whose pieces are sets of the family:
+//
+//     the pieces of A ∖ B are not empty, in A, apart from B and from each other
+//     x ∈ A ∖ B ⟺ (x ∈ A and x ∉ B)          x being in one of the pieces
+//     A ∖ A = ∅, ∅ ∖ A = ∅, A ∖ ∅ = A          A ⊆ B ⟺ A ∖ B = ∅
 #pragma once
 
 #include <lever/notions/core/conformance.hpp>
 #include <lever/notions/core/mix.hpp>
 #include <lever/notions/logic/tribool.hpp>
+#include <lever/notions/sets/semiring.hpp>
 
 #include <concepts>
 #include <cstddef>
@@ -128,6 +136,54 @@ report check_set_operations(DrawSet draw_set, DrawPoint draw_point, options cons
     return detail::run_cases(
         opts, [&](std::size_t i) { return case_type(draw_set, draw_point, opts.seed, i); },
         [](case_type const& drawn) { return detail::set_laws<S, point_type>(drawn); });
+}
+
+namespace detail {
+
+template <class S, class X>
+char const* difference_at(S const& set_a, S const& set_b, sets::finite_union<S> const& rest, X const& element) {
+    tribool const in_rest = truth(rest.contains(element));
+    if (contradict(in_rest, truth(set_a.contains(element)) && !truth(set_b.contains(element)))) {
+        return "x ∈ A ∖ B ⟺ x ∈ A and x ∉ B";
+    }
+    return nullptr;
+}
+
+template <class S, class X, class Case>
+char const* semiring_laws(Case const& drawn_case) {
+    S const& set_a = drawn_case.a;
+    S const& set_b = drawn_case.b;
+    S const none{};
+    sets::finite_union<S> const rest = difference(set_a, set_b);
+    for (S const& piece : rest) {
+        if (piece.is_empty()) return "a piece of A ∖ B is not empty";
+        if (!piece.subset_of(set_a)) return "a piece of A ∖ B is in A";
+        if (!S(intersection(piece, set_b)).is_empty()) return "a piece of A ∖ B does not meet B";
+        for (S const& other : rest) {
+            if (&other != &piece && !S(intersection(piece, other)).is_empty()) return "two pieces of A ∖ B do not meet";
+        }
+    }
+    if (char const* broken = difference_at(set_a, set_b, rest, drawn_case.x)) return broken;
+    if (char const* broken = difference_at(set_a, set_b, rest, drawn_case.y)) return broken;
+    if (!difference(set_a, set_a).is_empty()) return "A ∖ A = ∅";
+    if (!difference(none, set_a).is_empty()) return "∅ ∖ A = ∅";
+    sets::finite_union<S> const whole = difference(set_a, none);
+    if (set_a.is_empty() ? !whole.is_empty() : (whole.end() - whole.begin() != 1 || !(*whole.begin() == set_a))) return "A ∖ ∅ = A";
+    if (set_a.subset_of(set_b) != rest.is_empty()) return "A ⊆ B ⟺ A ∖ B = ∅";
+    return nullptr;
+}
+
+} // namespace detail
+
+// The laws of a semiring of sets, on sets drawn by `draw_set` and points by `draw_point`.
+template <sets::semiring_of_sets S, class DrawSet, class DrawPoint>
+    requires set_operations<S, decltype(std::declval<DrawPoint const&>()(std::uint64_t()))>
+report check_semiring_of_sets(DrawSet draw_set, DrawPoint draw_point, options const& opts = {}) {
+    using point_type = decltype(draw_point(std::uint64_t()));
+    using case_type = detail::set_case<S, point_type, DrawSet, DrawPoint>;
+    return detail::run_cases(
+        opts, [&](std::size_t i) { return case_type(draw_set, draw_point, opts.seed, i); },
+        [](case_type const& drawn) { return detail::semiring_laws<S, point_type>(drawn); });
 }
 
 } // namespace lever::conformance
