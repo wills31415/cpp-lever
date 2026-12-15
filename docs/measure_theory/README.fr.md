@@ -1,24 +1,33 @@
-# `measure_theory` — des mesures sur la droite à masses exactes
+# `measure_theory` — des mesures à masses exactes, sur la droite et sur des produits
 
 > Traduction française de [`docs/measure_theory/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/measure_theory/README.md sha256:769ad1878495 -->
+<!-- translation-of: docs/measure_theory/README.md sha256:a77965511215 -->
 
 Strate M4, générique. En-tête `<lever/measure_theory>`, cible CMake `lever::measure_theory`.
 Espace de noms `lever::measure_theory` (alias `meas`).
-Exemple : [`examples/measure_theory/measures.cpp`](../../examples/measure_theory/measures.cpp).
+Exemples : [`examples/measure_theory/measures.cpp`](../../examples/measure_theory/measures.cpp),
+[`examples/measure_theory/products.cpp`](../../examples/measure_theory/products.cpp).
 
-Une mesure μ sur les boréliens de la droite (la droite réelle, ou ℤ pour un ordre discret) est
-déterminée, quand elle est σ-finie, par ses valeurs sur les intervalles (théorème d'extension de
-Carathéodory ; Folland, *Real Analysis*, 2e éd., 1999, §1.4–1.5). Une mesure de la bibliothèque est
-donc donnée par μ(I) pour tout intervalle I de [`sets`](../sets/README.fr.md), écrit comme en
-mathématiques.
+Une mesure μ est donnée sur un **semi-anneau d'ensembles** — les intervalles de la droite (la droite
+réelle, ou ℤ pour un ordre discret), les produits d'intervalles de ℝⁿ, les rectangles d'un produit —
+et se prolonge à partir de lui d'une seule façon, quand elle est σ-finie, à la tribu que le
+semi-anneau engendre (théorème d'extension de Carathéodory ; Folland, *Real Analysis*, 2e éd., 1999,
+§1.4–1.5). Une mesure de la bibliothèque est donc donnée par μ(A) pour tout ensemble A de sa famille,
+un ensemble de [`sets`](../sets/README.fr.md), écrit comme en mathématiques.
 
 ```cpp
 namespace meas = lever::measure_theory;
 meas::lebesgue<rational>(sets::interval<rational>(0, rational(1, 3)))   // 1/3
 auto const mu = rational(1, 2) * meas::lebesgue<rational> + meas::dirac(rational(0));   // ½λ + δ₀
+auto const area = meas::product(meas::lebesgue<rational>, meas::lebesgue<rational>);    // λ ⊗ λ
+area(sets::product(sets::interval<rational>(0, 2), sets::interval<rational>(0, 3)))     // 6
 ```
+
+Un type est une mesure (le concept `meas::measure`) quand il nomme le type des ensembles qu'il
+mesure (`set_type`, un `sets::semiring_of_sets`) et l'anneau de ses masses (`mass_type`), et que μ(A)
+rend un `extended_nonnegative<mass_type>`. Une mesure sur la droite nomme aussi le type de ses points
+(`value_type`).
 
 ## Masses — `extended_nonnegative<K>` (`notions/measure_theory/extended.hpp`)
 
@@ -36,7 +45,7 @@ valeur finie (`LEVER_PRE`).
 | `counting_measure<Z, K = Z>` (Z un type d'entiers) | le nombre d'entiers dans I, +∞ s'il n'est pas borné, une valeur de l'anneau exact K (`counting_measure<int, lever::integer>` compte les ints exactement ; `counting_measure<int>` est refusé) |
 | `dirac(x)`, `dirac_measure<T, K = T>` (δₓ) | 1 si x ∈ I, 0 sinon ; x un point de la droite (ni NaN ni ±∞ : `LEVER_PRE`) |
 
-`total_mass(μ)` est μ de la droite entière. Un type flottant n'est pas un corps : ses intervalles se
+`total_mass(μ)` est μ de l'espace entier (la droite ; un produit de droites). Un type flottant n'est pas un corps : ses intervalles se
 mesurent sur les rationnels qu'ils désignent.
 
 ## Constructions — `notions/measure_theory/constructions.hpp`
@@ -45,19 +54,56 @@ mesurent sur les rationnels qu'ils désignent.
 |---|---|
 | `c * μ` | (cμ)(A) = c · μ(A), c ≥ 0 fini |
 | `μ + ν` | (μ + ν)(A) = μ(A) + ν(A), mêmes points et mêmes masses |
-| `restriction(μ, B)` | A ↦ μ(A ∩ B), B un intervalle |
+| `restriction(μ, B)` | A ↦ μ(A ∩ B), B un ensemble de la famille de μ |
 | `pushforward(μ, affine_map<K>(a, b))` | la mesure image f#μ, A ↦ μ(f⁻¹(A)), f(x) = a·x + b, a ≠ 0 (`LEVER_PRE`) |
 
-Une construction garde des copies de ses opérandes ; μ(A) coûte ce que coûtent ses opérandes, plus
-O(1) opérations sur des intervalles et des masses.
+`c * μ`, `μ + ν` et `restriction` valent pour une mesure sur n'importe quelle famille d'ensembles ;
+`pushforward` est pour la droite. Une construction garde des copies de ses opérandes ; μ(A) coûte ce
+que coûtent ses opérandes, plus O(1) opérations sur des ensembles et des masses.
+
+## La mesure produit — `notions/measure_theory/product.hpp`
+
+`product(μ, ν, …)` est μ ⊗ ν ⊗ …, la mesure sur le produit des espaces dont la valeur sur un produit
+d'ensembles est le produit des mesures des facteurs — ce qui la détermine ; `power<n>(μ)` est μ^⊗n.
+
+```cpp
+auto const area = meas::product(meas::lebesgue<rational>, meas::lebesgue<rational>);   // λ ⊗ λ
+area(sets::product(sets::interval<rational>(0, 2), sets::interval<rational>(0, 3)));   // 6
+auto const volume = meas::power<3>(meas::lebesgue<rational>);                          // λ³
+meas::product(P, Q);                    // pour des lois exactes : la loi jointe de deux variables indépendantes
+```
+
+Une seule notion, comme pour les ensembles :
+
+- **La puissance est un produit** : `power<n>(μ)` mesure ce que mesure `product(μ, …, μ)`, avec les
+  mêmes masses.
+- **Le produit est associatif** : un facteur qui est lui-même un produit est fondu dans la liste, et
+  le produit d'une seule mesure est cette mesure.
+- **Un produit d'ensembles se mesure quelle que soit son écriture** : `sets::product(a, b, c)` ou
+  `sets::power<3>(a)`.
+- **0 · ∞ = 0** : un ensemble qu'un facteur ne voit pas n'a pas de masse, quels que soient les
+  autres — (λ ⊗ δ₀)(ℝ × {1}) = 0.
+
+Les facteurs sont des mesures de même anneau de masses, chacune sur sa propre famille : λ ⊗ (la mesure
+de comptage de ℤ) mesure les parties I × J de ℚ × ℤ. Les autres constructions s'appliquent à un
+produit : `c * (μ ⊗ ν)`, une somme de produits, la restriction à un rectangle (le produit des
+restrictions).
+
+- **Pas encore** : la mesure d'une réunion finie d'ensembles (elle vient avec l'algèbre de
+  `sets::finite_union`) ; les marginales et les images d'un produit (les projections) ; la
+  convolution.
 
 ## Conformité — `notions/measure_theory/conformance.hpp`
 
-`lever::conformance::check_measure` vérifie μ(∅) = 0, la monotonie, l'additivité sur un intervalle
-coupé et μ(A ∪ B) + μ(A ∩ B) = μ(A) + μ(B) sur des échantillons ; chaque mesure de la bibliothèque
-l'exécute. L'additivité dénombrable, un énoncé sur des limites, est démontrée pour chaque mesure dans
+`lever::conformance::check_measure(μ, draw_set)` vérifie, sur n'importe quelle famille d'ensembles,
+μ(∅) = 0, la monotonie et l'additivité — μ(A) = μ(A ∩ B) + la somme des μ des morceaux de A ∖ B, une
+différence étant un nombre fini d'ensembles disjoints de la famille — ;
+`check_measure(μ, draw_interval, draw_point)` ajoute, sur la droite, l'additivité sur un intervalle
+coupé en un point et μ(A ∪ B) + μ(A ∩ B) = μ(A) + μ(B) quand A et B se coupent. Chaque mesure de la
+bibliothèque l'exécute. L'additivité dénombrable, un énoncé sur des limites, est démontrée pour chaque mesure dans
 son en-tête, pas testée.
 
 ## Conception
 
-[`design/decisions.md`](../../design/decisions.md) : S20 (`sets` et `measure_theory`).
+[`design/decisions.md`](../../design/decisions.md) : S20 (`sets` et `measure_theory`), S80 (une mesure est
+définie sur une famille d'ensembles), S81 (la mesure produit).

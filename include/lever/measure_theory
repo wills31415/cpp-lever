@@ -7,6 +7,7 @@
 //   dirac(x)
 //   c * μ, μ + ν, restriction(μ, B),   constructions of measures
 //   pushforward(μ, affine_map<K>(a, b))
+//   product(μ, ν, …), power<n>(μ)       the product measure μ ⊗ ν ⊗ …, and μ^⊗n
 //
 //   lever::conformance::…              the conformance suite of a measure (S62)
 #pragma once
@@ -16,3 +17,4 @@
 #include <lever/notions/measure_theory/extended.hpp>
 #include <lever/notions/measure_theory/measure.hpp>
 #include <lever/notions/measure_theory/measures.hpp>
+#include <lever/notions/measure_theory/product.hpp>

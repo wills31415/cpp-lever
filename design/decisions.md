@@ -5192,3 +5192,54 @@ reads the number of pieces and the membership from witnesses, never comparing si
 and a power in ℝ³, and against a type whose difference is wrong; the suite of the operations on sets
 on the products; constant evaluation.
 
+## S81 — The measure on a family of sets, and the product measure (2026-12-15, decided by the user)
+
+**Why.** Second pull request of the constructions of measures (S80): the notion of a measure leaves
+the line, and the product measure with it.
+
+**Decided with the user**: the names `meas::product(μ, ν, …)` and `meas::power<n>(μ)` — the same
+words as for the sets (S80), for the same constructions: `meas::power<3>(λ)` measures
+`sets::power<3>(I)`. Set aside: `tensor_power`, the name of the earlier repository and the term of
+the theory, which would have broken the parallel; nothing else is called a tensor in the two
+libraries.
+
+**What follows from S80** (written from it, to review):
+
+- *The concept `measure`* asks for the type of the sets that a measure measures — `set_type`, a
+  `sets::semiring_of_sets` — and for the ring of its masses, and μ(A) for a set of that type. It
+  asked for `value_type` and measured `sets::interval<value_type>`. **A type that models the concept
+  now declares `set_type`**: a breaking change of a published concept. The measures on the line
+  keep `value_type`, the type of their points; the five exact laws of `probability` that are
+  measures declare `set_type = sets::interval<value_type>` and are otherwise unchanged.
+- *The constructions*: `c * μ`, `μ + ν` (same sets, same masses) and `restriction(μ, B)` hold on any
+  family; `pushforward` stays on the line (an image of a product needs maps between products: the
+  projections, for the marginals, to come). `total_mass(μ)` is μ of the whole space, for the
+  families that have one (`entire()`: the line, a product of lines — added to `sets::product_set`).
+- *The product measure*: (μ₁ ⊗ … ⊗ μₙ)(A₁ × … × Aₙ) = μ₁(A₁) ⋯ μₙ(Aₙ), in [0, +∞] with 0 · ∞ = 0, which
+  `extended_nonnegative` already had: a set that one factor does not see has no mass. One notion,
+  as the product of sets: the power is a product (it measures what `product(μ, …, μ)` measures); the
+  product is associative (a factor that is a product is spliced in; of one measure, that measure);
+  a product of sets is measured however it is written. A `product_measure<F>` holds a family of
+  measures, a `std::tuple` or a `std::array`, as `sets::product_set` holds a family of sets; its
+  factors have the same ring of masses, each its own family of sets (λ ⊗ the counting measure of ℤ).
+- *The conformance suite* has two forms. On any family, `check_measure(μ, draw_set)`: μ(∅) = 0,
+  monotony, and additivity as μ(A) = μ(A ∩ B) + the sum of the μ of the pieces of A ∖ B — the law
+  that the semiring makes statable for every family. On the line,
+  `check_measure(μ, draw_interval, draw_point)` adds the additivity at a point and the modularity
+  of two intervals that meet, as before.
+- *The compile budget of `measure_theory` is raised*, from 470 M to 1300 M instructions: its probe
+  goes from 241 M to 673 M with the product of sets and `<tuple>`, `<array>`, `<utility>`, as that of
+  `sets` did (S80). `probability`, which includes the notion of a measure and not the product, is
+  unchanged (1856 M of 3700 M).
+- *For exact laws*, the product is the joint law of independent variables, as a measure: the
+  probability of a rectangle. A law of several variables — its draws, its moments — is not here: it
+  is the question of the law outside the line (S79).
+
+**Checked**: the masses of 150 rectangles against `tools/references/measure_theory.py` — the points
+of ℤ² in a rectangle counted one by one, where the library multiplies two counts —; the conformance
+suite on rectangles for λ ⊗ λ, λ ⊗ δ, δ ⊗ δ, sums, multiples and restrictions of products, the
+counting measures of ℤ², λ ⊗ counting, λ³, and against the square of the area; the identities of the
+product on drawn rectangles (bilinearity, the restriction to a rectangle as the product of the
+restrictions, associativity, the power as the product); the joint law of a Bernoulli and a uniform
+law; constant evaluation.
+

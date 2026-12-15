@@ -1,19 +1,29 @@
-# `measure_theory` — measures on the line with exact masses
+# `measure_theory` — measures with exact masses, on the line and on products
 
 Stratum M4, generic. Header `<lever/measure_theory>`, CMake target `lever::measure_theory`.
 Namespace `lever::measure_theory` (alias `meas`).
-Example: [`examples/measure_theory/measures.cpp`](../../examples/measure_theory/measures.cpp).
+Examples: [`examples/measure_theory/measures.cpp`](../../examples/measure_theory/measures.cpp),
+[`examples/measure_theory/products.cpp`](../../examples/measure_theory/products.cpp).
 
-A measure μ on the Borel sets of the line (the real line, or ℤ for a discrete order) is determined,
-when σ-finite, by its values on the intervals (Carathéodory's extension theorem; Folland, *Real
-Analysis*, 2nd ed., 1999, §1.4–1.5). A measure of the library is therefore given by μ(I) for every
-interval I of [`sets`](../sets/README.md), written as in mathematics.
+A measure μ is given on a **semiring of sets** — the intervals of the line (the real line, or ℤ for a
+discrete order), the products of intervals of ℝⁿ, the rectangles of a product — and extends from
+it in one way, when σ-finite, to the σ-algebra that the semiring generates (Carathéodory's
+extension theorem; Folland, *Real Analysis*, 2nd ed., 1999, §1.4–1.5). A measure of the library is
+therefore given by μ(A) for every set A of its family, a set of [`sets`](../sets/README.md), written
+as in mathematics.
 
 ```cpp
 namespace meas = lever::measure_theory;
 meas::lebesgue<rational>(sets::interval<rational>(0, rational(1, 3)))   // 1/3
 auto const mu = rational(1, 2) * meas::lebesgue<rational> + meas::dirac(rational(0));   // ½λ + δ₀
+auto const area = meas::product(meas::lebesgue<rational>, meas::lebesgue<rational>);    // λ ⊗ λ
+area(sets::product(sets::interval<rational>(0, 2), sets::interval<rational>(0, 3)))     // 6
 ```
+
+A type is a measure (the concept `meas::measure`) when it names the type of the sets that it
+measures (`set_type`, a `sets::semiring_of_sets`) and the ring of its masses (`mass_type`), and μ(A)
+returns an `extended_nonnegative<mass_type>`. A measure on the line also names the type of its
+points (`value_type`).
 
 ## Masses — `extended_nonnegative<K>` (`notions/measure_theory/extended.hpp`)
 
@@ -30,7 +40,7 @@ subtraction. Contracts: a value is nonnegative, `value()` requires a finite one 
 | `counting_measure<Z, K = Z>` (Z a type of integers) | the number of integers in I, +∞ when unbounded, a value of the exact ring K (`counting_measure<int, lever::integer>` counts ints exactly; `counting_measure<int>` is refused) |
 | `dirac(x)`, `dirac_measure<T, K = T>` (δₓ) | 1 if x ∈ I, 0 otherwise; x a point of the line (not NaN, not ±∞: `LEVER_PRE`) |
 
-`total_mass(μ)` is μ of the whole line. A floating-point type is no field: its intervals are measured
+`total_mass(μ)` is μ of the whole space (the line; a product of lines). A floating-point type is no field: its intervals are measured
 over the rationals they denote.
 
 ## Constructions — `notions/measure_theory/constructions.hpp`
@@ -39,18 +49,53 @@ over the rationals they denote.
 |---|---|
 | `c * μ` | (cμ)(A) = c · μ(A), c ≥ 0 finite |
 | `μ + ν` | (μ + ν)(A) = μ(A) + ν(A), same points and masses |
-| `restriction(μ, B)` | A ↦ μ(A ∩ B), B an interval |
+| `restriction(μ, B)` | A ↦ μ(A ∩ B), B a set of the family of μ |
 | `pushforward(μ, affine_map<K>(a, b))` | the image measure f#μ, A ↦ μ(f⁻¹(A)), f(x) = a·x + b, a ≠ 0 (`LEVER_PRE`) |
 
-A construction stores copies of its operands; μ(A) costs what its operands cost, plus O(1) operations
-on intervals and masses.
+`c * μ`, `μ + ν` and `restriction` hold for a measure on any family of sets; `pushforward` is for the
+line. A construction stores copies of its operands; μ(A) costs what its operands cost, plus O(1)
+operations on sets and masses.
+
+## The product measure — `notions/measure_theory/product.hpp`
+
+`product(μ, ν, …)` is μ ⊗ ν ⊗ …, the measure on the product of the spaces whose value on a product of
+sets is the product of the measures of the factors — which determines it; `power<n>(μ)` is μ^⊗n.
+
+```cpp
+auto const area = meas::product(meas::lebesgue<rational>, meas::lebesgue<rational>);   // λ ⊗ λ
+area(sets::product(sets::interval<rational>(0, 2), sets::interval<rational>(0, 3)));   // 6
+auto const volume = meas::power<3>(meas::lebesgue<rational>);                          // λ³
+meas::product(P, Q);                    // for exact laws: the joint law of two independent variables
+```
+
+One notion, as for the sets:
+
+- **The power is a product**: `power<n>(μ)` measures what `product(μ, …, μ)` measures, with the same
+  masses.
+- **The product is associative**: a factor that is itself a product is spliced in, and the product
+  of one measure is that measure.
+- **A product of sets is measured however it is written**: `sets::product(a, b, c)` or
+  `sets::power<3>(a)`.
+- **0 · ∞ = 0**: a set that one factor does not see has no mass, whatever the others —
+  (λ ⊗ δ₀)(ℝ × {1}) = 0.
+
+The factors are measures with the same ring of masses, each on its own family: λ ⊗ (the counting
+measure of ℤ) measures the parts I × J of ℚ × ℤ. The other constructions apply to a product:
+`c * (μ ⊗ ν)`, a sum of products, the restriction to a rectangle (the product of the restrictions).
+
+- **Not yet**: the measure of a finite union of sets (it comes with the algebra of
+  `sets::finite_union`); the marginals and the images of a product (projections); the convolution.
 
 ## Conformance — `notions/measure_theory/conformance.hpp`
 
-`lever::conformance::check_measure` checks μ(∅) = 0, monotony, additivity over a split interval and
-μ(A ∪ B) + μ(A ∩ B) = μ(A) + μ(B) on samples; every measure of the library runs it. Countable
+`lever::conformance::check_measure(μ, draw_set)` checks, on any family of sets, μ(∅) = 0, monotony
+and additivity — μ(A) = μ(A ∩ B) + the sum of the μ of the pieces of A ∖ B, a difference being finitely
+many disjoint sets of the family —; `check_measure(μ, draw_interval, draw_point)` adds, on the line,
+the additivity over an interval split at a point and μ(A ∪ B) + μ(A ∩ B) = μ(A) + μ(B) when A and B
+meet. Every measure of the library runs it. Countable
 additivity, a statement about limits, is proven for each measure in its header, not tested.
 
 ## Design
 
-[`design/decisions.md`](../../design/decisions.md): S20 (`sets` and `measure_theory`).
+[`design/decisions.md`](../../design/decisions.md): S20 (`sets` and `measure_theory`), S80 (a measure is
+defined on a family of sets), S81 (the product measure).

@@ -37,7 +37,7 @@ budgets:
   linear_algebra:              730_000_000   # 2026-12-14, probe 364.0 M
   logic:                       310_000_000   # 2026-12-14, probe 153.0 M
   mdarray:                   1_000_000_000   # 2026-12-14, probe 503.2 M
-  measure_theory:              470_000_000   # 2026-12-14, probe 236.5 M
+  measure_theory:            1_300_000_000   # 2026-12-15, probe 673.1 M
   modular:                   1_100_000_000   # 2026-12-14, probe 558.2 M
   numbers:                     230_000_000   # 2026-12-14, probe 113.0 M
   polynomial:                  540_000_000   # 2026-12-14, probe 271.2 M

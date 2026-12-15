@@ -204,6 +204,7 @@ public:
     using real_type = P;
     using value_type = P;
     using mass_type = P; // not drawn yet
+    using set_type = sets::interval<value_type>;
 
     struct parameters {
         P lower = P(0);

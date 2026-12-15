@@ -84,6 +84,9 @@ static_assert(one_notion());
 static_assert(std::same_as<decltype(sets::product(sets::product(Z(), Q()), R())), decltype(sets::product(Z(), Q(), R()))>);
 static_assert(std::same_as<decltype(sets::product(Z())), Z> && std::same_as<decltype(sets::power<1>(Z())), Z>);
 static_assert(std::tuple_size_v<decltype(sets::power<4>(Z()))> == 4);
+// The whole space of a product: the product of the whole lines.
+static_assert(decltype(sets::product(Z(), Q()))::entire() == sets::product(Z::entire(), Q::entire()));
+static_assert(decltype(sets::power<3>(R()))::entire().contains(1e300, -1e300, 0.0) && !decltype(sets::power<3>(R()))::entire().is_empty());
 
 constexpr bool operations_on_products() {
     auto const r = sets::product(Z(0, 2), Z(0, 3));
