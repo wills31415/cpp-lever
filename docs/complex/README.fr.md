@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/complex/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/complex/README.md sha256:f522555f1bfd -->
+<!-- translation-of: docs/complex/README.md sha256:86d3e65334b6 -->
 
 Strate M2. En-tête `<lever/complex>`, cible CMake `lever::complex` (elle utilise
 `integer` et `rational`). Exemple :
@@ -66,7 +66,7 @@ lever::complex<lever::certified<double>> c;         // une paire d'encadrements
   arrondie une fois (à 1 ulp de float près ; mesuré 0,5), `arg` et `pow(z, n)` correctement arrondis en
   binary32 même.
 - **Sur les certifiés et les réels calculables** (S58) : les mêmes fonctions sans étiquette, écrites une
-  fois par leurs formules sur les parties (`notions/elementary/complex_formulas.hpp`) : sur `lever::real`
+  fois par leurs formules sur les parties (`notions/elementary_functions/complex_formulas.hpp`) : sur `lever::real`
   chaque partie exacte (une lecture correctement arrondie), sur `lever::certified<F>` un encadrement
   (valide, pas toujours le plus serré) ; la détermination principale sur les coupures
   (`log(−1 + 0i) = iπ`), un argument à cheval sur une coupure `lever::undecidable`.

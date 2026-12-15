@@ -24,7 +24,7 @@ The elementary functions for `float` and `double`, with the names of `<cmath>`, 
 - **Qualify the calls** (`lever::exp`): with `using namespace lever`, `exp(2.0)` is ambiguous with
   `::exp` of `<math.h>`, which is not correctly rounded — a compile error rather than a silent switch.
 
-## On families — arrays, random variables… (`notions/elementary/pointwise.hpp`, in `<lever/elementary_functions>`)
+## On families — arrays, random variables… (`notions/elementary_functions/pointwise.hpp`, in `<lever/elementary_functions>`)
 
 Each function applied pointwise to any family that defines the protocol `lever_map` of
 `notions/core/pointwise.hpp` (design/decisions.md S53) — an array, a view, an expression or the index
@@ -43,7 +43,7 @@ found by argument-dependent lookup, and receives every function at once.
 
 ## Beyond floating point
 
-- On enclosures (`notions/elementary/certified.hpp`, in `<lever/elementary_functions>`): the same functions
+- On enclosures (`notions/elementary_functions/certified.hpp`, in `<lever/elementary_functions>`): the same functions
   on any type of the protocol of enclosures (`notions/core/enclosure.hpp`, S53; `lever::certified<F>`
   declares it), enclosures rounded outward, with the headers of the two libraries in any order. The
   result is built through the type's own access, never from a user's bounds (S14).
@@ -52,7 +52,7 @@ found by argument-dependent lookup, and receives every function at once.
 - The named constants (`lever::numbers::pi_v<T>`…) are the library [`numbers`](../numbers/README.md),
   `<lever/numbers>`, included by `<lever/elementary_functions>`: each type of numbers brings its value
   (S53).
-- On complex numbers over double (`notions/elementary/complex.hpp`, in `<lever/elementary_functions>`): any
+- On complex numbers over double (`notions/elementary_functions/complex.hpp`, in `<lever/elementary_functions>`): any
   type of the protocol of complex numbers (`notions/core/complex_number.hpp`, S53) — `lever::complex<double>`
   declares it, `std::complex` does not —, with the headers of the two libraries in any order: `arg(z)`
   correctly rounded (atan2), `abs(z)` correctly rounded (S57: an exact sum of squares, the midpoints
@@ -63,11 +63,11 @@ found by argument-dependent lookup, and receives every function at once.
   cosh 3 — 5 beyond 709 —, tan, tanh 5, asin, acos, asinh, acosh 5, atan, atanh 3); the branch cuts,
   signed zeros and infinities of C's Annex G (`log(−1 ± 0i) = ±πi`, `sqrt(−4 ± 0i) = ±2i`,
   `asin(2 ± 0i) = π/2 ± 1.3169…i`). And `pow(z, n)` for a machine integer n
-  (`notions/elementary/complex_power.hpp`, S55): each part correctly rounded, untagged — exact values
+  (`notions/elementary_functions/complex_power.hpp`, S55): each part correctly rounded, untagged — exact values
   exact (i² = −1 + 0i), midpoints to even; `pow(z, w)` and `pow(z, x)` with `lever::approximate`, each
   part within 3 ulps plus 2^−64 (1 + |w log z|) |z^w|. Over float (S56), the same functions, computed
   over double and rounded once: within 1 ulp of float, `arg` and `pow(z, n)` correctly rounded.
-- On complex numbers over certified numbers and computable reals (`notions/elementary/complex_formulas.hpp`,
+- On complex numbers over certified numbers and computable reals (`notions/elementary_functions/complex_formulas.hpp`,
   in `<lever/elementary_functions>`, S58): every function untagged, by its formula on the parts — exact over
   `lever::real`, an enclosure over `lever::certified<F>`; the inverses by their defining formulas (NIST
   DLMF §4.23, §4.37), the principal determination on the cuts.

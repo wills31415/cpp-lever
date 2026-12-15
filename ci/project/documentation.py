@@ -26,6 +26,10 @@ declarations: one table per domain, each library with its stratum, the generic m
 page (the first line of docs/<library>/README.md, `# `<library>` — <what it gives>`).
 
     documentation.py --write-index     writes the two blocks; without it, a block that differs fails
+
+And the headers that a page cites exist: `notions/<library>/<file>.hpp` is a file of
+include/lever/, `<lever/<library>>` a public header. A renamed library or notion cannot leave its
+old path in a page.
 """
 
 from __future__ import annotations
@@ -232,6 +236,30 @@ def alias_errors(root: Path) -> list[str]:
     return errors
 
 
+CITED_NOTION = re.compile(r"\bnotions/[a-z][a-z0-9_]*/[A-Za-z0-9_/]+\.hpp\b")
+CITED_HEADER = re.compile(r"<lever/([a-z][a-z0-9_]*)>")
+CITING = ("docs", "README.md", "README.fr.md")
+
+
+def cited_errors(root: Path) -> list[str]:
+    """The headers that the pages cite exist: a notion (`notions/<library>/<file>.hpp`) under
+    include/lever/, a public header (`<lever/<library>>`) in include/lever/."""
+    errors = []
+    pages = [page for name in CITING for page in ([root / name] if name.endswith(".md") else sorted((root / name).rglob("*.md")))]
+    for page in pages:
+        if not page.is_file():
+            continue
+        for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), 1):
+            where = f"{page.relative_to(root).as_posix()}:{number}"
+            for notion in dict.fromkeys(CITED_NOTION.findall(line)):
+                if not (root / "include" / "lever" / notion).is_file():
+                    errors.append(f"{where}: cites `{notion}`, which is no file of include/lever/")
+            for header in dict.fromkeys(CITED_HEADER.findall(line)):
+                if not (root / "include" / "lever" / header).is_file():
+                    errors.append(f"{where}: cites `<lever/{header}>`, which is no public header")
+    return errors
+
+
 def tour_errors(root: Path) -> list[str]:
     """The README's code block against the marked block of the tour example."""
     example = root / TOUR
@@ -268,7 +296,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--write-index", action="store_true", help="write the index by domain of docs/README*.md")
     args = parser.parse_args(argv)
     written = index_errors(args.root, write=True) if args.write_index else []
-    errors = (check(args.root) + tour_errors(args.root) + alias_errors(args.root)
+    errors = (check(args.root) + tour_errors(args.root) + alias_errors(args.root) + cited_errors(args.root)
               + (written if args.write_index else index_errors(args.root)))
     known, waiting = libraries(args.root), pending(args.root)
     for error in errors:

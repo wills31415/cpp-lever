@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "ci" / "project"))
-from documentation import alias_errors, check, declared, domains, index, index_errors, main, tour_errors  # noqa: E402
+from documentation import alias_errors, check, cited_errors, declared, domains, index, index_errors, main, tour_errors  # noqa: E402
 
 
 class Fixture(unittest.TestCase):
@@ -165,6 +165,37 @@ class Aliases(Fixture):
                               "lever_add_library(random DOMAIN probability STRATUM M3 ALIAS meas)\n",
                               "docs/random/README.md": ""})
         self.assertEqual(alias_errors(self.tree(twice)), ["library random: its alias `meas` is also the alias of measure_theory"])
+
+
+class Cited(Fixture):
+    """The headers that a page cites exist."""
+
+    def files(self, **extra):
+        files = {
+            "include/lever/sets": "",
+            "include/lever/notions/sets/interval.hpp": "",
+            "include/lever/notions/sets/detail/bound.hpp": "",
+            "docs/sets/README.md": "Header `<lever/sets>`.\n## `interval` — `notions/sets/interval.hpp`\n"
+                                   "(`notions/sets/detail/bound.hpp`, and `<lever/notions/sets/interval.hpp>`)\n",
+            "README.md": "`#include <lever/sets>`\n",
+        }
+        files.update(extra)
+        return files
+
+    def test_existing_headers_pass(self):
+        self.assertEqual(cited_errors(self.tree(self.files())), [])
+
+    def test_a_path_of_before_a_renaming_is_reported_where_it_is_written(self):
+        errors = cited_errors(self.tree(self.files(**{
+            "docs/sets/README.fr.md": "un\n`notions/set/interval.hpp` et `notions/sets/intervals.hpp`\n",
+            "README.fr.md": "`<lever/set>` puis `<lever/sets>`\n"})))
+        self.assertEqual(errors, [
+            "docs/sets/README.fr.md:2: cites `notions/set/interval.hpp`, which is no file of include/lever/",
+            "docs/sets/README.fr.md:2: cites `notions/sets/intervals.hpp`, which is no file of include/lever/",
+            "README.fr.md:1: cites `<lever/set>`, which is no public header"])
+
+    def test_code_outside_the_pages_is_not_read(self):
+        self.assertEqual(cited_errors(self.tree(self.files(**{"design/decisions.md": "`notions/linear/matrix.hpp`\n"}))), [])
 
 
 class Repository(unittest.TestCase):

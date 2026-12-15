@@ -2,14 +2,14 @@
 
 > Traduction française de [`docs/linear_algebra/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/linear_algebra/README.md sha256:3aa7a85218c6 -->
+<!-- translation-of: docs/linear_algebra/README.md sha256:d593a7cb4466 -->
 
 Strate M3, générique. En-tête `<lever/linear_algebra>`, cible CMake `lever::linear_algebra`.
 Exemples : [`examples/linear_algebra/vectors.cpp`](../../examples/linear_algebra/vectors.cpp),
 [`examples/linear_algebra/exact_elimination.cpp`](../../examples/linear_algebra/exact_elimination.cpp),
 [`examples/linear_algebra/matrices_and_arrays.cpp`](../../examples/linear_algebra/matrices_and_arrays.cpp).
 
-## `lever::vector<K, n>` — `notions/linear/vector.hpp`
+## `lever::vector<K, n>` — `notions/linear_algebra/vector.hpp`
 
 L'espace vectoriel Kⁿ des n-uplets sur un corps K (tout type tel que `lever::field<K>` : `rational`,
 un corps fini de l'utilisateur…). Régulier, et espace vectoriel sur K par adhésion explicite
@@ -34,7 +34,7 @@ Chaque opération est exacte relativement à l'arithmétique de K (charte §4.6)
 évaluées tout de suite : Kⁿ reste immédiat (il n'alloue rien sur des corps de mots machine ;
 design/decisions.md S12, S19). K⁰ est aussi un type régulier.
 
-## `lever::matrix<K, m, n>` — `notions/linear/matrix.hpp`
+## `lever::matrix<K, m, n>` — `notions/linear_algebra/matrix.hpp`
 
 Les matrices m × n sur un corps K, chaque dimension connue à la compilation ou seulement à l'exécution
 (`lever::dynamic_extent`, par défaut : `lever::matrix<K>`). Kᵐˣⁿ est un espace vectoriel sur K ; les

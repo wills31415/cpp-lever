@@ -1,0 +1,1 @@
+Documentation: the pages of `big_integers`, `elementary_functions`, `floating_point_arithmetic`, `linear_algebra`, `special_functions` and `complex` cited the notions under the paths of before the libraries were renamed (`notions/special/gamma.hpp` for `notions/special_functions/gamma.hpp`). Corrected, and the CI now checks that every header a page cites exists.
