@@ -1,8 +1,9 @@
 // The classes of objects of lever::combinatorics — words, arrangements, permutations, derangements,
 // combinations, subsets: their listings and their ranks against the reference vectors (itertools and SymPy,
 // tests/combinatorics/classes_vectors.hpp), the two forms of a number (64 bits, a ring), the classes
-// of 2^64 objects or more, the conformance suites on many classes, what is refused, constant
-// evaluation.
+// of 2^64 objects or more, the objects made from choices (against the shuffle written again in the
+// generator of the vectors, and every sequence of choices gone through), the conformance suites on
+// many classes, what is refused, constant evaluation.
 #include <lever/combinatorics>
 #include <lever/integer>
 #include <lever/modular>
@@ -150,6 +151,75 @@ void ranked_as(C const& c, X const& x, integer const& expected) {
     }
 }
 
+// A ranked class that says nothing of how its objects are made from choices: the words, without
+// from_choices. It is made from one choice, below its number of objects.
+struct plain_words {
+    using object = word;
+    combin::words inner;
+
+    template <lever::ring R>
+    constexpr R cardinal() const {
+        return inner.cardinal<R>();
+    }
+    constexpr std::uint64_t size() const { return inner.size(); }
+    constexpr bool contains(word const& w) const { return inner.contains(w); }
+    constexpr auto begin() const { return inner.begin(); }
+    constexpr auto end() const { return inner.end(); }
+    constexpr std::uint64_t rank(word const& w) const { return inner.rank(w); }
+    template <lever::ring R>
+    constexpr R rank(word const& w) const {
+        return inner.rank<R>(w);
+    }
+    constexpr word operator[](std::uint64_t i) const { return inner[i]; }
+    friend constexpr bool operator==(plain_words const&, plain_words const&) = default;
+};
+static_assert(combin::ranked_class<plain_words>);
+
+// The same choices: the arrangement is the beginning of the permutation, the combination its set; the
+// subset is the places of the letters 1 of the word; a derangement refused at the first card at its
+// own place.
+constexpr bool made_from_the_same_choices() {
+    std::uint64_t const choices[] = {3, 0, 2, 1, 0};
+    std::size_t at = 0;
+    auto choose = [&](std::uint64_t) { return choices[at++]; };
+    permutation s;
+    word w, letters;
+    subset hand, part;
+    bool ok = from_choices(combin::permutations(6), choose, s) && at == 5 && s == permutation{3, 1, 4, 2, 0, 5};
+    at = 0;
+    ok = ok && from_choices(combin::arrangements(6, 3), choose, w) && at == 3 && w == word{s(0), s(1), s(2)};
+    at = 0;
+    ok = ok && from_choices(combin::combinations(6, 3), choose, hand) && at == 3 && hand == subset(w);
+    std::uint64_t const coins[] = {1, 0, 1, 1};
+    at = 0;
+    auto flip = [&](std::uint64_t) { return coins[at++]; };
+    ok = ok && from_choices(combin::subsets(4), flip, part) && part == subset{0, 2, 3};
+    at = 0;
+    ok = ok && from_choices(combin::words(2, 4), flip, letters) && letters == word{1, 0, 1, 1};
+    std::uint64_t const turns[] = {1, 1, 1}, stays[] = {0, 1, 1};
+    at = 0;
+    auto turn = [&](std::uint64_t) { return turns[at++]; };
+    permutation d;
+    ok = ok && from_choices(combin::derangements(4), turn, d) && d == permutation{1, 2, 3, 0};
+    at = 0;
+    auto stay = [&](std::uint64_t) { return stays[at++]; };
+    ok = ok && !from_choices(combin::derangements(4), stay, d) && at == 1;
+    // No object, no choice: an empty class refuses; a class of one object asks nothing.
+    at = 0;
+    ok = ok && !from_choices(combin::arrangements(3, 5), choose, w) && !from_choices(combin::derangements(1), choose, d) &&
+         !from_choices(combin::words(0, 2), choose, w) && from_choices(combin::words(1, 3), choose, w) && w == word{0, 0, 0} &&
+         from_choices(combin::permutations(1), choose, s) && from_choices(combin::subsets(0), choose, part) && at == 0;
+    // A ranked class with no making of its own: one choice, the rank.
+    std::uint64_t asked = 0;
+    auto fifth = [&](std::uint64_t m) {
+        asked = m;
+        return std::uint64_t{5};
+    };
+    ok = ok && from_choices(plain_words{combin::words(2, 3)}, fifth, w) && asked == 8 && w == word{1, 0, 1};
+    return ok;
+}
+static_assert(made_from_the_same_choices());
+
 template <class F>
 bool refuses(F compute) {
     try {
@@ -235,6 +305,82 @@ int main() {
     LEVER_TEST_CHECK(failure(conformance::check_ranked_class(combin::arrangements(100, 40))).empty());
     LEVER_TEST_CHECK(failure(conformance::check_combinatorial_class(combin::derangements(20))).empty()); // !20 < 2^64
     LEVER_TEST_CHECK(failure(conformance::check_combinatorial_class(combin::derangements(60))).empty());
+
+    // The objects made from choices, against the shuffle written again in the generator of the vectors.
+    for (auto const& v : vectors::made_from_choices) {
+        std::size_t read = 0;
+        auto choose = [&](std::uint64_t m) {
+            LEVER_TEST_CHECK(read < v.given && v.choices[read] < m);
+            return read < v.given ? v.choices[read++] : std::uint64_t{0};
+        };
+        std::size_t const size = v.made == vectors::subset ? [&] {
+            std::size_t ones = 0;
+            for (std::size_t i = 0; i < v.given; ++i) ones += v.choices[i] == 1 ? 1 : 0;
+            return ones;
+        }() : static_cast<std::size_t>(v.k);
+        bool accepted = false, same = false;
+        switch (v.made) {
+        case vectors::permutation: {
+            permutation s;
+            accepted = from_choices(combin::permutations(v.n), choose, s);
+            same = s == permutation_at(v.object, size);
+            break;
+        }
+        case vectors::derangement: {
+            permutation s;
+            accepted = from_choices(combin::derangements(v.n), choose, s);
+            same = !accepted || s == permutation_at(v.object, size);
+            break;
+        }
+        case vectors::arrangement: {
+            word w;
+            accepted = from_choices(combin::arrangements(v.n, v.k), choose, w);
+            same = w == word_at(v.object, size);
+            break;
+        }
+        case vectors::combination: {
+            subset c;
+            accepted = from_choices(combin::combinations(v.n, v.k), choose, c);
+            same = c == subset_at(v.object, size);
+            break;
+        }
+        case vectors::word: {
+            word w;
+            accepted = from_choices(combin::words(v.n, v.k), choose, w);
+            same = w == word_at(v.object, size);
+            break;
+        }
+        case vectors::subset: {
+            subset c;
+            accepted = from_choices(combin::subsets(v.n), choose, c);
+            same = c == subset_at(v.object, size);
+            break;
+        }
+        }
+        LEVER_TEST_CHECK(accepted == v.accepted && same && read == v.read);
+    }
+
+    // Every sequence of choices, gone through: each object of the class is made, and by the same number
+    // of sequences — the uniform law, with no generator.
+    conformance::options const every{.cases = 60000};
+    for (std::uint64_t n = 0; n <= 6; ++n) {
+        LEVER_TEST_CHECK(failure(conformance::check_choices(combin::permutations(n), every)).empty());
+        LEVER_TEST_CHECK(failure(conformance::check_choices(combin::derangements(n), every)).empty());
+        LEVER_TEST_CHECK(failure(conformance::check_choices(combin::subsets(n), every)).empty());
+        for (std::uint64_t k = 0; k <= n + 1; ++k) {
+            LEVER_TEST_CHECK(failure(conformance::check_choices(combin::arrangements(n, k), every)).empty());
+            LEVER_TEST_CHECK(failure(conformance::check_choices(combin::combinations(n, k), every)).empty());
+            LEVER_TEST_CHECK(failure(conformance::check_choices(combin::words(n, k > 4 ? 4 : k), every)).empty());
+            LEVER_TEST_CHECK(failure(conformance::check_choices(plain_words{combin::words(n, k > 4 ? 4 : k)}, every)).empty());
+        }
+    }
+    // A pack too large to be laid out (the places touched are kept in a table): the same law.
+    LEVER_TEST_CHECK(failure(conformance::check_choices(combin::arrangements(300, 2), {.cases = 100000})).empty());
+    LEVER_TEST_CHECK(failure(conformance::check_choices(combin::combinations(300, 2), {.cases = 100000})).empty());
+    LEVER_TEST_CHECK(plain_words{combin::words(2, 3)} == plain_words{combin::words(2, 3)});
+    // Too many sequences to go through: the first ones, each making an object of the class.
+    conformance::report const partial = conformance::check_choices(combin::permutations(20), {.cases = 500});
+    LEVER_TEST_CHECK(partial.passed && partial.cases == 500);
 
     // The ranks given in ℤ, on every kind of ranked class, small and large.
     for (std::uint64_t n = 0; n <= 6; ++n) {

@@ -28,6 +28,8 @@
 #include <lever/notions/algebra/structures.hpp>
 #include <lever/notions/combinatorics/classes.hpp>
 #include <lever/notions/combinatorics/counting.hpp>
+#include <lever/notions/combinatorics/detail/deal.hpp>
+#include <lever/notions/combinatorics/detail/sort.hpp>
 #include <lever/notions/combinatorics/subset.hpp>
 #include <lever/notions/core/detail/buffer.hpp>
 
@@ -132,6 +134,22 @@ public:
         }
         detail::subset_access::first(s) = 0;
         return s;
+    }
+
+    // The set of the first k cards of the pack 0, …, n − 1 shuffled by the choices: the set of the
+    // arrangement that the same choices give to lever::combinatorics::arrangements(n, k). Each subset
+    // comes from the k! orders of its cards.
+    template <class Choose>
+    constexpr bool from_choices(Choose&& choose, subset& s) const {
+        if (chosen_ > elements_) {
+            return false;
+        }
+        s = detail::subset_access::with_room(static_cast<std::size_t>(chosen_));
+        std::size_t* const a = detail::subset_access::storage(s);
+        detail::deal(elements_, static_cast<std::size_t>(chosen_), choose, a);
+        detail::sort(a, static_cast<std::size_t>(chosen_));
+        detail::subset_access::first(s) = 0;
+        return true;
     }
 
     friend constexpr bool operator==(combinations const&, combinations const&) noexcept = default;
@@ -252,6 +270,25 @@ public:
         }
         detail::subset_access::first(s) = place;
         return s;
+    }
+
+    // n choices below 2, one for each of 0, 1, …, n − 1 in this order: the elements whose choice is 1 —
+    // the places of the letters 1 of the word that the same choices give to
+    // lever::combinatorics::words(2, n).
+    template <class Choose>
+    constexpr bool from_choices(Choose&& choose, subset& s) const {
+        std::size_t const n = static_cast<std::size_t>(elements_);
+        lever::detail::buffer<std::size_t> kept(n);
+        std::size_t size = 0;
+        for (std::size_t i = 0; i < n; ++i) {
+            if (choose(std::uint64_t{2}) != 0) {
+                kept.data()[size++] = i;
+            }
+        }
+        s = detail::subset_access::with_room(size);
+        for (std::size_t i = 0; i < size; ++i) detail::subset_access::storage(s)[i] = kept.data()[i];
+        detail::subset_access::first(s) = 0;
+        return true;
     }
 
     friend constexpr bool operator==(subsets const&, subsets const&) noexcept = default;

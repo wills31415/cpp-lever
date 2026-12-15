@@ -25,6 +25,7 @@
 #include <lever/notions/algebra/structures.hpp>
 #include <lever/notions/combinatorics/classes.hpp>
 #include <lever/notions/combinatorics/counting.hpp>
+#include <lever/notions/combinatorics/detail/deal.hpp>
 #include <lever/notions/combinatorics/detail/sort.hpp>
 #include <lever/notions/combinatorics/word.hpp>
 #include <lever/notions/core/detail/buffer.hpp>
@@ -119,6 +120,18 @@ public:
             detail::no_rank();
         }
         return w;
+    }
+
+    // The word of k choices below n, its letters in the order of the choices (none asked for n = 1).
+    template <class Choose>
+    constexpr bool from_choices(Choose&& choose, word& w) const {
+        if (!first(w)) {
+            return false;
+        }
+        for (std::size_t i = 0; i < w.size() && letters_ > 1; ++i) {
+            detail::word_access::letters(w)[i] = static_cast<std::size_t>(choose(letters_));
+        }
+        return true;
     }
 
     friend constexpr bool operator==(words const&, words const&) noexcept = default;
@@ -228,6 +241,19 @@ public:
         }
         detail::decode(detail::word_access::letters(w), w.size());
         return w;
+    }
+
+    // The first k cards of the pack 0, …, n − 1 shuffled by the choices, of bounds n, n − 1, …
+    // (notions/combinatorics/detail/deal.hpp): the beginning of the permutation that the same choices
+    // give to lever::combinatorics::permutations(n).
+    template <class Choose>
+    constexpr bool from_choices(Choose&& choose, word& w) const {
+        if (length_ > letters_) {
+            return false;
+        }
+        w = detail::word_access::zeros(static_cast<std::size_t>(length_));
+        detail::deal(letters_, w.size(), choose, detail::word_access::letters(w));
+        return true;
     }
 
     friend constexpr bool operator==(arrangements const&, arrangements const&) noexcept = default;

@@ -58,9 +58,8 @@ permute(s, std::array{'a', 'b', 'c'});                         // {'b', 'c', 'a'
   morphism: `sign(s * t) == sign(s) * sign(t)`.
 - **Not yet**: the cycles as values and the cycle type (a partition of n), the order of a permutation
   (the least common multiple of the lengths of its cycles; it can leave 64 bits from n = 358 on, and
-  will be given in the ring of the user's choice, as the numbers below), uniform draws (in `random`:
-  `shuffle`). The rank of a permutation and the listing of Sₙ are given by the class
-  `combin::permutations(n)`, below.
+  will be given in the ring of the user's choice, as the numbers below). The rank of a permutation and the listing of Sₙ are given by the class
+  `combin::permutations(n)`, below; a uniform permutation is drawn in that class (`rnd::uniform_in`).
 
 ## `lever::combinatorics::word` — `notions/combinatorics/word.hpp`
 
@@ -201,9 +200,17 @@ podiums[527];                                         // the word (7, 2, 9)
   objects with what the listing shows — membership, the order, the number of objects, the rank as
   the place in the listing, the two forms of a number against each other;
   `check_ranks_in<I>(c)` does the same for the ranks given in an ordered ring I.
+- **An object is made from choices**: `from_choices(c, choose, x)` makes in x the object of c that a
+  sequence of choices gives, `choose(m)` being a number below m; it returns false when the choices
+  are refused (the derangements refuse a card at its own place). Every object comes from the same
+  number of sequences of choices, so that uniform choices give a uniform object: it is how
+  [`random`](../random/README.md) draws in a class (`rnd::uniform_in(c, g)`), with no generator
+  named here. The choices are those of a pack of cards shuffled and dealt — a permutation is the
+  pack, an arrangement its first k cards, a combination their set —; a ranked class that says nothing
+  is made from one choice, the rank. `lever::conformance::check_choices(c)` goes through every
+  sequence of choices and counts.
 - **Not yet**: the involutions, the multisets, the compositions, the Dyck paths, the partitions of a
-  set and of an integer, each with its type where it needs one; uniform draws in a class (in
-  `random`).
+  set and of an integer, each with its type where it needs one.
 
 ## The numbers that count — `notions/combinatorics/counting.hpp`
 
@@ -265,4 +272,4 @@ combin::subfactorial<lever::rational>(10) / combin::factorial<lever::rational>(1
 [`design/decisions.md`](../../design/decisions.md): S75 (`combinatorics`, the permutation), S76 (the
 numbers that count: their ring, their names, the alias), S77 (the classes of objects: the protocol,
 the types, the order, the two forms of a rank), S78 (the subset: its operations, their operators and
-their names).
+their names), S79 (an object made from choices; the uniform draws).

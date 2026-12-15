@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/combinatorics/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/combinatorics/README.md sha256:7f6e34d2b320 -->
+<!-- translation-of: docs/combinatorics/README.md sha256:c0db9e9055ca -->
 
 Strate M3, générique. En-tête `<lever/combinatorics>`, cible CMake `lever::combinatorics`.
 Ses noms sont dans `lever::combinatorics`, alias `combin` (`namespace combin = lever::combinatorics;`),
@@ -64,9 +64,10 @@ permute(s, std::array{'a', 'b', 'c'});                         // {'b', 'c', 'a'
   morphisme : `sign(s * t) == sign(s) * sign(t)`.
 - **Pas encore** : les cycles comme valeurs et le type cyclique (une partition de n), l'ordre d'une
   permutation (le plus petit commun multiple des longueurs de ses cycles ; il peut sortir des 64 bits
-  dès n = 358, et sera rendu dans l'anneau choisi par l'utilisateur, comme les nombres ci-dessous), les
-  tirages uniformes (dans `random` : `shuffle`). Le rang d'une permutation et l'énumération de Sₙ sont
-  donnés par la classe `combin::permutations(n)`, plus bas.
+  dès n = 358, et sera rendu dans l'anneau choisi par l'utilisateur, comme les nombres ci-dessous). Le
+  rang d'une permutation et l'énumération de Sₙ sont
+  donnés par la classe `combin::permutations(n)`, plus bas ; une permutation uniforme se tire dans
+  cette classe (`rnd::uniform_in`).
 
 ## `lever::combinatorics::word` — `notions/combinatorics/word.hpp`
 
@@ -211,9 +212,17 @@ podiums[527];                                         // le mot (7, 2, 9)
   objets à ce que montre l'énumération — l'appartenance, l'ordre, le nombre d'objets, le rang comme
   place dans l'énumération, les deux formes d'un nombre l'une contre l'autre ;
   `check_ranks_in<I>(c)` fait de même pour les rangs donnés dans un anneau ordonné I.
+- **Un objet se fabrique à partir de choix** : `from_choices(c, choose, x)` fabrique dans x l'objet de
+  c que donne une suite de choix, `choose(m)` étant un nombre inférieur à m ; elle rend faux quand
+  les choix sont refusés (les dérangements refusent une carte à sa propre place). Chaque objet vient
+  du même nombre de suites de choix, de sorte que des choix uniformes donnent un objet uniforme :
+  c'est ainsi que [`random`](../random/README.fr.md) tire dans une classe (`rnd::uniform_in(c, g)`),
+  sans qu'aucun générateur soit nommé ici. Les choix sont ceux d'un jeu de cartes battu et distribué
+  — une permutation est le jeu, un arrangement ses k premières cartes, une combinaison leur ensemble
+  — ; une classe rangée qui ne dit rien se fabrique d'un seul choix, le rang.
+  `lever::conformance::check_choices(c)` parcourt toutes les suites de choix et compte.
 - **Pas encore** : les involutions, les multiensembles, les compositions, les chemins de Dyck, les
-  partitions d'un ensemble et d'un entier, chacune avec son type là où il en faut un ; les tirages
-  uniformes dans une classe (dans `random`).
+  partitions d'un ensemble et d'un entier, chacune avec son type là où il en faut un.
 
 ## Les nombres qui comptent — `notions/combinatorics/counting.hpp`
 
@@ -276,4 +285,4 @@ combin::subfactorial<lever::rational>(10) / combin::factorial<lever::rational>(1
 [`design/decisions.md`](../../design/decisions.md) : S75 (`combinatorics`, la permutation), S76 (les
 nombres qui comptent : leur anneau, leurs noms, l'alias), S77 (les classes d'objets : le protocole,
 les types, l'ordre, les deux formes d'un rang), S78 (la partie : ses opérations, leurs opérateurs et
-leurs noms).
+leurs noms), S79 (un objet fabriqué à partir de choix ; les tirages uniformes).

@@ -5051,5 +5051,54 @@ question.
    to the place i: with `permute`, which pushes the element i to the place s(i), the shuffle is
    `permute(inverse(s), v)`.
 
-This decision is completed with the function of the draws, whose name is decided with it.
+4. **Each class says how an object is made from choices; `random` has one function** (set aside:
+   the classes publish their parameters, and `random` holds one algorithm for each). A choice is a
+   number below a bound m; `from_choices(c, choose, x)` makes in x the object of c that a sequence
+   of choices gives, and returns false when the choices are refused (the derangements, at a card
+   that comes to its own place). No generator is named in `combinatorics`: `rnd::uniform_in(c, g)`
+   gives the choices `uniform_below(m, g)`. It is the mathematical statement — the uniform law on
+   the class is the image of the uniform law on the choices, by a map whose fibres all have the same
+   size —, and that map is an object of combinatorics. Hence: the law is checked with no generator,
+   by going through every sequence of choices and counting (as the shuffle already was); the
+   identities of item 2 are statements of combinatorics; a new class, or a class of the user,
+   brings its making with it. The choices:
+
+   | Class | Choices asked | Object made |
+   |---|---|---|
+   | `permutations(n)` | of bounds n, n − 1, …, 2 | the pack shuffled |
+   | `arrangements(n, k)` | the first k of these | its first k cards |
+   | `combinations(n, k)` | the same | their set |
+   | `words(n, k)` | k, of bound n | the k letters |
+   | `subsets(n)` | n, of bound 2 | the elements whose choice is 1 |
+   | `derangements(n)` | those of the shuffle | the pack, or a refusal at the first card at its own place |
+   | any other ranked class | one, of bound its number of objects | the object of that rank |
+
+   A subset costs n words of the generator, one for each element, where reading the bits of a word
+   would cost n/64: the convention of `rnd::bernoulli_trial` (a coin costs a word), and the subset
+   is then the places of the letters 1 of the word drawn in `words(2, n)`.
+5. **The names**: `rnd::uniform_in(c, g)` — in the family of `uniform_below(n, g)`: uniform below n,
+   uniform in c (set aside: `uniform`, the name of the law in `probability`; `draw` and `sample`,
+   verbs that do not say the law) —; `from_choices(c, choose, x)`, a free function that calls the
+   member of the same name, as `cardinal` and `rank` do (set aside: `dealt`, right for cards and
+   wrong for a word; `pick`; `decode`); `lever::conformance::check_choices(c)`.
+
+**To review** (written from what precedes, not submitted one by one):
+
+- *What makes the law uniform, as the suite checks it*: every object comes from the same number of
+  sequences of choices, and the sequences that are not refused all ask the same bounds in the same
+  order — the second condition makes the first one enough.
+- *No choice is asked of a bound 1* (a pack of one card, an alphabet of one letter), so that the
+  permutation and the arrangement of n among n read the same n − 1 choices.
+- *The pack is not laid out when it is much larger than the deal* (more than four times it, and 64
+  cards): the places that an exchange has touched are kept in a table, k cards cost a memory in k,
+  and the cards are the same either way — checked on scripted choices and by the suite.
+- *A class with no object refuses always*, and `uniform_in` checks it first
+  (`lever::outside_domain`); a ranked class of 2⁶⁴ objects or more with no making of its own is
+  refused too, by the machine form of its number of objects.
+- *The derangements read about 1.7 n draws on average* (measured: 1.68 n for n = 10, 1.73 n for
+  n = 100), the shuffle being left at the first card at its own place.
+- *`random` now depends on `combinatorics`*, which its public header includes: its compile probe
+  goes from 367.8 M to 427.9 M instructions, within its budget of 740 M; that of `combinatorics` is
+  433.9 M, within 460 M (94 %); `probability`, which includes the notions of `random` that it uses,
+  is unchanged.
 
