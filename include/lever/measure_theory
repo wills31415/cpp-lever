@@ -8,12 +8,14 @@
 //   c * μ, μ + ν, restriction(μ, B),   constructions of measures
 //   pushforward(μ, affine_map<K>(a, b))
 //   product(μ, ν, …), power<n>(μ)       the product measure μ ⊗ ν ⊗ …, and μ^⊗n
+//   convolution(μ, ν)                  μ ∗ ν: on ℤ (finite, bounded below), and with a Dirac mass on the line
 //
 //   lever::conformance::…              the conformance suite of a measure (S62)
 #pragma once
 
 #include <lever/notions/measure_theory/conformance.hpp>
 #include <lever/notions/measure_theory/constructions.hpp>
+#include <lever/notions/measure_theory/convolution.hpp>
 #include <lever/notions/measure_theory/extended.hpp>
 #include <lever/notions/measure_theory/measure.hpp>
 #include <lever/notions/measure_theory/measures.hpp>

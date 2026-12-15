@@ -3,7 +3,8 @@
 Stratum M4, generic. Header `<lever/measure_theory>`, CMake target `lever::measure_theory`.
 Namespace `lever::measure_theory` (alias `meas`).
 Examples: [`examples/measure_theory/measures.cpp`](../../examples/measure_theory/measures.cpp),
-[`examples/measure_theory/products.cpp`](../../examples/measure_theory/products.cpp).
+[`examples/measure_theory/products.cpp`](../../examples/measure_theory/products.cpp),
+[`examples/measure_theory/convolution.cpp`](../../examples/measure_theory/convolution.cpp).
 
 A measure μ is given on a **semiring of sets** — the intervals of the line (the real line, or ℤ for a
 discrete order), the products of intervals of ℝⁿ, the rectangles of a product — and extends from
@@ -102,7 +103,37 @@ The factors are measures with the same ring of masses, each on its own family: �
 measure of ℤ) measures the parts I × J of ℚ × ℤ. The other constructions apply to a product:
 `c * (μ ⊗ ν)`, a sum of products, the restriction to a rectangle (the product of the restrictions).
 
-- **Not yet**: the marginals and the images of a product (projections); the convolution.
+- **Not yet**: the marginals and the images of a product (projections).
+
+## The convolution — `notions/measure_theory/convolution.hpp`
+
+`convolution(μ, ν)` is μ ∗ ν, the image of μ ⊗ ν by (x, y) ↦ x + y: for laws, the law of X + Y for X and
+Y independent.
+
+```cpp
+auto const two_dice = meas::convolution(die, die);     // the law of the sum of two dice
+two_dice(sets::interval<std::int64_t>(7, 7));           // 1/6, exactly
+meas::convolution(binomial, geometric);                // the law of B + G
+meas::convolution(mu, meas::dirac(rational(1, 2)));    // μ shifted by 1/2
+```
+
+The set {(x, y) : x + y ∈ A} is no rectangle: the masses of μ ⊗ ν on rectangles do not give it in
+general. Two cases are exact:
+
+- **On ℤ**, for finite measures whose support is bounded below — the exact discrete laws
+  (Bernoulli, binomial, geometric, discrete uniform), finite sums of Dirac masses and of counting
+  measures restricted to bounded intervals, and their convolutions: (μ ∗ ν)(A) = Σᵢ μ({i}) ν(A − i), a
+  finite sum when A is bounded above, and μ(ℤ) ν(ℤ) less the mass of the complement otherwise. The
+  lowest point of each support is found at the construction, from 0 outwards. An infinite measure
+  is refused (`lever::outside_domain`).
+- **On the line, with a Dirac mass**: μ ∗ δₐ is μ shifted by a, its image by x ↦ x + a.
+
+Costs: (μ ∗ ν)([a, b]) asks b − l + 1 masses of points of μ and as many masses of intervals of ν, l the
+sum of the lowest points of the supports.
+
+- **Not yet**: the convolution of measures with densities on the line (λ restricted to an interval,
+  the uniform law): piecewise polynomial densities are closed under convolution and exact over ℚ,
+  and come with a notion of density.
 
 ## Conformance — `notions/measure_theory/conformance.hpp`
 
@@ -117,4 +148,4 @@ additivity, a statement about limits, is proven for each measure in its header, 
 
 [`design/decisions.md`](../../design/decisions.md): S20 (`sets` and `measure_theory`), S80 (a measure is
 defined on a family of sets), S81 (the product measure), S82 (the
-measure of a finite union).
+measure of a finite union), S83 (the convolution).

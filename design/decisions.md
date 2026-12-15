@@ -5291,3 +5291,44 @@ intervals of integers against the definitions; unions of rectangles, whose equal
 they are cut; the area of a union of rectangles against inclusion and exclusion; constant
 evaluation.
 
+## S83 — The convolution: exact on ℤ for finite measures bounded below, and with a Dirac mass on the line (2026-12-15, decided by the user)
+
+**Why.** Last pull request of the constructions of measures (S80). μ ∗ ν is the image of μ ⊗ ν by
+(x, y) ↦ x + y; the set {(x, y) : x + y ∈ A} is no rectangle, so the masses of the product on the
+rectangles do not give it in general (S20 had said so).
+
+**Decided with the user**: **(a) now, (b) later.** (a) Measures on ℤ, finite, whose support is bounded
+below, by their masses of points — the exact discrete laws, and Dirac shifts. (b) Piecewise
+polynomial densities with finitely many atoms, a family closed under convolution and exact over ℚ
+(the convolution of two uniform laws is a trapezoid): it needs a notion of density, which S20 set
+aside, a foundational question for `probability`, to be discussed of its own. Set aside: (c) the
+identities between laws of the earlier repository (normal + normal), which hold for approximate
+laws, not measures here.
+
+**What follows** (written from it, to review):
+
+- *No new operation is asked of a measure*: the mass of a point is that of an interval,
+  μ({k}) = μ([k, k]), and (μ ∗ ν)(A) = Σᵢ μ({i}) ν(A − i), over i from the lowest point of μ to the upper
+  bound of A less the lowest point of ν — a finite sum. An A that is not bounded above is measured
+  through its complement, μ(ℤ) ν(ℤ) less the mass of ℤ ∖ A. A convolution is a measure on ℤ again: it
+  convolves.
+- *The lowest point of each support* is found at the construction, from 0 outwards, doubling the step,
+  then by bisection: only points near the support are asked. A first version bisected the whole range
+  of a 64-bit integer, and asked the geometric law its probability at points near 2⁶²: exactly
+  (1 − p)^k, with billions of digits — a trial that did not end showed it before anything was pushed.
+- *The contracts*: both measures finite (`lever::outside_domain`, checked at the construction); their
+  supports bounded below — checked for a machine integer (a mass below its least value is refused),
+  a precondition for an unbounded type such as `lever::integer`, where the search would not end, and
+  which every finite measure of the library keeps; the sum of the lowest points a value of the type.
+  The zero measure convolves into the zero measure.
+- *On the line*, `convolution(μ, δₐ)` and `convolution(δₐ, μ)` are the image of μ by x ↦ x + a
+  (`pushforward` by an `affine_map`), for a measure on the line of an ordered field; δₐ ∗ δ_b = δ_{a+b}.
+- *The name* is `meas::convolution`, with no operator: `*` is the multiple of a measure (`c * μ`).
+
+**Checked**: 200 intervals against `tools/references/measure_theory.py`, which forms the convolution
+of two measures on ℤ from the pairs of their atoms where the library sums μ({i}) ν(A − i); the
+identities of the laws — the sum of two dice, binomial(3, p) ∗ binomial(5, p) = binomial(8, p) on 1156
+intervals, Bernoulli ∗ Bernoulli ∗ Bernoulli = binomial(3, p), geometric ∗ geometric = (k + 1) p² q^k —;
+the conformance suite on convolutions, their multiples, sums and restrictions; the shift on the line;
+the refusal of an infinite measure; constant evaluation.
+

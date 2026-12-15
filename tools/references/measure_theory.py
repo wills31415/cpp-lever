@@ -25,6 +25,11 @@ And the measures of the union of two intervals, by inclusion and exclusion — �
 μ(A ∩ B), the library summing the μ of the pieces of the union instead —, for λ and for
 2·λ restricted to [−1, 3] + ½·δ_{1/3}.
 
+And the convolution μ ∗ ν of two finite measures on ℤ (integer bounds), by its atoms: each pair of an
+atom of μ and an atom of ν gives the mass μ({i}) ν({j}) at i + j (the library sums μ({i}) ν(A − i)
+over i instead), for μ = c restricted to [0, 3] + 2·δ_1 + δ_{−5} and ν = δ_{−2} + 3·(c restricted to
+[5, 9]).
+
 And the product measures, on rectangles [a₁, b₁] × [a₂, b₂] with small integer bounds: c ⊗ c by counting
 the points (x, y) of ℤ² in the rectangle, one by one (the library multiplies the two counts); λ ⊗ λ, the
 area; λ ⊗ δ₁, the length of the first side when 1 is in the second, 0 otherwise.
@@ -252,6 +257,26 @@ def union_rows(count: int) -> list[str]:
     return rows
 
 
+CONVOLVED_FIRST = {-5: 1, 0: 1, 1: 1 + 2, 2: 1, 3: 1}
+CONVOLVED_SECOND = {-2: 1, 5: 3, 6: 3, 7: 3, 8: 3, 9: 3}
+
+
+def convolution_rows(count: int) -> list[str]:
+    atoms: dict[int, int] = {}
+    for i, a in CONVOLVED_FIRST.items():
+        for j, b in CONVOLVED_SECOND.items():
+            atoms[i + j] = atoms.get(i + j, 0) + a * b
+    s = Stream(6)
+    pool = list(range(-12, 16))
+    rows = []
+    for _ in range(count):
+        lower, upper = spec(s, pool)
+        x = interval_of(lower, upper)
+        mass = sum((m for k, m in atoms.items() if x.contains(Fraction(k))), 0)
+        rows.append("    {{" + argument_text(lower, True) + "}, {" + argument_text(upper, True) + "}, " + text(mass) + "},")
+    return rows
+
+
 def rectangle_rows(count: int) -> list[str]:
     s = Stream(4)
     rows = []
@@ -276,7 +301,8 @@ def generate() -> str:
 // Integer bounds: c, the counting measure; c|[0, 10] + 3·δ_7. Int bounds: c.
 // A rectangle [a₁, b₁] × [a₂, b₂] (empty when a bound is above the other) and the masses of c ⊗ c (the
 // points of ℤ² in it, counted one by one), λ ⊗ λ and λ ⊗ δ₁. Two intervals A, B and the masses of
-// A ∪ B, by inclusion and exclusion, for λ and for 2·λ|[−1, 3] + ½·δ_{1/3}.
+// A ∪ B, by inclusion and exclusion, for λ and for 2·λ|[−1, 3] + ½·δ_{1/3}. An interval of integers
+// and the mass of (c|[0, 3] + 2·δ_1 + δ_{−5}) ∗ (δ_{−2} + 3·c|[5, 9]) on it, from the pairs of atoms.
 #pragma once
 
 #include <cstdint>
@@ -291,6 +317,7 @@ struct integer_case { text_argument lower, upper; std::string_view mass[2]; };
 struct int_case { int_argument lower, upper; std::string_view mass; };
 struct rectangle_case { std::int32_t a1, b1, a2, b2; std::string_view mass[3]; };
 struct union_case { text_argument a_lower, a_upper, b_lower, b_upper; std::string_view mass[2]; };
+struct convolution_case { text_argument lower, upper; std::string_view mass; };
 
 """
     sections = [
@@ -299,6 +326,7 @@ struct union_case { text_argument a_lower, a_upper, b_lower, b_upper; std::strin
         "inline constexpr int_case int_cases[] = {\n" + "\n".join(int_rows(120)) + "\n};",
         "inline constexpr rectangle_case rectangle_cases[] = {\n" + "\n".join(rectangle_rows(150)) + "\n};",
         "inline constexpr union_case union_cases[] = {\n" + "\n".join(union_rows(200)) + "\n};",
+        "inline constexpr convolution_case convolution_cases[] = {\n" + "\n".join(convolution_rows(200)) + "\n};",
     ]
     return header + "\n\n".join(sections) + "\n\n} // namespace lever::test::measure_vectors\n"
 
