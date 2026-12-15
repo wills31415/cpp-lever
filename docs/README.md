@@ -151,7 +151,7 @@ This index is written from the libraries' declarations and from the title of eac
 
 | Library | Stratum | Alias | What it gives |
 |---|---|---|---|
-| [`combinatorics`](combinatorics/README.md) | M3, generic | — | the finite objects that are counted, listed and drawn |
+| [`combinatorics`](combinatorics/README.md) | M3, generic | `combin` | the finite objects that are counted, listed and drawn |
 
 ### Analysis
 

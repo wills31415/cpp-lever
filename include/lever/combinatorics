@@ -1,6 +1,9 @@
 // -*- C++ -*-
-// Combinatorics (generic, M3; design/decisions.md S75): lever::permutation, a permutation of
-// {0, …, n − 1} — composition, inverse, powers, signature, inversions, the action on sequences.
+// Combinatorics (generic, M3; design/decisions.md S75, S76): lever::permutation, a permutation of
+// {0, …, n − 1}, and in lever::combinatorics the numbers that count the classical families —
+// factorial, binomial, multinomial, the Stirling, Bell and Catalan numbers… — given in the ring that
+// their user chooses.
 #pragma once
 
+#include <lever/notions/combinatorics/counting.hpp>
 #include <lever/notions/combinatorics/permutation.hpp>

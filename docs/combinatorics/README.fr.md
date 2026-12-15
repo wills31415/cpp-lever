@@ -2,13 +2,17 @@
 
 > Traduction française de [`docs/combinatorics/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/combinatorics/README.md sha256:b2093447e25d -->
+<!-- translation-of: docs/combinatorics/README.md sha256:2e224e3be0ed -->
 
 Strate M3, générique. En-tête `<lever/combinatorics>`, cible CMake `lever::combinatorics`.
-Exemple : [`examples/combinatorics/permutations.cpp`](../../examples/combinatorics/permutations.cpp).
+Ses fonctions de dénombrement sont dans `lever::combinatorics`, alias `combin`
+(`namespace combin = lever::combinatorics;`) ; `lever::permutation` est dans `lever::`. Exemples :
+[`examples/combinatorics/permutations.cpp`](../../examples/combinatorics/permutations.cpp),
+[`examples/combinatorics/counting.cpp`](../../examples/combinatorics/counting.cpp).
 
-La bibliothèque contient aujourd'hui les permutations. Les fonctions de dénombrement (factorielles,
-arrangements, combinaisons…) et les classes d'objets avec leur énumération viennent ensuite.
+La bibliothèque contient aujourd'hui les permutations et les nombres qui comptent les familles
+classiques. Les classes d'objets (arrangements, combinaisons, partitions…), avec leur énumération,
+viennent ensuite.
 
 ## `lever::permutation` — `notions/combinatorics/permutation.hpp`
 
@@ -56,11 +60,68 @@ permute(s, std::array{'a', 'b', 'c'});                         // {'b', 'c', 'a'
 - **La signature** vaut (−1)^(n − c) pour c cycles ; c'est la parité du nombre d'inversions, et un
   morphisme : `sign(s * t) == sign(s) * sign(t)`.
 - **Pas encore** : les cycles comme valeurs et le type cyclique (une partition de n), l'ordre d'une
-  permutation (il peut sortir des 64 bits dès n = 358 : il attend les fonctions de dénombrement, qui
-  rendent leur résultat dans l'anneau choisi par l'utilisateur), le rang dans l'ordre
+  permutation (le plus petit commun multiple des longueurs de ses cycles ; il peut sortir des 64 bits
+  dès n = 358, et sera rendu dans l'anneau choisi par l'utilisateur, comme les nombres ci-dessous), le rang dans l'ordre
   lexicographique et l'énumération de Sₙ (les classes d'objets), les tirages uniformes (dans
   `random` : `shuffle`).
 
+## Les nombres qui comptent — `notions/combinatorics/counting.hpp`
+
+Combien d'objets contient une famille classique, **dans l'anneau choisi par l'utilisateur**. Les
+fonctions sont dans `lever::combinatorics`, alias `combin`.
+
+```cpp
+namespace combin = lever::combinatorics;
+
+combin::factorial<lever::integer>(25);          // 15511210043330985984000000
+combin::binomial<lever::integer>(52, 5);        // 2598960 : les mains de 5 cartes parmi 52
+combin::binomial<lever::modular<7>>(10, 3);     // 1 : 120 = 17 · 7 + 1
+combin::binomial<lever::modular<7>>(7, 7);      // 1, alors que 7! = 0 dans ce corps
+combin::subfactorial<lever::rational>(10) / combin::factorial<lever::rational>(10);   // 16481/44800
+```
+
+| Fonction | Elle compte | Exemple | Coût, en opérations de R |
+|---|---|---|---|
+| `factorial<R>(n)` | les permutations de n éléments : n! | 5 → 120 | n · log₂ n / 64 produits |
+| `falling_factorial<R>(n, k)` | les arrangements de k éléments parmi n : n (n − 1) … (n − k + 1) | 10, 3 → 720 | k · log₂ n / 64 produits |
+| `rising_factorial<R>(n, k)` | n (n + 1) … (n + k − 1) | 10, 3 → 1320 | k · log₂ (n + k) / 64 produits |
+| `binomial<R>(n, k)` | les parties à k éléments parmi n (les combinaisons) | 10, 3 → 120 | m · log₂ n / 64 produits, m = min(k, n − k) |
+| `multinomial<R>({k₁, …, kᵣ})` | les mots à kᵢ lettres de la i-ième sorte | {2, 3, 5} → 2520 | un binomial par part |
+| `subfactorial<R>(n)` | les dérangements : les permutations sans point fixe | 4 → 9 | n produits et sommes |
+| `catalan<R>(n)` | les chemins de Dyck de 2n pas, les arbres binaires à n nœuds | 4 → 14 | n · log₂ n / 64 produits |
+| `stirling_first<R>(n, k)` | les permutations de n éléments à k cycles | 5, 2 → 50 | n · min(k, n − k + 1) produits et sommes |
+| `stirling_second<R>(n, k)` | les partitions de n éléments en k blocs | 5, 2 → 15 | n · min(k, n − k + 1) produits et sommes |
+| `bell<R>(n)` | les partitions de n éléments | 5 → 52 | n² / 2 sommes |
+
+- **Le résultat est l'image d'un entier naturel.** Un nombre d'objets est un entier naturel N ; une
+  fonction rend N · 1 dans R, son image par l'unique morphisme d'anneaux ℤ → R : N lui-même dans ℤ
+  et ℚ, son résidu dans ℤ/nℤ. Rien n'est donc divisé dans R, où n! / (k! (n − k)!) peut ne pas
+  exister (0 / 0 pour `binomial<lever::modular<7>>(7, 7)`) : les divisions des formules classiques
+  sont faites d'avance, sur les facteurs, en arithmétique machine, et R ne fait que multiplier et
+  additionner.
+- **R est un anneau quelconque** (`lever::ring` : un type qui déclare la structure) —
+  `lever::integer`, `lever::rational`, `lever::modular<n>` pour tout n, un anneau de l'utilisateur.
+  Il n'a pas de valeur par défaut : un entier machine déborde (21! sort des 64 bits) et n'est pas
+  un anneau, donc `combin::factorial<int>(5)` ne compile pas.
+- **Les arguments sont des entiers naturels** (`std::uint64_t`), **et tous les contrats sont
+  larges** : une famille sans objet en compte 0 — `binomial<R>(3, 5)`, `falling_factorial<R>(3, 5)`,
+  `stirling_second<R>(3, 5)` valent 0 — et les cas vides valent 1 (0!, `binomial<R>(n, 0)`, C₀, B₀,
+  S(0, 0)). La seule limite : la somme des parts de `multinomial` est inférieure à 2⁶⁴ (sinon
+  `lever::outside_domain`). `multinomial` accepte aussi tout ce qui offre `data()` et `size()`.
+- **`stirling_first` est le nombre non signé**, celui qui compte ; les conventions diffèrent. Le
+  nombre signé vaut (−1)^(n − k) fois celui-ci, un coefficient du polynôme X (X − 1) … (X − n + 1).
+- **Chaque nombre porte son nom de nombre** ; les noms d'objets (arrangements, combinaisons,
+  dérangements, partitions) sont réservés aux classes d'objets à venir, dont chacune donnera son
+  nombre d'objets. `binomial` et `multinomial` nomment aussi des lois de `probability` : les
+  espaces de noms les distinguent.
+- **Mémoire** : `binomial` et `catalan` gardent leurs m (leurs n) facteurs, 9 octets chacun ; les
+  nombres de Stirling k + 1 éléments de R ; `bell` n.
+- **Pas encore** : les nombres d'un second cercle (double factorielle, nombres eulériens, de Lah,
+  de Narayana, de Motzkin…) ; les nombres sans nom propre (les partitions d'un entier, les
+  involutions…), qui viennent avec leur classe ; les résultats approchés (`double` : `lgamma` de
+  `special_functions` donne le logarithme d'une factorielle).
+
 ## Conception
 
-[`design/decisions.md`](../../design/decisions.md) : S75 (`combinatorics`, la permutation).
+[`design/decisions.md`](../../design/decisions.md) : S75 (`combinatorics`, la permutation), S76 (les
+nombres qui comptent : leur anneau, leurs noms, l'alias).
