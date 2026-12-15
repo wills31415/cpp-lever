@@ -39,7 +39,7 @@
 //   estimated with lever::approximate.
 // - expectation(X) and variance(X) of a variable: the mean and the variance of its law, as the law
 //   gives them (exact over an exact field; over double, the reference its header publishes, exact or
-//   correctly rounded). covariance(X, Y) of two variables of one space: Var(X) when they are one
+//   correctly rounded); refused for a construction of measures, which does not know them (S86). covariance(X, Y) of two variables of one space: Var(X) when they are one
 //   variable, 0 otherwise (independent). Those of an expression (E[X · Y], Var(X + Y)) come with the
 //   law of an expression (S23, what remains).
 // - probability(A, g, n, lever::approximate) and expectation(X, g, n, lever::approximate): the Monte
@@ -134,7 +134,7 @@ template <class Op, class L, class T>
     requires(comparison<Op> && exact_law<L>)
 struct exact_event_traits<expression<Op, variable<L>, constant<T>>> {
     static constexpr bool value = true;
-    using real_type = typename L::real_type;
+    using real_type = typename law_types<L>::real_type;
     static constexpr std::size_t comparisons = 1;
 };
 
@@ -142,7 +142,7 @@ template <class Op, class L, class T>
     requires(comparison<Op> && exact_law<L>)
 struct exact_event_traits<expression<Op, constant<T>, variable<L>>> {
     static constexpr bool value = true;
-    using real_type = typename L::real_type;
+    using real_type = typename law_types<L>::real_type;
     static constexpr std::size_t comparisons = 1;
 };
 
@@ -404,12 +404,23 @@ struct probability_function {
     }
 };
 
+// A law that gives its moments: the laws of laws::, not the constructions of measures (S86).
+template <class L>
+concept with_moments = requires(L const& law) {
+    law.mean();
+    law.variance();
+};
+
 struct expectation_function {
     // E[X], the mean of the law of X.
     template <class L>
+        requires with_moments<L>
     constexpr auto operator()(variable<L> const& x) const {
         return x.law().mean();
     }
+    template <class L, class the_moments_of_a_construction_of_measures_are_not_known_estimate_them_with_lever_approximate = void>
+        requires(!with_moments<L>)
+    void operator()(variable<L> const&) const = delete;
     // E[X] estimated by Monte Carlo over n outcomes of g.
     template <class X, substreams G>
         requires averaged<X>
@@ -421,23 +432,28 @@ struct expectation_function {
 struct variance_function {
     // Var(X), the variance of the law of X.
     template <class L>
+        requires with_moments<L>
     constexpr auto operator()(variable<L> const& x) const {
         return x.law().variance();
     }
+    template <class L, class the_moments_of_a_construction_of_measures_are_not_known = void>
+        requires(!with_moments<L>)
+    void operator()(variable<L> const&) const = delete;
 };
 
 struct covariance_function {
     // Cov(X, Y) of two variables of one space: Var(X) when they are one variable, 0 otherwise.
     template <class L, class M>
-        requires std::same_as<typename L::real_type, typename M::real_type>
-    constexpr typename L::real_type operator()(variable<L> const& x, variable<M> const& y) const {
+        requires(with_moments<L> && with_moments<M> &&
+                 std::same_as<typename law_types<L>::real_type, typename law_types<M>::real_type>)
+    constexpr typename law_types<L>::real_type operator()(variable<L> const& x, variable<M> const& y) const {
         LEVER_PRE(x.of() == y.of());
         if constexpr (std::same_as<L, M>) {
             if (x == y) {
                 return x.law().variance();
             }
         }
-        return typename L::real_type(0);
+        return typename law_types<L>::real_type(0);
     }
 };
 

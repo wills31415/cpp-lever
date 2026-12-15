@@ -3,8 +3,9 @@
 // objects, and the random variables that are drawn from them.
 //
 //   probability_law<L>, discrete_law<L>,   what a law is (<lever/notions/probability/law.hpp>): a probability
-//   continuous_law<L>, exact_law<L>        measure on the line, a measure of measure_theory when
-//                                          its numbers are exact
+//   continuous_law<L>, exact_law<L>,       measure on the line, a measure of measure_theory when
+//   conditional(P, B)                      its numbers are exact; every exact probability measure is
+//                                          a law (⅓·P + ⅔·Q, a convolution, P given B: S86)
 //   space, outcome, variable               random variables on a probability space; only variables
 //                                          are drawn (<lever/notions/probability/variable.hpp>); events
 //                                          (X > 0, A && B)

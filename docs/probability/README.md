@@ -37,6 +37,23 @@ H.cdf(2) == lever::rational(30229, 33320);   // at most two hearts in a hand of 
 - **Over an exact field** every function is exact, and the law is a measure of
   [`measure_theory`](../measure_theory/README.md): `L(I)` is the exact probability of an interval, and
   mixtures (`½·P + ½·Q`), restrictions and images apply.
+- **A law is a probability measure** (S86). Over an exact field, every measure of `measure_theory`
+  on the line of total mass 1 is a law:
+  - a mixture `⅓·P + ⅔·Q`;
+  - a convolution `meas::convolution(P, Q)`;
+  - the conditional law `proba::conditional(P, B)`, P(· ∩ B)/P(B), which is P truncated to B.
+
+  A variable is made of it. On ℤ it is drawn exactly by inversion of its masses (O(log |k|) masses),
+  and its events have exact probabilities. Its moments are those its type gives: a construction has
+  none yet, so `expectation` refuses it. A measure whose total mass is not 1 is refused when the
+  variable is made (narrow contract).
+
+  ```cpp
+  proba::variable const S(omega, meas::convolution(die, die));                     // the sum of two dice
+  proba::probability(lever::equal(S, 7));                                           // 1/6
+  proba::variable const M(omega, lever::rational(1, 3) * loaded + lever::rational(2, 3) * die);
+  proba::variable const T(omega, proba::conditional(G, sets::interval<std::int64_t>(3, sets::infinity)));
+  ```
 - Every function also accepts the tag (a reference, or an exact function, answers with itself), so
   generic code writes `law.cdf(x, lever::approximate)` for any law.
 - Contracts: the parameters (σ > 0, 0 ≤ p ≤ 1…) and the arguments of the quantiles are narrow
@@ -140,4 +157,4 @@ parameter), and templates commonly name their parameters `P` and `E`.
 
 [`design/decisions.md`](../../design/decisions.md): S23 (laws and variables), S24 (the gamma family),
 S27 and S31 (`lever::approximate`), S48 (the operations of arrays on variables), S84 (probability and
-expectation), S85 (the exact discrete laws).
+expectation), S85 (the exact discrete laws), S86 (a law is a probability measure).

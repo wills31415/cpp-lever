@@ -66,6 +66,15 @@ int main() {
     bool const result = laws::negative_binomial<rational>({.successes = 2, .p = rational(0 * one)}).mean() > 0;
 #elif LEVER_TEST_CASE == 19
     bool const result = laws::beta_binomial<rational>({.trials = 3, .alpha = rational(-one), .beta = rational(1)}).mean() > 0;
+#elif LEVER_TEST_CASE == 20
+    proba::space omega;
+    laws::bernoulli<rational> const coin({.p = rational(1, 2)});
+    proba::variable const X(omega, rational(one, 2) * coin); // a measure of mass 1/2: no law
+    bool const result = X(g) >= 0;
+#elif LEVER_TEST_CASE == 21
+    laws::bernoulli<rational> const coin({.p = rational(1, 2)});
+    bool const result = lever::measure_theory::total_mass(
+                            proba::conditional(coin, lever::sets::interval<std::int64_t>(2 * one, 5))) == 1;
 #else
 #    error "unknown LEVER_TEST_CASE"
 #endif

@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/probability/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/probability/README.md sha256:41ac0645889d -->
+<!-- translation-of: docs/probability/README.md sha256:8dd94c1a4fea -->
 
 Strate M5. En-tête `<lever/probability>`, cible CMake `lever::probability` (elle
 utilise `random`). Espace de noms `lever::probability` (alias `proba`). Exemples : [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp),
@@ -42,6 +42,23 @@ H.cdf(2) == lever::rational(30229, 33320);   // au plus deux cœurs dans une mai
 - **Sur un corps exact**, chaque fonction est exacte, et la loi est une mesure de
   [`measure_theory`](../measure_theory/README.fr.md) : `L(I)` est la probabilité exacte d'un
   intervalle, et les mélanges (`½·P + ½·Q`), restrictions et images s'appliquent.
+- **Une loi est une mesure de probabilité** (S86). Sur un corps exact, toute mesure de
+  `measure_theory` sur la droite de masse totale 1 est une loi :
+  - un mélange `⅓·P + ⅔·Q` ;
+  - une convolution `meas::convolution(P, Q)` ;
+  - la loi conditionnelle `proba::conditional(P, B)`, P(· ∩ B)/P(B), qui est P tronquée à B.
+
+  On en fait une variable. Sur ℤ, elle se tire exactement par inversion de ses masses (O(log |k|)
+  masses), et ses événements ont des probabilités exactes. Ses moments sont ceux que son type donne :
+  une construction n'en a pas encore, donc `expectation` la refuse. Une mesure dont la masse totale
+  n'est pas 1 est refusée à la création de la variable (contrat étroit).
+
+  ```cpp
+  proba::variable const S(omega, meas::convolution(die, die));                     // la somme de deux dés
+  proba::probability(lever::equal(S, 7));                                           // 1/6
+  proba::variable const M(omega, lever::rational(1, 3) * loaded + lever::rational(2, 3) * die);
+  proba::variable const T(omega, proba::conditional(G, sets::interval<std::int64_t>(3, sets::infinity)));
+  ```
 - Toute fonction accepte aussi l'étiquette (une référence, ou une fonction exacte, répond avec
   elle-même), si bien que le code générique écrit `law.cdf(x, lever::approximate)` pour toute loi.
 - Contrats : les paramètres (σ > 0, 0 ≤ p ≤ 1…) et les arguments des quantiles sont des contrats
@@ -148,4 +165,4 @@ paramètre de modèle), et les modèles nomment couramment leurs paramètres `P`
 
 [`design/decisions.md`](../../design/decisions.md) : S23 (lois et variables), S24 (la famille gamma),
 S27 et S31 (`lever::approximate`), S48 (les opérations des tableaux sur les variables), S84 (probabilité
-et espérance), S85 (les lois discrètes exactes).
+et espérance), S85 (les lois discrètes exactes), S86 (une loi est une mesure de probabilité).

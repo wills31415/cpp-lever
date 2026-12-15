@@ -2,6 +2,7 @@
 // problem of four dice that the Chevalier de Méré put to Pascal, and a hand of cards, in rationals.
 // Built and run as the test example.probability.exact; it returns nonzero if a result differs.
 
+#include <lever/measure_theory>
 #include <lever/probability>
 #include <lever/rational>
 
@@ -37,6 +38,10 @@ int main() {
     rational const hearts = P(H >= 3);
     std::printf("P(at least three hearts in five cards) = 3091/33320: %s\n", hearts == rational(3091, 33320) ? "yes" : "no");
     failures += !(hearts == rational(3091, 33320) && E(H) == rational(5, 4));
+
+    // A law is a probability measure: the sum of two dice, a convolution, is a variable of its own.
+    proba::variable const S(omega, lever::measure_theory::convolution(die, die));
+    failures += !(P(lever::equal(S, 7)) == rational(1, 6) && P(S >= 11) == rational(3, 36));
 
     // The moments of a variable are those of its law; two independent variables have no covariance.
     failures += !(E(B) == rational(10, 3) && Var(B) == rational(20, 9) && Cov(B, D1) == 0 && Cov(B, B) == Var(B));

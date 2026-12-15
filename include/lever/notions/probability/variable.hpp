@@ -115,16 +115,23 @@ concept random_variable = is_random_variable<std::remove_cvref_t<T>>::value;
 // A random variable of law L on a space Ω: a new independent factor of Ω.
 template <class L>
 class variable {
-    static_assert(probability_law<L>, "a variable has a law: lever::probability::probability_law");
+    static_assert(probability_law<L> || exact_law<L>,
+                  "a variable has a law: lever::probability::probability_law, or a measure of an exact field on the line");
     static_assert(detail::law_access::approximately_drawable<L, generators::philox4x64>,
                   "this law has no draw (a law over an exact field with real values: not yet, design/decisions.md S23)");
 
 public:
     using law_type = L;
-    using value_type = typename L::value_type;
+    using value_type = typename detail::law_types<L>::value_type;
 
+    // A law of laws:: is one by construction; a construction of measures is one when its total mass
+    // is 1 (narrow contract, checked once, S86).
     constexpr variable(space& omega, L distribution)
-        : law_(static_cast<L&&>(distribution)), identity_(omega.new_identity()), space_(&omega) {}
+        : law_(static_cast<L&&>(distribution)), identity_(omega.new_identity()), space_(&omega) {
+        if constexpr (!probability_law<L>) {
+            LEVER_PRE(is_probability(law_));
+        }
+    }
 
     // The law of X, P ∘ X⁻¹.
     constexpr L const& law() const noexcept { return law_; }
@@ -171,6 +178,11 @@ public:
     }
 
 private:
+    static constexpr bool is_probability(L const& law) {
+        using K = typename L::mass_type;
+        return law(L::set_type::entire()) == measure_theory::extended_nonnegative<K>(K(1));
+    }
+
     L law_;
     std::uint64_t identity_;
     space const* space_;
