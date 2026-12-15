@@ -2,12 +2,13 @@
 
 > Traduction française de [`docs/measure_theory/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/measure_theory/README.md sha256:1770ac0b5586 -->
+<!-- translation-of: docs/measure_theory/README.md sha256:5e176edcc90b -->
 
 Strate M4, générique. En-tête `<lever/measure_theory>`, cible CMake `lever::measure_theory`.
 Espace de noms `lever::measure_theory` (alias `meas`).
 Exemples : [`examples/measure_theory/measures.cpp`](../../examples/measure_theory/measures.cpp),
-[`examples/measure_theory/products.cpp`](../../examples/measure_theory/products.cpp).
+[`examples/measure_theory/products.cpp`](../../examples/measure_theory/products.cpp),
+[`examples/measure_theory/convolution.cpp`](../../examples/measure_theory/convolution.cpp).
 
 Une mesure μ est donnée sur un **semi-anneau d'ensembles** — les intervalles de la droite (la droite
 réelle, ou ℤ pour un ordre discret), les produits d'intervalles de ℝⁿ, les rectangles d'un produit —
@@ -110,7 +111,37 @@ de comptage de ℤ) mesure les parties I × J de ℚ × ℤ. Les autres construc
 produit : `c * (μ ⊗ ν)`, une somme de produits, la restriction à un rectangle (le produit des
 restrictions).
 
-- **Pas encore** : les marginales et les images d'un produit (les projections) ; la convolution.
+- **Pas encore** : les marginales et les images d'un produit (les projections).
+
+## La convolution — `notions/measure_theory/convolution.hpp`
+
+`convolution(μ, ν)` est μ ∗ ν, l'image de μ ⊗ ν par (x, y) ↦ x + y : pour des lois, la loi de X + Y pour
+X et Y indépendantes.
+
+```cpp
+auto const two_dice = meas::convolution(die, die);     // la loi de la somme de deux dés
+two_dice(sets::interval<std::int64_t>(7, 7));           // 1/6, exactement
+meas::convolution(binomial, geometric);                // la loi de B + G
+meas::convolution(mu, meas::dirac(rational(1, 2)));    // μ décalée de 1/2
+```
+
+L'ensemble {(x, y) : x + y ∈ A} n'est pas un rectangle : les masses de μ ⊗ ν sur les rectangles ne le
+donnent pas en général. Deux cas sont exacts :
+
+- **Sur ℤ**, pour des mesures finies dont le support est minoré — les lois discrètes exactes
+  (Bernoulli, binomiale, géométrique, uniforme discrète), les sommes finies de masses de Dirac et de
+  mesures de comptage restreintes à des intervalles bornés, et leurs convolutions :
+  (μ ∗ ν)(A) = Σᵢ μ({i}) ν(A − i), une somme finie quand A est majoré, et μ(ℤ) ν(ℤ) moins la masse du
+  complémentaire sinon. Le plus petit point de chaque support est trouvé à la construction, à partir
+  de 0 vers l'extérieur. Une mesure infinie est refusée (`lever::outside_domain`).
+- **Sur la droite, avec une masse de Dirac** : μ ∗ δₐ est μ décalée de a, son image par x ↦ x + a.
+
+Coûts : (μ ∗ ν)([a, b]) demande b − l + 1 masses de points de μ et autant de masses d'intervalles de ν,
+l la somme des plus petits points des supports.
+
+- **Pas encore** : la convolution de mesures à densité sur la droite (λ restreinte à un intervalle,
+  la loi uniforme) : les densités polynomiales par morceaux sont stables par convolution et exactes
+  sur ℚ, et viendront avec une notion de densité.
 
 ## Conformité — `notions/measure_theory/conformance.hpp`
 
@@ -127,4 +158,4 @@ son en-tête, pas testée.
 
 [`design/decisions.md`](../../design/decisions.md) : S20 (`sets` et `measure_theory`), S80 (une mesure est
 définie sur une famille d'ensembles), S81 (la mesure produit), S82 (la
-mesure d'une réunion finie).
+mesure d'une réunion finie), S83 (la convolution).
