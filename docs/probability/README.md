@@ -13,7 +13,7 @@ a distribution function, quantiles and moments, but no value — only random var
 |---|---|---|
 | `bernoulli`, `binomial`, `geometric`, `discrete_uniform` | ℤ | `double`, or an exact field (`lever::rational`) |
 | `poisson` | ℤ | `double` |
-| `hypergeometric`, `negative_binomial`, `beta_binomial` | ℤ | an exact field (over `double`: not yet) |
+| `hypergeometric`, `negative_binomial`, `beta_binomial`, `categorical` | ℤ | an exact field (over `double`: not yet) |
 | `uniform` | ℝ | `double`, or an exact field |
 | `exponential`, `normal` | ℝ | `double` |
 | `gamma`, `chi_squared`, `beta`, `student_t`, `fisher_f` | ℝ | `double` |
@@ -157,4 +157,4 @@ parameter), and templates commonly name their parameters `P` and `E`.
 
 [`design/decisions.md`](../../design/decisions.md): S23 (laws and variables), S24 (the gamma family),
 S27 and S31 (`lever::approximate`), S48 (the operations of arrays on variables), S84 (probability and
-expectation), S85 (the exact discrete laws), S86 (a law is a probability measure).
+expectation), S85 and S87 (the exact discrete laws), S86 (a law is a probability measure).

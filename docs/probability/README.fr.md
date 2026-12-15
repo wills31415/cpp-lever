@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/probability/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/probability/README.md sha256:8dd94c1a4fea -->
+<!-- translation-of: docs/probability/README.md sha256:3841bb70829a -->
 
 Strate M5. En-tête `<lever/probability>`, cible CMake `lever::probability` (elle
 utilise `random`). Espace de noms `lever::probability` (alias `proba`). Exemples : [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp),
@@ -18,7 +18,7 @@ seules les variables aléatoires sont tirées.
 |---|---|---|
 | `bernoulli`, `binomial`, `geometric`, `discrete_uniform` | ℤ | `double`, ou un corps exact (`lever::rational`) |
 | `poisson` | ℤ | `double` |
-| `hypergeometric`, `negative_binomial`, `beta_binomial` | ℤ | un corps exact (sur `double` : pas encore) |
+| `hypergeometric`, `negative_binomial`, `beta_binomial`, `categorical` | ℤ | un corps exact (sur `double` : pas encore) |
 | `uniform` | ℝ | `double`, ou un corps exact |
 | `exponential`, `normal` | ℝ | `double` |
 | `gamma`, `chi_squared`, `beta`, `student_t`, `fisher_f` | ℝ | `double` |
@@ -165,4 +165,4 @@ paramètre de modèle), et les modèles nomment couramment leurs paramètres `P`
 
 [`design/decisions.md`](../../design/decisions.md) : S23 (lois et variables), S24 (la famille gamma),
 S27 et S31 (`lever::approximate`), S48 (les opérations des tableaux sur les variables), S84 (probabilité
-et espérance), S85 (les lois discrètes exactes), S86 (une loi est une mesure de probabilité).
+et espérance), S85 et S87 (les lois discrètes exactes), S86 (une loi est une mesure de probabilité).

@@ -18,7 +18,8 @@
 //   laws::discrete_uniform, bernoulli,     laws on ℤ, over double (approximate within published
 //   binomial, geometric, poisson           bounds) or an exact field such as lever::rational (exact)
 //   laws::hypergeometric,                  laws on ℤ over an exact field (over double: not yet,
-//   negative_binomial, beta_binomial       design/decisions.md S85)
+//   negative_binomial, beta_binomial,      design/decisions.md S85, S87)
+//   categorical
 //   laws::uniform, exponential, normal     laws on ℝ with a density
 //   laws::gamma, chi_squared, beta,        the gamma family (design/decisions.md S24), over double
 //   student_t, fisher_f
@@ -42,6 +43,7 @@
 #include <lever/notions/probability/laws/beta.hpp>
 #include <lever/notions/probability/laws/beta_binomial.hpp>
 #include <lever/notions/probability/laws/binomial.hpp>
+#include <lever/notions/probability/laws/categorical.hpp>
 #include <lever/notions/probability/laws/chi_squared.hpp>
 #include <lever/notions/probability/laws/discrete_uniform.hpp>
 #include <lever/notions/probability/laws/exponential.hpp>
