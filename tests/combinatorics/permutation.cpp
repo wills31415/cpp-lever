@@ -19,7 +19,15 @@ namespace {
 using lever::permutation;
 namespace vectors = lever::test::permutation_vectors;
 
-static_assert(std::regular<permutation>);
+static_assert(std::regular<permutation> && std::totally_ordered<permutation>);
+
+// The order of a dictionary on the images; a permutation that begins another one comes first.
+constexpr bool order() {
+    return permutation{0, 1, 2} < permutation{0, 2, 1} && permutation{0, 2, 1} < permutation{1, 0, 2} && permutation{2, 0, 1} > permutation{1, 2, 0} &&
+           permutation{0, 1} < permutation{0, 1, 2} && permutation() < permutation{0} && !(permutation{1, 0} < permutation{1, 0}) &&
+           permutation{1, 0} <= permutation{1, 0} && permutation{2, 0, 1}.data()[0] == 2;
+}
+static_assert(order());
 static_assert(!std::convertible_to<std::vector<std::size_t>, permutation>);   // from a sequence: explicit
 
 constexpr bool notation() {
