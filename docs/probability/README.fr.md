@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/probability/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/probability/README.md sha256:20700ef1576a -->
+<!-- translation-of: docs/probability/README.md sha256:41ac0645889d -->
 
 Strate M5. En-tête `<lever/probability>`, cible CMake `lever::probability` (elle
 utilise `random`). Espace de noms `lever::probability` (alias `proba`). Exemples : [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp),
@@ -18,6 +18,7 @@ seules les variables aléatoires sont tirées.
 |---|---|---|
 | `bernoulli`, `binomial`, `geometric`, `discrete_uniform` | ℤ | `double`, ou un corps exact (`lever::rational`) |
 | `poisson` | ℤ | `double` |
+| `hypergeometric`, `negative_binomial`, `beta_binomial` | ℤ | un corps exact (sur `double` : pas encore) |
 | `uniform` | ℝ | `double`, ou un corps exact |
 | `exponential`, `normal` | ℝ | `double` |
 | `gamma`, `chi_squared`, `beta`, `student_t`, `fisher_f` | ℝ | `double` |
@@ -29,6 +30,8 @@ N.variance();                          // la référence : correctement arrondie
 N.cdf(3.0, lever::approximate);        // à 0,51 ulp près
 laws::binomial<lever::rational> const B({.trials = 10, .p = lever::rational(1, 3)});
 B.pmf(3) == lever::rational(15360, 59049);   // exact
+laws::hypergeometric<lever::rational> const H({.population = 52, .successes = 13, .draws = 5});
+H.cdf(2) == lever::rational(30229, 33320);   // au plus deux cœurs dans une main de cinq cartes
 ```
 
 - **Sur `double`**, chaque fonction a la garantie que publie son en-tête : les moments sont exacts ou
@@ -145,4 +148,4 @@ paramètre de modèle), et les modèles nomment couramment leurs paramètres `P`
 
 [`design/decisions.md`](../../design/decisions.md) : S23 (lois et variables), S24 (la famille gamma),
 S27 et S31 (`lever::approximate`), S48 (les opérations des tableaux sur les variables), S84 (probabilité
-et espérance).
+et espérance), S85 (les lois discrètes exactes).

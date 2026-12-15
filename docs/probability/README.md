@@ -13,6 +13,7 @@ a distribution function, quantiles and moments, but no value — only random var
 |---|---|---|
 | `bernoulli`, `binomial`, `geometric`, `discrete_uniform` | ℤ | `double`, or an exact field (`lever::rational`) |
 | `poisson` | ℤ | `double` |
+| `hypergeometric`, `negative_binomial`, `beta_binomial` | ℤ | an exact field (over `double`: not yet) |
 | `uniform` | ℝ | `double`, or an exact field |
 | `exponential`, `normal` | ℝ | `double` |
 | `gamma`, `chi_squared`, `beta`, `student_t`, `fisher_f` | ℝ | `double` |
@@ -24,6 +25,8 @@ N.variance();                          // the reference: correctly rounded
 N.cdf(3.0, lever::approximate);        // within 0.51 ulp
 laws::binomial<lever::rational> const B({.trials = 10, .p = lever::rational(1, 3)});
 B.pmf(3) == lever::rational(15360, 59049);   // exact
+laws::hypergeometric<lever::rational> const H({.population = 52, .successes = 13, .draws = 5});
+H.cdf(2) == lever::rational(30229, 33320);   // at most two hearts in a hand of five cards
 ```
 
 - **Over `double`** each function has the guarantee its header publishes: the moments are exact or
@@ -137,4 +140,4 @@ parameter), and templates commonly name their parameters `P` and `E`.
 
 [`design/decisions.md`](../../design/decisions.md): S23 (laws and variables), S24 (the gamma family),
 S27 and S31 (`lever::approximate`), S48 (the operations of arrays on variables), S84 (probability and
-expectation).
+expectation), S85 (the exact discrete laws).

@@ -1,6 +1,6 @@
 // Exact probabilities of events, and the moments of variables (docs/probability/README.md): the
-// problem of four dice that the Chevalier de Méré put to Pascal, in rationals. Built and run as the
-// test example.probability.exact; it returns nonzero if a result differs.
+// problem of four dice that the Chevalier de Méré put to Pascal, and a hand of cards, in rationals.
+// Built and run as the test example.probability.exact; it returns nonzero if a result differs.
 
 #include <lever/probability>
 #include <lever/rational>
@@ -31,6 +31,12 @@ int main() {
     proba::variable const B(omega, laws::binomial<rational>({.trials = 10, .p = rational(1, 3)}));
     rational const both = P(B > 2 && 4 <= D1);
     failures += !(both == P(B > 2) * P(D1 >= 4) && P(!(B > 2)) == B.law().cdf(2));
+
+    // Drawn without replacement: at least three hearts in a hand of five cards.
+    proba::variable const H(omega, laws::hypergeometric<rational>({.population = 52, .successes = 13, .draws = 5}));
+    rational const hearts = P(H >= 3);
+    std::printf("P(at least three hearts in five cards) = 3091/33320: %s\n", hearts == rational(3091, 33320) ? "yes" : "no");
+    failures += !(hearts == rational(3091, 33320) && E(H) == rational(5, 4));
 
     // The moments of a variable are those of its law; two independent variables have no covariance.
     failures += !(E(B) == rational(10, 3) && Var(B) == rational(20, 9) && Cov(B, D1) == 0 && Cov(B, B) == Var(B));

@@ -201,7 +201,9 @@ foreach(case "1:binomial:q\\.trials >= 0 && q\\.p >= 0 && q\\.p <= 1" "2:geometr
              "8:expression_space:x\\.of\\(\\) == y\\.of\\(\\)" "9:integer_overflow:a <= largest_of<T>\\(\\) - b"
              "10:gamma:q\\.shape > 0" "11:beta:q\\.alpha > 0" "12:chi_squared:k >= 0x1p-1021"
              "13:student_t:q\\.degrees_of_freedom >= 0x1p-1021" "14:fisher_f:q\\.d1 >= 0x1p-1021"
-             "15:monte_carlo:n > 0" "16:covariance_space:x\\.of\\(\\) == y\\.of\\(\\)")
+             "15:monte_carlo:n > 0" "16:covariance_space:x\\.of\\(\\) == y\\.of\\(\\)"
+             "17:hypergeometric:q\\.successes <= q\\.population" "18:negative_binomial:P\\(0\\) < q\\.p"
+             "19:beta_binomial:P\\(0\\) < q\\.alpha")
     string(REGEX MATCH "^([0-9]+):([a-z_]+):(.*)$" _ "${case}")
     lever_add_test(probability/preconditions.cpp NAME probability.precondition.${CMAKE_MATCH_2} SEMANTIC enforce
                    DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1} TERMINATES EXPECT "contract violated: .*${CMAKE_MATCH_3}")
@@ -354,7 +356,8 @@ set(LEVER_STATISTICAL_TESTS "random/statistics.cpp:21" "probability/statistics_d
     "probability/statistics_exact_binomial.cpp:1" "probability/statistics_exact_geometric.cpp:1"
     "probability/statistics_exact_bernoulli.cpp:1" "probability/statistics_continuous.cpp:3"
     "probability/statistics_gamma.cpp:9"
-    "probability/statistics_variables.cpp:3")
+    "probability/statistics_variables.cpp:3" "probability/statistics_exact_hypergeometric.cpp:1"
+    "probability/statistics_exact_negative_binomial.cpp:1" "probability/statistics_exact_beta_binomial.cpp:1")
 set(lever_statistical_family 0)
 foreach(entry IN LISTS LEVER_STATISTICAL_TESTS)
     string(REGEX MATCH "^(.+):([0-9]+)$" _ "${entry}")
