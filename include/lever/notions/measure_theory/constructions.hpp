@@ -34,9 +34,9 @@ namespace lever::measure_theory {
 
 // cμ.
 template <measure M>
-class scaled_measure {
+class scaled_measure : public detail::points_of<M> {
 public:
-    using value_type = typename M::value_type;
+    using set_type = typename M::set_type;
     using mass_type = typename M::mass_type;
 
     constexpr scaled_measure(mass_type const& scale, M const& measured) : factor_(scale), base_(measured) {}
@@ -44,9 +44,7 @@ public:
     constexpr extended_nonnegative<mass_type> const& factor() const noexcept { return factor_; }
     constexpr M const& base() const noexcept { return base_; }
 
-    constexpr extended_nonnegative<mass_type> operator()(sets::interval<value_type> const& set) const {
-        return factor_ * base_(set);
-    }
+    constexpr extended_nonnegative<mass_type> operator()(set_type const& set) const { return factor_ * base_(set); }
 
 private:
     extended_nonnegative<mass_type> factor_; // finite: every measure of the library stays σ-finite
@@ -60,11 +58,11 @@ constexpr scaled_measure<M> operator*(typename M::mass_type const& factor, M con
 
 // μ + ν.
 template <measure M, measure N>
-    requires std::same_as<typename M::value_type, typename N::value_type> &&
+    requires std::same_as<typename M::set_type, typename N::set_type> &&
              std::same_as<typename M::mass_type, typename N::mass_type>
-class sum_measure {
+class sum_measure : public detail::points_of<M> {
 public:
-    using value_type = typename M::value_type;
+    using set_type = typename M::set_type;
     using mass_type = typename M::mass_type;
 
     constexpr sum_measure(M const& left, N const& right) : first_(left), second_(right) {}
@@ -72,9 +70,7 @@ public:
     constexpr M const& first() const noexcept { return first_; }
     constexpr N const& second() const noexcept { return second_; }
 
-    constexpr extended_nonnegative<mass_type> operator()(sets::interval<value_type> const& set) const {
-        return first_(set) + second_(set);
-    }
+    constexpr extended_nonnegative<mass_type> operator()(set_type const& set) const { return first_(set) + second_(set); }
 
 private:
     M first_;
@@ -82,7 +78,7 @@ private:
 };
 
 template <measure M, measure N>
-    requires std::same_as<typename M::value_type, typename N::value_type> &&
+    requires std::same_as<typename M::set_type, typename N::set_type> &&
              std::same_as<typename M::mass_type, typename N::mass_type>
 constexpr sum_measure<M, N> operator+(M const& first, N const& second) {
     return sum_measure<M, N>(first, second);
@@ -90,28 +86,25 @@ constexpr sum_measure<M, N> operator+(M const& first, N const& second) {
 
 // μ restricted to B: A ↦ μ(A ∩ B).
 template <measure M>
-class restricted_measure {
+class restricted_measure : public detail::points_of<M> {
 public:
-    using value_type = typename M::value_type;
+    using set_type = typename M::set_type;
     using mass_type = typename M::mass_type;
 
-    constexpr restricted_measure(M const& measured, sets::interval<value_type> const& restricted_to)
-        : base_(measured), domain_(restricted_to) {}
+    constexpr restricted_measure(M const& measured, set_type const& restricted_to) : base_(measured), domain_(restricted_to) {}
 
     constexpr M const& base() const noexcept { return base_; }
-    constexpr sets::interval<value_type> const& domain() const noexcept { return domain_; }
+    constexpr set_type const& domain() const noexcept { return domain_; }
 
-    constexpr extended_nonnegative<mass_type> operator()(sets::interval<value_type> const& set) const {
-        return base_(intersection(set, domain_));
-    }
+    constexpr extended_nonnegative<mass_type> operator()(set_type const& set) const { return base_(set_type(intersection(set, domain_))); }
 
 private:
     M base_;
-    sets::interval<value_type> domain_;
+    set_type domain_;
 };
 
 template <measure M>
-constexpr restricted_measure<M> restriction(M const& base, sets::interval<typename M::value_type> const& domain) {
+constexpr restricted_measure<M> restriction(M const& base, typename M::set_type const& domain) {
     return restricted_measure<M>(base, domain);
 }
 
@@ -208,11 +201,13 @@ concept interval_preimage = requires(F const& f, sets::interval<T> const& set) {
     { f.preimage(set) } -> std::same_as<sets::interval<T>>;
 };
 
-// f#μ.
+// f#μ, for a measure on the line.
 template <measure M, interval_preimage<typename M::value_type> F>
+    requires std::same_as<typename M::set_type, sets::interval<typename M::value_type>>
 class pushforward_measure {
 public:
     using value_type = typename M::value_type;
+    using set_type = sets::interval<value_type>;
     using mass_type = typename M::mass_type;
 
     constexpr pushforward_measure(M const& measured, F const& through) : base_(measured), map_(through) {}
@@ -230,6 +225,7 @@ private:
 };
 
 template <measure M, interval_preimage<typename M::value_type> F>
+    requires std::same_as<typename M::set_type, sets::interval<typename M::value_type>>
 constexpr pushforward_measure<M, F> pushforward(M const& base, F const& map) {
     return pushforward_measure<M, F>(base, map);
 }

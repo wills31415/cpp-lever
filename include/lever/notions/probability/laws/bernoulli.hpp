@@ -141,6 +141,7 @@ public:
     using real_type = P;
     using value_type = I;
     using mass_type = P;
+    using set_type = sets::interval<value_type>;
 
     struct parameters {
         P p = P(1) / P(2);

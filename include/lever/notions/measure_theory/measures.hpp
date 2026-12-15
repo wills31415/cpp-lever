@@ -46,6 +46,7 @@ concept ordered_field = field<K> && std::totally_ordered<K> && sets::interval_bo
 template <ordered_field K>
 struct lebesgue_measure {
     using value_type = K;
+    using set_type = sets::interval<K>;
     using mass_type = K;
 
     constexpr extended_nonnegative<K> operator()(sets::interval<K> const& set) const {
@@ -68,6 +69,7 @@ template <class Z, class K = Z>
              std::constructible_from<K, Z const&>
 struct counting_measure {
     using value_type = Z;
+    using set_type = sets::interval<Z>;
     using mass_type = K;
 
     constexpr extended_nonnegative<K> operator()(sets::interval<Z> const& set) const {
@@ -86,6 +88,7 @@ template <class T, class K = T>
 class dirac_measure {
 public:
     using value_type = T;
+    using set_type = sets::interval<T>;
     using mass_type = K;
 
     constexpr explicit dirac_measure(T const& location) : point_(location) {

@@ -110,6 +110,13 @@ public:
 
     constexpr F const& family() const noexcept { return family_; }
 
+    // The product of the whole spaces of the factors (each a line: interval::entire()).
+    static constexpr product_set entire()
+        requires requires { std::tuple_element_t<0, F>::entire(); }
+    {
+        return whole(std::make_index_sequence<factors>());
+    }
+
     constexpr bool is_empty() const noexcept { return std::get<0>(family_).is_empty(); }
 
     // (x₁, …, xₙ) ∈ A₁ × … × Aₙ, the coordinates given one by one …
@@ -176,6 +183,11 @@ private:
         if (empty) {
             family_ = F{};
         }
+    }
+
+    template <std::size_t... i>
+    static constexpr product_set whole(std::index_sequence<i...>) {
+        return product_set(F{std::tuple_element_t<i, F>::entire()...});
     }
 
     template <class P, std::size_t... i>

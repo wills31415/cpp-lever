@@ -158,7 +158,7 @@ This index is written from the libraries' declarations and from the title of eac
 | Library | Stratum | Alias | What it gives |
 |---|---|---|---|
 | [`elementary_functions`](elementary_functions/README.md) | M4 | — | correctly rounded elementary functions |
-| [`measure_theory`](measure_theory/README.md) | M4, generic | `meas` | measures on the line with exact masses |
+| [`measure_theory`](measure_theory/README.md) | M4, generic | `meas` | measures with exact masses, on the line and on products |
 | [`special_functions`](special_functions/README.md) | M4 | — | special functions with published bounds |
 
 ### Probability

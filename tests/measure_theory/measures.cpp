@@ -133,6 +133,7 @@ integer draw_integer(std::uint64_t u) { return integer(int(u % 15) - 7); }
 struct squared_length {
     using value_type = rational;
     using mass_type = rational;
+    using set_type = lever::sets::interval<value_type>;
     mass operator()(line const& set) const {
         mass const length = meas::lebesgue<rational>(set);
         return length * length;
@@ -141,6 +142,7 @@ struct squared_length {
 struct nonempty {
     using value_type = rational;
     using mass_type = rational;
+    using set_type = lever::sets::interval<value_type>;
     mass operator()(line const& set) const { return set.is_empty() ? mass() : mass(1); }
 };
 
