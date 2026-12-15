@@ -4,6 +4,7 @@
 #include <lever/algebra>
 #include <lever/big_integers>
 #include <lever/certified>
+#include <lever/combinatorics>
 #include <lever/complex>
 #include <lever/core>
 #include <lever/elementary_functions>
