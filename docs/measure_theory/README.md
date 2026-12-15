@@ -22,8 +22,27 @@ area(sets::product(sets::interval<rational>(0, 2), sets::interval<rational>(0, 3
 
 A type is a measure (the concept `meas::measure`) when it names the type of the sets that it
 measures (`set_type`, a `sets::semiring_of_sets`) and the ring of its masses (`mass_type`), and μ(A)
-returns an `extended_nonnegative<mass_type>`. A measure on the line also names the type of its
-points (`value_type`).
+returns an `extended_nonnegative<mass_type>` — for A a set of the family, and for A a finite union of
+them (`sets::finite_union`). A measure on the line also names the type of its points (`value_type`).
+
+**A measure measures the finite unions of its sets**, as in mathematics: a function additive on a
+semiring extends in one way to the ring of its finite unions, μ(A₁ ⊔ … ⊔ Aₖ) = μ(A₁) + … + μ(Aₖ).
+
+```cpp
+meas::lebesgue<rational>(sets::interval<rational>(0, 1) | sets::interval<rational>(2, 3))   // 2
+area(rectangle | other) + area(rectangle & other) == area(rectangle) + area(other)         // true
+```
+
+That extension is written once, in `meas::additive_extension`, from which every measure of the
+library derives; a measure of the user does the same, with one line:
+
+```cpp
+struct my_measure : meas::additive_extension {
+    using set_type = …;  using mass_type = …;
+    using meas::additive_extension::operator();         // μ of a finite union
+    meas::extended_nonnegative<mass_type> operator()(set_type const& set) const;   // μ of a set
+};
+```
 
 ## Masses — `extended_nonnegative<K>` (`notions/measure_theory/extended.hpp`)
 
@@ -83,19 +102,19 @@ The factors are measures with the same ring of masses, each on its own family: �
 measure of ℤ) measures the parts I × J of ℚ × ℤ. The other constructions apply to a product:
 `c * (μ ⊗ ν)`, a sum of products, the restriction to a rectangle (the product of the restrictions).
 
-- **Not yet**: the measure of a finite union of sets (it comes with the algebra of
-  `sets::finite_union`); the marginals and the images of a product (projections); the convolution.
+- **Not yet**: the marginals and the images of a product (projections); the convolution.
 
 ## Conformance — `notions/measure_theory/conformance.hpp`
 
-`lever::conformance::check_measure(μ, draw_set)` checks, on any family of sets, μ(∅) = 0, monotony
-and additivity — μ(A) = μ(A ∩ B) + the sum of the μ of the pieces of A ∖ B, a difference being finitely
-many disjoint sets of the family —; `check_measure(μ, draw_interval, draw_point)` adds, on the line,
-the additivity over an interval split at a point and μ(A ∪ B) + μ(A ∩ B) = μ(A) + μ(B) when A and B
-meet. Every measure of the library runs it. Countable
+`lever::conformance::check_measure(μ, draw_set)` checks, on any family of sets, μ(∅) = 0, monotony,
+additivity — μ(A) = μ(A ∩ B) + the sum of the μ of the pieces of A ∖ B, a difference being finitely
+many disjoint sets of the family — and the measure of the finite unions: μ(A ∖ B) + μ(A ∩ B) = μ(A),
+μ(A ∪ B) + μ(A ∩ B) = μ(A) + μ(B); `check_measure(μ, draw_interval, draw_point)` adds, on the line,
+the additivity over an interval split at a point. Every measure of the library runs it. Countable
 additivity, a statement about limits, is proven for each measure in its header, not tested.
 
 ## Design
 
 [`design/decisions.md`](../../design/decisions.md): S20 (`sets` and `measure_theory`), S80 (a measure is
-defined on a family of sets), S81 (the product measure).
+defined on a family of sets), S81 (the product measure), S82 (the
+measure of a finite union).

@@ -199,12 +199,13 @@ private:
 };
 
 template <exact_real P>
-class uniform<P> {
+class uniform<P> : public measure_theory::additive_extension {
 public:
     using real_type = P;
     using value_type = P;
     using mass_type = P; // not drawn yet
     using set_type = sets::interval<value_type>;
+    using measure_theory::additive_extension::operator();
 
     struct parameters {
         P lower = P(0);

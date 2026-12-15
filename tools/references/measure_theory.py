@@ -21,6 +21,10 @@ included):
   + 3·δ_7;
 - int bounds (up to the limits of int, counted in lever::integer): the counting measure.
 
+And the measures of the union of two intervals, by inclusion and exclusion — μ(A ∪ B) = μ(A) + μ(B) −
+μ(A ∩ B), the library summing the μ of the pieces of the union instead —, for λ and for
+2·λ restricted to [−1, 3] + ½·δ_{1/3}.
+
 And the product measures, on rectangles [a₁, b₁] × [a₂, b₂] with small integer bounds: c ⊗ c by counting
 the points (x, y) of ℤ² in the rectangle, one by one (the library multiplies the two counts); λ ⊗ λ, the
 area; λ ⊗ δ₁, the length of the first side when 1 is in the second, 0 otherwise.
@@ -221,6 +225,33 @@ def int_rows(count: int) -> list[str]:
     return rows
 
 
+def union_mass(m_a, m_b, m_meet):
+    """μ(A) + μ(B) − μ(A ∩ B), infinite when μ(A) or μ(B) is."""
+    return INFINITE if m_a is INFINITE or m_b is INFINITE else m_a + m_b - m_meet
+
+
+def union_rows(count: int) -> list[str]:
+    s = Stream(5)
+    restricted = interval_of((VALUE, -1), (VALUE, 3))
+    point = Fraction(1, 3)
+
+    def mixture(x: Interval):
+        return add(scale(Fraction(2), x.meet(restricted).length()), Fraction(1, 2) if x.contains(point) else Fraction(0))
+    rows = []
+    for _ in range(count):
+        a_lower, a_upper = spec(s, RATIONALS)
+        b_lower, b_upper = spec(s, RATIONALS)
+        a, b = interval_of(a_lower, a_upper), interval_of(b_lower, b_upper)
+        meet = a.meet(b)
+        length = union_mass(a.length(), b.length(), meet.length())
+        restricted_union = union_mass(a.meet(restricted).length(), b.meet(restricted).length(), meet.meet(restricted).length())
+        mixed = add(scale(Fraction(2), restricted_union), Fraction(1, 2) if (a.contains(point) or b.contains(point)) else Fraction(0))
+        rows.append("    {{" + argument_text(a_lower, True) + "}, {" + argument_text(a_upper, True) + "}, {" +
+                    argument_text(b_lower, True) + "}, {" + argument_text(b_upper, True) + "}, {" +
+                    mass_text(length) + ", " + mass_text(mixed) + "}},")
+    return rows
+
+
 def rectangle_rows(count: int) -> list[str]:
     s = Stream(4)
     rows = []
@@ -244,7 +275,8 @@ def generate() -> str:
 // Rational bounds: λ; 2·λ|[−1, 3] + ½·δ_{1/3}; f#λ, f(x) = −3x + 1/2; f#(λ|[0, 1[ + δ_{−2}).
 // Integer bounds: c, the counting measure; c|[0, 10] + 3·δ_7. Int bounds: c.
 // A rectangle [a₁, b₁] × [a₂, b₂] (empty when a bound is above the other) and the masses of c ⊗ c (the
-// points of ℤ² in it, counted one by one), λ ⊗ λ and λ ⊗ δ₁.
+// points of ℤ² in it, counted one by one), λ ⊗ λ and λ ⊗ δ₁. Two intervals A, B and the masses of
+// A ∪ B, by inclusion and exclusion, for λ and for 2·λ|[−1, 3] + ½·δ_{1/3}.
 #pragma once
 
 #include <cstdint>
@@ -258,6 +290,7 @@ struct rational_case { text_argument lower, upper; std::string_view mass[4]; };
 struct integer_case { text_argument lower, upper; std::string_view mass[2]; };
 struct int_case { int_argument lower, upper; std::string_view mass; };
 struct rectangle_case { std::int32_t a1, b1, a2, b2; std::string_view mass[3]; };
+struct union_case { text_argument a_lower, a_upper, b_lower, b_upper; std::string_view mass[2]; };
 
 """
     sections = [
@@ -265,6 +298,7 @@ struct rectangle_case { std::int32_t a1, b1, a2, b2; std::string_view mass[3]; }
         "inline constexpr integer_case integer_cases[] = {\n" + "\n".join(integer_rows(160)) + "\n};",
         "inline constexpr int_case int_cases[] = {\n" + "\n".join(int_rows(120)) + "\n};",
         "inline constexpr rectangle_case rectangle_cases[] = {\n" + "\n".join(rectangle_rows(150)) + "\n};",
+        "inline constexpr union_case union_cases[] = {\n" + "\n".join(union_rows(200)) + "\n};",
     ]
     return header + "\n\n".join(sections) + "\n\n} // namespace lever::test::measure_vectors\n"
 

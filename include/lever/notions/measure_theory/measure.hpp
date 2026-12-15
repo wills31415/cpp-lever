@@ -13,8 +13,19 @@
 //
 // A type M is a measure when it names the type of the sets that it measures (set_type, a semiring
 // of sets) and the ring of its masses (mass_type), and μ(A) returns an
-// extended_nonnegative<mass_type>. A measure on the line also names the type of its points
-// (value_type, that of the bounds of its intervals). Its laws — μ(∅) = 0, monotony, additivity:
+// extended_nonnegative<mass_type>, for A a set of the family and for A a finite union of them
+// (lever::sets::finite_union): a function additive on a semiring extends in one way to the ring of
+// its finite unions, μ(A₁ ⊔ … ⊔ Aₖ) = μ(A₁) + … + μ(Aₖ). That extension is written once, in
+// additive_extension, from which every measure derives, bringing its call into scope:
+//
+//     struct my_measure : meas::additive_extension {
+//         using set_type = …;  using mass_type = …;
+//         using meas::additive_extension::operator();         // μ of a finite union
+//         meas::extended_nonnegative<mass_type> operator()(set_type const& set) const;   // μ of a set
+//     };
+//
+// A measure on the line also names the type of its points (value_type, that of the bounds of its
+// intervals). Its laws — μ(∅) = 0, monotony, additivity:
 // μ(A) = μ(A ∩ B) + the sum of the μ of the pieces of A ∖ B — are checked by the conformance suite
 // lever::conformance::check_measure (<lever/notions/measure_theory/conformance.hpp>), which every measure of
 // the library runs; countable additivity, a statement about limits, is proven for each measure in its
@@ -22,6 +33,7 @@
 #pragma once
 
 #include <lever/notions/measure_theory/extended.hpp>
+#include <lever/notions/sets/finite_union.hpp>
 #include <lever/notions/sets/interval.hpp>
 #include <lever/notions/sets/semiring.hpp>
 
@@ -29,13 +41,26 @@
 
 namespace lever::measure_theory {
 
+// μ of a finite union of sets of the family, the sum of the μ of its pieces (which are disjoint):
+// the additive extension of μ from its semiring to the ring of the finite unions.
+struct additive_extension {
+    template <class Self>
+    constexpr extended_nonnegative<typename Self::mass_type> operator()(this Self const& self,
+                                                                        sets::finite_union<typename Self::set_type> const& set) {
+        extended_nonnegative<typename Self::mass_type> total;
+        for (auto const& piece : set) total = total + self(piece);
+        return total;
+    }
+};
+
 template <class M>
 concept measure = requires {
     typename M::set_type;
     typename M::mass_type;
 } && sets::semiring_of_sets<typename M::set_type> && mass_ring<typename M::mass_type> &&
-                  requires(M const& mu, typename M::set_type const& set) {
+                  requires(M const& mu, typename M::set_type const& set, sets::finite_union<typename M::set_type> const& sets) {
                       { mu(set) } -> std::same_as<extended_nonnegative<typename M::mass_type>>;
+                      { mu(sets) } -> std::same_as<extended_nonnegative<typename M::mass_type>>;
                   };
 
 // The mass of a measure on its sets, of type M::mass_type.

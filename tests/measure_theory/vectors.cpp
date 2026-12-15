@@ -1,7 +1,8 @@
 // lever::measure_theory against the reference vectors of tools/references/measure_theory.py (charter
 // §2.2): the masses of Lebesgue's measure, of sums, multiples and restrictions, of images by affine
-// bijections (computed there by the change of variables, here by preimages), and of the counting
-// measure on lever::integer and on int (counted in lever::integer, up to the limits of int).
+// bijections (computed there by the change of variables, here by preimages), of the counting
+// measure on lever::integer and on int (counted in lever::integer, up to the limits of int), and of
+// the union of two intervals (by inclusion and exclusion there, by its pieces here).
 #include <lever/integer>
 #include <lever/notions/integer/text.hpp>
 #include <lever/measure_theory>
@@ -90,6 +91,14 @@ int main() {
         sets::interval<rational> const set = build<rational>(c.lower, c.upper);
         LEVER_TEST_CHECK(same(lambda(set), c.mass[0]) && same(first(set), c.mass[1]));
         LEVER_TEST_CHECK(same(second(set), c.mass[2]) && same(third(set), c.mass[3]));
+    }
+
+    // The union of two intervals: the library sums the μ of the pieces of the union, the reference
+    // takes μ(A) + μ(B) − μ(A ∩ B).
+    auto const mixture = 2 * meas::restriction(lambda, sets::interval<rational>(-1, 3)) + rational(1, 2) * meas::dirac(rational(1, 3));
+    for (auto const& c : vectors::union_cases) {
+        auto const both = build<rational>(c.a_lower, c.a_upper) | build<rational>(c.b_lower, c.b_upper);
+        LEVER_TEST_CHECK(same(lambda(both), c.mass[0]) && same(mixture(both), c.mass[1]));
     }
 
     meas::counting_measure<integer> const counting;

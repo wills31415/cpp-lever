@@ -71,7 +71,7 @@ struct measures_of<std::array<M, n>> {
 } // namespace detail
 
 template <class F>
-class product_measure {
+class product_measure : public additive_extension {
     static_assert(detail::measures_of<F>::valid,
                   "a product measure holds a std::tuple or a std::array of at least two measures with the same ring of masses");
     static constexpr std::size_t factors = std::tuple_size_v<F>;
@@ -80,6 +80,7 @@ public:
     using family_type = F;
     using set_type = sets::product_set<typename detail::measures_of<F>::sets_type>;
     using mass_type = typename detail::measures_of<F>::mass_type;
+    using additive_extension::operator();
 
     // The product of the measures of the family, in their order.
     constexpr explicit product_measure(F const& family) : family_(family) {}

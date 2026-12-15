@@ -44,10 +44,11 @@ template <class K>
 concept ordered_field = field<K> && std::totally_ordered<K> && sets::interval_bound<K>;
 
 template <ordered_field K>
-struct lebesgue_measure {
+struct lebesgue_measure : additive_extension {
     using value_type = K;
     using set_type = sets::interval<K>;
     using mass_type = K;
+    using additive_extension::operator();
 
     constexpr extended_nonnegative<K> operator()(sets::interval<K> const& set) const {
         if (set.is_empty()) {
@@ -67,10 +68,11 @@ inline constexpr lebesgue_measure<K> lebesgue{};
 template <class Z, class K = Z>
     requires sets::interval_bound<Z> && sets::discrete_order_v<Z> && mass_ring<K> &&
              std::constructible_from<K, Z const&>
-struct counting_measure {
+struct counting_measure : additive_extension {
     using value_type = Z;
     using set_type = sets::interval<Z>;
     using mass_type = K;
+    using additive_extension::operator();
 
     constexpr extended_nonnegative<K> operator()(sets::interval<Z> const& set) const {
         if (set.is_empty()) {
@@ -85,11 +87,12 @@ struct counting_measure {
 
 template <class T, class K = T>
     requires sets::interval_bound<T> && mass_ring<K>
-class dirac_measure {
+class dirac_measure : public additive_extension {
 public:
     using value_type = T;
     using set_type = sets::interval<T>;
     using mass_type = K;
+    using additive_extension::operator();
 
     constexpr explicit dirac_measure(T const& location) : point_(location) {
         if constexpr (std::floating_point<T>) {

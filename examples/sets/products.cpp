@@ -48,6 +48,13 @@ int main() {
     auto const strip = sets::product(sets::interval<rational>(0, 1), cells(0, 5));
     failures += !(strip.contains(rational(1, 3), 4) && !strip.contains(rational(4, 3), 4));
 
+    // Finite unions: the cells of the land and of the pond together are the board, whatever the pieces.
+    failures += !((land | pond) == board && (land & pond).is_empty());
+    // On the line, a union keeps a normal form: [0, 3] ∪ [4, 6] is the interval [0, 6] of ℤ.
+    auto const joined = cells(0, 3) | cells(4, 6);
+    failures += !(joined.end() - joined.begin() == 1 && *joined.begin() == cells(0, 6));
+    failures += !(complement(cells(0, 6)) == (cells(-sets::infinity, -1) | cells(7, sets::infinity)));
+
     // An empty factor empties the product.
     failures += !(sets::product(side, cells()).is_empty() && intersection(board, sets::product(cells(9, 12), cells(0, 5))).is_empty());
 

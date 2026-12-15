@@ -322,6 +322,31 @@ public:
         return detail::union_access::of_disjoint(static_cast<lever::detail::buffer<interval>&&>(pieces), kept);
     }
 
+    // The normal form of the pieces of a finite union of intervals (notions/sets/finite_union.hpp):
+    // disjoint intervals put in increasing order, two that touch — whose union is an interval — made
+    // one.
+    friend constexpr void simplify(interval* pieces, std::size_t& kept) {
+        for (std::size_t i = 1; i < kept; ++i) { // an insertion sort by the lower sides
+            interval const held = pieces[i];
+            std::size_t j = i;
+            for (; j > 0 && lower_admits_more(held.low_, pieces[j - 1].low_); --j) pieces[j] = pieces[j - 1];
+            pieces[j] = held;
+        }
+        std::size_t last = 0;
+        for (std::size_t i = 1; i < kept; ++i) {
+            interval const joined = convex_hull(pieces[last], pieces[i]);
+            auto const between = difference(joined, pieces[last]);
+            if (between.end() - between.begin() == 1 && *between.begin() == pieces[i]) {
+                pieces[last] = joined; // nothing between the two: one interval
+            } else {
+                pieces[++last] = pieces[i];
+            }
+        }
+        if (kept != 0) {
+            kept = last + 1;
+        }
+    }
+
 private:
     using side = detail::side<T>;
 

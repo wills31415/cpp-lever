@@ -5243,3 +5243,51 @@ product on drawn rectangles (bilinearity, the restriction to a rectangle as the 
 restrictions, associativity, the power as the product); the joint law of a Bernoulli and a uniform
 law; constant evaluation.
 
+## S82 — The ring of the finite unions, and the measure of a finite union (2026-12-15, decided by the user)
+
+**Why.** Third pull request of the constructions of measures (S80, item 2: the finite unions exist
+from the first pull request in their first form, their algebra and the measure of a finite union
+come right after the product measure).
+
+**Decided with the user**: **a measure takes a finite union as it takes a set, μ(a | b)** — the
+notation of mathematics and of S20 ("μ(I), written as in mathematics"). A function additive on a
+semiring extends in one way to the ring of its finite unions; a measure that could not measure a
+union would be a premeasure left half done. The extension is written once, in a base class of
+`measure_theory`, `meas::additive_extension`, from which every measure derives, bringing its call
+into scope with one line (`using meas::additive_extension::operator();`); the concept `measure` asks
+for it. Set aside: a free function (`meas::mass(μ, a)`), which would change nothing in the measures
+but would write the measure of a union otherwise than that of a set. Known cost: the concept changes
+a second time in two pull requests; neither is in a release yet, and they go out together.
+
+**What follows** (written from it, to review):
+
+- *The algebra of the finite unions*: `|` and `union_of`, `&` and `intersection`, `-` and
+  `difference`, `^` and `symmetric_difference`, their compound assignments, `complement` where the
+  family has a whole space, `subset_of`, and `==`, the equality of sets — two finite unions are equal
+  when neither has a point that the other lacks (A ∖ B and B ∖ A empty). The operations take sets of
+  the family and finite unions alike; between two sets of the family the intersection stays a set of
+  the family and the others are finite unions. The operators and the names are those of
+  `combin::subset` (S78).
+- *The normal form on the line*: the pieces of a union of intervals are kept in increasing order,
+  two that touch — whose union is an interval — made one, so that the union of [0, 3] and [4, 6] in ℤ
+  is [0, 6]. It is found by the type of the sets (`simplify`, a friend of the interval); the unions
+  of products have none, the same set being cut in several ways, and their equality is that of sets.
+- *The extension* is written with an explicit object parameter (C++23, "deducing this"), which the
+  five compilers of the Project file accept; it sums μ over the pieces.
+- *The conformance suites*: `check_semiring_of_sets` checks the laws of the ring that the semiring
+  generates (membership of a union and of a symmetric difference, the pieces of a union disjoint,
+  A ∪ B = B ∪ A, (A ∪ B) ∖ B = A ∖ B, A Δ B = (A ∪ B) ∖ (A ∩ B), (A ∪ B) ∩ A = A); `check_measure` checks
+  μ(A ∖ B) + μ(A ∩ B) = μ(A) and μ(A ∪ B) + μ(A ∩ B) = μ(A) + μ(B) on any family, which replaces the
+  modularity that it checked on the line only when the two intervals met. Both refute the faulty
+  types of their tests by these laws, in earlier cases than before.
+- *The events of `probability`* (`X < 0 || X > 1`) are finite unions of intervals: their exact
+  probability is now within reach, not yet written.
+
+**Checked**: the union in its normal form, the symmetric difference and the complement of 380 pairs
+of intervals against `tools/references/sets.py`, which counts the runs of witness points; the
+measure of the union of 200 pairs of intervals against `tools/references/measure_theory.py`, by
+inclusion and exclusion there and by the pieces here; the laws of a ring on unions of up to four
+intervals of integers against the definitions; unions of rectangles, whose equality holds however
+they are cut; the area of a union of rectangles against inclusion and exclusion; constant
+evaluation.
+

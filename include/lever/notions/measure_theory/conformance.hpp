@@ -11,12 +11,13 @@
 //     μ(∅) = 0                                        μ(A) ≥ 0 when finite
 //     A ⊆ B ⟹ μ(A) ≤ μ(B), and μ(A ∩ B) ≤ μ(A)        (monotony)
 //     μ(A) = μ(A ∩ B) + the sum of the μ of the pieces of A ∖ B                    (additivity)
+//     μ(A ∖ B) is that sum, μ(A ∪ B) + μ(A ∩ B) = μ(A) + μ(B)                       (the finite unions)
 //
 // the difference of two sets of a semiring being finitely many of its sets, disjoint
-// (lever::sets::finite_union). And, for a measure on the line, with a point c:
+// (lever::sets::finite_union), which a measure also measures. And, for a measure on the line, with a
+// point c:
 //
 //     μ(A) = μ(A ∩ ]−∞, c[) + μ(A ∩ [c, +∞[) = μ(A ∩ ]−∞, c]) + μ(A ∩ ]c, +∞[)     (additivity at a point)
-//     A ∩ B ≠ ∅ ⟹ μ(A ∪ B) + μ(A ∩ B) = μ(A) + μ(B), A ∪ B being then an interval   (modularity)
 //
 // Together they make μ finitely additive on its semiring, the premeasure of Carathéodory's
 // extension; countable additivity, a statement about limits, cannot be refuted on finitely many
@@ -80,9 +81,14 @@ char const* family_laws(M const& mu, typename M::set_type const& set_a, typename
     mass_value const mass_meet = mu(meet);
     if (set_a.subset_of(set_b) && !(mass_a <= mass_b)) return "A ⊆ B ⟹ μ(A) ≤ μ(B)";
     if (!(mass_meet <= mass_a) || !(mass_meet <= mass_b)) return "μ(A ∩ B) ≤ μ(A)";
+    sets::finite_union<set_type> const rest = difference(set_a, set_b);
     mass_value parts = mass_meet;
-    for (set_type const& piece : difference(set_a, set_b)) parts = parts + mu(piece);
+    for (set_type const& piece : rest) parts = parts + mu(piece);
     if (!(parts == mass_a)) return "μ(A) = μ(A ∩ B) + the sum of the μ of the pieces of A ∖ B";
+    if (!(mu(rest) + mass_meet == mass_a)) return "μ(A ∖ B) + μ(A ∩ B) = μ(A)";
+    if (!(mu(sets::finite_union<set_type>(set_a) | sets::finite_union<set_type>(set_b)) + mass_meet == mass_a + mass_b)) {
+        return "μ(A ∪ B) + μ(A ∩ B) = μ(A) + μ(B)";
+    }
     return nullptr;
 }
 
@@ -105,10 +111,6 @@ char const* measure_laws(M const& mu, Case const& drawn_case) {
     interval_type const after(sets::open(split), sets::infinity);
     if (!(mu(intersection(set_a, up_to)) + mu(intersection(set_a, after)) == mass_a)) {
         return "μ(A) = μ(A ∩ ]−∞, c]) + μ(A ∩ ]c, +∞[)";
-    }
-    interval_type const meet = intersection(set_a, set_b);
-    if (!meet.is_empty() && !(mu(convex_hull(set_a, set_b)) + mu(meet) == mass_a + mu(set_b))) {
-        return "μ(A ∪ B) + μ(A ∩ B) = μ(A) + μ(B)";
     }
     return nullptr;
 }

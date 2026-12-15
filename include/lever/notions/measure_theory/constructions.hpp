@@ -34,10 +34,11 @@ namespace lever::measure_theory {
 
 // cμ.
 template <measure M>
-class scaled_measure : public detail::points_of<M> {
+class scaled_measure : public detail::points_of<M>, public additive_extension {
 public:
     using set_type = typename M::set_type;
     using mass_type = typename M::mass_type;
+    using additive_extension::operator();
 
     constexpr scaled_measure(mass_type const& scale, M const& measured) : factor_(scale), base_(measured) {}
 
@@ -60,10 +61,11 @@ constexpr scaled_measure<M> operator*(typename M::mass_type const& factor, M con
 template <measure M, measure N>
     requires std::same_as<typename M::set_type, typename N::set_type> &&
              std::same_as<typename M::mass_type, typename N::mass_type>
-class sum_measure : public detail::points_of<M> {
+class sum_measure : public detail::points_of<M>, public additive_extension {
 public:
     using set_type = typename M::set_type;
     using mass_type = typename M::mass_type;
+    using additive_extension::operator();
 
     constexpr sum_measure(M const& left, N const& right) : first_(left), second_(right) {}
 
@@ -86,10 +88,11 @@ constexpr sum_measure<M, N> operator+(M const& first, N const& second) {
 
 // μ restricted to B: A ↦ μ(A ∩ B).
 template <measure M>
-class restricted_measure : public detail::points_of<M> {
+class restricted_measure : public detail::points_of<M>, public additive_extension {
 public:
     using set_type = typename M::set_type;
     using mass_type = typename M::mass_type;
+    using additive_extension::operator();
 
     constexpr restricted_measure(M const& measured, set_type const& restricted_to) : base_(measured), domain_(restricted_to) {}
 
@@ -204,11 +207,12 @@ concept interval_preimage = requires(F const& f, sets::interval<T> const& set) {
 // f#μ, for a measure on the line.
 template <measure M, interval_preimage<typename M::value_type> F>
     requires std::same_as<typename M::set_type, sets::interval<typename M::value_type>>
-class pushforward_measure {
+class pushforward_measure : public additive_extension {
 public:
     using value_type = typename M::value_type;
     using set_type = sets::interval<value_type>;
     using mass_type = typename M::mass_type;
+    using additive_extension::operator();
 
     constexpr pushforward_measure(M const& measured, F const& through) : base_(measured), map_(through) {}
 

@@ -266,12 +266,13 @@ private:
 };
 
 template <exact_real P, law_integer I>
-class geometric<P, I> {
+class geometric<P, I> : public measure_theory::additive_extension {
 public:
     using real_type = P;
     using value_type = I;
     using mass_type = P;
     using set_type = sets::interval<value_type>;
+    using measure_theory::additive_extension::operator();
 
     struct parameters {
         P p = P(1) / P(2);

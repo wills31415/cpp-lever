@@ -36,6 +36,11 @@ int main() {
     for (auto const& piece : difference(rectangle, hole)) rest = rest + area(piece);
     failures += !(rest + area(hole) == area(rectangle) && rest == mass(rational(11, 4)));
 
+    // A measure measures the finite unions of its sets: an L made of two rectangles that overlap.
+    auto const l_shape = sets::product(line(0, 2), line(0, 1)) | sets::product(line(0, 1), line(0, 2));
+    failures += !(area(l_shape) == mass(3));                  // 2 + 2 − 1, the overlap counted once
+    failures += !(lambda(line(0, 1) | line(2, 3)) == mass(2));
+
     // The points of a grid: the product of two counting measures of ℤ.
     meas::counting_measure<int, rational> const points{};
     auto const lattice = meas::product(points, points);
