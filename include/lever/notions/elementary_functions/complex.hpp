@@ -198,11 +198,23 @@ constexpr T correct_modulus(double a, double b) noexcept {
     double const root = fpa::sqrt(squares);
     double estimate = 0;
     if (fpa::detail::exponent_of(root) + k > 1023) {
-        estimate = std::numeric_limits<double>::max();
+        // √s 2^k is beyond every double: the candidate is the largest value of T. Not the largest
+        // double, which the conversion to float below would have to bring back from beyond its
+        // range: the candidate would be the same, but MSVC's optimizer, under /O1, evaluates that
+        // conversion of a constant ahead of time and reports an overflow in constant arithmetic
+        // (C4756, an error with warnings as errors; issue #161, the cause found by measure).
+        estimate = static_cast<double>(largest);
     } else {
         estimate = unfused_mul(root, two_to<double>(k));
     }
-    T q = std::is_same_v<T, float> ? elementary_functions::detail::to_float(estimate) : static_cast<T>(estimate);
+    // The candidate in T: by the library's conversion for float, which gives +∞ from the overflow
+    // threshold on; by the built-in one for double, exact. Each is compiled for its type only.
+    T q{};
+    if constexpr (std::is_same_v<T, float>) {
+        q = elementary_functions::detail::to_float(estimate);
+    } else {
+        q = static_cast<T>(estimate);
+    }
     if (!(q <= largest)) {
         q = largest;
     }
