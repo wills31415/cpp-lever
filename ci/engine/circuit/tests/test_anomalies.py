@@ -80,6 +80,17 @@ class Timeouts(unittest.TestCase):
         self.assertEqual(kinds(found), [(1, "timeout")])
         self.assertEqual(found[0].job, "Build · A")
 
+    def test_timeout_in_a_run_that_failed_elsewhere(self):
+        # Run 49631427253 (issue #186): one job stopped at its limit, another that no runner took;
+        # the aggregate failed, so the run concluded `failure`, not `cancelled`.
+        jobs = {1: [job(11, "Plan"), job(12, "Build · A", "cancelled", [], end=16),
+                    job(13, "Build · B", "cancelled", ["Build and test"], start=12, end=47),
+                    job(14, "Gate", "failure", ["Gate"], end=48)]}
+        notes = {12: ["The job was not acquired by Runner of type hosted even after multiple attempts"],
+                 13: ["The job has exceeded the maximum execution time of 30m0s"]}
+        found = find([run(1, "a", 0, "failure", end=48)], jobs=jobs, notes=notes)
+        self.assertEqual(sorted((a.kind, a.job) for a in found), [("lost", "Build · A"), ("timeout", "Build · B")])
+
     def test_timed_out_conclusion(self):
         jobs = {1: [job(11, "Build · A", "timed_out", end=30)]}
         self.assertEqual(kinds(find([run(1, "a", 0, "timed_out", end=30)], jobs=jobs)), [(1, "timeout")])
