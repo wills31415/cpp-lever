@@ -5397,3 +5397,47 @@ pairs of events of three variables, P(Aᶜ) = 1 − P(A), inclusion and exclusio
 P(A ∩ C) + P(A ∩ Cᶜ) = P(A), and independence; the moments; constant evaluation; the Monte Carlo
 estimates within five standard errors; the refusals. Five mutations — of the mirrored comparisons,
 of a comparison of pieces, of the masses, of the sum over the pieces — are each caught.
+
+## S85 — Three exact discrete laws: hypergeometric, negative binomial, beta-binomial (2026-12-15, decided by Claude, to review)
+
+**Why.** First pull request of family 1 of the remaining laws, in the order the user validated (L1,
+(a): by tooling, the exact laws first). The user asked Claude to work alone for an hour or two. The
+foundational question of family 1 — how a mixture or a truncation becomes a law that a variable is
+drawn from, and whether the Dirac and categorical laws are types or constructions (L2) — is left to
+the user. These three laws do not depend on it.
+
+**What follows** (decided by Claude, every point to review):
+
+- *Over an exact field only, for now.* Over `double`, each function must publish a bound measured
+  against mpmath (charter §2.1), a work of its own for each law (the binomial law needed Loader's
+  decomposition). `laws::hypergeometric<double>` is refused by a `static_assert` that names the rule
+  and the exact form, not left as an incomplete type.
+- *Names*: `laws::hypergeometric`, `laws::negative_binomial`, `laws::beta_binomial`, those of the
+  earlier repository and of the literature.
+- *Parameters, as whole words*: hypergeometric `{.population = N, .successes = K, .draws = n}`. The
+  letters differ between sources (N, K, n; M, n, N; m, n, k), and the words avoid the clash.
+  Negative binomial `{.successes = r, .p}`: the number of failures before the r-th success, the
+  convention of `laws::geometric`, so that negative_binomial(1, p) = geometric(p). r is a natural
+  number over an exact field, where p^r must stay in the field; a real r (the law of Pólya) belongs to
+  the version over `double`. Beta-binomial `{.trials = n, .alpha, .beta}`: the names of
+  `laws::binomial` and `laws::beta`.
+- *Degenerate cases kept*: N = 0, K = 0 or K = N, n = 0 (one point); r = 0 or p = 1 (the Dirac
+  mass at 0), as `laws::binomial` keeps trials = 0.
+- *The masses*: those of the binomial coefficients of `lever::combinatorics`, given in the field, so
+  `probability` now DEPENDS on `combinatorics` (M3). For the beta-binomial law, rising factorials:
+  C(n, k) (α)ₖ (β)ₙ₋ₖ / (α + β)ₙ, a rational function of α and β. The distribution function, the
+  quantile and the exact draw (by inversion) take each mass from the one before.
+- *Each law is a measure of measure_theory* (`additive_extension`, `set_type`), so `P(A)` is exact for
+  its variables (S84), and `meas::convolution` applies.
+
+**Checked**:
+- 35 laws against `tools/references/exact_laws.py` (masses, distribution function, quantiles at 1/7,
+  1/2 and 9/10, mean and variance). The script uses other formulas: `math.comb`, and the
+  beta-binomial law as the mixture it is, an alternating sum of moments of the beta law.
+- negative_binomial(1, p) = geometric(p), and negative_binomial(3, p) is the convolution of three
+  geometric laws, on every interval with bounds in [−3, 14]. beta_binomial(n, 1, 1) is uniform on
+  {0, …, n}, and beta_binomial(1, α, β) is Bernoulli(α/(α + β)). The hypergeometric law is symmetric
+  in K and n.
+- The conformance of a measure; exact probabilities of their variables; constant evaluation.
+- One statistical test of the exact draw per law, with three hypotheses added to the session; three
+  narrow contracts.

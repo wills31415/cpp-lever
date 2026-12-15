@@ -60,6 +60,12 @@ int main() {
     proba::variable const X(first, laws::bernoulli<rational>({.p = rational(1, 2)}));
     proba::variable const Y(second, laws::bernoulli<rational>({.p = rational(1, 2)}));
     bool const result = proba::covariance(X, Y) == 0;
+#elif LEVER_TEST_CASE == 17
+    bool const result = laws::hypergeometric<rational>({.population = 5, .successes = 6 * one, .draws = 2}).mean() > 0;
+#elif LEVER_TEST_CASE == 18
+    bool const result = laws::negative_binomial<rational>({.successes = 2, .p = rational(0 * one)}).mean() > 0;
+#elif LEVER_TEST_CASE == 19
+    bool const result = laws::beta_binomial<rational>({.trials = 3, .alpha = rational(-one), .beta = rational(1)}).mean() > 0;
 #else
 #    error "unknown LEVER_TEST_CASE"
 #endif
