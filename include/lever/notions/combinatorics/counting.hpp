@@ -85,15 +85,15 @@ private:
     std::uint64_t word_ = 1;
 };
 
-// first (first + 1) … (first + count − 1) / m!, for the cases where it is a whole number: m! is taken
+// first (first + 1) … (first + length − 1) / m!, for the cases where it is a whole number: m! is taken
 // out of the factors prime by prime, in machine arithmetic (the exponent of p in m! is Legendre's sum
 // of the m / pⁱ, and the multiples of p among consecutive numbers are p apart), and what is left of
 // the factors is multiplied in R. The primes up to m come from a sieve.
 template <ring R>
-constexpr R product_over_factorial(std::uint64_t first, std::uint64_t count, std::uint64_t m) {
-    buffer<std::uint64_t> factors(static_cast<std::size_t>(count));
+constexpr R product_over_factorial(std::uint64_t first, std::uint64_t length, std::uint64_t m) {
+    buffer<std::uint64_t> factors(static_cast<std::size_t>(length));
     buffer<bool> composite(static_cast<std::size_t>(m) + 1);
-    for (std::uint64_t j = 0; j < count; ++j) factors.data()[j] = first + j;
+    for (std::uint64_t j = 0; j < length; ++j) factors.data()[j] = first + j;
     for (std::uint64_t p = 2; p <= m; ++p) {
         if (composite.data()[p]) {
             continue;
@@ -103,7 +103,7 @@ constexpr R product_over_factorial(std::uint64_t first, std::uint64_t count, std
         }
         std::uint64_t exponent = 0;
         for (std::uint64_t q = m / p; q > 0; q /= p) exponent += q;
-        for (std::uint64_t j = (p - first % p) % p; j < count && exponent > 0; j += p) {
+        for (std::uint64_t j = (p - first % p) % p; j < length && exponent > 0; j += p) {
             while (exponent > 0 && factors.data()[j] % p == 0) {
                 factors.data()[j] /= p;
                 --exponent;
@@ -111,7 +111,7 @@ constexpr R product_over_factorial(std::uint64_t first, std::uint64_t count, std
         }
     }
     product<R> r;
-    for (std::uint64_t j = 0; j < count; ++j) r.times(factors.data()[j]);
+    for (std::uint64_t j = 0; j < length; ++j) r.times(factors.data()[j]);
     return r.result();
 }
 
@@ -166,10 +166,10 @@ constexpr R binomial(std::uint64_t n, std::uint64_t k) {
 namespace detail {
 
 template <ring R>
-constexpr R multinomial(std::uint64_t const* parts, std::size_t count) {
+constexpr R multinomial(std::uint64_t const* parts, std::size_t size) {
     R r(1);
     std::uint64_t n = 0;
-    for (std::size_t i = 0; i < count; ++i) {
+    for (std::size_t i = 0; i < size; ++i) {
         if (parts[i] > ~std::uint64_t{0} - n) {
             throw outside_domain("lever::combinatorics::multinomial: the sum of the parts is below 2^64");
         }
