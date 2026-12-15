@@ -146,6 +146,7 @@ lever_add_test(big_integers/subtract_precondition.cpp SEMANTIC enforce TERMINATE
 lever_add_test(big_integers/divide_precondition.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: !b.is_zero\\(\\)")
 lever_add_test(linear_algebra/vector_index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: i < n")
 lever_add_test(combinatorics/permutation_index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: i < size\\(\\)")
+lever_add_test(combinatorics/word_index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: i < size\\(\\)")
 lever_add_test(linear_algebra/matrix_index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: i < rows_ && j < columns_")
 lever_add_test(mdarray/index_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: extents_\\.contains")
 lever_add_test(mdarray/argmin_enforce.cpp SEMANTIC enforce TERMINATES EXPECT "contract violated: n > 0")

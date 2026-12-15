@@ -4852,3 +4852,104 @@ small argument and arguments at the ends of 64 bits), in ℤ, ℚ, 𝔽₇, 𝔽
 identities that tie the functions together; and in three rings of a user (S67), which replaces the
 exception that S75 had listed.
 
+## S77 — The classes of objects: a protocol in two levels, a type per mathematical object, the order of the type, two forms of a rank (2026-12-15, decided by the user)
+
+**Why.** Third part of `combinatorics` (S75): after the numbers (S76), the objects themselves — to
+list them, to tell whether an object is one of a family, to number them. The design was submitted
+to the user question by question before anything was written.
+
+**Decided with the user**, in this order.
+
+1. **A class is a value with a protocol in two levels** (set aside: five operations asked of every
+   class; no class, functions by family as the standard library has). Every class gives its
+   cardinal, membership and its objects in a fixed order. A *ranked* class adds the rank of an
+   object and the object of a rank — which draw uniformly, cut a listing in blocks, keep an object
+   as a number, without listing. Two levels because a rank at a fair cost does not exist for every
+   family, and a class does not promise what it cannot keep.
+2. **A type per mathematical object, not per family** (set aside: a type per family; one sequence
+   of indices for everything). `lever::permutation` (permutations, derangements, later
+   involutions); a sequence of natural numbers (arrangements, words, later compositions and Dyck
+   paths); a part of {0, …, n − 1} (combinations, all parts); later a partition of a set and a
+   partition of an integer. The type says what kind of object; the class says which ones. A
+   combination is a part — {3, 17} is {17, 3} —, an arrangement an injective sequence, a
+   derangement a permutation.
+3. **The classes work on {0, …, n − 1}, always** (set aside: on the elements of the user): what they
+   give is made of indices, applied to one's own sequence by a function, as `permute` does. No
+   question of repeated elements ("AAB"), the order and the rank are those of the indices, and an
+   object is small. A view over the user's sequence may come above, later. The indices start at 0.
+4. **The order belongs to the type, not to the class**: every class of one type lists its objects
+   in the order of the type, and `x < y` says "x is listed before y" in any of them. The order of a
+   dictionary for the sequences and for the permutations (on their images: `lever::permutation`
+   gets `<=>`); **for the parts, the colexicographic order** — a part is ranked by the number
+   Σ 2ⁱ over its elements, its binary writing — so that all the parts and the combinations have one
+   order, and the rank of a combination does not depend on n (the combinatorial number system:
+   Knuth, The Art of Computer Programming, vol. 4A, §7.2.1.3). Known limit: it is not the order of
+   Python's `itertools.combinations`. Orders of least change (Gray codes) may come as classes of
+   their own.
+5. **Two forms for a number of objects and for a rank** (set aside: the machine form alone, which
+   leaves the large classes without rank; the ring alone, which makes a table indexed by the rank
+   slow and awkward). The machine form — `c.size()`, `rank(c, x)`, `c[i]`, in `std::uint64_t` — is
+   checked: a class knows from its construction whether its cardinal fits in 64 bits, and the form
+   is refused on a larger class, never wrong; which is why it does not contradict S76, where a
+   machine integer is refused as a ring for its silent overflow. The form in a ring —
+   `cardinal<R>(c)`, `rank<R>(c, x)`, and `c[r]` for r in a ring that is ordered — holds for a class
+   of any size.
+6. **The first lot**: `permutations(n)`, `arrangements(n, k)`, `words(n, k)`, `combinations(n, k)`,
+   `subsets(n)`, all ranked, and `derangements(n)` as the first class that is not, so that the first
+   level of the protocol is exercised from the start. Two pull requests: the protocol, the
+   sequence and the four classes of sequences and permutations (this one); then the part and its
+   two classes. After them: the involutions, the multisets, the compositions, the Dyck paths, the
+   two partitions with their types; the numbers with no name of their own come with their classes
+   (S76).
+7. **The names.** The sequence is `combin::word`, the part `combin::subset` — "for the moment": the
+   user hesitated with `index_sequence` and `index_set`, and the assistant then recommended `word`
+   with `index_set` (a part is always made of indices, and `subset` names a relation to a set that
+   the type does not know). To raise again if the part comes to serve outside combinatorics (the
+   minors of a matrix, the marginals of a law); a renaming before v1 is mechanical. Neither type
+   knows n: the class carries it. Both are in `lever::combinatorics` (S72: common words; `word`
+   already names a machine word in `big_integers`), where the user had asked why `permutation` has
+   no namespace: S72 applies name by name. The operations: `cardinal<R>(c)`, `c.size()`,
+   `c.contains(x)` (as `sets::interval`), `rank(c, x)` — the word of the field, and of mathematics
+   for a matrix too: the two functions differ by their arguments —, `c[i]`, and `select(x, v)` for
+   the function that applies an object to a sequence of the user, a view that copies nothing.
+
+**To review** (written from what precedes, not submitted one by one):
+
+- *The concepts* are named `combinatorial_class` (the term of Flajolet and Sedgewick, Analytic
+  Combinatorics, 2009) and `ranked_class`. A class also offers the members `cardinal<R>()` and
+  `rank(x)`, `rank<R>(x)`, which the free functions call.
+- *A listing is an input range*: the iterator holds the object that it shows and steps in place; a
+  class is a range of the standard library, without `<iterator>` in its header.
+- *The errors*: a rank that is none of the class, an object that is none of the class, the machine
+  form on a class of 2⁶⁴ objects or more are `lever::outside_domain`, always checked (the check is
+  small beside the work; charter §4.4). No function says without an exception whether a class has
+  a machine size.
+- *`select` checks its indices once*, when the view is made (`lever::outside_domain`); the view of
+  a temporary word keeps the word; a temporary sequence is refused at compile time.
+- *A word and a permutation give `data()`*, so that each is made from the other by the constructors
+  that take a contiguous sequence (`lever::permutation(w)`, checked; `combin::word(s)`).
+- *The object of a rank given in an ordered ring* only compares, multiplies and subtracts: each
+  digit of the rank is found by bisection (k · log₂ n products), so that the type of the rank needs
+  no division. A rank that is no whole number is refused.
+- *The costs*: the rank and the object of a rank of an arrangement or of a permutation are O(k²)
+  (the code of the letters by counting), which the arithmetic of a rank of that size costs anyway.
+- *The derangements are listed directly*, from one to the next. The user had been told that they
+  would be the permutations filtered, "about e permutations for each derangement": true on
+  average and wrong as a design — the (n − 1)! permutations that fix 0 come first, all together, and
+  the first derangement of 25 elements would never come. A trial that did not end showed it before
+  the code was pushed. What makes the direct step possible: images given to the first places, none
+  fixed, can always be completed into a derangement, unless one place is left with its own
+  element (Hall's condition). The user had also been told that the known ranks of the derangements
+  are heavy or leave the order of a dictionary: too strong — the numbers of permutations with j
+  given places not fixed, Σ (−1)ⁱ C(j, i) (m − i)!, rank them in that order; the class may become
+  ranked.
+- *SymPy lists no derangement of the empty set* (`generate_derangements([])`) where its
+  `subfactorial(0)` is 1; the library follows the definition (the empty permutation fixes nothing),
+  and the generator of the reference vectors writes that case.
+
+**Checked**: the whole listings of the small classes and ranks beyond 64 bits against Python's
+`itertools` and SymPy (`tools/references/classes.py`); the conformance suites
+(`notions/combinatorics/conformance.hpp`: membership, the order, the number of objects, the rank as
+the place in the listing, the two forms of a number against each other in ℤ/2⁶⁴ℤ) on every small
+class and on large ones; constant evaluation.
+

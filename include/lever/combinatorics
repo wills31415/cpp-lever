@@ -1,9 +1,21 @@
 // -*- C++ -*-
-// Combinatorics (generic, M3; design/decisions.md S75, S76): lever::permutation, a permutation of
-// {0, …, n − 1}, and in lever::combinatorics the numbers that count the classical families —
-// factorial, binomial, multinomial, the Stirling, Bell and Catalan numbers… — given in the ring that
-// their user chooses.
+// Combinatorics (generic, M3; design/decisions.md S75, S76, S77): the finite objects that are counted,
+// listed and drawn.
+//
+//   lever::permutation                       a permutation of {0, …, n − 1}
+//   lever::combinatorics::word               a finite sequence of natural numbers
+//   lever::combinatorics::factorial, binomial, stirling_second, bell, catalan…
+//                                            the numbers that count, in the ring that the user chooses
+//   lever::combinatorics::permutations, derangements, words, arrangements
+//                                            the classes of objects: their cardinal, membership, their
+//                                            objects in order, the rank of an object and the object of a rank
+//   lever::conformance::…                    the conformance suites of the classes
 #pragma once
 
+#include <lever/notions/combinatorics/classes.hpp>
+#include <lever/notions/combinatorics/conformance.hpp>
 #include <lever/notions/combinatorics/counting.hpp>
 #include <lever/notions/combinatorics/permutation.hpp>
+#include <lever/notions/combinatorics/permutations.hpp>
+#include <lever/notions/combinatorics/word.hpp>
+#include <lever/notions/combinatorics/words.hpp>

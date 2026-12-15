@@ -1,13 +1,16 @@
 # `combinatorics` — the finite objects that are counted, listed and drawn
 
 Stratum M3, generic. Header `<lever/combinatorics>`, CMake target `lever::combinatorics`.
-Its counting functions are in `lever::combinatorics`, alias `combin`
-(`namespace combin = lever::combinatorics;`); `lever::permutation` is in `lever::`. Examples:
+Its names are in `lever::combinatorics`, alias `combin` (`namespace combin = lever::combinatorics;`),
+except `lever::permutation`, in `lever::`. Examples:
 [`examples/combinatorics/permutations.cpp`](../../examples/combinatorics/permutations.cpp),
-[`examples/combinatorics/counting.cpp`](../../examples/combinatorics/counting.cpp).
+[`examples/combinatorics/counting.cpp`](../../examples/combinatorics/counting.cpp),
+[`examples/combinatorics/classes.cpp`](../../examples/combinatorics/classes.cpp).
 
-Today the library holds the permutations and the numbers that count the classical families. The
-classes of objects (arrangements, combinations, partitions…), with their enumeration, come next.
+Three things: the objects (a permutation, a word), the numbers that count the classical families,
+and the classes of objects — the permutations, the derangements, the words, the arrangements — with
+their cardinal, their objects in order, the rank of an object and the object of a rank. The parts
+(combinations, subsets) and the partitions come next.
 
 ## `lever::permutation` — `notions/combinatorics/permutation.hpp`
 
@@ -31,8 +34,8 @@ permute(s, std::array{'a', 'b', 'c'});                         // {'b', 'c', 'a'
 | `permutation::identity(n)`, `permutation()` (the permutation of the empty set) | wide | O(n) |
 | `permutation::from_cycles(n, {{a₀, a₁, …}, …})` | disjoint cycles within {0, …, n − 1}: otherwise `lever::outside_domain`; the elements that no cycle names are fixed | O(n) |
 | `s(i)` | i < n (`LEVER_PRE`) | O(1) |
-| `s.size()`, `for (std::size_t image : s)`, `s.is_identity()`, `fixed_points(s)` | wide | O(1), O(n) |
-| `s == t` | wide: permutations of different sizes are different | O(n) |
+| `s.size()`, `for (std::size_t image : s)`, `s.data()`, `s.is_identity()`, `fixed_points(s)` | wide | O(1), O(n) |
+| `s == t`, `s < t` (`<=>`) | wide: permutations of different sizes are different; the order of a dictionary on the images | O(n) |
 | `s * t`, `s *= t` | equal sizes: otherwise `lever::shape_mismatch` | O(n) |
 | `inverse(s)` | wide | O(n) |
 | `pow(s, k)`, k any 64-bit integer | wide; `pow(s, 0)` is the identity, `pow(s, -1)` the inverse | O(n), whatever k |
@@ -54,8 +57,104 @@ permute(s, std::array{'a', 'b', 'c'});                         // {'b', 'c', 'a'
   morphism: `sign(s * t) == sign(s) * sign(t)`.
 - **Not yet**: the cycles as values and the cycle type (a partition of n), the order of a permutation
   (the least common multiple of the lengths of its cycles; it can leave 64 bits from n = 358 on, and
-  will be given in the ring of the user's choice, as the numbers below), the rank in lexicographic order and the enumeration of Sₙ (the
-  classes of objects), uniform draws (in `random`: `shuffle`).
+  will be given in the ring of the user's choice, as the numbers below), uniform draws (in `random`:
+  `shuffle`). The rank of a permutation and the listing of Sₙ are given by the class
+  `combin::permutations(n)`, below.
+
+## `lever::combinatorics::word` — `notions/combinatorics/word.hpp`
+
+A word: a finite sequence (w₀, …, w_{k − 1}) of natural numbers, its letters. It is the object of
+several families — the words of a length, the arrangements, later the compositions and the Dyck
+paths. Regular; `constexpr`.
+
+```cpp
+combin::word const podium{7, 2, 9};                   // three letters: 7, then 2, then 9
+podium.size() == 3 && podium[0] == 7;
+combin::word{2, 7, 9} < podium;                       // the order of a dictionary
+for (runner const& r : select(podium, runners)) …     // runners[7], runners[2], runners[9]
+```
+
+| Operation | Contract | Cost |
+|---|---|---|
+| `word{w₀, …, w_{k−1}}`, `word(letters)` (explicit: anything with `data()` and `size()`), `word()` (the empty word) | wide: any sequence is a word | O(k) |
+| `w.size()`, `w[i]`, `for (std::size_t letter : w)`, `w.data()` | i < k (`LEVER_PRE`) | O(1) |
+| `v == w`, `v < w` (`<=>`) | wide; the order of a dictionary, a word that begins another one first | O(k) |
+| `select(w, v)`, v anything with `size()` and `v[i]`: a view of v[w₀], v[w₁], … | the letters are indices of v: otherwise `lever::outside_domain`, checked when the view is made | O(k), then O(1) for an element |
+
+- **A word holds no constraint and knows no alphabet**: (7, 2, 9) is the same word among 10 letters
+  or among 20. The class says which words are its own.
+- **`select` applies a word to a sequence of the user**: the classes work on indices, {0, …, n − 1},
+  and what they give is applied to one's own data afterwards — as `permute` does for a permutation.
+  The view copies nothing and gives references; it has `size()`, `[i]` and is gone through with
+  `for`. The view of a temporary word keeps the word; a temporary sequence is refused at compile
+  time, since the view would outlive it.
+- **A word and a permutation read each other**: `lever::permutation(w)` is the permutation whose
+  images are the letters (checked), `combin::word(s)` the word of the images.
+
+## The classes of objects — `notions/combinatorics/classes.hpp`, `words.hpp`, `permutations.hpp`
+
+A class is a value that stands for a finite set of objects of one type. One asks it how many they
+are, whether an object is one of them, all of them in order — and, for a ranked class, the rank of an
+object and the object of a rank.
+
+```cpp
+auto const podiums = combin::arrangements(10, 3);     // the words of 3 different letters below 10
+
+cardinal<lever::integer>(podiums);                    // 720, in the ring of the user
+podiums.size();                                       // 720, a std::uint64_t
+podiums.contains(combin::word{7, 2, 9});              // true
+for (combin::word const& podium : podiums) …          // all of them, in the order of the words
+
+rank(podiums, combin::word{7, 2, 9});                 // 527: 527 podiums come before this one
+podiums[527];                                         // the word (7, 2, 9)
+```
+
+| Class | Its objects | How many | Ranked | Listed (the first classes) |
+|---|---|---|---|---|
+| `combin::permutations(n)` | the permutations of {0, …, n − 1} (`lever::permutation`) | n! | yes | n = 3: 012 021 102 120 201 210 |
+| `combin::derangements(n)` | those with no fixed point | `subfactorial(n)` | no | n = 3: 120 201 |
+| `combin::words(n, k)` | the words of length k on {0, …, n − 1}: the maps from k elements to n, the k-tuples | nᵏ | yes | n = 2, k = 3: 000 001 010 011 100 101 110 111 |
+| `combin::arrangements(n, k)` | those of k different letters: the injections, the ordered choices of k among n | `falling_factorial(n, k)` | yes | n = 3, k = 2: (0,1) (0,2) (1,0) (1,2) (2,0) (2,1) |
+
+| Operation | Of | Result |
+|---|---|---|
+| `cardinal<R>(c)` | every class | the number of objects, in the ring R (as the numbers that count, below) |
+| `c.size()` | every class | the same in `std::uint64_t`; `lever::outside_domain` for a class of 2⁶⁴ objects or more |
+| `c.contains(x)` | every class | whether x is an object of the class |
+| `for (auto const& x : c)`, `c.begin()`, `c.end()` | every class | the objects, in the order of their type |
+| `rank(c, x)`, `rank<R>(c, x)` | a ranked class | the number of objects of c before x, in `std::uint64_t` or in the ring R; `lever::outside_domain` when x is no object of c |
+| `c[i]` (a `std::uint64_t`), `c[r]` (r in a ring that is ordered: `lever::integer`) | a ranked class | the object of that rank; `lever::outside_domain` when it is no rank of c |
+
+- **Two levels**, the concepts `combin::combinatorial_class` and `combin::ranked_class`. The rank and
+  the object of a rank draw an object uniformly (draw a rank), cut a listing in blocks of ranks, keep
+  an object as a number, without listing anything; but not every family has them at a fair cost,
+  and a class does not promise what it cannot keep. `derangements` is listed, not ranked.
+- **The order belongs to the type of the objects, not to the class**: the classes list their
+  objects in the order of their type (`x < y`: that of a dictionary for the words and for the
+  permutations, by their images). So every class of one type agrees with the others — the
+  derangements come in the order of the permutations, of which they are some — and the rank of x in c
+  is the number of objects of c that are below x.
+- **Two forms for a number of objects and for a rank.** The machine form (`c.size()`, `rank(c, x)`,
+  `c[i]`) is the usual one of a sequence in C++, for a table indexed by the rank; it is checked:
+  the class knows from its construction whether its cardinal fits in 64 bits, and on a larger class
+  the form is refused, never wrong (20! fits, 21! does not). The form in a ring (`cardinal<R>`,
+  `rank<R>`, `c[r]`) holds for a class of any size: the 52! orders of a pack of cards, each with its
+  rank in `lever::integer`.
+- **The classes work on {0, …, n − 1}**, as `lever::permutation` does: what they give is made of
+  indices, applied to one's own sequence by `select` or `permute`. The indices start at 0.
+- **A listing is gone through once**: `c.begin()` is an input iterator, which holds the object that
+  it shows and steps to the next one in place (O(1) on average for the four classes: see the heads
+  of the files for each cost). The classes are ranges of the standard library.
+- **`derangements` goes from a derangement to the next one directly.** Skipping the permutations that
+  have a fixed point would not do, though one permutation in e is a derangement: the (n − 1)! that
+  fix 0 come first, all together.
+- **Conformance**: `lever::conformance::check_combinatorial_class(c)` and `check_ranked_class(c)`
+  (`notions/combinatorics/conformance.hpp`) go through a class and compare what it says of its
+  objects with what the listing shows — membership, the order, the number of objects, the rank as
+  the place in the listing, the two forms of a number against each other.
+- **Not yet**: the parts of {0, …, n − 1} (`combinations`, `subsets`), which come next with their
+  type; the involutions, the multisets, the compositions, the Dyck paths, the partitions of a set
+  and of an integer; uniform draws in a class (in `random`).
 
 ## The numbers that count — `notions/combinatorics/counting.hpp`
 
@@ -115,4 +214,5 @@ combin::subfactorial<lever::rational>(10) / combin::factorial<lever::rational>(1
 ## Design
 
 [`design/decisions.md`](../../design/decisions.md): S75 (`combinatorics`, the permutation), S76 (the
-numbers that count: their ring, their names, the alias).
+numbers that count: their ring, their names, the alias), S77 (the classes of objects: the protocol,
+the types, the order, the two forms of a rank).

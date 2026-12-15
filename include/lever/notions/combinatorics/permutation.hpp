@@ -18,9 +18,13 @@
 // permute(s, v) moves the element of index i to the position s(i): permute(s, v)[s(i)] = v[i], so
 // that permute(s * t, v) == permute(s, permute(t, v)) — the action of Sₙ on the sequences of length n.
 //
-// Costs, for the size n: construction, ==, *, inverse, pow (whatever the exponent: each cycle is
-// turned at once), sign, cycle_count, fixed_points O(n); inversions O(n log n) (a merge sort). Every
-// contract is wide except s(i) (i < n).
+// The permutations are ordered as their images are in a dictionary (the lexicographic order): s < t
+// when s(i) < t(i) at the first i where they differ. It is the order in which the classes of
+// permutations list them (lever::combinatorics::permutations, design/decisions.md S77).
+//
+// Costs, for the size n: construction, ==, <=>, *, inverse, pow (whatever the exponent: each cycle
+// is turned at once), sign, cycle_count, fixed_points O(n); inversions O(n log n) (a merge sort).
+// Every contract is wide except s(i) (i < n).
 #pragma once
 
 #include <lever/notions/core/contract.hpp>
@@ -28,12 +32,17 @@
 #include <lever/notions/core/outside_domain.hpp>
 #include <lever/notions/core/shape.hpp>
 
+#include <compare>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 
 namespace lever {
+
+namespace combinatorics::detail {
+struct permutation_access; // the classes of permutations step from one to the next in place
+}
 
 class permutation {
 public:
@@ -98,9 +107,11 @@ public:
         return images_.data()[i];
     }
 
-    // The images s(0), …, s(n − 1), in this order.
+    // The images s(0), …, s(n − 1), in this order: a contiguous sequence (data() and size()), from which
+    // lever::combinatorics::word(s) makes the word of the images.
     constexpr std::size_t const* begin() const noexcept { return images_.data(); }
     constexpr std::size_t const* end() const noexcept { return images_.data() + size(); }
+    constexpr std::size_t const* data() const noexcept { return images_.data(); }
 
     constexpr bool is_identity() const noexcept { return fixed_points(*this) == size(); }
 
@@ -115,6 +126,18 @@ public:
             }
         }
         return true;
+    }
+
+    // The order of a dictionary on the images s(0), s(1), …; a permutation that begins another one
+    // comes first.
+    friend constexpr std::strong_ordering operator<=>(permutation const& s, permutation const& t) noexcept {
+        std::size_t const shorter = s.size() < t.size() ? s.size() : t.size();
+        for (std::size_t i = 0; i < shorter; ++i) {
+            if (s.images_.data()[i] != t.images_.data()[i]) {
+                return s.images_.data()[i] <=> t.images_.data()[i];
+            }
+        }
+        return s.size() <=> t.size();
     }
 
     // The composition s ∘ t: (s * t)(i) = s(t(i)). Sizes that differ: lever::shape_mismatch.
@@ -216,6 +239,8 @@ public:
     }
 
 private:
+    friend struct combinatorics::detail::permutation_access;
+
     // The images are 0, …, n − 1, each once: checked at the entry, then carried by the type.
     constexpr void check() const {
         detail::buffer<bool> seen(size());
