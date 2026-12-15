@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/special_functions/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/special_functions/README.md sha256:7e881daab705 -->
+<!-- translation-of: docs/special_functions/README.md sha256:24fbb614ec4a -->
 
 Strate M4. En-tête `<lever/special_functions>`, cible CMake `lever::special_functions` (elle utilise
 `elementary_functions`). Exemple : [`examples/special_functions/normal_tail.cpp`](../../examples/special_functions/normal_tail.cpp).
@@ -12,11 +12,11 @@ Boost.Math sinon :
 
 | Famille | Fonctions | En-tête |
 |---|---|---|
-| fonction d'erreur (DLMF 7) | `erf`, `erfc`, `erf_inv`, `erfc_inv` | `notions/special/error_function.hpp` |
-| fonction gamma (DLMF 5) | `tgamma`, `lgamma`, `digamma` | `notions/special/gamma.hpp` |
-| gamma incomplète (DLMF 8) | `gamma_p`, `gamma_q`, `gamma_p_inv`, `gamma_q_inv` | `notions/special/incomplete_gamma.hpp` |
-| fonctions bêta (DLMF 5.12, 8.17) | `beta`, `lbeta`, `ibeta`, `ibetac`, `ibeta_inv`, `ibetac_inv` | `notions/special/beta.hpp` |
-| Bessel modifiée (DLMF 10.25) | `cyl_bessel_i` | `notions/special/bessel.hpp` |
+| fonction d'erreur (DLMF 7) | `erf`, `erfc`, `erf_inv`, `erfc_inv` | `notions/special_functions/error_function.hpp` |
+| fonction gamma (DLMF 5) | `tgamma`, `lgamma`, `digamma` | `notions/special_functions/gamma.hpp` |
+| gamma incomplète (DLMF 8) | `gamma_p`, `gamma_q`, `gamma_p_inv`, `gamma_q_inv` | `notions/special_functions/incomplete_gamma.hpp` |
+| fonctions bêta (DLMF 5.12, 8.17) | `beta`, `lbeta`, `ibeta`, `ibetac`, `ibeta_inv`, `ibetac_inv` | `notions/special_functions/beta.hpp` |
+| Bessel modifiée (DLMF 10.25) | `cyl_bessel_i` | `notions/special_functions/bessel.hpp` |
 
 ## La garantie se demande
 
@@ -45,7 +45,7 @@ le message nomme la règle. Le jour où une fonction aura une version correcteme
 - **Qualifier les appels** (`lever::erf`) : avec `using namespace lever`, `erf(2.0)` est ambigu avec
   `::erf` de `<math.h>`.
 
-## Sur des familles (`notions/special/pointwise.hpp`, dans `<lever/special_functions>`)
+## Sur des familles (`notions/special_functions/pointwise.hpp`, dans `<lever/special_functions>`)
 
 Chaque fonction appliquée point par point à toute famille qui définit le protocole `lever_map` de
 `notions/core/pointwise.hpp` (design/decisions.md S53) — un tableau, une expression ou la notation

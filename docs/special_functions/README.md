@@ -8,11 +8,11 @@ Boost.Math otherwise:
 
 | Family | Functions | Header |
 |---|---|---|
-| error function (DLMF 7) | `erf`, `erfc`, `erf_inv`, `erfc_inv` | `notions/special/error_function.hpp` |
-| gamma function (DLMF 5) | `tgamma`, `lgamma`, `digamma` | `notions/special/gamma.hpp` |
-| incomplete gamma (DLMF 8) | `gamma_p`, `gamma_q`, `gamma_p_inv`, `gamma_q_inv` | `notions/special/incomplete_gamma.hpp` |
-| beta functions (DLMF 5.12, 8.17) | `beta`, `lbeta`, `ibeta`, `ibetac`, `ibeta_inv`, `ibetac_inv` | `notions/special/beta.hpp` |
-| modified Bessel (DLMF 10.25) | `cyl_bessel_i` | `notions/special/bessel.hpp` |
+| error function (DLMF 7) | `erf`, `erfc`, `erf_inv`, `erfc_inv` | `notions/special_functions/error_function.hpp` |
+| gamma function (DLMF 5) | `tgamma`, `lgamma`, `digamma` | `notions/special_functions/gamma.hpp` |
+| incomplete gamma (DLMF 8) | `gamma_p`, `gamma_q`, `gamma_p_inv`, `gamma_q_inv` | `notions/special_functions/incomplete_gamma.hpp` |
+| beta functions (DLMF 5.12, 8.17) | `beta`, `lbeta`, `ibeta`, `ibetac`, `ibeta_inv`, `ibetac_inv` | `notions/special_functions/beta.hpp` |
+| modified Bessel (DLMF 10.25) | `cyl_bessel_i` | `notions/special_functions/bessel.hpp` |
 
 ## The guarantee is asked for
 
@@ -40,7 +40,7 @@ computes it, and the tagged code does not change.
 - **Qualify the calls** (`lever::erf`): with `using namespace lever`, `erf(2.0)` is ambiguous with
   `::erf` of `<math.h>`.
 
-## On families (`notions/special/pointwise.hpp`, in `<lever/special_functions>`)
+## On families (`notions/special_functions/pointwise.hpp`, in `<lever/special_functions>`)
 
 Each function applied pointwise to any family that defines the protocol `lever_map` of
 `notions/core/pointwise.hpp` (design/decisions.md S53) — an array, an expression or the index notation

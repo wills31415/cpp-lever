@@ -59,7 +59,7 @@ lever::complex<lever::certified<double>> c;         // a pair of enclosures
   rounded once (within 1 ulp of float; measured 0.5), `arg` and `pow(z, n)` correctly rounded in
   binary32 itself.
 - **Over certified numbers and computable reals** (S58): the same functions untagged, written once by
-  their formulas on the parts (`notions/elementary/complex_formulas.hpp`): over `lever::real` each part
+  their formulas on the parts (`notions/elementary_functions/complex_formulas.hpp`): over `lever::real` each part
   exact (a read correctly rounded), over `lever::certified<F>` an enclosure (valid, not always the
   tightest); the principal determination on the cuts (`log(−1 + 0i) = iπ`), an argument across a cut
   `lever::undecidable`.

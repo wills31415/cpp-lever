@@ -5,7 +5,7 @@ Examples: [`examples/linear_algebra/vectors.cpp`](../../examples/linear_algebra/
 [`examples/linear_algebra/exact_elimination.cpp`](../../examples/linear_algebra/exact_elimination.cpp),
 [`examples/linear_algebra/matrices_and_arrays.cpp`](../../examples/linear_algebra/matrices_and_arrays.cpp).
 
-## `lever::vector<K, n>` — `notions/linear/vector.hpp`
+## `lever::vector<K, n>` — `notions/linear_algebra/vector.hpp`
 
 The vector space Kⁿ of n-tuples over a field K (any type with `lever::field<K>`: `rational`, a finite
 field of the user…). Regular, and a vector space over K by explicit opt-in
@@ -30,7 +30,7 @@ Every operation is exact relative to the arithmetic of K (charter §4.6). The op
 at once: Kⁿ stays eager (it allocates nothing over fields of machine words; design/decisions.md S12,
 S19). K⁰ is a regular type too.
 
-## `lever::matrix<K, m, n>` — `notions/linear/matrix.hpp`
+## `lever::matrix<K, m, n>` — `notions/linear_algebra/matrix.hpp`
 
 The m × n matrices over a field K, each extent known at compile time or only at run time
 (`lever::dynamic_extent`, the default: `lever::matrix<K>`). Kᵐˣⁿ is a vector space over K; the square
