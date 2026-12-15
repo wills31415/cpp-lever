@@ -98,7 +98,8 @@ std::string check(M const& mu, Draw draw) {
 }
 
 // A set function that is no measure: the square of the area.
-struct squared_area {
+struct squared_area : meas::additive_extension {
+    using meas::additive_extension::operator();
     using set_type = area_type::set_type;
     using mass_type = rational;
     mass operator()(set_type const& set) const {
@@ -131,9 +132,10 @@ int main() {
     auto const volume = meas::power<3>(lambda);
     auto const boxes = [](std::uint64_t u) { return sets::power<3>(draw_line(u)); };   // cubes, in the storage of a power
     LEVER_TEST_CHECK(check(volume, boxes).empty());
-    // The suite refutes the square of the area, which is not additive.
+    // The suite refutes the square of the area, which is not additive: by one of the laws of additivity.
     auto const wrong = lever::conformance::check_measure(squared_area{}, rectangle, {.cases = 1500});
-    LEVER_TEST_CHECK(!wrong.passed && lever::test::failure(wrong).find("the pieces of A ∖ B") != std::string::npos);
+    std::string const why = lever::test::failure(wrong);
+    LEVER_TEST_CHECK(!wrong.passed && (why.find("the pieces of A ∖ B") != std::string::npos || why.find("μ(A ∪ B)") != std::string::npos));
 
     // The reference vectors: the points of ℤ² in a rectangle, counted one by one; the area; λ ⊗ δ₁.
     auto const at_one = meas::product(lambda, meas::dirac(rational(1)));
@@ -161,6 +163,19 @@ int main() {
         LEVER_TEST_CHECK(volume(sets::power<3>(a)) == meas::product(lambda, lambda, lambda)(sets::power<3>(a)));
         LEVER_TEST_CHECK(meas::product(area, lambda)(cube) == volume(cube) && meas::product(lambda, area)(cube) == volume(cube));
     }
+
+    // The measure of a finite union of rectangles: the sum over its pieces — whatever the pieces, the
+    // area of a union is the area of A plus that of B less that of their intersection.
+    for (std::uint64_t u = 0; u < 1500; ++u) {
+        auto const a = rectangle(lever::mix(u, 7)), b = rectangle(lever::mix(u, 8));
+        if (area(a).is_finite() && area(b).is_finite()) {
+            LEVER_TEST_CHECK(area(a | b) + area(a & b) == area(a) + area(b) && area(a - b) + area(a & b) == area(a));
+            LEVER_TEST_CHECK(area(a ^ b) + area(a & b) + area(a & b) == area(a) + area(b));
+        }
+    }
+    auto const l_shape = sets::product(line(0, 2), line(0, 1)) | sets::product(line(0, 1), line(0, 2));   // an L of area 3
+    // λ ⊗ δ_{1/2}: the length of the section of the L at the height 1/2, [0, 2].
+    LEVER_TEST_CHECK(area(l_shape) == mass(3) && meas::product(lambda, delta)(l_shape) == mass(2));
 
     // The joint law of two independent variables: the product of their exact laws, a probability.
     namespace laws = lever::probability::laws;

@@ -130,7 +130,8 @@ integer draw_integer(std::uint64_t u) { return integer(int(u % 15) - 7); }
 
 // Set functions that are not measures: the square of the length (not additive), one for every nonempty
 // interval (not additive over a split), and a measure counted twice on one side (not modular).
-struct squared_length {
+struct squared_length : meas::additive_extension {
+    using meas::additive_extension::operator();
     using value_type = rational;
     using mass_type = rational;
     using set_type = lever::sets::interval<value_type>;
@@ -139,7 +140,8 @@ struct squared_length {
         return length * length;
     }
 };
-struct nonempty {
+struct nonempty : meas::additive_extension {
+    using meas::additive_extension::operator();
     using value_type = rational;
     using mass_type = rational;
     using set_type = lever::sets::interval<value_type>;

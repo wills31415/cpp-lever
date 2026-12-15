@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/sets/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/sets/README.md sha256:84e0832652da -->
+<!-- translation-of: docs/sets/README.md sha256:69326bd22410 -->
 
 Strate M0, générique. En-tête `<lever/sets>`, cible CMake `lever::sets` (elle utilise `logic`).
 Espace de noms `lever::sets`. Exemples : [`examples/sets/intervals.cpp`](../../examples/sets/intervals.cpp),
@@ -110,10 +110,39 @@ concept `sets::semiring_of_sets<S>`) : les intervalles en forment un, et les pro
 semi-anneaux aussi — les pavés de ℝⁿ. C'est la famille sur laquelle une mesure est donnée (le
 prolongement de Carathéodory part d'une fonction additive sur un semi-anneau).
 
-- Un ensemble de la famille est la réunion d'un morceau (d'aucun quand il est vide), implicitement.
-- **Pas encore** : l'algèbre des réunions finies — leurs réunions, intersections et différences,
-  leur égalité — et la mesure d'une réunion finie : elles viennent ensuite, avec les opérateurs `|`,
-  `&`, `-`.
+Les réunions finies des ensembles d'un semi-anneau forment l'**anneau** qu'il engendre : elles
+contiennent la réunion, l'intersection et la différence de deux d'entre elles. Chaque opération a un
+opérateur et un nom, comme pour `combin::subset` :
+
+```cpp
+using I = sets::interval<int>;
+auto const a = I(0, 3) | I(7, 9);                         // [0, 3] ∪ [7, 9]
+a & I(2, 8);  a - I(1, 1);  a ^ I(3, 7);  a | I(4, 6);    // [2, 3] ∪ [7, 8] ; … ; [0, 9]
+complement(a);                                            // ]−∞, −1] ∪ [4, 6] ∪ [10, +∞[
+```
+
+| Opération | Résultat |
+|---|---|
+| `a \| b`, `union_of(a, b)` | A ∪ B |
+| `a & b`, `intersection(a, b)` | A ∩ B (de deux ensembles de la famille : un ensemble de la famille) |
+| `a - b`, `difference(a, b)` | A ∖ B |
+| `a ^ b`, `symmetric_difference(a, b)` | A Δ B, les points d'un seul des deux |
+| `complement(a)` | le complémentaire dans l'espace entier, pour une famille qui en a un (`S::entire()`) |
+| `a.subset_of(b)`, `a == b`, `a.is_empty()`, `a.contains(x)` | tranchés comme pour les ensembles de la famille |
+| `for (S const& piece : a)` | les morceaux : des ensembles de S, aucun vide, deux à deux disjoints |
+
+ainsi que `|=`, `&=`, `-=`, `^=`. Elles acceptent indifféremment des ensembles de la famille et des
+réunions finies : un ensemble de la famille est la réunion d'un morceau (d'aucun quand il est vide),
+implicitement.
+
+- **`==` est l'égalité des ensembles, quels que soient les morceaux** : deux réunions finies sont
+  égales quand aucune n'a de point qui manque à l'autre. Sur la droite, les morceaux sont gardés sous
+  une **forme normale** — dans l'ordre croissant, deux intervalles qui se touchent réunis en un seul
+  (dans ℤ, [0, 3] ∪ [4, 6] est [0, 6]) — ; les réunions de produits n'en ont pas, un même ensemble se
+  découpant de plusieurs façons.
+- **Coûts**, pour des réunions de p et q morceaux : l'appartenance p appartenances ; l'intersection
+  p · q intersections ; la réunion, la différence, l'inclusion et l'égalité au plus p · q différences
+  d'ensembles.
 
 ## Conformité — `notions/sets/conformance.hpp`
 
@@ -124,9 +153,11 @@ deux côtés sont tranchés et différents (le verdict « certifié » de la cha
 
 `lever::conformance::check_semiring_of_sets<S>(draw_set, draw_point, options)` vérifie la
 différence : ses morceaux ne sont pas vides, sont dans A, à l'écart de B et les uns des autres ;
-x ∈ A ∖ B exactement quand x ∈ A et x ∉ B ; A ∖ A = ∅, A ∖ ∅ = A ; A ⊆ B exactement quand A ∖ B = ∅.
+x ∈ A ∖ B exactement quand x ∈ A et x ∉ B ; A ∖ A = ∅, A ∖ ∅ = A ; A ⊆ B exactement quand A ∖ B = ∅ ;
+et les lois des réunions finies que le semi-anneau engendre (l'appartenance à une réunion et à une
+différence symétrique, A ∪ B = B ∪ A, (A ∪ B) ∖ B = A ∖ B, A Δ B = (A ∪ B) ∖ (A ∩ B)…).
 
 ## Conception
 
 [`design/decisions.md`](../../design/decisions.md) : S20 (`sets` et `measure_theory`), S80 (le produit,
-les réunions finies, le semi-anneau d'ensembles).
+les réunions finies, le semi-anneau d'ensembles), S82 (l'anneau des réunions finies).

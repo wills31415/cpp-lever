@@ -23,6 +23,12 @@
 //     the pieces of A ∖ B are not empty, in A, apart from B and from each other
 //     x ∈ A ∖ B ⟺ (x ∈ A and x ∉ B)          x being in one of the pieces
 //     A ∖ A = ∅, ∅ ∖ A = ∅, A ∖ ∅ = A          A ⊆ B ⟺ A ∖ B = ∅
+//
+// and those of the ring of the finite unions that it generates (lever::sets::finite_union):
+//
+//     x ∈ A ∪ B ⟺ (x ∈ A or x ∈ B)             x ∈ A Δ B ⟺ (x ∈ A) ≠ (x ∈ B)
+//     the pieces of A ∪ B are disjoint         A ∪ B = B ∪ A, (A ∪ B) ∖ B = A ∖ B, A Δ B = (A ∪ B) ∖ (A ∩ B)
+//     A ⊆ A ∪ B, A ∩ B ⊆ A ∪ B                 (A ∪ B) ∩ A = A
 #pragma once
 
 #include <lever/notions/core/conformance.hpp>
@@ -149,6 +155,35 @@ char const* difference_at(S const& set_a, S const& set_b, sets::finite_union<S> 
     return nullptr;
 }
 
+template <class S, class X>
+char const* union_at(S const& set_a, S const& set_b, sets::finite_union<S> const& both, sets::finite_union<S> const& either,
+                     X const& element) {
+    tribool const in_a = truth(set_a.contains(element)), in_b = truth(set_b.contains(element));
+    if (contradict(truth(both.contains(element)), in_a || in_b)) return "x ∈ A ∪ B ⟺ x ∈ A or x ∈ B";
+    if (contradict(truth(either.contains(element)), (in_a && !in_b) || (!in_a && in_b))) return "x ∈ A Δ B ⟺ (x ∈ A) ≠ (x ∈ B)";
+    return nullptr;
+}
+
+template <class S, class X, class Case>
+char const* union_laws(Case const& drawn_case) {
+    using unions = sets::finite_union<S>;
+    unions const a(drawn_case.a), b(drawn_case.b);
+    unions const both = a | b, either = a ^ b;
+    for (S const& piece : both) {
+        for (S const& other : both) {
+            if (&other != &piece && !S(intersection(piece, other)).is_empty()) return "two pieces of A ∪ B do not meet";
+        }
+    }
+    if (char const* broken = union_at(drawn_case.a, drawn_case.b, both, either, drawn_case.x)) return broken;
+    if (char const* broken = union_at(drawn_case.a, drawn_case.b, both, either, drawn_case.y)) return broken;
+    if (!(both == (b | a))) return "A ∪ B = B ∪ A";
+    if (!((both - b) == (a - b))) return "(A ∪ B) ∖ B = A ∖ B";
+    if (!(either == (both - (a & b)))) return "A Δ B = (A ∪ B) ∖ (A ∩ B)";
+    if (!a.subset_of(both) || !(a & b).subset_of(both)) return "A ⊆ A ∪ B and A ∩ B ⊆ A ∪ B";
+    if (!((both & a) == a)) return "(A ∪ B) ∩ A = A";
+    return nullptr;
+}
+
 template <class S, class X, class Case>
 char const* semiring_laws(Case const& drawn_case) {
     S const& set_a = drawn_case.a;
@@ -170,7 +205,7 @@ char const* semiring_laws(Case const& drawn_case) {
     sets::finite_union<S> const whole = difference(set_a, none);
     if (set_a.is_empty() ? !whole.is_empty() : (whole.end() - whole.begin() != 1 || !(*whole.begin() == set_a))) return "A ∖ ∅ = A";
     if (set_a.subset_of(set_b) != rest.is_empty()) return "A ⊆ B ⟺ A ∖ B = ∅";
-    return nullptr;
+    return union_laws<S, X>(drawn_case);
 }
 
 } // namespace detail

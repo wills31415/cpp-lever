@@ -214,8 +214,10 @@ int main() {
     LEVER_TEST_CHECK(square.contains(rational(3, 2), root * root / lever::real(2)).is_false());    // the first coordinate decides
     LEVER_TEST_CHECK(difference(square, sets::product(Q(2, 3), Q(2, 3))).contains(rational(1, 2), root - lever::real(1)).is_true());
 
-    // The suite refutes a type whose difference is wrong, and names the law.
+    // The suite refutes a type whose difference is wrong, by a law of the difference or of the unions
+    // made from it, and names the law.
     auto const wrong = check_semiring_of_sets<faulty>([&](std::uint64_t u) { return faulty{int_set(u)}; }, int_point);
-    LEVER_TEST_CHECK(!wrong.passed && failure(wrong).find("x ∈ A ∖ B") != std::string::npos);
+    std::string const why = failure(wrong);
+    LEVER_TEST_CHECK(!wrong.passed && (why.find("x ∈ A ∖ B") != std::string::npos || why.find("x ∈ A ∪ B") != std::string::npos));
     return LEVER_TEST_RESULT();
 }

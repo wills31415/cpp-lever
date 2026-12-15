@@ -19,7 +19,10 @@ decide everything:
 - ℤ (int bounds, the points being all integers, not only ints): each bound value v and v ± 1.
 
 The difference A ∖ B is the set of the witnesses in A and not in B: its number of pieces is the number
-of runs of consecutive witnesses in it, and its membership is read on the points of the family.
+of runs of consecutive witnesses in it, and its membership is read on the points of the family. The
+union A ∪ B, the symmetric difference A Δ B and the complement of A are read the same way; the number
+of pieces of a union in its normal form (sorted, two intervals that touch made one) is its number of
+runs.
 
 The normal form is read from the smallest and the largest witness in the set (unbounded when it is the
 outermost witness; an excluded bound when it is a midpoint, or an integer that int cannot hold).
@@ -204,8 +207,17 @@ def generate_family(name: str, pool: list, discrete: bool, count: int, stream: i
                 mask |= 1 << k
                 if not member_b(exact(x)):
                     rest_mask |= 1 << k
-        in_rest = [member_a(w) and not member_b(w) for w in sorted(wit)]
-        runs = sum(1 for i, inside in enumerate(in_rest) if inside and (i == 0 or not in_rest[i - 1]))
+        def runs_of(member) -> int:
+            inside = [member(w) for w in sorted(wit)]
+            return sum(1 for i, x in enumerate(inside) if x and (i == 0 or not inside[i - 1]))
+
+        def mask_of(member) -> int:
+            return sum(1 << k for k, x in enumerate(points) if finite(x) and member(exact(x)))
+
+        runs = runs_of(lambda w: member_a(w) and not member_b(w))
+        union = lambda w, ma=member_a, mb=member_b: ma(w) or mb(w)  # noqa: E731
+        either = lambda w, ma=member_a, mb=member_b: ma(w) != mb(w)  # noqa: E731
+        outside = lambda w, ma=member_a: not ma(w)  # noqa: E731
         rows.append("    {" + ", ".join([
             "{" + argument(a[0]) + "}", "{" + argument(a[1]) + "}",
             "{" + argument(b[0]) + "}", "{" + argument(b[1]) + "}",
@@ -218,6 +230,11 @@ def generate_family(name: str, pool: list, discrete: bool, count: int, stream: i
             f"0x{mask:x}u",
             str(runs),
             f"0x{rest_mask:x}u",
+            str(runs_of(union)),
+            f"0x{mask_of(union):x}u",
+            f"0x{mask_of(either):x}u",
+            str(runs_of(outside)),
+            f"0x{mask_of(outside):x}u",
         ]) + "},")
     point_rows = ["    " + literal(x) + "," for x in points]
     return rows, point_rows
@@ -235,7 +252,9 @@ def generate() -> str:
 // 3 −infinity), then the normal forms of A, B, A ∩ B and hull(A, B) (empty, then each side: kind 0
 // included, 1 excluded, 2 unbounded, and its value), A ⊆ B, A = B, the membership in A of the points
 // of the family (bit k: point k), the number of pieces of A ∖ B and the membership in A ∖ B of the same
-// points. Doubles as bit patterns; ints as values.
+// points; the number of pieces of A ∪ B (in its normal form) and its membership; the membership in
+// A Δ B; the number of pieces of the complement of A and its membership. Doubles as bit patterns;
+// ints as values.
 #pragma once
 
 #include <cstdint>
@@ -255,6 +274,10 @@ struct interval_case {
     std::uint64_t membership;
     int pieces;
     std::uint64_t rest;
+    int union_pieces;
+    std::uint64_t union_members, either_members;
+    int outside_pieces;
+    std::uint64_t outside_members;
 };
 
 """

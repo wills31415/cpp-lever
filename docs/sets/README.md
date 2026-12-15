@@ -105,9 +105,37 @@ is finitely many of its sets, disjoint, is a **semiring of sets** (the concept
 the boxes of ℝⁿ. It is the family on which a measure is given (Carathéodory's extension starts from
 a function additive on a semiring).
 
-- A set of the family is the union of one piece (of none when it is empty), implicitly.
-- **Not yet**: the algebra of the finite unions — their unions, intersections and differences, their
-  equality — and the measure of a finite union: they come next, with the operators `|`, `&`, `-`.
+The finite unions of the sets of a semiring are the **ring** that it generates: they hold the union,
+the intersection and the difference of two of them. Each operation has an operator and a name, as
+for `combin::subset`:
+
+```cpp
+using I = sets::interval<int>;
+auto const a = I(0, 3) | I(7, 9);                         // [0, 3] ∪ [7, 9]
+a & I(2, 8);  a - I(1, 1);  a ^ I(3, 7);  a | I(4, 6);    // [2, 3] ∪ [7, 8]; …; [0, 9]
+complement(a);                                            // ]−∞, −1] ∪ [4, 6] ∪ [10, +∞[
+```
+
+| Operation | Result |
+|---|---|
+| `a \| b`, `union_of(a, b)` | A ∪ B |
+| `a & b`, `intersection(a, b)` | A ∩ B (of two sets of the family: a set of the family) |
+| `a - b`, `difference(a, b)` | A ∖ B |
+| `a ^ b`, `symmetric_difference(a, b)` | A Δ B, the points of exactly one of the two |
+| `complement(a)` | the complement in the whole space, for a family that has one (`S::entire()`) |
+| `a.subset_of(b)`, `a == b`, `a.is_empty()`, `a.contains(x)` | decided as for the sets of the family |
+| `for (S const& piece : a)` | the pieces: sets of S, none empty, pairwise disjoint |
+
+and `|=`, `&=`, `-=`, `^=`. They take sets of the family and finite unions alike: a set of the family
+is the union of one piece (of none when it is empty), implicitly.
+
+- **`==` is the equality of sets, whatever the pieces**: two finite unions are equal when neither has
+  a point that the other lacks. On the line the pieces are kept in a **normal form** — in increasing
+  order, two intervals that touch made one (in ℤ, [0, 3] ∪ [4, 6] is [0, 6]) —; the unions of
+  products have none, the same set being cut in several ways.
+- **Costs**, for unions of p and q pieces: membership p memberships; the intersection p · q
+  intersections; the union, the difference, the inclusion and the equality p · q differences of sets
+  at most.
 
 ## Conformance — `notions/sets/conformance.hpp`
 
@@ -118,9 +146,11 @@ verdict "certified" of charter §2.2).
 
 `lever::conformance::check_semiring_of_sets<S>(draw_set, draw_point, options)` checks the difference:
 its pieces are not empty, in A, apart from B and from each other; x ∈ A ∖ B exactly when x ∈ A and
-x ∉ B; A ∖ A = ∅, A ∖ ∅ = A; A ⊆ B exactly when A ∖ B = ∅.
+x ∉ B; A ∖ A = ∅, A ∖ ∅ = A; A ⊆ B exactly when A ∖ B = ∅; and the laws of the finite unions that the
+semiring generates (membership of a union and of a symmetric difference, A ∪ B = B ∪ A,
+(A ∪ B) ∖ B = A ∖ B, A Δ B = (A ∪ B) ∖ (A ∩ B)…).
 
 ## Design
 
 [`design/decisions.md`](../../design/decisions.md): S20 (`sets` and `measure_theory`), S80 (the product,
-the finite unions, the semiring of sets).
+the finite unions, the semiring of sets), S82 (the ring of the finite unions).

@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/measure_theory/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/measure_theory/README.md sha256:a77965511215 -->
+<!-- translation-of: docs/measure_theory/README.md sha256:1770ac0b5586 -->
 
 Strate M4, générique. En-tête `<lever/measure_theory>`, cible CMake `lever::measure_theory`.
 Espace de noms `lever::measure_theory` (alias `meas`).
@@ -26,8 +26,29 @@ area(sets::product(sets::interval<rational>(0, 2), sets::interval<rational>(0, 3
 
 Un type est une mesure (le concept `meas::measure`) quand il nomme le type des ensembles qu'il
 mesure (`set_type`, un `sets::semiring_of_sets`) et l'anneau de ses masses (`mass_type`), et que μ(A)
-rend un `extended_nonnegative<mass_type>`. Une mesure sur la droite nomme aussi le type de ses points
+rend un `extended_nonnegative<mass_type>` — pour A un ensemble de la famille, et pour A une réunion
+finie de ceux-ci (`sets::finite_union`). Une mesure sur la droite nomme aussi le type de ses points
 (`value_type`).
+
+**Une mesure mesure les réunions finies de ses ensembles**, comme en mathématiques : une fonction
+additive sur un semi-anneau se prolonge d'une seule façon à l'anneau de ses réunions finies,
+μ(A₁ ⊔ … ⊔ Aₖ) = μ(A₁) + … + μ(Aₖ).
+
+```cpp
+meas::lebesgue<rational>(sets::interval<rational>(0, 1) | sets::interval<rational>(2, 3))   // 2
+area(rectangle | other) + area(rectangle & other) == area(rectangle) + area(other)         // vrai
+```
+
+Ce prolongement est écrit une seule fois, dans `meas::additive_extension`, dont dérive chaque mesure
+de la bibliothèque ; une mesure de l'utilisateur fait de même, en une ligne :
+
+```cpp
+struct my_measure : meas::additive_extension {
+    using set_type = …;  using mass_type = …;
+    using meas::additive_extension::operator();         // μ d'une réunion finie
+    meas::extended_nonnegative<mass_type> operator()(set_type const& set) const;   // μ d'un ensemble
+};
+```
 
 ## Masses — `extended_nonnegative<K>` (`notions/measure_theory/extended.hpp`)
 
@@ -89,21 +110,21 @@ de comptage de ℤ) mesure les parties I × J de ℚ × ℤ. Les autres construc
 produit : `c * (μ ⊗ ν)`, une somme de produits, la restriction à un rectangle (le produit des
 restrictions).
 
-- **Pas encore** : la mesure d'une réunion finie d'ensembles (elle vient avec l'algèbre de
-  `sets::finite_union`) ; les marginales et les images d'un produit (les projections) ; la
-  convolution.
+- **Pas encore** : les marginales et les images d'un produit (les projections) ; la convolution.
 
 ## Conformité — `notions/measure_theory/conformance.hpp`
 
 `lever::conformance::check_measure(μ, draw_set)` vérifie, sur n'importe quelle famille d'ensembles,
-μ(∅) = 0, la monotonie et l'additivité — μ(A) = μ(A ∩ B) + la somme des μ des morceaux de A ∖ B, une
-différence étant un nombre fini d'ensembles disjoints de la famille — ;
+μ(∅) = 0, la monotonie, l'additivité — μ(A) = μ(A ∩ B) + la somme des μ des morceaux de A ∖ B, une
+différence étant un nombre fini d'ensembles disjoints de la famille — et la mesure des réunions
+finies : μ(A ∖ B) + μ(A ∩ B) = μ(A), μ(A ∪ B) + μ(A ∩ B) = μ(A) + μ(B) ;
 `check_measure(μ, draw_interval, draw_point)` ajoute, sur la droite, l'additivité sur un intervalle
-coupé en un point et μ(A ∪ B) + μ(A ∩ B) = μ(A) + μ(B) quand A et B se coupent. Chaque mesure de la
+coupé en un point. Chaque mesure de la
 bibliothèque l'exécute. L'additivité dénombrable, un énoncé sur des limites, est démontrée pour chaque mesure dans
 son en-tête, pas testée.
 
 ## Conception
 
 [`design/decisions.md`](../../design/decisions.md) : S20 (`sets` et `measure_theory`), S80 (une mesure est
-définie sur une famille d'ensembles), S81 (la mesure produit).
+définie sur une famille d'ensembles), S81 (la mesure produit), S82 (la
+mesure d'une réunion finie).
