@@ -27,6 +27,7 @@ budgets:
   algebra:                     280_000_000   # 2026-12-14, probe 140.5 M
   big_integers:              2_500_000_000   # 2026-12-14, probe 1236.9 M
   certified:                 2_600_000_000   # 2026-12-14, probe 1322.3 M
+  combinatorics:               460_000_000   # 2026-12-15, probe 231.1 M
   complex:                   1_100_000_000   # 2026-12-14, probe 539.5 M
   core:                        720_000_000   # 2026-12-14, probe 359.7 M
   elementary_functions:      2_700_000_000   # 2026-12-14, probe 1344.9 M

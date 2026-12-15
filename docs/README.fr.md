@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/README.md sha256:e4e6004d5552 -->
+<!-- translation-of: docs/README.md sha256:b85c88778119 -->
 
 **Library for Exact, Verified and Elegant Reasoning** : une bibliothèque C++23 en en-têtes seuls
 pour les mathématiques et la physique. Cette documentation suit les bibliothèques de LEVER, rangées
@@ -159,6 +159,12 @@ de chaque page (`python3 ci/project/documentation.py --write-index` ; la CI le v
 |---|---|---|---|
 | [`mdarray`](mdarray/README.fr.md) | substrat | — | tableaux multidimensionnels et notation indicielle |
 | [`linear_algebra`](linear_algebra/README.fr.md) | M3, générique | — | Kⁿ et les matrices sur un corps quelconque |
+
+### Combinatoire
+
+| Bibliothèque | Strate | Alias | Ce qu'elle apporte |
+|---|---|---|---|
+| [`combinatorics`](combinatorics/README.fr.md) | M3, générique | — | les objets finis que l'on compte, que l'on énumère et que l'on tire |
 
 ### Analyse
 

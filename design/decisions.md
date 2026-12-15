@@ -4739,3 +4739,54 @@ are longer, and a namespace has its alias.
 
 The three rules are in the charter (§5, "Names").
 
+## S75 — `combinatorics`: one generic library for the domain; the permutation, transplanted (2026-12-15, decided by the user)
+
+**Why.** The implementation resumes (charter §6, step 3). The permutations were the smallest piece
+of the earlier repository not transplanted yet; the user asked whether the arrangements and all of
+combinatorics should not come with them. They should: the permutation is one object of a domain
+that the library lacked entirely.
+
+**Decided with the user.**
+
+1. **A domain Combinatorics, and one library, `combinatorics`**, generic, in M3 (finite
+   mathematics). Two libraries were proposed first, `permutation` beside `combinatorics`, so that
+   `linear_algebra` would not pay the whole of combinatorics for the signature of a permutation;
+   the user asked why, and the argument was false: a library includes the notion it needs of
+   another, not the whole library (S62). What could have forced a second library is the counting:
+   factorials given as a `lever::integer` would make the library concrete, which a generic library
+   could then not include, and every user would pay `integer`.
+2. **The counting will be generic over the ring of its result** — `factorial<lever::integer>(30)`,
+   `binomial<lever::modular<7>>(10, 3)` — as the rest of the library is: a machine integer
+   overflows, is no ring, and is refused there as elsewhere. The library names no number type.
+3. **The order**: the permutation (here), then the counting functions, then the classes of objects
+   (arrangements, combinations, partitions…: a finite set whose cardinal, list, rank and object of
+   a given rank are known). The last two are new: their design is submitted to the user before
+   they are written. A part is cut out into a library of its own only where its needs part from
+   the rest (generating functions that would need analysis).
+
+**The permutation**, `lever::permutation`, transplanted from the earlier repository and reviewed:
+
+- *Kept*: a permutation of {0, …, n − 1} given by its images, n known at run time; the product as
+  the composition of maps, the one on the right first; the images checked once at construction;
+  the action r[s(i)] = v[i].
+- *Changed*: what is no permutation is `lever::outside_domain`, and sizes that differ
+  `lever::shape_mismatch` (they were `std::invalid_argument`); `s(i)` has a narrow contract
+  (`LEVER_PRE`); the storage is the core's buffer, with no `<vector>`; `inverse`, `pow`, `sign`,
+  `inversions`, `cycle_count`, `fixed_points` are free functions found by their argument, as
+  `inverse` and `pow` of the number types are; `pow` turns each cycle at once, O(n) whatever the
+  exponent (it squared repeatedly, O(n log k)); a permutation is built from anything that gives
+  `data()` and `size()`; `permute` acts on any regular sequence with `size()` and `v[i]`.
+- *Its names are in `lever::`*: a permutation is the mathematical notation, as a matrix is (S72).
+  The library has no namespace of its own yet, hence no alias; the earlier table said `combin`, to
+  decide with the classes, whose names are common words.
+- *Not transplanted yet*, each with the part it waits for: the cycles as values and the cycle type
+  (a partition of n: the classes); the order of a permutation (it can leave 64 bits from n = 358
+  on: the counting, generic over a ring); the lexicographic rank, its inverse and the next
+  permutation (the class of the permutations of n); the comparison `<=>`.
+- *Checked* against SymPy's `Permutation`, an independent implementation
+  (`tools/references/permutation.py`: 162 cases, every permutation of the sizes 0 to 4, draws up to
+  64), and by the laws of the group and of its action on 400 drawn samples.
+
+Until the counting functions come, the library has no type parameter to try with a type of the
+user: it is listed, with that reason, among the exceptions of S67.
+

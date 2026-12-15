@@ -147,6 +147,12 @@ This index is written from the libraries' declarations and from the title of eac
 | [`mdarray`](mdarray/README.md) | substrate | — | multidimensional arrays and the index notation |
 | [`linear_algebra`](linear_algebra/README.md) | M3, generic | — | Kⁿ and the matrices over any field |
 
+### Combinatorics
+
+| Library | Stratum | Alias | What it gives |
+|---|---|---|---|
+| [`combinatorics`](combinatorics/README.md) | M3, generic | — | the finite objects that are counted, listed and drawn |
+
 ### Analysis
 
 | Library | Stratum | Alias | What it gives |
