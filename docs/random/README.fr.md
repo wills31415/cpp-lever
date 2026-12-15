@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/random/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/random/README.md sha256:9bce1675256a -->
+<!-- translation-of: docs/random/README.md sha256:54c1f496ed9d -->
 
 Strate M3 (des tirages finis : S63). En-tête `<lever/random>` (il inclut les générateurs), cible CMake
 `lever::random`. Espace de noms `lever::random` (alias `rnd`). Exemple : [`examples/random/dice.cpp`](../../examples/random/dice.cpp).
@@ -22,7 +22,14 @@ compilation (charte R3) ; sa **consommation de mots** fait partie de sa spécifi
 | `uniform_dyadic<T>(g)` | uniforme sur les multiples de 2^−p dans [0, 1), p la précision de T | un mot |
 | `bernoulli_trial(num, den, g)` | `true` avec probabilité num/den, 0 ≤ num ≤ den, den > 0 | celle de `uniform_below(den, g)` |
 | `bernoulli_trial(p, g)` | `true` avec probabilité p, un nombre binary64 de [0, 1] | un mot, un de plus avec probabilité 2⁻⁶⁴ chaque fois que le mot de U égale celui de p |
-| `shuffle(sequence, g)` | une permutation uniforme sur place (Fisher–Yates, forme de Durstenfeld) : un tableau natif ou une séquence d'itérateurs à accès direct (les mandataires comme ceux de `std::vector<bool>` sont refusés) | un `uniform_below(i, g)` pour i de n à 2 |
+| `shuffle(sequence, g)` | une permutation uniforme sur place (Fisher–Yates, à partir du premier élément : l'élément i est échangé avec l'élément i + `uniform_below(n − i, g)`) : un tableau natif ou une séquence d'itérateurs à accès direct (les mandataires comme ceux de `std::vector<bool>` sont refusés) | un `uniform_below(m, g)` pour m de n à 2 |
+
+**Le battage fixe d'abord le premier élément**, puis le deuxième, et ainsi de suite — comme on
+distribue des cartes : après k étapes, les k premiers éléments sont k éléments de la suite tirés sans
+remise, dans l'ordre de leurs tirages. La forme habituelle (l'algorithme P de Knuth ; les battages de
+Python et de NumPy) fixe d'abord le dernier élément : la loi est la même, les tirages de
+`uniform_below` et leur ordre aussi, mais les mêmes mots du générateur donnent une autre permutation
+(design/decisions.md S79).
 
 Sur les nombres exacts (S60), avec les en-têtes des deux bibliothèques, dans n'importe quel ordre —
 `<lever/random>` n'inclut pas les types de nombres : les tirages lisent les protocoles de
@@ -36,4 +43,5 @@ l'utilisateur peut déclarer) :
 
 ## Conception
 
-[`design/decisions.md`](../../design/decisions.md) : S16 (`generators` et `random`).
+[`design/decisions.md`](../../design/decisions.md) : S16 (`generators` et `random`), S79 (le battage à
+partir du premier élément).

@@ -5000,3 +5000,56 @@ before it was written, as promised with its name (S77, item 7).
 - *The compile probe of the library* is 420.9 M instructions with the six classes, within its budget
   of 460 M (91 %): the next notion will probably raise it.
 
+## S79 — Uniform draws in a class: one experiment, several views; the shuffle from the first element on (2026-12-15, decided by the user)
+
+**Why.** The classes of objects (S77, S78) call for their uniform draws: it was the first reason
+given for the ranks. The user chose them as the next step; the design was submitted question by
+question.
+
+**Decided with the user.**
+
+1. **The draw only, in `random`** — a function that gives an object of a class with the exact
+   uniform law. **The law on a class, in `probability`, waits for its own discussion**: a law is a
+   probability measure on the line (S23), with a distribution function, quantiles and moments,
+   which a law on a finite set of objects has not; what a law outside the line is also concerns
+   the multivariate laws still to transplant. The assistant had first said that the step would
+   "transplant two laws of the earlier repository on the way": it does not.
+2. **One experiment, several views.** A first proposal — by the rank, by an algorithm of each
+   class, or both — listed techniques; the user asked for more thought. All correct algorithms
+   give the same law; what differs is what the draws promise each other. The draws follow what one
+   does with a pack of cards: it is shuffled, cards are dealt, a hand is looked at.
+
+   - the *permutation* is the pack shuffled;
+   - the *arrangement* is the k cards dealt, in order: the beginning of the permutation;
+   - the *combination* is the hand: the set of these k cards;
+   - the *derangement* is a shuffle started again as soon as a card falls at its own place;
+   - the *word* is k letters drawn independently (with replacement), and the *subset* keeps each
+     element with probability ½.
+
+   On the same words of the generator, `rnd::shuffle(v, g)` applies the permutation of the class,
+   the arrangement is its beginning and the combination the set of the arrangement: identities,
+   which become commitments. With `select` they give the samplings of statistics: without
+   replacement (a combination), the same in order (an arrangement), a bootstrap resample (a word of
+   n letters among n). k elementary draws, a memory in k even for a huge n, no big integer.
+   **Any other ranked class of fewer than 2⁶⁴ objects is drawn by its rank** (one word of the
+   generator, then the object of that rank), which keeps the promise of S77: a ranked class has its
+   uniform draw with no code of its own.
+
+   Set aside: *the object of a uniform rank, digit by digit* (the rank of a word, of an arrangement
+   or of a permutation has digits, uniform and independent when the rank is uniform) — a neat tie
+   with the order of the listings, for which no use was found, slower to decode, and without digits
+   for the combinations; *independent specifications*, each class with its best known algorithm
+   and no promise between them.
+3. **The shuffle goes from the first element on**: `rnd::shuffle` exchanges the element i with the
+   element i + `uniform_below(n − i, g)`, for i from 0 to n − 2. It settled the last element first
+   (Knuth's algorithm P; Python and NumPy do too), and the cards dealt would have been the last ones
+   of the sequence, read backwards. Now every identity is direct: the shuffle puts at the place i
+   the element s(i), the arrangement is s(0), …, s(k − 1). A breaking change of a published function
+   — for one seed the shuffle gives another order —, chosen for the cleaner statement, as nothing
+   is held back before v1 to spare a change; the law is the same, and so is the consumption of words (the
+   draws of `uniform_below`, of bounds n, n − 1, …, 2 in that order). s(i) is the element that comes
+   to the place i: with `permute`, which pushes the element i to the place s(i), the shuffle is
+   `permute(inverse(s), v)`.
+
+This decision is completed with the function of the draws, whose name is decided with it.
+

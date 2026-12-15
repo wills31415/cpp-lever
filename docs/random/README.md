@@ -18,7 +18,13 @@ specification.
 | `uniform_dyadic<T>(g)` | uniform on the multiples of 2^−p in [0, 1), p the precision of T | one word |
 | `bernoulli_trial(num, den, g)` | `true` with probability num/den, 0 ≤ num ≤ den, den > 0 | that of `uniform_below(den, g)` |
 | `bernoulli_trial(p, g)` | `true` with probability p, a binary64 number of [0, 1] | one word, one more with probability 2⁻⁶⁴ each time U's word equals p's |
-| `shuffle(sequence, g)` | a uniform permutation in place (Fisher–Yates, Durstenfeld's form): a built-in array or a range of random-access iterators (proxies such as `std::vector<bool>`'s refused) | one `uniform_below(i, g)` for i from n down to 2 |
+| `shuffle(sequence, g)` | a uniform permutation in place (Fisher–Yates, from the first element on: the element i is exchanged with the element i + `uniform_below(n − i, g)`): a built-in array or a range of random-access iterators (proxies such as `std::vector<bool>`'s refused) | one `uniform_below(m, g)` for m from n down to 2 |
+
+**The shuffle settles the first element first**, then the second, and so on — as cards are dealt:
+after k steps the first k elements are k elements of the sequence drawn without replacement, in the
+order of their draws. The usual form (Knuth's algorithm P; the shuffles of Python and of NumPy)
+settles the last element first: the law is the same, and so are the draws of `uniform_below` and
+their order, but the same words of the generator give another permutation (design/decisions.md S79).
 
 Over exact numbers (S60), with the headers of the two libraries, in any order — `<lever/random>`
 does not include the number types: the draws read the protocols of `notions/core/exact_number.hpp`,
@@ -30,4 +36,5 @@ which `lever::integer` and `lever::rational` declare (and a type of the user may
 
 ## Design
 
-[`design/decisions.md`](../../design/decisions.md): S16 (`generators` and `random`).
+[`design/decisions.md`](../../design/decisions.md): S16 (`generators` and `random`), S79 (the shuffle
+from the first element on).
