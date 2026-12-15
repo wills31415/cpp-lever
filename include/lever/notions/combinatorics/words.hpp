@@ -25,6 +25,7 @@
 #include <lever/notions/algebra/structures.hpp>
 #include <lever/notions/combinatorics/classes.hpp>
 #include <lever/notions/combinatorics/counting.hpp>
+#include <lever/notions/combinatorics/detail/sort.hpp>
 #include <lever/notions/combinatorics/word.hpp>
 #include <lever/notions/core/detail/buffer.hpp>
 
@@ -35,34 +36,13 @@ namespace lever::combinatorics {
 
 namespace detail {
 
-// Whether k numbers are all different: a copy is sorted (a heap sort, in place), O(k log k).
+// Whether k numbers are all different: a copy is sorted, O(k log k).
 constexpr bool all_different(std::size_t const* numbers, std::size_t k) {
-    buffer<std::size_t> heap(k);
-    for (std::size_t i = 0; i < k; ++i) heap.data()[i] = numbers[i];
-    std::size_t* const a = heap.data();
-    auto const sift = [a](std::size_t root, std::size_t end) {
-        for (std::size_t child = 2 * root + 1; child < end; child = 2 * root + 1) {
-            if (child + 1 < end && a[child] < a[child + 1]) {
-                ++child;
-            }
-            if (!(a[root] < a[child])) {
-                return;
-            }
-            std::size_t const held = a[root];
-            a[root] = a[child];
-            a[child] = held;
-            root = child;
-        }
-    };
-    for (std::size_t start = k / 2; start-- > 0;) sift(start, k);
-    for (std::size_t end = k; end-- > 1;) {
-        std::size_t const held = a[0];
-        a[0] = a[end];
-        a[end] = held;
-        sift(0, end);
-    }
+    buffer<std::size_t> sorted(k);
+    for (std::size_t i = 0; i < k; ++i) sorted.data()[i] = numbers[i];
+    sort(sorted.data(), k);
     for (std::size_t i = 1; i < k; ++i) {
-        if (a[i - 1] == a[i]) {
+        if (sorted.data()[i - 1] == sorted.data()[i]) {
             return false;
         }
     }
@@ -88,17 +68,7 @@ public:
     // nᵏ, by squaring: 2 log₂ k products at most.
     template <ring R>
     constexpr R cardinal() const {
-        R r(1);
-        R square = detail::image<R>(letters_);
-        for (std::uint64_t e = length_; e != 0; e /= 2) {
-            if (e % 2 != 0) {
-                r = static_cast<R>(r * square);
-            }
-            if (e > 1) {
-                square = static_cast<R>(square * square);
-            }
-        }
-        return r;
+        return detail::power<R>(letters_, length_);
     }
     constexpr std::uint64_t size() const { return detail::machine(size_); }
 

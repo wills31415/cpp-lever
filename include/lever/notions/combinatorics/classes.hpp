@@ -86,6 +86,45 @@ struct natural {
     friend constexpr bool operator==(natural const&, natural const&) noexcept = default;
 };
 
+// bᵉ in the ring R, by squaring: 2 log₂ e products at most.
+template <ring R>
+constexpr R power(std::uint64_t b, std::uint64_t e) {
+    R r(1);
+    R square = image<R>(b);
+    for (; e != 0; e /= 2) {
+        if (e % 2 != 0) {
+            r = static_cast<R>(r * square);
+        }
+        if (e > 1) {
+            square = static_cast<R>(square * square);
+        }
+    }
+    return r;
+}
+
+// C(n, k) in 64 bits while it fits: C(n − m + t, t) for t = 1, …, m = min(k, n − k), each from the one
+// before by a product and an exact division — t divides r · x, and what the gcd of r and t leaves of t
+// divides x alone.
+constexpr natural choose(std::uint64_t n, std::uint64_t k) noexcept {
+    natural r;
+    if (k > n) {
+        r *= 0;
+        return r;
+    }
+    std::uint64_t const m = k < n - k ? k : n - k;
+    for (std::uint64_t t = 1; t <= m && r.fits; ++t) {
+        std::uint64_t a = r.value, b = t;
+        while (b != 0) {
+            std::uint64_t const rest = a % b;
+            a = b;
+            b = rest;
+        }
+        r.value /= a;
+        r *= (n - m + t) / (t / a);
+    }
+    return r;
+}
+
 // The number of objects in 64 bits, or the refusal of the machine form.
 constexpr std::uint64_t machine(natural const& n) {
     if (!n.fits) {

@@ -1,5 +1,5 @@
-// The classes of objects of lever::combinatorics — words, arrangements, permutations, derangements:
-// their listings and their ranks against the reference vectors (itertools and SymPy,
+// The classes of objects of lever::combinatorics — words, arrangements, permutations, derangements,
+// combinations, subsets: their listings and their ranks against the reference vectors (itertools and SymPy,
 // tests/combinatorics/classes_vectors.hpp), the two forms of a number (64 bits, a ring), the classes
 // of 2^64 objects or more, the conformance suites on many classes, what is refused, constant
 // evaluation.
@@ -24,6 +24,7 @@ namespace combin = lever::combinatorics;
 
 namespace {
 
+using combin::subset;
 using combin::word;
 using lever::integer;
 using lever::permutation;
@@ -33,7 +34,8 @@ using lever::test::failure;
 
 // The two levels of the protocol; a listing is gone through once (an input range).
 static_assert(combin::ranked_class<combin::words> && combin::ranked_class<combin::arrangements>);
-static_assert(combin::ranked_class<combin::permutations>);
+static_assert(combin::ranked_class<combin::permutations> && combin::ranked_class<combin::combinations>);
+static_assert(combin::ranked_class<combin::subsets> && std::ranges::input_range<combin::subsets>);
 static_assert(combin::combinatorial_class<combin::derangements> && !combin::ranked_class<combin::derangements>);
 static_assert(!combin::combinatorial_class<word> && !combin::combinatorial_class<int>);
 static_assert(std::ranges::input_range<combin::arrangements> && !std::ranges::forward_range<combin::arrangements>);
@@ -66,6 +68,24 @@ constexpr bool in_constant_evaluation() {
 }
 static_assert(in_constant_evaluation());
 
+constexpr bool subsets_in_constant_evaluation() {
+    auto const hands = combin::combinations(52, 5);
+    auto const few = combin::combinations(7, 3);
+    std::uint64_t place = 0;
+    bool ranked = true;
+    for (subset const& s : few) ranked = ranked && rank(few, s) == place++ && few[place - 1] == s;
+    std::uint64_t parts = 0;
+    for (subset const& s : combin::subsets(5)) parts += rank(combin::subsets(5), s) == parts ? 1 : 100;
+    return ranked && place == 35 && hands.size() == 2598960 && rank(hands, {0, 1, 2, 3, 4}) == 0 &&
+           hands[2598959] == subset{47, 48, 49, 50, 51} && rank(hands, hands[1000000]) == 1000000 && hands.contains({3, 17, 22, 40, 51}) &&
+           !hands.contains({3, 17, 22, 40}) && !hands.contains({3, 17, 22, 40, 52}) && parts == 32 && combin::subsets(10)[5] == subset{0, 2} &&
+           rank(combin::subsets(10), {0, 2}) == 5 && combin::subsets(0).size() == 1 && combin::combinations(3, 5).size() == 0 &&
+           combin::combinations(5, 0).size() == 1 && cardinal<lever::modular<7>>(combin::subsets(10)) == lever::modular<7>(1024) &&
+           // The combinations among n are the first ones among n + 1: the rank does not depend on n.
+           rank(combin::combinations(10, 3), {2, 5, 7}) == rank(combin::combinations(52, 3), {2, 5, 7});
+}
+static_assert(subsets_in_constant_evaluation());
+
 integer parse(std::string_view text) {
     auto const magnitude = lever::big_integers::from_hex(text);
     if (!magnitude) {
@@ -78,6 +98,7 @@ integer parse(std::string_view text) {
 
 word word_at(std::size_t const* letters, std::size_t length) { return word(std::vector<std::size_t>(letters, letters + length)); }
 permutation permutation_at(std::size_t const* images, std::size_t n) { return permutation(std::vector<std::size_t>(images, images + n)); }
+subset subset_at(std::size_t const* elements, std::size_t k) { return subset(std::vector<std::size_t>(elements, elements + k)); }
 
 // The listing of the class c is the one of the vectors, object after object; for a ranked class, the
 // place of each object is its rank, in 64 bits and in ℤ, and the object of that rank is this object.
@@ -147,6 +168,23 @@ int main() {
     for (auto const& v : vectors::arrangements) listed_as(combin::arrangements(v.n, v.k), v, word_at);
     for (auto const& v : vectors::permutations) listed_as(combin::permutations(v.n), v, permutation_at);
     for (auto const& v : vectors::derangements) listed_as(combin::derangements(v.n), v, permutation_at);
+    for (auto const& v : vectors::combinations) listed_as(combin::combinations(v.n, v.k), v, subset_at);
+    // The subsets of {0, …, n − 1}: the one of rank r is the set of the places of the bits of r.
+    for (std::uint64_t n = 0; n <= 9; ++n) {
+        auto const all = combin::subsets(n);
+        std::uint64_t r = 0;
+        for (subset const& s : all) {
+            std::vector<std::size_t> bits;
+            for (std::size_t place = 0; place < n; ++place) {
+                if ((r >> place & 1) != 0) {
+                    bits.push_back(place);
+                }
+            }
+            LEVER_TEST_CHECK(s == subset(bits) && rank(all, s) == r && all[r] == s && all[integer(r)] == s && rank<integer>(all, s) == integer(r));
+            ++r;
+        }
+        LEVER_TEST_CHECK(r == std::uint64_t{1} << n && all.size() == r);
+    }
 
     // The ranks of objects of large classes.
     for (auto const& v : vectors::large_permutations) {
@@ -157,6 +195,12 @@ int main() {
     }
     for (auto const& v : vectors::large_words) {
         ranked_as(combin::words(v.n, v.k), word_at(v.letters, static_cast<std::size_t>(v.k)), parse(v.rank));
+    }
+    for (auto const& v : vectors::large_combinations) {
+        ranked_as(combin::combinations(v.n, v.k), subset_at(v.letters, static_cast<std::size_t>(v.k)), parse(v.rank));
+    }
+    for (auto const& v : vectors::large_subsets) {
+        ranked_as(combin::subsets(v.n), subset_at(v.letters, static_cast<std::size_t>(v.k)), parse(v.rank));
     }
 
     // The conformance suites: every small class, whole, and large ones on their first objects and on
@@ -169,6 +213,19 @@ int main() {
             LEVER_TEST_CHECK(failure(conformance::check_ranked_class(combin::words(n, k > 4 ? 4 : k), {.cases = 800})).empty());
         }
     }
+    for (std::uint64_t n = 0; n <= 9; ++n) {
+        LEVER_TEST_CHECK(failure(conformance::check_ranked_class(combin::subsets(n), {.cases = 800})).empty());
+        for (std::uint64_t k = 0; k <= n + 1; ++k) {
+            LEVER_TEST_CHECK(failure(conformance::check_ranked_class(combin::combinations(n, k), {.cases = 800})).empty());
+        }
+    }
+    LEVER_TEST_CHECK(failure(conformance::check_ranked_class(combin::combinations(52, 5))).empty());
+    LEVER_TEST_CHECK(failure(conformance::check_ranked_class(combin::combinations(67, 33))).empty());    // C(67, 33) < 2^64
+    LEVER_TEST_CHECK(failure(conformance::check_ranked_class(combin::combinations(68, 34))).empty());    // C(68, 34) > 2^64
+    LEVER_TEST_CHECK(failure(conformance::check_ranked_class(combin::combinations(1000000000, 3))).empty());
+    LEVER_TEST_CHECK(failure(conformance::check_ranked_class(combin::subsets(63))).empty());             // 2^63
+    LEVER_TEST_CHECK(failure(conformance::check_ranked_class(combin::subsets(64))).empty());             // 2^64 subsets
+    LEVER_TEST_CHECK(failure(conformance::check_ranked_class(combin::subsets(200))).empty());
     LEVER_TEST_CHECK(failure(conformance::check_ranked_class(combin::permutations(20))).empty());        // 20! < 2^64
     LEVER_TEST_CHECK(failure(conformance::check_ranked_class(combin::permutations(21))).empty());        // 21! > 2^64
     LEVER_TEST_CHECK(failure(conformance::check_ranked_class(combin::permutations(52))).empty());
@@ -179,6 +236,22 @@ int main() {
     LEVER_TEST_CHECK(failure(conformance::check_combinatorial_class(combin::derangements(20))).empty()); // !20 < 2^64
     LEVER_TEST_CHECK(failure(conformance::check_combinatorial_class(combin::derangements(60))).empty());
 
+    // The ranks given in ℤ, on every kind of ranked class, small and large.
+    for (std::uint64_t n = 0; n <= 6; ++n) {
+        LEVER_TEST_CHECK(failure(conformance::check_ranks_in<integer>(combin::permutations(n), {.cases = 60})).empty());
+        LEVER_TEST_CHECK(failure(conformance::check_ranks_in<integer>(combin::subsets(n), {.cases = 60})).empty());
+        for (std::uint64_t k = 0; k <= n + 1; ++k) {
+            LEVER_TEST_CHECK(failure(conformance::check_ranks_in<integer>(combin::arrangements(n, k), {.cases = 60})).empty());
+            LEVER_TEST_CHECK(failure(conformance::check_ranks_in<integer>(combin::words(n, k > 4 ? 4 : k), {.cases = 60})).empty());
+            LEVER_TEST_CHECK(failure(conformance::check_ranks_in<integer>(combin::combinations(n, k), {.cases = 60})).empty());
+        }
+    }
+    LEVER_TEST_CHECK(failure(conformance::check_ranks_in<integer>(combin::permutations(52), {.cases = 40})).empty());
+    LEVER_TEST_CHECK(failure(conformance::check_ranks_in<integer>(combin::arrangements(100, 40), {.cases = 40})).empty());
+    LEVER_TEST_CHECK(failure(conformance::check_ranks_in<integer>(combin::words(1000, 12), {.cases = 40})).empty());
+    LEVER_TEST_CHECK(failure(conformance::check_ranks_in<integer>(combin::combinations(200, 60), {.cases = 40})).empty());
+    LEVER_TEST_CHECK(failure(conformance::check_ranks_in<integer>(combin::subsets(200), {.cases = 40})).empty());
+
     // The number of objects where it leaves 64 bits: 20! fits, 21! does not; 2^64 words do not.
     LEVER_TEST_CHECK(combin::permutations(20).size() == 2432902008176640000u && refuses([] { return combin::permutations(21).size(); }));
     LEVER_TEST_CHECK(combin::words(2, 63).size() == std::uint64_t{1} << 63 && refuses([] { return combin::words(2, 64).size(); }));
@@ -188,7 +261,18 @@ int main() {
     LEVER_TEST_CHECK(cardinal<integer>(combin::derangements(21)) == combin::subfactorial<integer>(21));
     LEVER_TEST_CHECK(cardinal<integer>(combin::words(7, 30)) == pow(integer(7), 30) && cardinal<lever::modular<7>>(combin::words(7, 30)) == lever::modular<7>(0));
 
+    LEVER_TEST_CHECK(combin::subsets(63).size() == std::uint64_t{1} << 63 && refuses([] { return combin::subsets(64).size(); }));
+    LEVER_TEST_CHECK(combin::combinations(67, 33).size() == 14226520737620288370u && refuses([] { return combin::combinations(68, 34).size(); }));
+    LEVER_TEST_CHECK(cardinal<integer>(combin::combinations(68, 34)) == combin::binomial<integer>(68, 34));
+    LEVER_TEST_CHECK(cardinal<integer>(combin::subsets(200)) == pow(integer(2), 200));
+
     // What is no rank, what is no object of the class.
+    auto const hands = combin::combinations(52, 5);
+    LEVER_TEST_CHECK(refuses([&] { return hands[2598960]; }) && refuses([&] { return hands[integer(2598960)]; }) && refuses([&] { return hands[integer(-1)]; }));
+    LEVER_TEST_CHECK(refuses([&] { return rank(hands, {1, 2, 3, 4}); }) && refuses([&] { return rank<integer>(hands, {1, 2, 3, 4, 52}); }));
+    LEVER_TEST_CHECK(refuses([] { return combin::subsets(5)[32]; }) && refuses([] { return combin::subsets(5)[integer(32)]; }));
+    LEVER_TEST_CHECK(refuses([] { return rank(combin::subsets(5), {5}); }) && refuses([] { return combin::combinations(3, 5)[integer(0)]; }));
+    LEVER_TEST_CHECK(combin::combinations(52, 5) == hands && combin::combinations(52, 4) != hands && combin::subsets() == combin::subsets(0));
     auto const podiums = combin::arrangements(10, 3);
     LEVER_TEST_CHECK(refuses([&] { return podiums[720]; }) && refuses([&] { return podiums[integer(720)]; }) && refuses([&] { return podiums[integer(-1)]; }));
     LEVER_TEST_CHECK(refuses([&] { return rank(podiums, {7, 7, 9}); }) && refuses([&] { return rank<integer>(podiums, {7, 2}); }));

@@ -20,6 +20,13 @@
 //
 // The laws on c.size() and on the ranks of 64 bits are for the classes of fewer than 2^64 objects;
 // on a larger one the suite checks that the machine form is refused, and the laws that remain.
+//
+// And for the ranks given in an ordered ring I, which a concept cannot ask of a class for every such
+// ring — check_ranks_in<I>(c), on the first objects listed and on the last ranks of the class:
+//
+//     c[i · 1] = xᵢ and rank<I>(c, xᵢ) = i · 1      the object and the rank, for the place i taken in I
+//     rank<I>(c, c[r]) = r                          for r = N − 1, N − 2, …, N the cardinal in I
+//     c[N] and c[−1] are refused                    no rank of the class
 #pragma once
 
 #include <lever/notions/combinatorics/classes.hpp>
@@ -111,6 +118,44 @@ report check_combinatorial_class(C const& c, options const& opts = {}) {
 template <combinatorics::ranked_class C>
 report check_ranked_class(C const& c, options const& opts = {}) {
     return detail::check_class<C, true>(c, opts);
+}
+
+// The laws of the ranks given in the ordered ring I (lever::integer), on the first `cases` objects
+// that c lists and on its last ranks.
+template <class I, combinatorics::ranked_class C>
+    requires combinatorics::detail::big_rank<I>
+report check_ranks_in(C const& c, options const& opts = {}) {
+    report r;
+    auto const refused = [&c](I const& rank) {
+        try {
+            (void)c[rank];
+        } catch (outside_domain const&) {
+            return true;
+        }
+        return false;
+    };
+    std::uint64_t place = 0;
+    for (auto const& x : c) {
+        if (place >= opts.cases) {
+            break;
+        }
+        ++r.cases;
+        I const i = combinatorics::detail::image<I>(place);
+        if (!(c[i] == x)) return detail::broken(r, "the object of a rank given in an ordered ring is the one listed there", "the object listed at the place", place);
+        if (!(c.template rank<I>(x) == i)) return detail::broken(r, "the rank in an ordered ring is the place in the listing", "the object listed at the place", place);
+        ++place;
+    }
+    I const number = c.template cardinal<I>();
+    if (!refused(number) || !refused(I(-1))) return detail::broken(r, "the cardinal and −1 are no ranks of the class", "the number of objects listed", place);
+    I rank = number;
+    for (std::uint64_t back = 0; back < 8 && back < place; ++back) { // the last ranks: N − 1, N − 2, …
+        rank = static_cast<I>(rank - I(1));
+        ++r.cases;
+        auto const x = c[rank];
+        if (!c.contains(x)) return detail::broken(r, "the object of a rank is one of the class", "the rank, counted from the last one", back);
+        if (!(c.template rank<I>(x) == rank)) return detail::broken(r, "the rank of the object of a rank is this rank", "the rank, counted from the last one", back);
+    }
+    return r;
 }
 
 } // namespace lever::conformance

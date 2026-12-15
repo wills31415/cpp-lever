@@ -4953,3 +4953,50 @@ to the user question by question before anything was written.
 the place in the listing, the two forms of a number against each other in ℤ/2⁶⁴ℤ) on every small
 class and on large ones; constant evaluation.
 
+## S78 — The subset: a finite set of natural numbers; each operation of sets by an operator and by a name; its two classes (2026-12-15, decided by the user)
+
+**Why.** Second pull request of the first lot of classes (S77, item 6): the part of {0, …, n − 1}
+and its classes, `combinations` and `subsets`. The interface of the type was submitted to the user
+before it was written, as promised with its name (S77, item 7).
+
+**Decided with the user.**
+
+- **Each operation of sets has an operator and a name**: `s & t` and `intersection(s, t)`, `s | t`
+  and `union_of(s, t)`, `s - t` and `difference(s, t)`, `s ^ t` and `symmetric_difference(s, t)`. The
+  assistant had proposed the operators with `intersection` alone (the name that `sets` already
+  has); the user asked "why not both, operators and names": one name among four was lopsided. The
+  operators are for short formulas, the names for the code written on sets in general and for whoever
+  does not know the convention; Python's sets give both. Elsewhere in the library an operation has
+  one writing; the sets are the exception, the two conventions being both established.
+  `sets::interval` may get `&` by symmetry.
+- **The union is `union_of`**, `union` being a word of the language (set aside: `unite`, a verb
+  among nouns; `set_union`, which would call for `set_intersection`). The name is chosen for `sets`
+  too, the day it has unions.
+- **Inclusion is `s.subset_of(t)`**, as for the intervals: `<` is taken by the order of the type
+  (S77, item 4), so `s <= t` cannot be inclusion as in Python.
+
+**To review** (written from what precedes, not submitted one by one):
+
+- *An element written twice counts once*: `subset{3, 3, 17}` is `subset{3, 17}`, as in mathematical
+  notation — said to the user with the interface, who did not contest it.
+- *The interface*: `size()` (the number of elements), `is_empty()`, `contains(i)`, the elements
+  increasing (`begin`, `end`, `data`), `==`, `<=>`, `subset_of`, the four operations and their
+  compound assignments, `complement(s, n)` — which takes n, since the type does not know it —,
+  `select(s, v)`. A subset and a word are made from each other by the constructors that take a
+  contiguous sequence.
+- *A subset is a set for `sets`*: it passes `check_set_operations`, the conformance suite written
+  for the intervals — a type of another library, with nothing added to the suite.
+- *The storage*: the elements increasing, at the end of a room that a class may have made larger,
+  so that `subsets(n)` goes to the next subset — a counter in base 2 — without moving the elements
+  that stay.
+- *The ranks*: for a combination, the combinatorial number system, C(c₁, 1) + … + C(c_k, k); in 64
+  bits the binomial coefficients are computed exactly, each from the one before by a product and an
+  exact division, and their overflow is detected. For a subset, Σ 2ⁱ.
+- *`check_ranks_in<I>(c)`*, a third conformance suite: the ranks given in an ordered ring, which the
+  concept `ranked_class` cannot ask for every such ring and which `check_ranked_class` therefore
+  did not check. It was written after an error that it would have caught — the subset of a rank
+  given in ℤ came out with its elements decreasing —, found by the test of the listings, and it now
+  runs on every ranked class.
+- *The compile probe of the library* is 420.9 M instructions with the six classes, within its budget
+  of 460 M (91 %): the next notion will probably raise it.
+
