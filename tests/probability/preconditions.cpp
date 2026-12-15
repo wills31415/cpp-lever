@@ -75,6 +75,10 @@ int main() {
     laws::bernoulli<rational> const coin({.p = rational(1, 2)});
     bool const result = lever::measure_theory::total_mass(
                             proba::conditional(coin, lever::sets::interval<std::int64_t>(2 * one, 5))) == 1;
+#elif LEVER_TEST_CASE == 22
+    bool const result = laws::categorical<rational>({rational(1, 2), rational(one, 3)}).mean() > 0;
+#elif LEVER_TEST_CASE == 23
+    bool const result = laws::categorical<rational>({rational(3, 2), rational(-one, 2)}).mean() > 0;
 #else
 #    error "unknown LEVER_TEST_CASE"
 #endif

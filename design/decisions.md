@@ -5493,3 +5493,31 @@ categorical law). Set aside:
   given an interval it fully charges is itself.
 - The refusal of the moments; constant evaluation; two narrow contracts.
 - Two mutations of the search are each caught.
+
+## S87 — The categorical law (2026-12-15, decided by Claude, to review)
+
+**Why.** S86 gives a type of its own only to the laws that the literature names by their parameters;
+the categorical law is one, and the most elementary discrete law that was missing (a loaded die). Any
+other law of finite support is a construction: a mixture of Dirac masses.
+
+**What follows** (decided by Claude while working alone, every point to review):
+
+- *The points* are {0, …, k − 1}, the indices of the library (as in `combinatorics`). Laws on other
+  points are their images, or mixtures of Dirac masses.
+- *The parameters* are the probabilities themselves: `laws::categorical<rational>({p₀, …, pₖ₋₁})`, or a
+  contiguous sequence of them (`data()` and `size()`, as `lever::permutation` takes its images). Each
+  pᵢ ≥ 0 and Σ pᵢ = 1, as a narrow contract checked once. Weights are not normalized silently: a sum
+  other than 1 is an error of the caller, as in the definition.
+- *The support* is the smallest closed interval of probability 1 (law.hpp): from the first to the
+  last positive probability.
+- *The storage* is the distribution function, kept in a `lever::detail::buffer`: pmf, cdf and ccdf in
+  O(1), the quantile by bisection, the draw by inversion from 0.
+- *Over an exact field only, for now*, as S85: over `double`, a `static_assert` names the rule.
+
+**Checked**:
+- Its values; the binomial law as the categorical law of its masses — the same measure and the same
+  moments, and the same draws on the same words, since both invert F from 0.
+- Equal probabilities give the uniform law on {0, …, k − 1}; the support skips the categories of
+  probability 0 at the ends.
+- The conformance of a measure; exact probabilities of its variables; constant evaluation; two
+  narrow contracts.
