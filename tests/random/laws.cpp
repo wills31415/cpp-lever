@@ -150,7 +150,8 @@ int main() {
         }
     }
 
-    // Fisher and Yates: the n! sequences of choices give the n! permutations, each exactly once.
+    // Fisher and Yates, from the first element on: the n! sequences of choices (of bounds n, n − 1, …, 2,
+    // in this order) give the n! permutations, each exactly once.
     for (std::uint64_t n = 1; n <= 6; ++n) {
         std::uint64_t factorial = 1;
         for (std::uint64_t i = 2; i <= n; ++i) {

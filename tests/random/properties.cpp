@@ -137,6 +137,21 @@ int main() {
             (void)rnd::uniform_below(i, k);
         }
         LEVER_TEST_CHECK(h == k);
+        // The shuffle settles the first element first (S79): the element i is exchanged with the element
+        // i + uniform_below(n − i), so that the first k elements are those of k draws without replacement.
+        philox4x64 dealt(11), twin(11);
+        std::vector<int> cards{10, 11, 12, 13, 14, 15, 16}, expected = cards;
+        rnd::shuffle(cards, dealt);
+        for (std::uint64_t i = 0; i + 1 < expected.size(); ++i) {
+            std::uint64_t const j = i + rnd::uniform_below(expected.size() - i, twin);
+            int const held = expected[i];
+            expected[i] = expected[j];
+            expected[j] = held;
+        }
+        LEVER_TEST_CHECK(cards == expected && dealt == twin);
+        // The first card dealt is the one of the first draw, whatever the size of what follows.
+        philox4x64 first(11);
+        LEVER_TEST_CHECK(cards[0] == 10 + static_cast<int>(rnd::uniform_below(7, first)));
     }
     return LEVER_TEST_RESULT();
 }
