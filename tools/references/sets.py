@@ -6,8 +6,8 @@ independent of the library's (charter §2.2, rank 2).
     sets.py --check   regenerate in memory and compare with the committed file (exit 1 if they
                       differ); run by the CI's References job
 
-The library decides inclusion, equality, intersection and the convex hull by comparing the sides of
-two intervals. This script never compares sides: it defines each interval by its membership predicate
+The library decides inclusion, equality, intersection, the convex hull and the difference by comparing
+the sides of two intervals. This script never compares sides: it defines each interval by its membership predicate
 (the constructor's semantics: a value included, sets.open(value) excluded, ±infinity unbounded, a
 floating-point ±∞ as ±infinity, +∞ below or −∞ above giving the empty set), evaluates the predicates
 on witness points, and reads every answer from the witnesses. Between two consecutive bound values
@@ -17,6 +17,9 @@ decide everything:
 - the real line (double bounds): each bound value, the midpoint of two consecutive ones, and one point
   below and above all of them, as exact fractions;
 - ℤ (int bounds, the points being all integers, not only ints): each bound value v and v ± 1.
+
+The difference A ∖ B is the set of the witnesses in A and not in B: its number of pieces is the number
+of runs of consecutive witnesses in it, and its membership is read on the points of the family.
 
 The normal form is read from the smallest and the largest witness in the set (unbounded when it is the
 outermost witness; an excluded bound when it is a midpoint, or an integer that int cannot hold).
@@ -195,10 +198,14 @@ def generate_family(name: str, pool: list, discrete: bool, count: int, stream: i
         both = hull(member_a, member_b, wit)
         subset = all(member_b(w) for w in wit if member_a(w))
         superset = all(member_a(w) for w in wit if member_b(w))
-        mask = 0
+        mask, rest_mask = 0, 0
         for k, x in enumerate(points):
             if finite(x) and member_a(exact(x)):
                 mask |= 1 << k
+                if not member_b(exact(x)):
+                    rest_mask |= 1 << k
+        in_rest = [member_a(w) and not member_b(w) for w in sorted(wit)]
+        runs = sum(1 for i, inside in enumerate(in_rest) if inside and (i == 0 or not in_rest[i - 1]))
         rows.append("    {" + ", ".join([
             "{" + argument(a[0]) + "}", "{" + argument(a[1]) + "}",
             "{" + argument(b[0]) + "}", "{" + argument(b[1]) + "}",
@@ -209,6 +216,8 @@ def generate_family(name: str, pool: list, discrete: bool, count: int, stream: i
             "true" if subset else "false",
             "true" if subset and superset else "false",
             f"0x{mask:x}u",
+            str(runs),
+            f"0x{rest_mask:x}u",
         ]) + "},")
     point_rows = ["    " + literal(x) + "," for x in points]
     return rows, point_rows
@@ -224,8 +233,9 @@ def generate() -> str:
 //
 // A case: the arguments of two intervals A and B (kind 0 a value, 1 sets::open(value), 2 +infinity,
 // 3 −infinity), then the normal forms of A, B, A ∩ B and hull(A, B) (empty, then each side: kind 0
-// included, 1 excluded, 2 unbounded, and its value), A ⊆ B, A = B, and the membership in A of the
-// points of the family (bit k: point k). Doubles as bit patterns; ints as values.
+// included, 1 excluded, 2 unbounded, and its value), A ⊆ B, A = B, the membership in A of the points
+// of the family (bit k: point k), the number of pieces of A ∖ B and the membership in A ∖ B of the same
+// points. Doubles as bit patterns; ints as values.
 #pragma once
 
 #include <cstdint>
@@ -243,6 +253,8 @@ struct interval_case {
     normal<V> a, b, meet, hull;
     bool subset, equal;
     std::uint64_t membership;
+    int pieces;
+    std::uint64_t rest;
 };
 
 """

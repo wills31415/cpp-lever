@@ -5102,3 +5102,93 @@ question.
   433.9 M, within 460 M (94 %); `probability`, which includes the notions of `random` that it uses,
   is unchanged.
 
+## S80 — A measure is defined on a family of sets: the semiring of sets, the finite unions, the cartesian product as one notion (2026-12-15, decided by the user)
+
+**Why.** The transplant resumes with the constructions of measures. It is no mechanical one: the
+earlier measures were densities in double against reference measures; those of this repository
+(S20) are functions of sets with exact masses, given on the intervals of the line. S20 had listed
+what was left and why: the product measure and the tensor power "need cartesian products of sets:
+boxes"; the convolution is not computed from the masses of intervals; the weighted sum is done
+(`c * μ`, `μ + ν`). The product itself is a line — (μ ⊗ ν)(I × J) = μ(I) · ν(J), exactly —; the work
+is in the question before it.
+
+**Decided with the user**, question by question.
+
+1. **One notion: a measure is defined on a family of sets**, each measure saying the type of the
+   sets that it measures — the intervals of the line, the boxes of ℝⁿ, the rectangles of a
+   product, the parts of a finite set (set aside: one more notion for each space). "For its
+   closeness to mathematics": it is the statement of Carathéodory's extension, on which S20 rests,
+   and it will hold the law on a class of objects (S79), which a notion tied to the line could
+   not. The laws that exist stay what they are, measures whose sets are intervals. The `measure`
+   concept is revised in the next pull request.
+2. **The family is a semiring of sets, and the difference of two of its sets is a finite union**
+   (set aside: the least that `sets` had — membership, intersection, inclusion —, which would have
+   left each family to cut its sets by hand in the suite of the measures). The user hesitated
+   between the semiring alone and the ring of the finite unions; what decided: the "small list of
+   disjoint pieces" that a difference gives *is* a finite disjoint union, so that the semiring
+   alone would have invented a type to be replaced. So `sets::finite_union<S>` exists from now, in
+   its first form — what `difference` gives, its pieces, membership —, and its algebra (unions,
+   intersections, differences, equality; the measure of a finite union) comes in a pull request of
+   its own, right after the product measure. It will serve the events of `probability`
+   (`X < 0 || X > 1`), whose exact probability is announced and missing, and the suite of the
+   measures, which states μ(A ∪ B) + μ(A ∩ B) = μ(A) + μ(B) only when A and B meet. Known costs: the
+   type allocates; the finite unions of boxes have no normal form (their equality will be "A ∖ B and
+   B ∖ A are empty").
+3. **The cartesian product is one notion.** A first proposal — a general product with tuples as
+   points, and a power with arrays — had two types of points for A² and a product that was not
+   associative, listed as "costs"; the user asked for something more coherent. The fault was to
+   let the containers of the language define mathematical objects. Three rules instead, each an
+   identity of mathematics that the library makes true:
+
+   - *the power is a product*: `power<n>(A)` is the product of n sets A, equal to `product(A, …, A)`;
+   - *the product is associative*: a factor that is a product is spliced in —
+     `product(product(A, B), C)` is `product(A, B, C)` —, a product is one flat list of factors, and
+     the product of one set is that set;
+   - *the set does not choose the type of its points*: a point is whatever has n coordinates (the
+     coordinates themselves, a tuple, a pair, an array), as an interval takes any number that
+     compares with its bounds; the membership is the conjunction of those of the coordinates, a
+     `lever::tribool` when one may not be decided.
+
+   The type of a value drawn is chosen where a value is made, in `probability`. A product kept
+   whole as one coordinate (points ((x, y), z)) is not written any more; mathematics identifies
+   them too. No operator: `I * J` would read as a product of intervals in interval arithmetic.
+4. **The names**: `sets::product(A, B, …)`, `sets::power<n>(A)` ("power set" is the set of the
+   parts in English; it is `subsets` in `combinatorics`, so the risk is small; `cartesian_power`
+   was the other candidate), `sets::product_set<…>` for the type, `sets::finite_union<S>` (set
+   aside: `elementary_set`, the term of the theory, to be known beforehand; `disjoint_union`, which
+   is also the sum of two sets), the concept `sets::semiring_of_sets<S>`, and the operations as for
+   `combin::subset` (S78): `intersection`, `union_of`, `difference`, with `&`, `|`, `-` to come.
+
+**To review** (written from what precedes, not submitted one by one):
+
+- *A product holds a family of sets*, a `std::tuple` of sets of different types or a `std::array` of
+  n sets of one type (what `power` gives): two storages behind the one notion, which compare with
+  each other and hold the same points. The factors are read as those of a tuple (structured
+  bindings, `get<i>`). A power whose n is known at run time, or large, will be a third storage.
+- *The normal form of a product*: an empty factor empties it, and the empty product has all its
+  factors empty, so that `==` is the equality of sets.
+- *The difference of two products* is the disjoint union, over k, of the
+  (A₁ ∩ B₁) × … × (A_{k−1} ∩ B_{k−1}) × D × A_{k+1} × … × Aₙ for D a piece of A_k ∖ B_k: written once, for
+  factors of any semiring — the product of semirings is a semiring.
+- *A set has no type of points of its own*: membership takes what compares; a measure will say its
+  `value_type` where it needs one.
+- *A finite union has no equality yet*: it comes with its algebra. A set of the family is the union
+  of one piece, implicitly.
+- *The compile budget of `sets` is raised*, from 450 M to 1300 M instructions: its probe goes from
+  226 M to 659 M with `<tuple>`, `<array>` and `<utility>`, which the product needs to take the
+  points that the standard library writes (S20 had kept them out, when the budgets were by level).
+  The budget does not bend an interface; and the libraries that include the intervals alone do not
+  pay (`measure_theory`: 237 M to 241 M).
+- *A const aggregate whose member allocates* is refused by GCC 14 in constant evaluation ("modifying
+  a const object"), where Clang accepts it: a side of an interval of rationals built `const` in the
+  difference. Found by compiling with GCC before pushing; the side is no longer const.
+- *`difference` for `combin::subset`* gives a subset (S78): the parts of a finite set are a ring,
+  where a difference is one piece; they are not yet a `semiring_of_sets` in the sense of the
+  concept.
+
+**Checked**: the differences of 380 pairs of intervals against `tools/references/sets.py`, which
+reads the number of pieces and the membership from witnesses, never comparing sides; the suite
+`check_semiring_of_sets` on intervals of doubles, ints, integers and rationals, on a product in ℚ × ℤ
+and a power in ℝ³, and against a type whose difference is wrong; the suite of the operations on sets
+on the products; constant evaluation.
+

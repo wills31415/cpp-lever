@@ -117,7 +117,7 @@ This index is written from the libraries' declarations and from the title of eac
 | Library | Stratum | Alias | What it gives |
 |---|---|---|---|
 | [`logic`](logic/README.md) | M0, generic | — | truth that may not be decided |
-| [`sets`](sets/README.md) | M0, generic | — | intervals with honest membership |
+| [`sets`](sets/README.md) | M0, generic | — | intervals, their products, honest membership |
 
 ### Numbers
 

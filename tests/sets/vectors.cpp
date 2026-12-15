@@ -1,6 +1,6 @@
 // lever::sets::interval against the reference vectors of tools/references/sets.py (charter §2.2): the
-// normal forms of the constructor, of the intersection and of the convex hull, inclusion, equality and
-// membership, with double bounds (the real line) and int bounds (ℤ, up to the limits of int), at run
+// normal forms of the constructor, of the intersection and of the convex hull, inclusion, equality,
+// membership, and the difference (its number of pieces, its membership), with double bounds (the real line) and int bounds (ℤ, up to the limits of int), at run
 // time for every case and in constant evaluation for every fourth one.
 #include <lever/sets>
 
@@ -75,10 +75,12 @@ template <class T, class V, std::size_t n>
 constexpr bool case_holds(vectors::interval_case<V> const& c, V const (&points)[n]) {
     sets::interval<T> const first = build<T>(c.a_lower, c.a_upper);
     sets::interval<T> const second = build<T>(c.b_lower, c.b_upper);
-    bool members = true;
+    auto const rest = difference(first, second);
+    bool members = rest.end() - rest.begin() == c.pieces;
     for (std::size_t k = 0; k < n; ++k) {
         if (!std::is_constant_evaluated() || !nan_bits(points[k])) {
             members = members && first.contains(value_of(points[k])) == (((c.membership >> k) & 1u) != 0);
+            members = members && rest.contains(value_of(points[k])) == (((c.rest >> k) & 1u) != 0);
         }
     }
     return members && matches(first, c.a) && matches(second, c.b) && matches(intersection(first, second), c.meet) &&
