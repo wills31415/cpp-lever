@@ -11,8 +11,8 @@ using namespace lever::test::probability_statistics;
 int main() {
     lever::test::statistics::session s;
     constexpr std::uint64_t n_exact = (std::uint64_t{1} << 16) / 8;
-    laws::beta_binomial<rational> const exact_law({.trials = 10, .alpha = rational(3, 2), .beta = rational(2)});
-    s.goodness_of_fit("beta_binomial<rational>(10, 3/2, 2)", categories_of(exact_law, 0, 10), n_exact,
-                      discrete_experiment(exact_law, 0, 10));
+    laws::beta_binomial<rational> const exact_beta_binomial({.trials = 10, .alpha = rational(3, 2), .beta = rational(2)});
+    s.goodness_of_fit("beta_binomial<rational>(10, 3/2, 2)", categories_of(exact_beta_binomial, 0, 10), n_exact,
+                      discrete_experiment(exact_beta_binomial, 0, 10));
     return s.verdict();
 }
