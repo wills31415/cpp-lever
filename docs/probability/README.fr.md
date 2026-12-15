@@ -2,10 +2,11 @@
 
 > Traduction française de [`docs/probability/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/probability/README.md sha256:5190ef961f92 -->
+<!-- translation-of: docs/probability/README.md sha256:20700ef1576a -->
 
 Strate M5. En-tête `<lever/probability>`, cible CMake `lever::probability` (elle
-utilise `random`). Espace de noms `lever::probability` (alias `proba`). Exemple : [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp).
+utilise `random`). Espace de noms `lever::probability` (alias `proba`). Exemples : [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp),
+[`events.cpp`](../../examples/probability/events.cpp), [`exact.cpp`](../../examples/probability/exact.cpp).
 
 ## Lois — `lever::probability::laws`
 
@@ -81,7 +82,7 @@ auto const E = (B >= 3) && !(B > 5);                        // ∩, ∪, complé
 auto const F = lever::equal(B, 3);                          // l'événement {B = 3}
 auto const Y = lever::where(A, X, 0.0);                     // max(X, 0)
 auto const D = lever::cast<double>(B);                      // static_cast des valeurs
-double const p = proba::mean(A, g, 100000, lever::approximate);   // P(X > 0), par Monte-Carlo
+double const p = proba::probability(A, g, 100000, lever::approximate);   // P(X > 0), par Monte-Carlo
 ```
 
 - **Fonctions** : `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sin`, `cos`, `tan`, `atan` ;
@@ -95,15 +96,53 @@ double const p = proba::mean(A, g, 100000, lever::approximate);   // P(X > 0), p
   variable ou une constante ; `==` reste l'identité de deux variables (la même application, un
   `bool`), comme `==` de deux tableaux est leur égalité : `B == 3` est donc refusé.
 - **`where(A, X, Y)`**, X ou Y une constante ; **`lever::cast<T>(X)`**.
-- **`mean(X, g, n, lever::approximate)`** : l'estimation de Monte-Carlo sur les issues
-  `g.substream(0)` à `g.substream(n − 1)`, sommées exactement et arrondies une fois, puis divisées par
-  n : les mêmes bits dans tout ordre et sur tout nombre de fils (charte R1, R2). Pour un événement, elle
-  estime P(A). Son erreur est statistique, O(σ/√n). Contrat étroit : n > 0.
-- **Pas encore** : les probabilités exactes d'événements quand la loi les permet ; les tableaux de
-  variables et les tableaux aléatoires (refusés : ce sont des familles sur positions × Ω) ; les
-  fonctions spéciales sur les variables.
+- **Pas encore** : les tableaux de variables et les tableaux aléatoires (refusés : ce sont des
+  familles sur positions × Ω) ; les fonctions spéciales sur les variables.
+
+## Probabilité et espérance — `notions/probability/expectation.hpp`
+
+Quatre objets de `lever::probability`, nommés par des mots entiers : `probability`, `expectation`,
+`variance`, `covariance`. La notation du tableau noir tient en une ligne de votre code par objet,
+comme l'alias d'un espace de noms :
+
+```cpp
+constexpr auto const& P = proba::probability;
+constexpr auto const& E = proba::expectation;
+constexpr auto const& Var = proba::variance;
+constexpr auto const& Cov = proba::covariance;
+
+proba::variable const X(omega, laws::binomial<lever::rational>({.trials = 10, .p = lever::rational(1, 3)}));
+proba::variable const Y(omega, laws::geometric<lever::rational>({.p = lever::rational(1, 2)}));
+P(X > 2 && Y <= 1);                          // exacte : P(X > 2) · P(Y ≤ 1), un rationnel
+P(lever::equal(X, 0) || !(3 > Y));           // des constantes de part et d'autre
+E(X);  Var(X);  Cov(X, Y);  Cov(X, X);       // 10/3, 20/9, 0, 20/9
+P(X > 2, g, 100000, lever::approximate);     // estimée par Monte-Carlo
+E(X * Y, g, 100000, lever::approximate);
+```
+
+La bibliothèque ne définit pas elle-même `P` ni `E` : `P` est le type des nombres des lois (leur
+paramètre de modèle), et les modèles nomment couramment leurs paramètres `P` et `E`.
+
+- **`probability(A)`, exacte**, quand A compare des variables de lois exactes (sur un corps comme
+  `lever::rational`) à des constantes — `X < c`, `c <= X`, `lever::equal(X, c)`… —, jointes par `&&`,
+  `||` et `!`. Les variables d'un espace sont indépendantes : la droite de chacune est coupée à ses
+  constantes en points et en intervalles ouverts, sur lesquels chaque comparaison garde sa valeur de
+  vérité, et P(A) somme les produits des masses des morceaux où A est vrai ; elle s'arrête dès que les
+  morceaux choisis décident A, et saute les morceaux de masse 0. Au plus Π (2kⱼ + 1) produits, kⱼ le
+  nombre de constantes distinctes de la j-ième variable. Tout autre événement (une loi sur `double`,
+  `X < Y`, `X + Y > 2`) est refusé à la compilation, la surcharge supprimée nommant la règle, et
+  s'estime.
+- **`expectation(X)`, `variance(X)`** d'une variable : la moyenne et la variance de sa loi, telles que
+  la loi les donne (exactes sur un corps exact, la référence sur `double`). **`covariance(X, Y)`** :
+  Var(X) quand X et Y sont une même variable, 0 sinon. Les moments d'une expression (E[X · Y],
+  Var(X + Y)) viendront avec la loi d'une expression.
+- **`probability(A, g, n, lever::approximate)`, `expectation(X, g, n, lever::approximate)`** :
+  l'estimation de Monte-Carlo sur les issues `g.substream(0)` à `g.substream(n − 1)`, sommées
+  exactement et arrondies une fois, puis divisées par n : les mêmes bits dans tout ordre et sur tout
+  nombre de fils (charte R1, R2). Son erreur est statistique, O(σ/√n). Contrat étroit : n > 0.
 
 ## Conception
 
 [`design/decisions.md`](../../design/decisions.md) : S23 (lois et variables), S24 (la famille gamma),
-S27 et S31 (`lever::approximate`), S48 (les opérations des tableaux sur les variables).
+S27 et S31 (`lever::approximate`), S48 (les opérations des tableaux sur les variables), S84 (probabilité
+et espérance).

@@ -10,7 +10,7 @@
 //     auto const E = lever::equal(N, 3);                        // the event {ω : N(ω) = 3}
 //     auto const Y = lever::where(A, X, 0.0);                   // max(X, 0)
 //     auto const N = lever::cast<double>(B);                    // a variable of integers, as doubles
-//     double const p = proba::mean(A, g, 100000, lever::approximate);   // P(X > 0), estimated
+//     double const p = proba::probability(A, g, 100000, lever::approximate);   // P(X > 0), estimated
 //
 // The elementary functions (<lever/elementary_functions>: exp, exp2, expm1, log, log2, log10, log1p, sin,
 // cos, tan, atan; atan2 and pow of two variables, or of a variable and a constant) apply to variables

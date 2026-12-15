@@ -50,6 +50,16 @@ int main() {
     bool const result = laws::student_t({.degrees_of_freedom = 0.0 * one}).mode() > 0;
 #elif LEVER_TEST_CASE == 14
     bool const result = laws::fisher_f({.d1 = 0x1p-1074 * one, .d2 = 1}).mode() > 0;
+#elif LEVER_TEST_CASE == 15
+    proba::space omega;
+    proba::variable const X(omega, laws::bernoulli({.p = 0.5}));
+    bool const result = proba::probability(X > 0, g, static_cast<std::uint64_t>(one - 1), lever::approximate) > 0;
+#elif LEVER_TEST_CASE == 16
+    proba::space first;
+    proba::space second;
+    proba::variable const X(first, laws::bernoulli<rational>({.p = rational(1, 2)}));
+    proba::variable const Y(second, laws::bernoulli<rational>({.p = rational(1, 2)}));
+    bool const result = proba::covariance(X, Y) == 0;
 #else
 #    error "unknown LEVER_TEST_CASE"
 #endif

@@ -5332,3 +5332,68 @@ intervals, Bernoulli ∗ Bernoulli ∗ Bernoulli = binomial(3, p), geometric ∗
 the conformance suite on convolutions, their multiples, sums and restrictions; the shift on the line;
 the refusal of an infinite measure; constant evaluation.
 
+
+## S84 — The probability of an event, exact; probability, expectation, variance and covariance named by whole words (2026-12-15, decided by the user)
+
+**Why.** First step of the probability that follows the constructions of measures, in the user's
+order: (b) the exact probability of events, then (a) the remaining laws by family, then (c) the laws
+outside the line. Events existed (S48: `X > 2`, `lever::equal(X, 3)`, joined by `&&`, `||`, `!`), and
+their probability was only estimated, by `proba::mean(A, g, n, lever::approximate)`.
+
+**Decided with the user**, in two questions.
+
+- *E1, which events have an exact probability*: **(b) several independent variables, each compared
+  with constants, the comparisons joined freely**. Then P(A) = (L_X ⊗ L_Y ⊗ …)(S), S a finite union
+  of rectangles. Set aside: (a) a single variable, P(A) = L(S) for S a finite union of intervals —
+  barely cheaper, and (b) covers every event written with constants; (c) the comparisons between
+  variables and the expressions (X < Y, X + Y > 3), which need the law of an expression (a
+  convolution, an image): a step of its own.
+- *E2, the names*: **(B) whole words in the library, the notation in the user's code**:
+  `proba::probability(A)`, `proba::expectation(X)`, `proba::variance(X)`, `proba::covariance(X, Y)`,
+  four function objects, so that `constexpr auto const& P = proba::probability;` gives the notation of
+  the blackboard in one line, `P(X > 2 && Y <= 1)`. The rule of the aliases of namespaces (defined by
+  the user, never by the library), applied to functions. Set aside: (A) `proba::P`, `proba::E`,
+  `proba::Var`, `proba::Cov` in the library — `P` is the template parameter of the real type of every
+  law (80 occurrences in 21 headers), where the object would be hidden and `P(1)` would mean two
+  things, as in the user's templates; the library has no upper-case name; (C) both, synonyms, with
+  the faults of (A). Asked first between `proba::probability` and `proba::P`, the user found both
+  good and asked for the best solution, the notations of expectation, variance and covariance
+  included.
+
+**What follows** (written from it, to review):
+
+- *One name per quantity, exact or estimated* (S27): `probability(A)` is exact, untagged;
+  `probability(A, g, n, lever::approximate)` estimates it by Monte Carlo for any event;
+  `expectation(X, g, n, lever::approximate)` is what `proba::mean` was — a breaking change. The members
+  `L.mean()` and `L.variance()` of a law stay: the mean of a law, the expectation of a variable.
+- *The algorithm*: the line of each variable is cut at its distinct constants t₀ < … < tₖ₋₁ into
+  2k + 1 pieces, the points and the open intervals between them, numbered in the order of the line, so
+  that X r tₘ holds on the piece c exactly when c r 2m + 1 — the comparisons become comparisons of
+  piece numbers, for a line of ℤ or of ℝ alike, with no representative point (none at the ends of a
+  machine integer). The masses of the pieces are the law's masses of intervals, L(I). P(A) sums, over
+  the pieces of the variables taken one after the other, the products of the masses where A holds,
+  stopping as soon as the pieces chosen decide A — Kleene's three truth values, false, true, unknown —
+  and skipping the pieces of mass 0. A variable that occurs in several comparisons is one coordinate;
+  c r X is read X r' c. Cost: at most Π (2kⱼ + 1) products.
+- *What is exact*: the comparisons of a `variable<L>` of an exact law (`exact_law<L>`) with a constant,
+  the laws sharing their real type; a trait reads the type of the event. Any other event — a law over
+  `double`, X < Y, X + 1 > 2, a mixture of fields — is refused by a deleted overload whose template
+  parameter names the rule (`an_exact_probability_needs_variables_of_exact_laws_compared_with_constants`).
+  Today the laws on ℝ over an exact field have no variable (no exact draw, S23): the algorithm takes
+  them when they do.
+- *The moments* of a variable are those of its law, as the law gives them; `covariance(X, Y)` is
+  Var(X) when X and Y are one variable (one space, one identity), 0 otherwise — the variables of a
+  space are independent. The moments of an expression come with the law of an expression.
+- *The objects* live in `lever::probability`, beside the namespace of the same name: a name followed
+  by `::` is looked up among namespaces and types only, so `probability::detail` still names the
+  namespace inside the library. `lever::probability::probability` reads badly in full; with the alias,
+  `proba::probability`, it reads as intended.
+
+**Checked**: 80 events of five shapes against `tools/references/events.py`, which sums point by point
+over the supports with `Fraction` (Y geometric: the points beyond the largest constant gathered into
+one, of mass (1 − q)^(M + 1)), with p, r ∈ {0, 1} (pieces of mass 0) and constants outside the
+supports; P(X ≤ k) = F(k), P(X = k) = f(k), P(k < X) = 1 − F(k) on and off the support; Ω and ∅; on 49
+pairs of events of three variables, P(Aᶜ) = 1 − P(A), inclusion and exclusion,
+P(A ∩ C) + P(A ∩ Cᶜ) = P(A), and independence; the moments; constant evaluation; the Monte Carlo
+estimates within five standard errors; the refusals. Five mutations — of the mirrored comparisons,
+of a comparison of pieces, of the masses, of the sum over the pieces — are each caught.

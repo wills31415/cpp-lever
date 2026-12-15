@@ -1,7 +1,8 @@
 # `probability` — laws and random variables
 
 Stratum M5. Header `<lever/probability>`, CMake target `lever::probability` (it uses
-`random`). Namespace `lever::probability` (alias `proba`). Example: [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp).
+`random`). Namespace `lever::probability` (alias `proba`). Examples: [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp),
+[`events.cpp`](../../examples/probability/events.cpp), [`exact.cpp`](../../examples/probability/exact.cpp).
 
 ## Laws — `lever::probability::laws`
 
@@ -75,7 +76,7 @@ auto const E = (B >= 3) && !(B > 5);                        // ∩, ∪, complem
 auto const F = lever::equal(B, 3);                          // the event {B = 3}
 auto const Y = lever::where(A, X, 0.0);                     // max(X, 0)
 auto const D = lever::cast<double>(B);                      // static_cast of the values
-double const p = proba::mean(A, g, 100000, lever::approximate);   // P(X > 0), by Monte Carlo
+double const p = proba::probability(A, g, 100000, lever::approximate);   // P(X > 0), by Monte Carlo
 ```
 
 - **Functions**: `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sin`, `cos`, `tan`, `atan`;
@@ -88,14 +89,52 @@ double const p = proba::mean(A, g, 100000, lever::approximate);   // P(X > 0), b
   `==` stays the identity of two variables (the same map, a `bool`), as `==` of two arrays is their
   equality, so `B == 3` is refused.
 - **`where(A, X, Y)`**, X or Y a constant; **`lever::cast<T>(X)`**.
-- **`mean(X, g, n, lever::approximate)`**: the Monte Carlo estimate over the outcomes
-  `g.substream(0)` to `g.substream(n − 1)`, summed exactly and rounded once, then divided by n: the
-  same bits in any order and on any number of threads (charter R1, R2). For an event, it estimates
-  P(A). Its error is statistical, O(σ/√n). Narrow contract: n > 0.
-- **Not yet**: exact probabilities of events when the law allows them; arrays of variables and random
-  arrays (refused: they are families on positions × Ω); the special functions on variables.
+- **Not yet**: arrays of variables and random arrays (refused: they are families on positions × Ω);
+  the special functions on variables.
+
+## Probability and expectation — `notions/probability/expectation.hpp`
+
+Four objects of `lever::probability`, named by whole words: `probability`, `expectation`,
+`variance`, `covariance`. The notation of the blackboard is one line of your code per object, as the
+alias of a namespace is:
+
+```cpp
+constexpr auto const& P = proba::probability;
+constexpr auto const& E = proba::expectation;
+constexpr auto const& Var = proba::variance;
+constexpr auto const& Cov = proba::covariance;
+
+proba::variable const X(omega, laws::binomial<lever::rational>({.trials = 10, .p = lever::rational(1, 3)}));
+proba::variable const Y(omega, laws::geometric<lever::rational>({.p = lever::rational(1, 2)}));
+P(X > 2 && Y <= 1);                          // exact: P(X > 2) · P(Y ≤ 1), a rational
+P(lever::equal(X, 0) || !(3 > Y));           // constants on either side
+E(X);  Var(X);  Cov(X, Y);  Cov(X, X);       // 10/3, 20/9, 0, 20/9
+P(X > 2, g, 100000, lever::approximate);     // estimated by Monte Carlo
+E(X * Y, g, 100000, lever::approximate);
+```
+
+The library does not define `P` or `E` itself: `P` is the number type of the laws (their template
+parameter), and templates commonly name their parameters `P` and `E`.
+
+- **`probability(A)`, exact**, when A compares variables of exact laws (over a field such as
+  `lever::rational`) with constants — `X < c`, `c <= X`, `lever::equal(X, c)`… — joined by `&&`,
+  `||` and `!`. The variables of a space are independent: the line of each is cut at its constants
+  into points and open intervals, on which every comparison keeps its truth value, and P(A) sums the
+  products of the masses of the pieces where A holds; it stops as soon as the pieces chosen decide A,
+  and skips the pieces of mass 0. At most Π (2kⱼ + 1) products, kⱼ the number of distinct constants of
+  the j-th variable. Any other event (a law over `double`, `X < Y`, `X + Y > 2`) is refused at compile
+  time, the deleted overload naming the rule, and is estimated.
+- **`expectation(X)`, `variance(X)`** of a variable: the mean and the variance of its law, as the law
+  gives them (exact over an exact field, the reference over `double`). **`covariance(X, Y)`**: Var(X)
+  when X and Y are one variable, 0 otherwise. The moments of an expression (E[X · Y], Var(X + Y)) come
+  with the law of an expression.
+- **`probability(A, g, n, lever::approximate)`, `expectation(X, g, n, lever::approximate)`**: the
+  Monte Carlo estimate over the outcomes `g.substream(0)` to `g.substream(n − 1)`, summed exactly and
+  rounded once, then divided by n: the same bits in any order and on any number of threads (charter
+  R1, R2). Its error is statistical, O(σ/√n). Narrow contract: n > 0.
 
 ## Design
 
 [`design/decisions.md`](../../design/decisions.md): S23 (laws and variables), S24 (the gamma family),
-S27 and S31 (`lever::approximate`), S48 (the operations of arrays on variables).
+S27 and S31 (`lever::approximate`), S48 (the operations of arrays on variables), S84 (probability and
+expectation).
