@@ -2,4 +2,3 @@
 # rule 11; design/decisions.md S67): one per line, `<library>: <reason>`. Every other library marked
 # GENERIC has its test tests/<library>/foreign.cpp. An entry that is no longer true is refused.
 logic: no type parameter — the verdicts tribool and undecidable are concrete, and a theory only by their stratum
-combinatorics: only the permutation yet, which has no type parameter — to remove with the counting functions, generic over the ring of their result (design/decisions.md S75)

@@ -4790,3 +4790,65 @@ that the library lacked entirely.
 Until the counting functions come, the library has no type parameter to try with a type of the
 user: it is listed, with that reason, among the exceptions of S67.
 
+## S76 — The numbers that count: in the ring of the user, by their names of numbers; the alias `combin` (2026-12-15, decided by the user; the signatures to review)
+
+**Why.** Second part of `combinatorics` (S75): the numbers of objects of the classical families.
+Their design was submitted to the user question by question before anything was written.
+
+**Decided with the user.**
+
+1. **A number of objects is given in the ring R that the user chooses** (S75), and it is the image
+   of the natural number by the one morphism of rings ℤ → R. Hence the algorithms: nothing is
+   divided in R, where the quotient of the classical formula may not exist —
+   `binomial<modular<7>>(7, 7)` is 1 although 7! = 0 there. The divisions are done beforehand, on
+   the factors, in machine arithmetic (for a binomial coefficient, m! is taken out of the m
+   factors prime by prime, by Legendre's formula), and R only multiplies and adds. A prototype with
+   `integer` and `modular` was measured before the list was proposed: C(100 000, 50 000) in ℤ in
+   5 ms, C(10⁷, 5 · 10⁶) in 𝔽ₚ in 0.4 s.
+2. **Each number bears its name of number** — `factorial`, `falling_factorial`, `binomial`,
+   `subfactorial`, `stirling_second`, `bell`, `catalan` — and not the name of what it counts
+   (`arrangements`, `combinations`, `derangements`). A number counts several families (the Catalan
+   numbers: Dyck paths, binary trees, triangulations), and the names of objects are needed by the
+   classes of objects to come, where they are exact: `combinations(10, 3)` will be the set of the
+   120 parts, and `cardinal<R>(combinations(10, 3))` its number. Known limit: who looks for
+   “arrangements” finds `falling_factorial`; the page gives the correspondence.
+3. **The functions are in `lever::combinatorics`** (S72: a catalogue; and `binomial`, `multinomial`
+   also name laws of `probability`), **alias `combin`** (S73): the abbreviation of the field in the
+   titles of its journals (*J. Combin. Theory*, *Electron. J. Combin.*), the one of the earlier
+   repository (its decision 23), of the same make as `proba`. `combinat` (Sage, Maple, R) was the
+   other candidate; `comb` is the binomial coefficient itself in Python. To review with the
+   classes, which will use it most. `lever::permutation` stays in `lever::` (S75).
+4. **The first list is ten numbers**: `factorial`, `falling_factorial`, `rising_factorial`,
+   `binomial`, `multinomial`, `subfactorial`, `catalan`, `stirling_first`, `stirling_second`, `bell`
+   — those that leave no question of design open, and that the statistics of a permutation and the
+   cardinals of the classes need. A second circle (double factorial, Eulerian, Lah, Narayana,
+   Motzkin numbers, Euler's zigzag numbers, Fibonacci…) comes after, submitted apart: `euler` names
+   three things, Fibonacci may belong to number theory, the Bernoulli numbers count nothing.
+   **The numbers with no name of their own** (the partitions of an integer, the multisets, the
+   involutions) are not in the catalogue: each will be the cardinal of its class.
+   **`stirling_first` is unsigned**: every function here counts; the signed number is a coefficient
+   of a polynomial.
+
+**To review** (signatures, written from what precedes and not submitted one by one):
+
+- *The arguments are `std::uint64_t`*: an argument is a size, the result is what grows. A negative
+  literal converts silently (`binomial<R>(-1, 2)` is C(2⁶⁴ − 1, 2)), as for every unsigned
+  parameter of the language; the other way, a signed parameter with a narrow contract, was not
+  taken, so that every contract stays wide.
+- *Every contract is wide*: a family with no object has 0 of them (`binomial<R>(3, 5)`), an empty
+  case is 1. The one refusal is a sum of the parts of `multinomial` that leaves 64 bits
+  (`lever::outside_domain`); a result too large for the memory is the allocation's failure.
+- *R is `lever::ring`*, with no default: a machine integer is no ring (S2) and `factorial<int>(5)`
+  does not compile; `double` waits for the rule of the approximate numbers (S44).
+- *An integer is given to R as `R(int)`*, by digits of 30 bits — as the coefficients of a
+  polynomial and the factors of a unit already are — although the protocol of a ring only names
+  `R(0)` and `R(1)`. Stating in the protocol that `R(n)` is the image of n, for every `int`, is to
+  decide with the user.
+- *The order of a permutation*, announced with the counting in S75, waits for the cycle type (it
+  is the least common multiple of the lengths of the cycles), with the classes.
+
+**Checked** against SymPy and Python's `int` (`tools/references/counting.py`: 616 values, every
+small argument and arguments at the ends of 64 bits), in ℤ, ℚ, 𝔽₇, 𝔽ₚ, ℤ/12ℤ and ℤ/2³²ℤ; by the
+identities that tie the functions together; and in three rings of a user (S67), which replaces the
+exception that S75 had listed.
+
