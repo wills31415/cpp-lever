@@ -2,19 +2,20 @@
 
 > Traduction française de [`docs/combinatorics/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/combinatorics/README.md sha256:bd2d8c2f5ac5 -->
+<!-- translation-of: docs/combinatorics/README.md sha256:7f6e34d2b320 -->
 
 Strate M3, générique. En-tête `<lever/combinatorics>`, cible CMake `lever::combinatorics`.
 Ses noms sont dans `lever::combinatorics`, alias `combin` (`namespace combin = lever::combinatorics;`),
 sauf `lever::permutation`, dans `lever::`. Exemples :
 [`examples/combinatorics/permutations.cpp`](../../examples/combinatorics/permutations.cpp),
 [`examples/combinatorics/counting.cpp`](../../examples/combinatorics/counting.cpp),
-[`examples/combinatorics/classes.cpp`](../../examples/combinatorics/classes.cpp).
+[`examples/combinatorics/classes.cpp`](../../examples/combinatorics/classes.cpp),
+[`examples/combinatorics/subsets.cpp`](../../examples/combinatorics/subsets.cpp).
 
-Trois choses : les objets (une permutation, un mot), les nombres qui comptent les familles
-classiques, et les classes d'objets — les permutations, les dérangements, les mots, les arrangements
-— avec leur cardinal, leurs objets dans l'ordre, le rang d'un objet et l'objet d'un rang. Les parties
-(combinaisons, sous-ensembles) et les partitions viennent ensuite.
+Trois choses : les objets (une permutation, un mot, une partie), les nombres qui comptent les
+familles classiques, et les classes d'objets — les permutations, les dérangements, les mots, les
+arrangements, les combinaisons, les parties — avec leur cardinal, leurs objets dans l'ordre, le rang
+d'un objet et l'objet d'un rang. Les partitions viennent ensuite.
 
 ## `lever::permutation` — `notions/combinatorics/permutation.hpp`
 
@@ -97,7 +98,48 @@ for (runner const& r : select(podium, runners)) …     // runners[7], runners[2
 - **Un mot et une permutation se lisent l'un l'autre** : `lever::permutation(w)` est la permutation
   dont les images sont les lettres (vérifiée), `combin::word(s)` le mot des images.
 
-## Les classes d'objets — `notions/combinatorics/classes.hpp`, `words.hpp`, `permutations.hpp`
+## `lever::combinatorics::subset` — `notions/combinatorics/subset.hpp`
+
+Un ensemble fini d'entiers naturels, comme {3, 17, 22}. C'est l'objet des combinaisons (les parties à
+k éléments) et de la classe de toutes les parties de {0, …, n − 1}. Régulier ; `constexpr`.
+
+```cpp
+combin::subset const hand{17, 3, 22};                 // {3, 17, 22} : l'ordre d'écriture ne compte pas
+hand.size() == 3 && hand.contains(17);
+for (std::size_t i : hand) …                          // 3, 17, 22 : dans l'ordre croissant
+hand | combin::subset{3, 4};                          // la réunion {3, 4, 17, 22} ; aussi union_of(s, t)
+hand.subset_of(combin::subset{3, 17, 22, 40});        // l'inclusion
+complement(combin::subset{0, 2}, 4);                  // {1, 3}
+for (card const& c : select(hand, deck)) …            // deck[3], deck[17], deck[22]
+```
+
+| Opération | Contrat | Coût, pour k éléments |
+|---|---|---|
+| `subset{…}`, `subset(elements)` (explicite : tout ce qui offre `data()` et `size()`), `subset()` (∅) | large : les éléments dans un ordre quelconque, un élément écrit deux fois compte une fois | O(k log k) |
+| `s.size()` (le nombre d'éléments), `s.is_empty()`, `for (std::size_t element : s)` (croissant), `s.data()` | large | O(1) |
+| `s.contains(i)` | large | O(log k) |
+| `s == t`, `s < t` (`<=>`) | large ; l'ordre de l'écriture binaire | O(k) |
+| `s.subset_of(t)` | large | O(k) |
+| `s & t`, `s \| t`, `s - t`, `s ^ t` et `&=`, `\|=`, `-=`, `^=` ; `intersection(s, t)`, `union_of(s, t)`, `difference(s, t)`, `symmetric_difference(s, t)` | large | O(k) |
+| `complement(s, n)` : {0, …, n − 1} ∖ s | large | O(n) |
+| `select(s, v)` : une vue des éléments de v aux indices de s, dans l'ordre croissant | les éléments sont des indices de v : sinon `lever::outside_domain` | O(k), puis O(1) par élément |
+
+- **Une partie ne porte aucune contrainte et ne connaît pas n** : c'est une partie finie de ℕ, et
+  c'est la classe qui dit quelles parties sont les siennes. C'est pourquoi le complémentaire prend n.
+- **L'ordre est celui de l'écriture binaire**, le nombre Σ 2ⁱ sur les éléments (l'ordre
+  colexicographique) : on compare d'abord les plus grands éléments — ∅ < {0} < {1} < {0, 1} < {2} < …,
+  et {5} < {3, 5}. C'est l'ordre dans lequel les classes énumèrent. **`<` n'est donc pas
+  l'inclusion**, qui s'écrit `s.subset_of(t)`.
+- **Chaque opération ensembliste a un opérateur et un nom** : les opérateurs pour les formules
+  brèves, les noms pour qui ne connaît pas la convention et pour le code écrit sur des ensembles en
+  général (`union` étant un mot du langage, la réunion s'écrit `union_of`).
+- **Une partie est un ensemble pour `sets`** : avec `contains`, `subset_of`, `is_empty` et
+  `intersection`, elle passe la suite de conformité des opérations sur les ensembles, écrite pour
+  les intervalles.
+- **Une partie et un mot se lisent l'un l'autre** : `combin::subset(w)` est l'ensemble des lettres
+  d'un mot, `combin::word(s)` le mot croissant des éléments.
+
+## Les classes d'objets — `notions/combinatorics/classes.hpp`, `words.hpp`, `permutations.hpp`, `subsets.hpp`
 
 Une classe est une valeur qui désigne un ensemble fini d'objets d'un même type. On lui demande
 combien ils sont, si un objet en fait partie, tous dans l'ordre — et, pour une classe rangée, le rang
@@ -121,6 +163,8 @@ podiums[527];                                         // le mot (7, 2, 9)
 | `combin::derangements(n)` | celles qui n'ont pas de point fixe | `subfactorial(n)` | non | n = 3 : 120 201 |
 | `combin::words(n, k)` | les mots de longueur k sur {0, …, n − 1} : les applications de k éléments dans n, les k-listes | nᵏ | oui | n = 2, k = 3 : 000 001 010 011 100 101 110 111 |
 | `combin::arrangements(n, k)` | ceux de k lettres différentes : les injections, les choix ordonnés de k parmi n | `falling_factorial(n, k)` | oui | n = 3, k = 2 : (0,1) (0,2) (1,0) (1,2) (2,0) (2,1) |
+| `combin::combinations(n, k)` | les parties à k éléments de {0, …, n − 1} (`combin::subset`) | `binomial(n, k)` | oui | n = 4, k = 2 : {0,1} {0,2} {1,2} {0,3} {1,3} {2,3} |
+| `combin::subsets(n)` | toutes les parties de {0, …, n − 1} | 2ⁿ | oui | n = 3 : ∅ {0} {1} {0,1} {2} {0,2} {1,2} {0,1,2} |
 
 | Opération | De | Résultat |
 |---|---|---|
@@ -138,7 +182,7 @@ podiums[527];                                         // le mot (7, 2, 9)
   `derangements` est énumérée, non rangée.
 - **L'ordre appartient au type des objets, pas à la classe** : les classes énumèrent leurs objets
   dans l'ordre de leur type (`x < y` : celui du dictionnaire pour les mots et pour les permutations,
-  par leurs images). Toutes les classes d'un même type s'accordent donc — les dérangements viennent
+  par leurs images ; celui de l'écriture binaire pour les parties). Toutes les classes d'un même type s'accordent donc — les dérangements viennent
   dans l'ordre des permutations, dont ils sont une partie — et le rang de x dans c est le nombre
   d'objets de c inférieurs à x.
 - **Deux formes pour un nombre d'objets et pour un rang.** La forme machine (`c.size()`,
@@ -150,8 +194,13 @@ podiums[527];                                         // le mot (7, 2, 9)
 - **Les classes travaillent sur {0, …, n − 1}**, comme `lever::permutation` : ce qu'elles rendent est
   fait d'indices, que l'on applique à sa propre suite par `select` ou `permute`. Les indices
   commencent à 0.
+- **Le rang d'une combinaison ne dépend pas de n** : {c₁ < … < c_k} a le rang
+  C(c₁, 1) + C(c₂, 2) + … + C(c_k, k) (le système de numération combinatoire), de sorte que les
+  combinaisons parmi n sont les premières parmi n + 1. Le prix : ce n'est pas l'ordre du dictionnaire
+  sur l'écriture croissante, {0,1} {0,2} {0,3} {1,2} …, que suivent d'autres bibliothèques
+  (`itertools.combinations` de Python).
 - **Une énumération se parcourt une fois** : `c.begin()` est un itérateur d'entrée, qui porte l'objet
-  qu'il montre et passe au suivant sur place (O(1) en moyenne pour les quatre classes : voir
+  qu'il montre et passe au suivant sur place (O(1) en moyenne pour les six classes : voir
   l'en-tête de chaque fichier pour chaque coût). Les classes sont des intervalles (*ranges*) de la
   bibliothèque standard.
 - **`derangements` passe d'un dérangement au suivant directement.** Sauter les permutations qui ont
@@ -160,10 +209,11 @@ podiums[527];                                         // le mot (7, 2, 9)
 - **Conformité** : `lever::conformance::check_combinatorial_class(c)` et `check_ranked_class(c)`
   (`notions/combinatorics/conformance.hpp`) parcourent une classe et comparent ce qu'elle dit de ses
   objets à ce que montre l'énumération — l'appartenance, l'ordre, le nombre d'objets, le rang comme
-  place dans l'énumération, les deux formes d'un nombre l'une contre l'autre.
-- **Pas encore** : les parties de {0, …, n − 1} (`combinations`, `subsets`), qui viennent ensuite
-  avec leur type ; les involutions, les multiensembles, les compositions, les chemins de Dyck, les
-  partitions d'un ensemble et d'un entier ; les tirages uniformes dans une classe (dans `random`).
+  place dans l'énumération, les deux formes d'un nombre l'une contre l'autre ;
+  `check_ranks_in<I>(c)` fait de même pour les rangs donnés dans un anneau ordonné I.
+- **Pas encore** : les involutions, les multiensembles, les compositions, les chemins de Dyck, les
+  partitions d'un ensemble et d'un entier, chacune avec son type là où il en faut un ; les tirages
+  uniformes dans une classe (dans `random`).
 
 ## Les nombres qui comptent — `notions/combinatorics/counting.hpp`
 
@@ -225,4 +275,5 @@ combin::subfactorial<lever::rational>(10) / combin::factorial<lever::rational>(1
 
 [`design/decisions.md`](../../design/decisions.md) : S75 (`combinatorics`, la permutation), S76 (les
 nombres qui comptent : leur anneau, leurs noms, l'alias), S77 (les classes d'objets : le protocole,
-les types, l'ordre, les deux formes d'un rang).
+les types, l'ordre, les deux formes d'un rang), S78 (la partie : ses opérations, leurs opérateurs et
+leurs noms).

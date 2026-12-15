@@ -5,12 +5,13 @@ Its names are in `lever::combinatorics`, alias `combin` (`namespace combin = lev
 except `lever::permutation`, in `lever::`. Examples:
 [`examples/combinatorics/permutations.cpp`](../../examples/combinatorics/permutations.cpp),
 [`examples/combinatorics/counting.cpp`](../../examples/combinatorics/counting.cpp),
-[`examples/combinatorics/classes.cpp`](../../examples/combinatorics/classes.cpp).
+[`examples/combinatorics/classes.cpp`](../../examples/combinatorics/classes.cpp),
+[`examples/combinatorics/subsets.cpp`](../../examples/combinatorics/subsets.cpp).
 
-Three things: the objects (a permutation, a word), the numbers that count the classical families,
-and the classes of objects — the permutations, the derangements, the words, the arrangements — with
-their cardinal, their objects in order, the rank of an object and the object of a rank. The parts
-(combinations, subsets) and the partitions come next.
+Three things: the objects (a permutation, a word, a subset), the numbers that count the classical
+families, and the classes of objects — the permutations, the derangements, the words, the
+arrangements, the combinations, the subsets — with their cardinal, their objects in order, the rank
+of an object and the object of a rank. The partitions come next.
 
 ## `lever::permutation` — `notions/combinatorics/permutation.hpp`
 
@@ -91,7 +92,47 @@ for (runner const& r : select(podium, runners)) …     // runners[7], runners[2
 - **A word and a permutation read each other**: `lever::permutation(w)` is the permutation whose
   images are the letters (checked), `combin::word(s)` the word of the images.
 
-## The classes of objects — `notions/combinatorics/classes.hpp`, `words.hpp`, `permutations.hpp`
+## `lever::combinatorics::subset` — `notions/combinatorics/subset.hpp`
+
+A finite set of natural numbers, as {3, 17, 22}. It is the object of the combinations (the subsets of
+k elements) and of the class of all the subsets of {0, …, n − 1}. Regular; `constexpr`.
+
+```cpp
+combin::subset const hand{17, 3, 22};                 // {3, 17, 22}: the order of writing does not count
+hand.size() == 3 && hand.contains(17);
+for (std::size_t i : hand) …                          // 3, 17, 22: increasing
+hand | combin::subset{3, 4};                          // the union {3, 4, 17, 22}; also union_of(s, t)
+hand.subset_of(combin::subset{3, 17, 22, 40});        // inclusion
+complement(combin::subset{0, 2}, 4);                  // {1, 3}
+for (card const& c : select(hand, deck)) …            // deck[3], deck[17], deck[22]
+```
+
+| Operation | Contract | Cost, for k elements |
+|---|---|---|
+| `subset{…}`, `subset(elements)` (explicit: anything with `data()` and `size()`), `subset()` (∅) | wide: the elements in any order, one written twice counts once | O(k log k) |
+| `s.size()` (the number of elements), `s.is_empty()`, `for (std::size_t element : s)` (increasing), `s.data()` | wide | O(1) |
+| `s.contains(i)` | wide | O(log k) |
+| `s == t`, `s < t` (`<=>`) | wide; the order of the binary writing | O(k) |
+| `s.subset_of(t)` | wide | O(k) |
+| `s & t`, `s \| t`, `s - t`, `s ^ t` and `&=`, `\|=`, `-=`, `^=`; `intersection(s, t)`, `union_of(s, t)`, `difference(s, t)`, `symmetric_difference(s, t)` | wide | O(k) |
+| `complement(s, n)`: {0, …, n − 1} ∖ s | wide | O(n) |
+| `select(s, v)`: a view of the elements of v at the indices of s, increasing | the elements are indices of v: otherwise `lever::outside_domain` | O(k), then O(1) for an element |
+
+- **A subset holds no constraint and knows no n**: it is a finite part of ℕ, and the class says
+  which subsets are its own. That is why the complement takes n.
+- **The order is that of the binary writing**, the number Σ 2ⁱ over the elements (the
+  colexicographic order): the largest elements are compared first — ∅ < {0} < {1} < {0, 1} < {2} < …,
+  and {5} < {3, 5}. It is the order in which the classes list. **So `<` is not inclusion**, which is
+  `s.subset_of(t)`.
+- **Each operation of sets has an operator and a name**: the operators for short formulas, the
+  names for whoever does not know the convention, and for the code written on sets in general
+  (`union` being a word of the language, the union is `union_of`).
+- **A subset is a set for `sets`**: with `contains`, `subset_of`, `is_empty` and `intersection`, it
+  passes the conformance suite of the operations on sets, written for the intervals.
+- **A subset and a word read each other**: `combin::subset(w)` is the set of the letters of a word,
+  `combin::word(s)` the increasing word of the elements.
+
+## The classes of objects — `notions/combinatorics/classes.hpp`, `words.hpp`, `permutations.hpp`, `subsets.hpp`
 
 A class is a value that stands for a finite set of objects of one type. One asks it how many they
 are, whether an object is one of them, all of them in order — and, for a ranked class, the rank of an
@@ -115,6 +156,8 @@ podiums[527];                                         // the word (7, 2, 9)
 | `combin::derangements(n)` | those with no fixed point | `subfactorial(n)` | no | n = 3: 120 201 |
 | `combin::words(n, k)` | the words of length k on {0, …, n − 1}: the maps from k elements to n, the k-tuples | nᵏ | yes | n = 2, k = 3: 000 001 010 011 100 101 110 111 |
 | `combin::arrangements(n, k)` | those of k different letters: the injections, the ordered choices of k among n | `falling_factorial(n, k)` | yes | n = 3, k = 2: (0,1) (0,2) (1,0) (1,2) (2,0) (2,1) |
+| `combin::combinations(n, k)` | the subsets of k elements of {0, …, n − 1} (`combin::subset`) | `binomial(n, k)` | yes | n = 4, k = 2: {0,1} {0,2} {1,2} {0,3} {1,3} {2,3} |
+| `combin::subsets(n)` | every subset of {0, …, n − 1} | 2ⁿ | yes | n = 3: ∅ {0} {1} {0,1} {2} {0,2} {1,2} {0,1,2} |
 
 | Operation | Of | Result |
 |---|---|---|
@@ -131,7 +174,7 @@ podiums[527];                                         // the word (7, 2, 9)
   and a class does not promise what it cannot keep. `derangements` is listed, not ranked.
 - **The order belongs to the type of the objects, not to the class**: the classes list their
   objects in the order of their type (`x < y`: that of a dictionary for the words and for the
-  permutations, by their images). So every class of one type agrees with the others — the
+  permutations, by their images; that of the binary writing for the subsets). So every class of one type agrees with the others — the
   derangements come in the order of the permutations, of which they are some — and the rank of x in c
   is the number of objects of c that are below x.
 - **Two forms for a number of objects and for a rank.** The machine form (`c.size()`, `rank(c, x)`,
@@ -142,8 +185,13 @@ podiums[527];                                         // the word (7, 2, 9)
   rank in `lever::integer`.
 - **The classes work on {0, …, n − 1}**, as `lever::permutation` does: what they give is made of
   indices, applied to one's own sequence by `select` or `permute`. The indices start at 0.
+- **The rank of a combination does not depend on n**: {c₁ < … < c_k} has the rank
+  C(c₁, 1) + C(c₂, 2) + … + C(c_k, k) (the combinatorial number system), so that the combinations
+  among n are the first ones among n + 1. The price: it is not the order of a dictionary on the
+  increasing writing, {0,1} {0,2} {0,3} {1,2} …, which other libraries follow (Python's
+  `itertools.combinations`).
 - **A listing is gone through once**: `c.begin()` is an input iterator, which holds the object that
-  it shows and steps to the next one in place (O(1) on average for the four classes: see the heads
+  it shows and steps to the next one in place (O(1) on average for the six classes: see the heads
   of the files for each cost). The classes are ranges of the standard library.
 - **`derangements` goes from a derangement to the next one directly.** Skipping the permutations that
   have a fixed point would not do, though one permutation in e is a derangement: the (n − 1)! that
@@ -151,10 +199,11 @@ podiums[527];                                         // the word (7, 2, 9)
 - **Conformance**: `lever::conformance::check_combinatorial_class(c)` and `check_ranked_class(c)`
   (`notions/combinatorics/conformance.hpp`) go through a class and compare what it says of its
   objects with what the listing shows — membership, the order, the number of objects, the rank as
-  the place in the listing, the two forms of a number against each other.
-- **Not yet**: the parts of {0, …, n − 1} (`combinations`, `subsets`), which come next with their
-  type; the involutions, the multisets, the compositions, the Dyck paths, the partitions of a set
-  and of an integer; uniform draws in a class (in `random`).
+  the place in the listing, the two forms of a number against each other;
+  `check_ranks_in<I>(c)` does the same for the ranks given in an ordered ring I.
+- **Not yet**: the involutions, the multisets, the compositions, the Dyck paths, the partitions of a
+  set and of an integer, each with its type where it needs one; uniform draws in a class (in
+  `random`).
 
 ## The numbers that count — `notions/combinatorics/counting.hpp`
 
@@ -215,4 +264,5 @@ combin::subfactorial<lever::rational>(10) / combin::factorial<lever::rational>(1
 
 [`design/decisions.md`](../../design/decisions.md): S75 (`combinatorics`, the permutation), S76 (the
 numbers that count: their ring, their names, the alias), S77 (the classes of objects: the protocol,
-the types, the order, the two forms of a rank).
+the types, the order, the two forms of a rank), S78 (the subset: its operations, their operators and
+their names).
