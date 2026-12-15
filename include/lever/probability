@@ -7,7 +7,11 @@
 //                                          its numbers are exact
 //   space, outcome, variable               random variables on a probability space; only variables
 //                                          are drawn (<lever/notions/probability/variable.hpp>); events
-//                                          (X > 0), mean(X, g, n, lever::approximate)
+//                                          (X > 0, A && B)
+//   probability, expectation, variance,    P(A) exact for comparisons of variables of exact laws with
+//   covariance                             constants, E, Var, Cov of variables; estimated by Monte Carlo
+//                                          with (g, n, lever::approximate)
+//                                          (<lever/notions/probability/expectation.hpp>, design/decisions.md S84)
 //   lever::exp(X), where(A, X, Y), cast    the functions of the library on variables, as on arrays
 //                                          (<lever/notions/probability/functions.hpp>, design/decisions.md S48)
 //   laws::discrete_uniform, bernoulli,     laws on ℤ, over double (approximate within published
@@ -28,6 +32,7 @@
 // is asked for with lever::approximate (design/decisions.md S27).
 #pragma once
 
+#include <lever/notions/probability/expectation.hpp>
 #include <lever/notions/probability/functions.hpp>
 #include <lever/notions/probability/law.hpp>
 #include <lever/notions/probability/laws/bernoulli.hpp>

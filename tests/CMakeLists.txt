@@ -200,7 +200,8 @@ foreach(case "1:binomial:q\\.trials >= 0 && q\\.p >= 0 && q\\.p <= 1" "2:geometr
              "6:exact_parameter:!\\(q\\.p < P\\(0\\)\\) && !\\(P\\(1\\) < q\\.p\\)" "7:outcome_space:w\\.of\\(\\) == space_"
              "8:expression_space:x\\.of\\(\\) == y\\.of\\(\\)" "9:integer_overflow:a <= largest_of<T>\\(\\) - b"
              "10:gamma:q\\.shape > 0" "11:beta:q\\.alpha > 0" "12:chi_squared:k >= 0x1p-1021"
-             "13:student_t:q\\.degrees_of_freedom >= 0x1p-1021" "14:fisher_f:q\\.d1 >= 0x1p-1021")
+             "13:student_t:q\\.degrees_of_freedom >= 0x1p-1021" "14:fisher_f:q\\.d1 >= 0x1p-1021"
+             "15:monte_carlo:n > 0" "16:covariance_space:x\\.of\\(\\) == y\\.of\\(\\)")
     string(REGEX MATCH "^([0-9]+):([a-z_]+):(.*)$" _ "${case}")
     lever_add_test(probability/preconditions.cpp NAME probability.precondition.${CMAKE_MATCH_2} SEMANTIC enforce
                    DEFINITIONS LEVER_TEST_CASE=${CMAKE_MATCH_1} TERMINATES EXPECT "contract violated: .*${CMAKE_MATCH_3}")

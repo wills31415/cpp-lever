@@ -1,6 +1,6 @@
 // The operations of arrays on random variables (design/decisions.md S48): the elementary functions,
 // comparisons giving events, the operations of events, where and cast — each evaluated at an outcome
-// as the same operation on the values, bit for bit; the Monte Carlo mean, the same bits in any order;
+// as the same operation on the values, bit for bit; the Monte Carlo estimates, the same bits in any order;
 // lever::equal and lever::not_equal, the events {X = Y} and {X ≠ Y}; what is refused at compile time.
 #include <lever/probability>
 #include <lever/special_functions> // the special functions on families: refused on variables
@@ -75,16 +75,16 @@ int main() {
         LEVER_TEST_CHECK(lever::equal(X, U)(w, lever::approximate) == (x == u));
     }
 
-    // The Monte Carlo mean: P(X > 0) ≈ 1/2, E[max(X, 0)] ≈ 1/√(2π), E[N] ≈ 3, with n = 10⁵ (within
+    // The Monte Carlo estimates: P(X > 0) ≈ 1/2, E[max(X, 0)] ≈ 1/√(2π), E[N] ≈ 3, with n = 10⁵ (within
     // 5 standard errors: the bits are fixed by the seed, so this is a deterministic check).
     std::uint64_t const n = 100000;
-    LEVER_TEST_CHECK(distance(proba::mean(A, g, n, lever::approximate), 0.5) < 5 * 0.5 / 316.0);
-    LEVER_TEST_CHECK(distance(proba::mean(Y, g, n, lever::approximate), 0.3989422804014327) < 5 * 0.6 / 316.0);
-    LEVER_TEST_CHECK(distance(proba::mean(N, g, n, lever::approximate), 3.0) < 5 * 1.74 / 316.0);
+    LEVER_TEST_CHECK(distance(proba::probability(A, g, n, lever::approximate), 0.5) < 5 * 0.5 / 316.0);
+    LEVER_TEST_CHECK(distance(proba::expectation(Y, g, n, lever::approximate), 0.3989422804014327) < 5 * 0.6 / 316.0);
+    LEVER_TEST_CHECK(distance(proba::expectation(N, g, n, lever::approximate), 3.0) < 5 * 1.74 / 316.0);
     // P(N = 3) = e⁻³ 3³/3! ≈ 0.22404 (standard deviation of the indicator √(p(1 − p)) ≈ 0.417).
-    LEVER_TEST_CHECK(distance(proba::mean(lever::equal(N, 3), g, n, lever::approximate), 0.22404180765538775) < 5 * 0.417 / 316.0);
-    // The same bits whatever the order: the mean of the first n outcomes is a function of (g, n).
-    LEVER_TEST_CHECK(proba::mean(Z, g, 1000, lever::approximate) == proba::mean(Z, philox4x64(2026), 1000, lever::approximate));
+    LEVER_TEST_CHECK(distance(proba::probability(lever::equal(N, 3), g, n, lever::approximate), 0.22404180765538775) < 5 * 0.417 / 316.0);
+    // The same bits whatever the order: the estimate over the first n outcomes is a function of (g, n).
+    LEVER_TEST_CHECK(proba::expectation(Z, g, 1000, lever::approximate) == proba::expectation(Z, philox4x64(2026), 1000, lever::approximate));
 
     // Refused at compile time: functions on variables of integers, events of different spaces' types,
     // the order of events, == against a constant (== is the equality of two variables, a bool).

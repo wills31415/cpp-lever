@@ -42,7 +42,6 @@
 
 #include <lever/notions/core/approximate.hpp>
 #include <lever/notions/core/contract.hpp>
-#include <lever/notions/floating_point_arithmetic/accumulator.hpp>
 #include <lever/notions/floating_point_arithmetic/environment.hpp>
 #include <lever/notions/floating_point_arithmetic/representation.hpp>
 #include <lever/notions/generators/philox4x64.hpp>
@@ -341,6 +340,9 @@ public:
         return (*this)(outcome(*space_, g), approximate);
     }
     constexpr space const* of() const noexcept { return space_; }
+    // The operands, read by the exact probability of an event (<lever/notions/probability/expectation.hpp>).
+    constexpr A const& first() const noexcept { return a_; }
+    constexpr B const& second() const noexcept { return b_; }
 
 private:
     A a_;
@@ -375,6 +377,7 @@ public:
         return (*this)(outcome(*space_, g), approximate);
     }
     constexpr space const* of() const noexcept { return space_; }
+    constexpr A const& first() const noexcept { return a_; }
 
 private:
     A a_;
@@ -550,28 +553,6 @@ template <class A>
     requires detail::event<A>
 constexpr auto operator!(A const& a) {
     return detail::expression<detail::op_not, A>(a, a.of());
-}
-
-// The mean of X estimated by Monte Carlo over n outcomes of g: the outcomes g.substream(0), …,
-// g.substream(n − 1) (charter R1, R2: the same bits in any order, on any number of threads), their
-// values summed exactly and rounded once, then divided by n. An estimate, asked for with
-// lever::approximate (S27); for an event A, mean(A, …) estimates P(A). Its error is statistical:
-// O(σ / √n). Narrow contract: n > 0. Cost: n evaluations of X.
-template <class X, class G>
-    requires detail::random_variable<X> && (std::floating_point<typename X::value_type> ||
-                                             std::integral<typename X::value_type>)
-double mean(X const& x, G const& g, std::uint64_t n, approximate_t) {
-    LEVER_PRE(n > 0);
-    floating_point_arithmetic::detail::long_accumulator total;
-    for (std::uint64_t i = 0; i < n; ++i) {
-        auto stream = g.substream(i);
-        if constexpr (requires { x(stream); }) {
-            total.add(static_cast<double>(x(stream)));
-        } else {
-            total.add(static_cast<double>(x(stream, approximate)));
-        }
-    }
-    return total.rounded() / static_cast<double>(n);
 }
 
 } // namespace lever::probability
