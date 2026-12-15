@@ -2,10 +2,11 @@
 
 > Traduction française de [`docs/random/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/random/README.md sha256:54c1f496ed9d -->
+<!-- translation-of: docs/random/README.md sha256:6c809ba716c7 -->
 
 Strate M3 (des tirages finis : S63). En-tête `<lever/random>` (il inclut les générateurs), cible CMake
-`lever::random`. Espace de noms `lever::random` (alias `rnd`). Exemple : [`examples/random/dice.cpp`](../../examples/random/dice.cpp).
+`lever::random`. Espace de noms `lever::random` (alias `rnd`). Exemples : [`examples/random/dice.cpp`](../../examples/random/dice.cpp),
+[`examples/random/cards.cpp`](../../examples/random/cards.cpp).
 
 **Loi exacte** : quand les mots du générateur sont indépendants et uniformes, chaque probabilité est
 la probabilité exacte — un dé donne chaque face avec une probabilité exactement 1/6, pas 1/6 à un
@@ -31,6 +32,48 @@ Python et de NumPy) fixe d'abord le dernier élément : la loi est la même, les
 `uniform_below` et leur ordre aussi, mais les mêmes mots du générateur donnent une autre permutation
 (design/decisions.md S79).
 
+## Dans une classe d'objets — `notions/random/classes.hpp`
+
+`uniform_in(c, g)` tire un objet d'une classe de [`combinatorics`](../combinatorics/README.fr.md),
+chacun avec exactement la même probabilité.
+
+```cpp
+namespace combin = lever::combinatorics;
+auto const hand  = rnd::uniform_in(combin::combinations(52, 5), g);   // une main de 5 cartes parmi 52
+auto const order = rnd::uniform_in(combin::permutations(52), g);      // un ordre du jeu
+select(rnd::uniform_in(combin::words(n, n), g), data);                // un rééchantillonnage bootstrap de data
+```
+
+Les tirages sont **une seule expérience vue de plusieurs façons** — un jeu de cartes battu,
+distribué, une main regardée. Sur les mêmes mots du générateur :
+
+| Classe | L'objet tiré | Tirages de `uniform_below` |
+|---|---|---|
+| `permutations(n)` | le jeu battu : s(i) est la carte qui arrive à la place i, et `shuffle(v, g)` met à la place i l'élément s(i) de v | n − 1 : bornes n, n − 1, …, 2 |
+| `arrangements(n, k)` | les k premières cartes distribuées, dans l'ordre : s(0), …, s(k − 1) | les k premiers de ceux-ci |
+| `combinations(n, k)` | l'ensemble de ces k cartes | les mêmes |
+| `derangements(n)` | le battage, recommencé dès qu'une carte arrive à sa propre place | environ 1,7 n en moyenne |
+| `words(n, k)` | k lettres, chacune `uniform_below(n, g)` | k, sous n |
+| `subsets(n)` | chacun de 0, …, n − 1 gardé quand `uniform_below(2, g)` vaut 1 : les places des lettres 1 du mot de `words(2, n)` | n, sous 2 |
+| toute autre classe rangée de moins de 2⁶⁴ objets | l'objet d'un rang uniforme | un, sous son nombre d'objets |
+
+- **Les identités font partie de la spécification** : l'arrangement est le début de la permutation,
+  la combinaison l'ensemble de l'arrangement, le battage l'action de la permutation
+  (`permute(inverse(s), v)`). Aucun tirage n'est fait pour une borne 1.
+- **Avec `select`, les échantillonnages de la statistique** : sans remise (une combinaison), le même
+  ordonné (un arrangement), avec remise (un mot).
+- **La classe dit comment un objet se fabrique à partir de choix** (`from_choices`, dans
+  `combinatorics`), et les choix sont tirés ici : la loi uniforme sur la classe est l'image de la loi
+  uniforme sur les choix. Cette loi est vérifiée là-bas sans générateur, en parcourant toutes les
+  suites de choix.
+- **k cartes coûtent k tirages et une mémoire en k**, quel que soit n : un jeu de 10¹² cartes n'est
+  pas étalé.
+- Une classe sans objet n'a pas de loi uniforme : `lever::outside_domain`.
+- **Pas encore** : la loi elle-même, dans `probability` (la probabilité d'un objet, d'une classe dans
+  une classe) : une loi y est une mesure sur la droite.
+
+## Sur les nombres exacts
+
 Sur les nombres exacts (S60), avec les en-têtes des deux bibliothèques, dans n'importe quel ordre —
 `<lever/random>` n'inclut pas les types de nombres : les tirages lisent les protocoles de
 `notions/core/exact_number.hpp`, que `lever::integer` et `lever::rational` déclarent (et qu'un type de
@@ -44,4 +87,4 @@ l'utilisateur peut déclarer) :
 ## Conception
 
 [`design/decisions.md`](../../design/decisions.md) : S16 (`generators` et `random`), S79 (le battage à
-partir du premier élément).
+partir du premier élément ; les tirages uniformes dans une classe).

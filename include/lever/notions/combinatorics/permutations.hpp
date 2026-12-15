@@ -27,6 +27,7 @@
 #include <lever/notions/algebra/structures.hpp>
 #include <lever/notions/combinatorics/classes.hpp>
 #include <lever/notions/combinatorics/counting.hpp>
+#include <lever/notions/combinatorics/detail/deal.hpp>
 #include <lever/notions/combinatorics/permutation.hpp>
 #include <lever/notions/core/detail/buffer.hpp>
 
@@ -190,6 +191,17 @@ public:
         return s;
     }
 
+    // The pack 0, …, n − 1 shuffled by the choices, of bounds n, n − 1, …, 2: s(i) is the card that comes
+    // to the place i (notions/combinatorics/detail/deal.hpp).
+    template <class Choose>
+    constexpr bool from_choices(Choose&& choose, permutation& s) const {
+        s = permutation::identity(static_cast<std::size_t>(elements_));
+        lever::detail::buffer<std::size_t> dealt(s.size()); // the images stay a permutation while they are dealt
+        (void)detail::deal(elements_, s.size(), choose, dealt.data(), [](std::size_t, std::size_t) { return false; }, true);
+        for (std::size_t i = 0; i < s.size(); ++i) detail::permutation_access::images(s)[i] = dealt.data()[i];
+        return true;
+    }
+
     friend constexpr bool operator==(permutations const&, permutations const&) noexcept = default;
 
 private:
@@ -233,6 +245,19 @@ public:
 
     constexpr detail::listing<derangements> begin() const { return detail::listing<derangements>(*this); }
     constexpr detail::last end() const noexcept { return {}; }
+
+    // The same shuffle, refused as soon as a card comes to its own place: the choices that are not
+    // refused give the derangements, each once.
+    template <class Choose>
+    constexpr bool from_choices(Choose&& choose, permutation& s) const {
+        s = permutation::identity(static_cast<std::size_t>(elements_));
+        lever::detail::buffer<std::size_t> dealt(s.size());
+        if (!detail::deal(elements_, s.size(), choose, dealt.data(), [](std::size_t place, std::size_t card) { return place == card; }, true)) {
+            return false;
+        }
+        for (std::size_t i = 0; i < s.size(); ++i) detail::permutation_access::images(s)[i] = dealt.data()[i];
+        return true;
+    }
 
     friend constexpr bool operator==(derangements const&, derangements const&) noexcept = default;
 

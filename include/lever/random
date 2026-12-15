@@ -10,6 +10,8 @@
 //   bernoulli_trial(num, den, g)  true with probability num/den
 //   bernoulli_trial(p, g)         true with probability p, a binary64 number
 //   shuffle(sequence, g)          a uniform permutation in place
+//   uniform_in(c, g)              an object uniform in a class of lever::combinatorics: a permutation,
+//                                 a hand of k cards among n, a word…
 //
 // Draws over exact numbers — lever::integer, lever::rational, every type of the protocols of
 // <lever/notions/core/exact_number.hpp> — with the headers of the two libraries, in any order (S60):
@@ -24,6 +26,7 @@
 
 #include <lever/generators>
 #include <lever/notions/random/bernoulli.hpp>
+#include <lever/notions/random/classes.hpp>
 #include <lever/notions/random/exact.hpp>
 #include <lever/notions/random/shuffle.hpp>
 #include <lever/notions/random/uniform.hpp>

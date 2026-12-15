@@ -32,6 +32,16 @@
 //
 // A rank that is no rank of the class (c[i] with i ≥ c.size()), an object that is none of the class
 // (rank(c, x) with x ∉ c): lever::outside_domain, always checked — the check is small beside the work.
+//
+// And how an object is made from choices (design/decisions.md S79): from_choices(c, choose, x) makes
+// in x the object of c that a sequence of choices gives, choose(m) being a number below m (m ≥ 2),
+// asked as many times as the class needs; it returns false when the choices are refused, and no
+// object is made (a class with no object refuses always). A class says how — its member
+// from_choices — so that every object comes from the same number of sequences of choices, all of the
+// same bounds: when the choices are uniform and independent, the object is uniform in the class.
+// The uniform law on the class is the image of the uniform law on the choices; no generator is
+// named here, and lever::random::uniform_in gives the choices of one. A ranked class that says
+// nothing is made from one choice, below its number of objects: the object of that rank.
 #pragma once
 
 #include <lever/notions/algebra/structures.hpp>
@@ -286,6 +296,30 @@ template <ring R, class C>
     }
 constexpr R cardinal(C const& c) {
     return c.template cardinal<R>();
+}
+
+// The object of c that the choices give, in x; false when they are refused (see the head of this
+// file). By the class's own member …
+template <class C, class Choose>
+    requires requires(C const& c, Choose& choose, typename C::object& x) {
+        { c.from_choices(choose, x) } -> std::same_as<bool>;
+    }
+constexpr bool from_choices(C const& c, Choose&& choose, typename C::object& x) {
+    return c.from_choices(choose, x);
+}
+
+// … or, for a ranked class that has none, from one choice below its number of objects (none when it
+// has one object): the object of that rank. The class has fewer than 2^64 objects
+// (lever::outside_domain otherwise).
+template <ranked_class C, class Choose>
+    requires(!requires(C const& c, Choose& choose, typename C::object& x) { c.from_choices(choose, x); })
+constexpr bool from_choices(C const& c, Choose&& choose, typename C::object& x) {
+    std::uint64_t const objects = c.size();
+    if (objects == 0) {
+        return false;
+    }
+    x = c[objects == 1 ? 0 : static_cast<std::uint64_t>(choose(objects))];
+    return true;
 }
 
 // The rank of x in the ranked class c: the number of objects of c that come before x. In 64 bits, for

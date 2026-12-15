@@ -27,10 +27,22 @@
 //     c[i · 1] = xᵢ and rank<I>(c, xᵢ) = i · 1      the object and the rank, for the place i taken in I
 //     rank<I>(c, c[r]) = r                          for r = N − 1, N − 2, …, N the cardinal in I
 //     c[N] and c[−1] are refused                    no rank of the class
+//
+// And for the making of an object from choices (from_choices: the uniform draws build on it) —
+// check_choices(c), which gives the class every sequence of choices, one after the other:
+//
+//     every object made is one of the class
+//     the sequences that are not refused ask the same bounds, in the same order
+//     every object of the class is made, and by the same number of sequences
+//
+// so that uniform and independent choices give a uniform object. The sequences are gone through
+// whole when there are `cases` of them at most; otherwise the first `cases` only, and the last law,
+// which needs them all, is left out (report.cases says how many were gone through).
 #pragma once
 
 #include <lever/notions/combinatorics/classes.hpp>
 #include <lever/notions/core/conformance.hpp>
+#include <lever/notions/core/detail/buffer.hpp>
 #include <lever/notions/core/mix.hpp>
 #include <lever/notions/core/outside_domain.hpp>
 
@@ -155,6 +167,114 @@ report check_ranks_in(C const& c, options const& opts = {}) {
         if (!c.contains(x)) return detail::broken(r, "the object of a rank is one of the class", "the rank, counted from the last one", back);
         if (!(c.template rank<I>(x) == rank)) return detail::broken(r, "the rank of the object of a rank is this rank", "the rank, counted from the last one", back);
     }
+    return r;
+}
+
+// The laws of the making of an object from choices, on the sequences of choices of c: all of them
+// when they are `cases` at most.
+template <combinatorics::combinatorial_class C>
+    requires requires(C const& c, typename C::object& x) {
+        combinatorics::from_choices(c, [](std::uint64_t) { return std::uint64_t{0}; }, x);
+    }
+report check_choices(C const& c, options const& opts = {}) {
+    using object = typename C::object;
+    report r;
+    constexpr std::size_t deepest = 64;                 // choices in one sequence, at most
+    std::uint64_t bound[deepest] = {}, choice[deepest] = {}, asked[deepest] = {};
+    std::size_t depth = 0, askings = 0;                 // the sequence under way; the bounds of the first one not refused
+    bool some_made = false, whole = true;
+    lever::detail::buffer<object> made(opts.cases);
+    std::size_t objects = 0;
+    for (;;) {
+        if (r.cases >= opts.cases) {
+            whole = false;
+            break;
+        }
+        // One sequence: the choices already decided are given again, the new ones are 0.
+        std::size_t position = 0;
+        bool too_deep = false;
+        auto choose = [&](std::uint64_t m) -> std::uint64_t {
+            if (position >= deepest) {
+                too_deep = true;
+                return 0;
+            }
+            if (position >= depth) {
+                bound[position] = m;
+                choice[position] = 0;
+                depth = position + 1;
+            }
+            return choice[position++];
+        };
+        object x{};
+        bool const accepted = combinatorics::from_choices(c, choose, x);
+        ++r.cases;
+        if (too_deep) return detail::broken(r, "a sequence of choices has 64 choices at most, for this suite", "the sequence of choices of index", r.cases - 1);
+        if (accepted) {
+            if (!c.contains(x)) return detail::broken(r, "every object made from choices is one of the class", "the sequence of choices of index", r.cases - 1);
+            if (!some_made) {
+                some_made = true;
+                askings = position;
+                for (std::size_t i = 0; i < position; ++i) asked[i] = bound[i];
+            } else {
+                bool same = position == askings;
+                for (std::size_t i = 0; same && i < position; ++i) same = asked[i] == bound[i];
+                if (!same) return detail::broken(r, "the sequences of choices that are not refused ask the same bounds", "the sequence of choices of index", r.cases - 1);
+            }
+            made.data()[objects++] = x;
+        }
+        // The next sequence: the last choice that can grow grows, those after it are forgotten.
+        depth = position;
+        while (depth > 0 && choice[depth - 1] + 1 == bound[depth - 1]) --depth;
+        if (depth == 0) {
+            break;
+        }
+        ++choice[depth - 1];
+    }
+    if (!whole) {
+        return r;
+    }
+    // Every object of the listing is made, and by the same number of sequences: the objects made are
+    // put in order — their indices are sorted (a heap sort), no object is moved —, then counted
+    // against the listing.
+    object const* const a = made.data();
+    lever::detail::buffer<std::size_t> order(objects);
+    std::size_t* const o = order.data();
+    for (std::size_t i = 0; i < objects; ++i) o[i] = i;
+    auto const sift = [a, o](std::size_t root, std::size_t end) {
+        for (std::size_t child = 2 * root + 1; child < end; child = 2 * root + 1) {
+            if (child + 1 < end && a[o[child]] < a[o[child + 1]]) {
+                ++child;
+            }
+            if (!(a[o[root]] < a[o[child]])) {
+                return;
+            }
+            std::size_t const held = o[root];
+            o[root] = o[child];
+            o[child] = held;
+            root = child;
+        }
+    };
+    for (std::size_t start = objects / 2; start-- > 0;) sift(start, objects);
+    for (std::size_t end = objects; end-- > 1;) {
+        std::size_t const held = o[0];
+        o[0] = o[end];
+        o[end] = held;
+        sift(0, end);
+    }
+    std::size_t at = 0, each = 0;
+    std::uint64_t place = 0;
+    for (auto const& x : c) {
+        std::size_t times = 0;
+        while (at < objects && a[o[at]] == x) {
+            ++at;
+            ++times;
+        }
+        if (times == 0) return detail::broken(r, "every object of the class is made from some choices", "the object listed at the place", place);
+        if (place > 0 && times != each) return detail::broken(r, "every object is made by the same number of sequences of choices", "the object listed at the place", place);
+        each = times;
+        ++place;
+    }
+    if (at != objects) return detail::broken(r, "every object made from choices is one that the class lists", "the number of objects listed", place);
     return r;
 }
 
