@@ -19,7 +19,7 @@ namespace sets = lever::sets;
 using lever::rational;
 using I = sets::interval<int>;
 using Q = sets::interval<rational>;
-using U = sets::finite_union<I>;
+using unions = sets::finite_union<I>; // not U: a local of the headers has that name (MSVC C4459)
 
 template <class S>
 constexpr std::size_t pieces(sets::finite_union<S> const& u) {
@@ -30,36 +30,36 @@ constexpr bool on_the_line() {
     auto const a = I(0, 3) | I(7, 9);
     return pieces(a) == 2 && a.contains(8) && !a.contains(5) && a.begin()[0] == I(0, 3) && a.begin()[1] == I(7, 9) &&
            // the normal form: sorted; two intervals that touch made one (in ℤ, [0, 3] and [4, 6] touch)
-           (I(7, 9) | I(0, 3)).begin()[0] == I(0, 3) && pieces(I(0, 3) | I(4, 6)) == 1 && (I(0, 3) | I(4, 6)) == U(I(0, 6)) &&
+           (I(7, 9) | I(0, 3)).begin()[0] == I(0, 3) && pieces(I(0, 3) | I(4, 6)) == 1 && (I(0, 3) | I(4, 6)) == unions(I(0, 6)) &&
            pieces(Q(0, 1) | Q(sets::open(1), 2)) == 1 && (Q(0, 1) | Q(sets::open(1), 2)).begin()[0] == Q(0, 2) &&
            pieces(Q(0, sets::open(1)) | Q(sets::open(1), 2)) == 2 && !(Q(0, sets::open(1)) | Q(sets::open(1), 2)).contains(1) &&
            pieces(I(0, 2) | I(1, 5) | I(9, 9) | I(6, 8)) == 1 &&
            // the operations, by operator and by name
-           (a & I(2, 8)) == (I(2, 3) | I(7, 8)) && intersection(a, U(I(2, 8))) == (a & I(2, 8)) &&
-           (a - I(1, 1)) == (I(0, 0) | I(2, 3) | I(7, 9)) && difference(a, U(I(1, 1))) == (a - I(1, 1)) && pieces(a - I(1, 1)) == 3 &&
-           (a ^ I(3, 7)) == (I(0, 2) | I(4, 6) | I(8, 9)) && symmetric_difference(a, U(I(3, 7))) == (a ^ I(3, 7)) &&
-           (a | I(4, 6)) == U(I(0, 9)) && union_of(a, U(I(4, 6))) == U(I(0, 9)) && union_of(I(0, 1), I(5, 6)) == (I(0, 1) | I(5, 6)) &&
+           (a & I(2, 8)) == (I(2, 3) | I(7, 8)) && intersection(a, unions(I(2, 8))) == (a & I(2, 8)) &&
+           (a - I(1, 1)) == (I(0, 0) | I(2, 3) | I(7, 9)) && difference(a, unions(I(1, 1))) == (a - I(1, 1)) && pieces(a - I(1, 1)) == 3 &&
+           (a ^ I(3, 7)) == (I(0, 2) | I(4, 6) | I(8, 9)) && symmetric_difference(a, unions(I(3, 7))) == (a ^ I(3, 7)) &&
+           (a | I(4, 6)) == unions(I(0, 9)) && union_of(a, unions(I(4, 6))) == unions(I(0, 9)) && union_of(I(0, 1), I(5, 6)) == (I(0, 1) | I(5, 6)) &&
            symmetric_difference(I(0, 5), I(3, 9)) == (I(0, 2) | I(6, 9)) &&
            // between sets of the family: the intersection is a set of the family, the others finite unions
-           (I(0, 5) & I(3, 9)) == I(3, 5) && (I(0, 5) - I(3, 9)) == U(I(0, 2)) && (I(0, 5) | I(3, 9)) == U(I(0, 9)) &&
+           (I(0, 5) & I(3, 9)) == I(3, 5) && (I(0, 5) - I(3, 9)) == unions(I(0, 2)) && (I(0, 5) | I(3, 9)) == unions(I(0, 9)) &&
            // the complement, in the line
            complement(a) == (I(-sets::infinity, -1) | I(4, 6) | I(10, sets::infinity)) && complement(complement(a)) == a &&
-           complement(I(0, 5)).contains(6) && !complement(I(0, 5)).contains(5) && complement(U()) == U(I::entire()) &&
-           complement(U(I::entire())).is_empty() &&
+           complement(I(0, 5)).contains(6) && !complement(I(0, 5)).contains(5) && complement(unions()) == unions(I::entire()) &&
+           complement(unions(I::entire())).is_empty() &&
            // inclusion and the laws of a ring
-           a.subset_of(I(0, 9)) && !a.subset_of(I(0, 8)) && U().subset_of(a) && (a | a) == a && (a & a) == a && (a - a).is_empty() &&
-           (a ^ a).is_empty() && (a | U()) == a && (a & U()).is_empty();
+           a.subset_of(I(0, 9)) && !a.subset_of(I(0, 8)) && unions().subset_of(a) && (a | a) == a && (a & a) == a && (a - a).is_empty() &&
+           (a ^ a).is_empty() && (a | unions()) == a && (a & unions()).is_empty();
 }
 static_assert(on_the_line());
 
 constexpr bool compound_assignments() {
-    U a = I(0, 3);
+    unions a = I(0, 3);
     a |= I(7, 9);
-    U b = a;
+    unions b = a;
     b &= I(2, 8);
-    U c = a;
+    unions c = a;
     c -= I(1, 1);
-    U d = a;
+    unions d = a;
     d ^= I(3, 7);
     return a == (I(0, 3) | I(7, 9)) && b == (I(2, 3) | I(7, 8)) && c == (I(0, 0) | I(2, 3) | I(7, 9)) && d == (I(0, 2) | I(4, 6) | I(8, 9));
 }
@@ -100,8 +100,8 @@ int main() {
             std::uint64_t const v = lever::mix(u, k);
             return I(int(v % 21) - 10, int(v / 21 % 21) - 10);
         };
-        U const a = draw(1) | draw(2), b = draw(3) | draw(4);
-        U const both = a | b, meet = a & b, rest = a - b, either = a ^ b, outside = complement(a);
+        unions const a = draw(1) | draw(2), b = draw(3) | draw(4);
+        unions const both = a | b, meet = a & b, rest = a - b, either = a ^ b, outside = complement(a);
         for (int x = -12; x <= 12; ++x) {
             bool const in_a = a.contains(x), in_b = b.contains(x);
             LEVER_TEST_CHECK(both.contains(x) == (in_a || in_b) && meet.contains(x) == (in_a && in_b));
