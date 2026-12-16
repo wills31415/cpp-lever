@@ -61,7 +61,7 @@ int main() {
     proba::variable const Y(second, laws::bernoulli<rational>({.p = rational(1, 2)}));
     bool const result = proba::covariance(X, Y) == 0;
 #elif LEVER_TEST_CASE == 17
-    bool const result = laws::hypergeometric<rational>({.population = 5, .successes = 6 * one, .draws = 2}).mean() > 0;
+    bool const result = laws::hypergeometric<rational>({.population = 5, .marked = 6 * one, .draws = 2}).mean() > 0;
 #elif LEVER_TEST_CASE == 18
     bool const result = laws::negative_binomial<rational>({.successes = 2, .p = rational(0 * one)}).mean() > 0;
 #elif LEVER_TEST_CASE == 19
@@ -76,9 +76,11 @@ int main() {
     bool const result = lever::measure_theory::total_mass(
                             proba::conditional(coin, lever::sets::interval<std::int64_t>(2 * one, 5))) == 1;
 #elif LEVER_TEST_CASE == 22
-    bool const result = laws::categorical<rational>({rational(1, 2), rational(one, 3)}).mean() > 0;
+    bool const result = laws::categorical<rational>({.probabilities = {rational(1, 2), rational(one, 3)}}).mean() > 0;
 #elif LEVER_TEST_CASE == 23
-    bool const result = laws::categorical<rational>({rational(3, 2), rational(-one, 2)}).mean() > 0;
+    bool const result = laws::categorical<rational>({.probabilities = {rational(3, 2), rational(-one, 2)}}).mean() > 0;
+#elif LEVER_TEST_CASE == 24
+    bool const result = laws::categorical<rational>({.weights = {rational(0), rational(0 * one)}}).mean() > 0;
 #else
 #    error "unknown LEVER_TEST_CASE"
 #endif

@@ -1,13 +1,14 @@
-// The hypergeometric law: the number of successes among n draws without replacement from a population
-// of N elements, K of which are successes,
+// The hypergeometric law: the number of marked elements among n draws without replacement from a
+// population of N elements, K of which are marked,
 //
 //     P(X = k) = C(K, k) C(N − K, n − k) / C(N, n),   max(0, n − (N − K)) ≤ k ≤ min(n, K)
 //
-// (the hearts in a hand of 5 cards: N = 52, K = 13, n = 5). Its mean is n K/N, its variance
-// n (K/N) ((N − K)/N) (N − n)/(N − 1).
+// (the hearts in a hand of 5 cards: N = 52, K = 13, n = 5; the marked fish among n caught again).
+// Its mean is n K/N, its variance n (K/N) ((N − K)/N) (N − n)/(N − 1). K is named marked, not successes:
+// the successes are what X counts (design/decisions.md S85).
 //
 //   namespace laws = lever::probability::laws;
-//   laws::hypergeometric<lever::rational> const hearts({.population = 52, .successes = 13, .draws = 5});
+//   laws::hypergeometric<lever::rational> const hearts({.population = 52, .marked = 13, .draws = 5});
 //   hearts.pmf(2);                       // 9139/33320
 //   hearts.cdf(2);  hearts.mean();       // 30229/33320, 5/4
 //
@@ -58,16 +59,16 @@ public:
 
     struct parameters {
         I population = 0; // N
-        I successes = 0;  // K
+        I marked = 0;     // K
         I draws = 0;      // n
     };
 
-    constexpr explicit hypergeometric(parameters q) : n_(q.population), k_(q.successes), draws_(q.draws) {
-        LEVER_PRE(q.successes >= 0 && q.successes <= q.population && q.draws >= 0 && q.draws <= q.population);
+    constexpr explicit hypergeometric(parameters q) : n_(q.population), k_(q.marked), draws_(q.draws) {
+        LEVER_PRE(q.marked >= 0 && q.marked <= q.population && q.draws >= 0 && q.draws <= q.population);
     }
 
     constexpr I population() const noexcept { return n_; }
-    constexpr I successes() const noexcept { return k_; }
+    constexpr I marked() const noexcept { return k_; }
     constexpr I draws() const noexcept { return draws_; }
     constexpr sets::interval<I> support() const { return sets::interval<I>(least(), most()); }
 

@@ -2,7 +2,7 @@
 
 > Traduction française de [`docs/probability/README.md`](README.md), qui est la source et fait référence.
 
-<!-- translation-of: docs/probability/README.md sha256:3841bb70829a -->
+<!-- translation-of: docs/probability/README.md sha256:2da7daf1d896 -->
 
 Strate M5. En-tête `<lever/probability>`, cible CMake `lever::probability` (elle
 utilise `random`). Espace de noms `lever::probability` (alias `proba`). Exemples : [`examples/probability/laws.cpp`](../../examples/probability/laws.cpp),
@@ -30,8 +30,10 @@ N.variance();                          // la référence : correctement arrondie
 N.cdf(3.0, lever::approximate);        // à 0,51 ulp près
 laws::binomial<lever::rational> const B({.trials = 10, .p = lever::rational(1, 3)});
 B.pmf(3) == lever::rational(15360, 59049);   // exact
-laws::hypergeometric<lever::rational> const H({.population = 52, .successes = 13, .draws = 5});
+laws::hypergeometric<lever::rational> const H({.population = 52, .marked = 13, .draws = 5});
 H.cdf(2) == lever::rational(30229, 33320);   // au plus deux cœurs dans une main de cinq cartes
+laws::categorical<lever::rational> const urn({.weights = {3, 5, 2}});   // 3 boules rouges, 5 bleues, 2 vertes
+urn.pmf(1) == lever::rational(1, 2);         // une boule bleue
 ```
 
 - **Sur `double`**, chaque fonction a la garantie que publie son en-tête : les moments sont exacts ou
@@ -42,6 +44,10 @@ H.cdf(2) == lever::rational(30229, 33320);   // au plus deux cœurs dans une mai
 - **Sur un corps exact**, chaque fonction est exacte, et la loi est une mesure de
   [`measure_theory`](../measure_theory/README.fr.md) : `L(I)` est la probabilité exacte d'un
   intervalle, et les mélanges (`½·P + ½·Q`), restrictions et images s'appliquent.
+- **Les paramètres sont nommés par des mots**, comme `{.trials = 10, .p = …}`. La loi catégorielle
+  sur {0, …, k − 1} prend ses probabilités, `{.probabilities = {…}}` (de somme 1 : une autre somme
+  est refusée, jamais normalisée), ou des poids auxquels elle est proportionnelle,
+  `{.weights = {3, 5, 2}}` (S87).
 - **Une loi est une mesure de probabilité** (S86). Sur un corps exact, toute mesure de
   `measure_theory` sur la droite de masse totale 1 est une loi :
   - un mélange `⅓·P + ⅔·Q` ;

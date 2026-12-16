@@ -1,12 +1,14 @@
 // The categorical law of probabilities p₀, …, pₖ₋₁ (each ≥ 0, of sum 1): P(X = i) = pᵢ on {0, …, k − 1},
-// the indices of the library (a die, loaded or not, is the categorical law of its faces). Its mean is
-// Σ i pᵢ, its variance Σ i² pᵢ − (Σ i pᵢ)².
+// the indices of the library (the index of a ball drawn from an urn of k colours; a die whose faces are
+// numbered 0 to 5). Its mean is Σ i pᵢ, its variance Σ i² pᵢ − (Σ i pᵢ)². Its parameters are named
+// by words, as those of every law: the probabilities themselves, or weights w₀, …, wₖ₋₁ that it is
+// proportional to, pᵢ = wᵢ / Σ wⱼ (an urn by its numbers of balls).
 //
 //   namespace laws = lever::probability::laws;
 //   using lever::rational;
-//   laws::categorical<rational> const loaded({rational(1, 10), rational(1, 10), rational(1, 10),
-//                                             rational(1, 10), rational(1, 10), rational(1, 2)});
-//   loaded.pmf(5);  loaded.cdf(3);  loaded.mean();       // 1/2, 2/5, 7/2
+//   laws::categorical<rational> const urn({.weights = {3, 5, 2}});   // 3 red, 5 blue, 2 green balls
+//   urn.pmf(1);  urn.cdf(1);  urn.mean();                            // 1/2, 4/5, 9/10
+//   laws::categorical<rational> const coin({.probabilities = {rational(1, 3), rational(2, 3)}});
 //
 // The law of a finite number of points that the literature names by its probabilities; any other law of
 // finite support is a construction of measures, a mixture of Dirac masses (design/decisions.md S86).
@@ -15,10 +17,11 @@
 //
 // Draws: exact, by inversion of F on the words of U.
 //
-// Contracts: k ≥ 1, each pᵢ ≥ 0, Σ pᵢ = 1 (narrow, LEVER_PRE, checked once at construction);
-// quantile(u) for u in [0, 1]. Costs: the construction O(k) operations of P (the distribution
-// function is kept); pmf, cdf, ccdf O(1); quantile O(log k) comparisons; a draw O(i) comparisons of U
-// with F, i the value drawn; the moments O(k).
+// Contracts (narrow, LEVER_PRE, checked once at construction): k ≥ 1; each pᵢ ≥ 0 and Σ pᵢ = 1 (a sum
+// other than 1 is an error of the caller, never normalized); each wᵢ ≥ 0 and Σ wᵢ > 0; quantile(u)
+// for u in [0, 1]. Costs: the construction O(k) operations of P (the distribution function is kept);
+// pmf, cdf, ccdf O(1); quantile O(log k) comparisons; a draw O(i) comparisons of U with F, i the value
+// drawn; the moments O(k).
 #pragma once
 
 #include <lever/notions/core/approximate.hpp>
@@ -37,6 +40,31 @@
 #include <initializer_list>
 
 LEVER_FPA_PROTECTED_BEGIN
+
+namespace lever::probability::detail {
+
+// An owned copy of a finite sequence of P, from a braced list or from anything that gives data() and
+// size(): the parameters of a law own their values, which the law keeps.
+template <class P>
+struct finite_sequence {
+    constexpr finite_sequence(std::initializer_list<P> list) : values(list.size()) {
+        std::size_t i = 0;
+        for (P const& v : list) values.data()[i++] = v;
+    }
+    template <class C>
+        requires(!std::same_as<C, finite_sequence> && requires(C const& c) {
+            { c.data() } -> std::convertible_to<P const*>;
+            { c.size() } -> std::convertible_to<std::size_t>;
+        })
+    constexpr finite_sequence(C const& sequence) : values(static_cast<std::size_t>(sequence.size())) {
+        P const* const from = sequence.data();
+        for (std::size_t i = 0; i < values.size(); ++i) values.data()[i] = from[i];
+    }
+
+    lever::detail::buffer<P> values;
+};
+
+} // namespace lever::probability::detail
 
 namespace lever::probability::laws {
 
@@ -58,22 +86,26 @@ public:
     using set_type = sets::interval<value_type>;
     using measure_theory::additive_extension::operator();
 
-    // From the probabilities p₀, …, pₖ₋₁.
-    constexpr explicit categorical(std::initializer_list<P> probabilities) : cumulative_(probabilities.size()) {
-        std::size_t i = 0;
-        for (P const& p : probabilities) record(i++, p);
-        check();
+    // The probabilities p₀, …, pₖ₋₁, or the weights w₀, …, wₖ₋₁: a braced list, or anything that gives
+    // data() and size(); copied once, then kept as the distribution function.
+    struct by_probabilities {
+        probability::detail::finite_sequence<P> probabilities;
+    };
+    struct by_weights {
+        probability::detail::finite_sequence<P> weights;
+    };
+
+    constexpr explicit categorical(by_probabilities q) : cumulative_(static_cast<lever::detail::buffer<P>&&>(q.probabilities.values)) {
+        accumulate();
+        LEVER_PRE(cumulative_.data()[size() - 1] == P(1));
+        find_support();
     }
-    // The same from a contiguous sequence of them: anything that gives data() and size(), explicitly.
-    template <class C>
-        requires(!std::same_as<C, categorical> && requires(C const& c) {
-            { c.data() } -> std::convertible_to<P const*>;
-            { c.size() } -> std::convertible_to<std::size_t>;
-        })
-    constexpr explicit categorical(C const& probabilities) : cumulative_(static_cast<std::size_t>(probabilities.size())) {
-        P const* const from = probabilities.data();
-        for (std::size_t i = 0; i < cumulative_.size(); ++i) record(i, from[i]);
-        check();
+    constexpr explicit categorical(by_weights q) : cumulative_(static_cast<lever::detail::buffer<P>&&>(q.weights.values)) {
+        accumulate();
+        P const total = cumulative_.data()[size() - 1];
+        LEVER_PRE(P(0) < total);
+        for (std::size_t i = 0; i < size(); ++i) cumulative_.data()[i] = cumulative_.data()[i] / total;
+        find_support();
     }
 
     // k, the number of categories.
@@ -159,15 +191,19 @@ private:
         return i == 0 ? cumulative_.data()[0] : P(cumulative_.data()[i] - cumulative_.data()[i - 1]);
     }
 
-    // F(i) = p₀ + … + pᵢ, each pᵢ ≥ 0.
-    constexpr void record(std::size_t i, P const& p) {
-        LEVER_PRE(!(p < P(0)));
-        cumulative_.data()[i] = i == 0 ? p : P(cumulative_.data()[i - 1] + p);
+    // F(i) = p₀ + … + pᵢ in place, k ≥ 1 and each pᵢ ≥ 0.
+    constexpr void accumulate() {
+        LEVER_PRE(size() >= 1);
+        for (std::size_t i = 0; i < size(); ++i) {
+            LEVER_PRE(!(cumulative_.data()[i] < P(0)));
+            if (i > 0) {
+                cumulative_.data()[i] = cumulative_.data()[i - 1] + cumulative_.data()[i];
+            }
+        }
     }
 
-    // k ≥ 1, Σ pᵢ = 1; the support, from the first and the last positive probability.
-    constexpr void check() {
-        LEVER_PRE(size() >= 1 && cumulative_.data()[size() - 1] == P(1));
+    // The support, from the first and the last positive probability.
+    constexpr void find_support() {
         std::size_t first = 0;
         while (mass(first) == P(0)) {
             ++first;
