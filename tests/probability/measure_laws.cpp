@@ -78,7 +78,7 @@ int main() {
     LEVER_TEST_CHECK(same_draws(laws::binomial<rational>({.trials = 12, .p = rational(2, 7)}), 1));
     LEVER_TEST_CHECK(same_draws(laws::geometric<rational>({.p = rational(1, 9)}), 2));
     LEVER_TEST_CHECK(same_draws(laws::negative_binomial<rational>({.successes = 4, .p = rational(1, 3)}), 3));
-    LEVER_TEST_CHECK(same_draws(laws::hypergeometric<rational>({.population = 30, .successes = 11, .draws = 9}), 4));
+    LEVER_TEST_CHECK(same_draws(laws::hypergeometric<rational>({.population = 30, .marked = 11, .draws = 9}), 4));
     LEVER_TEST_CHECK(same_draws(laws::beta_binomial<rational>({.trials = 8, .alpha = rational(1, 2), .beta = rational(2)}), 5));
     // Below 0: the search goes down from 0. Against the walk of lever::probability::detail::invert
     // from the least point, on the same words.

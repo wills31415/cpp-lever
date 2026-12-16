@@ -5398,7 +5398,7 @@ P(A ∩ C) + P(A ∩ Cᶜ) = P(A), and independence; the moments; constant evalu
 estimates within five standard errors; the refusals. Five mutations — of the mirrored comparisons,
 of a comparison of pieces, of the masses, of the sum over the pieces — are each caught.
 
-## S85 — Three exact discrete laws: hypergeometric, negative binomial, beta-binomial (2026-12-15, decided by Claude, to review)
+## S85 — Three exact discrete laws: hypergeometric, negative binomial, beta-binomial (2026-12-15, decided by Claude; reviewed by the user on 2026-12-16, two points changed)
 
 **Why.** First pull request of family 1 of the remaining laws, in the order the user validated (L1,
 (a): by tooling, the exact laws first). The user asked Claude to work alone for an hour or two. The
@@ -5406,7 +5406,7 @@ foundational question of family 1 — how a mixture or a truncation becomes a la
 drawn from, and whether the Dirac and categorical laws are types or constructions (L2) — is left to
 the user. These three laws do not depend on it.
 
-**What follows** (decided by Claude, every point to review):
+**What follows** (decided by Claude, every point reviewed with the user on 2026-12-16):
 
 - *Over an exact field only, for now.* Over `double`, each function must publish a bound measured
   against mpmath (charter §2.1), a work of its own for each law (the binomial law needed Loader's
@@ -5414,8 +5414,12 @@ the user. These three laws do not depend on it.
   and the exact form, not left as an incomplete type.
 - *Names*: `laws::hypergeometric`, `laws::negative_binomial`, `laws::beta_binomial`, those of the
   earlier repository and of the literature.
-- *Parameters, as whole words*: hypergeometric `{.population = N, .successes = K, .draws = n}`. The
-  letters differ between sources (N, K, n; M, n, N; m, n, k), and the words avoid the clash.
+- *Parameters, as whole words*: hypergeometric `{.population = N, .marked = K, .draws = n}`. The
+  letters differ between sources (N, K, n; M, n, N; m, n, k), and the words avoid the clash. Changed
+  at the review: K was first named `successes`, the name of what X counts (2 hearts drawn, against
+  the 13 of the deck); `marked`, the word of capture–recapture, names a property of the elements of
+  the population, and keeps the parametrization (N, K, n) of the literature. `successes` remains only
+  the r of the negative binomial law, its name in `std::` and Boost.
   Negative binomial `{.successes = r, .p}`: the number of failures before the r-th success, the
   convention of `laws::geometric`, so that negative_binomial(1, p) = geometric(p). r is a natural
   number over an exact field, where p^r must stay in the field; a real r (the law of Pólya) belongs to
@@ -5429,6 +5433,15 @@ the user. These three laws do not depend on it.
   quantile and the exact draw (by inversion) take each mass from the one before.
 - *Each law is a measure of measure_theory* (`additive_extension`, `set_type`), so `P(A)` is exact for
   its variables (S84), and `meas::convolution` applies.
+- *Reviewed with the user*: the negative binomial law counts the failures (confirmed, against the
+  trials of the French textbooks' law of Pascal: the convention of `geometric`, `std::` and S23; the
+  law of Pascal is its image by k ↦ k + r, a question of the Dirac mass). The degenerate cases kept
+  (confirmed: the domains of the definitions, as `binomial` and `geometric`). Over `double`, refused
+  by the `static_assert` until a step of its own that closes family 1 (confirmed). The dependency on
+  `combinatorics` (confirmed; it was already transitive through `random`), and changed:
+  `laws::binomial<rational>` takes its coefficients from `combinatorics::binomial<P>` too (one place
+  for C(n, k)), and its distribution function walks the masses one from the other (O(k), as its
+  header says, where it summed k masses of O(k) each).
 
 **Checked**:
 - 35 laws against `tools/references/exact_laws.py` (masses, distribution function, quantiles at 1/7,
@@ -5494,25 +5507,38 @@ categorical law). Set aside:
 - The refusal of the moments; constant evaluation; two narrow contracts.
 - Two mutations of the search are each caught.
 
-## S87 — The categorical law (2026-12-15, decided by Claude, to review)
+## S87 — The categorical law (2026-12-15, decided by Claude; reviewed by the user on 2026-12-16, point 2 changed)
 
 **Why.** S86 gives a type of its own only to the laws that the literature names by their parameters;
 the categorical law is one, and the most elementary discrete law that was missing (a loaded die). Any
 other law of finite support is a construction: a mixture of Dirac masses.
 
-**What follows** (decided by Claude while working alone, every point to review):
+**What follows** (decided by Claude while working alone, every point reviewed with the user on 2026-12-16):
 
 - *The points* are {0, …, k − 1}, the indices of the library (as in `combinatorics`). Laws on other
   points are their images, or mixtures of Dirac masses.
-- *The parameters* are the probabilities themselves: `laws::categorical<rational>({p₀, …, pₖ₋₁})`, or a
-  contiguous sequence of them (`data()` and `size()`, as `lever::permutation` takes its images). Each
-  pᵢ ≥ 0 and Σ pᵢ = 1, as a narrow contract checked once. Weights are not normalized silently: a sum
-  other than 1 is an error of the caller, as in the definition.
+- *The parameters* are named by words, as those of every law (changed at the review: first a bare
+  list of probabilities): `laws::categorical<rational>({.probabilities = {p₀, …, pₖ₋₁}})`, each pᵢ ≥ 0
+  and Σ pᵢ = 1, a narrow contract checked once; a sum other than 1 is an error of the caller, as in
+  the definition, never normalized. Or `({.weights = {w₀, …, wₖ₋₁}})`, each wᵢ ≥ 0 and Σ wᵢ > 0: the
+  law proportional to them, pᵢ = wᵢ / Σ wⱼ (an urn by its numbers of balls). The word written says
+  the intention, and a bare list is refused. Either is a braced list or anything that gives `data()`
+  and `size()`; the parameters own their copy, which the law keeps as its distribution function (a
+  view of the list would outlive it: `-Winit-list-lifetime`). The constructor is chosen by the name
+  of the member ([over.ics.list]), with no name to learn (against `categorical::proportional`,
+  `from_weights`, `weighted`). Over `double`, the weights are the natural entry: Σ pᵢ = 1 is not
+  exact there (`0.7 + 0.2 + 0.1 == 0.9999999999999999`).
 - *The support* is the smallest closed interval of probability 1 (law.hpp): from the first to the
   last positive probability.
 - *The storage* is the distribution function, kept in a `lever::detail::buffer`: pmf, cdf and ccdf in
   O(1), the quantile by bisection, the draw by inversion from 0.
 - *Over an exact field only, for now*, as S85: over `double`, a `static_assert` names the rule.
+- *Reviewed with the user*: the points {0, …, k − 1} (confirmed, against {1, …, k} and points given
+  with their masses: the indices of the library, `std::discrete_distribution`, and every law on
+  {0, …, n} the categorical law of its masses); the example of the header, a die with faces 0 to 5 of
+  mean 7/2, the mean of a fair die numbered 1 to 6, became an urn. Found at the review, a question for
+  family 1: a mixture of Dirac masses has a number of points fixed at compilation, so a law of finite
+  support whose points are known at run time (the empirical law of a sample) has no spelling yet.
 
 **Checked**:
 - Its values; the binomial law as the categorical law of its masses — the same measure and the same

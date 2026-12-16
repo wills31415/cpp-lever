@@ -22,8 +22,8 @@
 //                                                incomplete beta function in double-double: the
 //                                                quantile of the true law unless F(k) lies within
 //                                                2^−60 (relatively) of u
-// Over an exact ordered field P: every function exact (sums of C(n, k) p^k q^(n−k)); a measure of
-// measure_theory.
+// Over an exact ordered field P: every function exact (sums of C(n, k) p^k q^(n−k), the coefficients
+// those of combinatorics, given in P); a measure of measure_theory.
 //
 // Draws. Over double: approximate (R1: the same bits for the same build; elsewhere a decision of
 // rejection may differ by a rounding): with p' = min(p, 1 − p) and the symmetry, sequential
@@ -36,6 +36,7 @@
 #pragma once
 
 #include <lever/notions/core/approximate.hpp>
+#include <lever/notions/combinatorics/counting.hpp>
 #include <lever/notions/core/contract.hpp>
 #include <lever/notions/floating_point_arithmetic/environment.hpp>
 #include <lever/notions/measure_theory/extended.hpp>
@@ -417,10 +418,7 @@ public:
         if (k < 0 || k > n_) {
             return P(0);
         }
-        P c(1); // C(n, k) = Π (n − j)/(j + 1)
-        for (I j = 0; j < k; ++j) {
-            c = c * P(n_ - j) / P(j + 1);
-        }
+        P const c = combinatorics::binomial<P>(static_cast<std::uint64_t>(n_), static_cast<std::uint64_t>(k));
         return c * detail::power(p_, static_cast<std::uint64_t>(k)) * detail::power(P(P(1) - p_), static_cast<std::uint64_t>(n_ - k));
     }
     constexpr P cdf(I k) const {
@@ -430,9 +428,11 @@ public:
         if (k >= n_) {
             return P(1);
         }
-        P cumulative(0);
-        for (I j = 0; j <= k; ++j) {
-            cumulative = cumulative + pmf(j);
+        P mass = detail::power(P(P(1) - p_), static_cast<std::uint64_t>(n_)); // P(X = 0)
+        P cumulative = mass;
+        for (I j = 0; j < k; ++j) {
+            mass = next_mass(mass, j);
+            cumulative = cumulative + mass;
         }
         return cumulative;
     }

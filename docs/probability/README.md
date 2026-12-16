@@ -25,8 +25,10 @@ N.variance();                          // the reference: correctly rounded
 N.cdf(3.0, lever::approximate);        // within 0.51 ulp
 laws::binomial<lever::rational> const B({.trials = 10, .p = lever::rational(1, 3)});
 B.pmf(3) == lever::rational(15360, 59049);   // exact
-laws::hypergeometric<lever::rational> const H({.population = 52, .successes = 13, .draws = 5});
+laws::hypergeometric<lever::rational> const H({.population = 52, .marked = 13, .draws = 5});
 H.cdf(2) == lever::rational(30229, 33320);   // at most two hearts in a hand of five cards
+laws::categorical<lever::rational> const urn({.weights = {3, 5, 2}});   // 3 red, 5 blue, 2 green balls
+urn.pmf(1) == lever::rational(1, 2);         // a blue ball
 ```
 
 - **Over `double`** each function has the guarantee its header publishes: the moments are exact or
@@ -37,6 +39,9 @@ H.cdf(2) == lever::rational(30229, 33320);   // at most two hearts in a hand of 
 - **Over an exact field** every function is exact, and the law is a measure of
   [`measure_theory`](../measure_theory/README.md): `L(I)` is the exact probability of an interval, and
   mixtures (`½·P + ½·Q`), restrictions and images apply.
+- **The parameters are named by words**, as `{.trials = 10, .p = …}`. The categorical law on
+  {0, …, k − 1} takes its probabilities, `{.probabilities = {…}}` (of sum 1: another sum is refused,
+  never normalized), or weights it is proportional to, `{.weights = {3, 5, 2}}` (S87).
 - **A law is a probability measure** (S86). Over an exact field, every measure of `measure_theory`
   on the line of total mass 1 is a law:
   - a mixture `⅓·P + ⅔·Q`;

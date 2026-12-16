@@ -85,7 +85,7 @@ bool agree(M const& mu, N const& nu) {
 }
 
 constexpr bool constant_evaluation() {
-    laws::hypergeometric<rational> const h({.population = 10, .successes = 4, .draws = 3});
+    laws::hypergeometric<rational> const h({.population = 10, .marked = 4, .draws = 3});
     laws::negative_binomial<rational> const nb({.successes = 2, .p = rational(1, 3)});
     laws::beta_binomial<rational> const bb({.trials = 3, .alpha = rational(2), .beta = rational(1)});
     // C(4, 1) C(6, 2) / C(10, 3) = 60/120; C(2, 1) (1/3)² (2/3) = 4/27; C(3, 3) (2)₃ / (3)₃ = 24/60.
@@ -100,7 +100,7 @@ int main() {
     // Against the reference.
     for (auto const& c : vectors::law_cases) {
         if (c.law == vectors::hypergeometric) {
-            check_row(laws::hypergeometric<rational>({.population = c.integers[0], .successes = c.integers[1],
+            check_row(laws::hypergeometric<rational>({.population = c.integers[0], .marked = c.integers[1],
                                                       .draws = c.integers[2]}), c);
         } else if (c.law == vectors::negative_binomial) {
             check_row(laws::negative_binomial<rational>({.successes = c.integers[0], .p = from_text(c.fractions[0])}), c);
@@ -127,25 +127,25 @@ int main() {
     }
     LEVER_TEST_CHECK(agree(laws::beta_binomial<rational>({.trials = 1, .alpha = rational(2, 3), .beta = rational(5)}),
                            laws::bernoulli<rational>({.p = rational(2, 17)})));
-    // The hypergeometric law is symmetric in K and n (choose the successes, or the draws, first).
+    // The hypergeometric law is symmetric in K and n (mark the elements, or draw them, first).
     for (std::int64_t N = 0; N <= 12; ++N) {
         for (std::int64_t K = 0; K <= N; K += 3) {
             for (std::int64_t n = 0; n <= N; n += 2) {
-                LEVER_TEST_CHECK(agree(laws::hypergeometric<rational>({.population = N, .successes = K, .draws = n}),
-                                       laws::hypergeometric<rational>({.population = N, .successes = n, .draws = K})));
+                LEVER_TEST_CHECK(agree(laws::hypergeometric<rational>({.population = N, .marked = K, .draws = n}),
+                                       laws::hypergeometric<rational>({.population = N, .marked = n, .draws = K})));
             }
         }
     }
 
     // Measures of measure_theory.
-    check_measure_of(laws::hypergeometric<rational>({.population = 40, .successes = 15, .draws = 12}));
+    check_measure_of(laws::hypergeometric<rational>({.population = 40, .marked = 15, .draws = 12}));
     check_measure_of(laws::negative_binomial<rational>({.successes = 3, .p = rational(2, 5)}));
     check_measure_of(laws::beta_binomial<rational>({.trials = 20, .alpha = rational(3, 2), .beta = rational(1, 3)}));
 
     // Their variables have exact probabilities: three hearts or more in a hand of five cards, and a
     // second success after at most two failures.
     proba::space omega;
-    proba::variable const H(omega, laws::hypergeometric<rational>({.population = 52, .successes = 13, .draws = 5}));
+    proba::variable const H(omega, laws::hypergeometric<rational>({.population = 52, .marked = 13, .draws = 5}));
     proba::variable const F(omega, laws::negative_binomial<rational>({.successes = 2, .p = rational(1, 2)}));
     LEVER_TEST_CHECK(proba::probability(H >= 3) == rational(3091, 33320));
     LEVER_TEST_CHECK(proba::probability(F <= 2) == rational(11, 16)); // 1/4 + 2/8 + 3/16

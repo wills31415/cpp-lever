@@ -1,5 +1,5 @@
 // Exact probabilities of events, and the moments of variables (docs/probability/README.md): the
-// problem of four dice that the Chevalier de Méré put to Pascal, and a hand of cards, in rationals.
+// problem of four dice that the Chevalier de Méré put to Pascal, a hand of cards and an urn, in rationals.
 // Built and run as the test example.probability.exact; it returns nonzero if a result differs.
 
 #include <lever/measure_theory>
@@ -34,10 +34,16 @@ int main() {
     failures += !(both == P(B > 2) * P(D1 >= 4) && P(!(B > 2)) == B.law().cdf(2));
 
     // Drawn without replacement: at least three hearts in a hand of five cards.
-    proba::variable const H(omega, laws::hypergeometric<rational>({.population = 52, .successes = 13, .draws = 5}));
+    proba::variable const H(omega, laws::hypergeometric<rational>({.population = 52, .marked = 13, .draws = 5}));
     rational const hearts = P(H >= 3);
     std::printf("P(at least three hearts in five cards) = 3091/33320: %s\n", hearts == rational(3091, 33320) ? "yes" : "no");
     failures += !(hearts == rational(3091, 33320) && E(H) == rational(5, 4));
+
+    // An urn of 3 red, 5 blue and 2 green balls: the categorical law proportional to these weights. Two
+    // balls drawn with replacement, both blue.
+    laws::categorical<rational> const urn({.weights = {3, 5, 2}});
+    proba::variable const U1(omega, urn), U2(omega, urn);
+    failures += !(P(lever::equal(U1, 1) && lever::equal(U2, 1)) == rational(1, 4) && E(U1) == rational(9, 10));
 
     // A law is a probability measure: the sum of two dice, a convolution, is a variable of its own.
     proba::variable const S(omega, lever::measure_theory::convolution(die, die));
