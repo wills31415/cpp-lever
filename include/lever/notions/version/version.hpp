@@ -6,9 +6,9 @@
 #pragma once
 
 #define LEVER_VERSION_MAJOR 0
-#define LEVER_VERSION_MINOR 5
+#define LEVER_VERSION_MINOR 6
 #define LEVER_VERSION_PATCH 0
-#define LEVER_VERSION_STRING "0.5.0"
+#define LEVER_VERSION_STRING "0.6.0"
 
 namespace lever {
 
