@@ -1,1 +1,0 @@
-`<lever/probability>`: `laws::categorical({.weights = {3, 5, 2}})`, the categorical law proportional to weights (an urn of 3 red, 5 blue and 2 green balls), beside `{.probabilities = {…}}`, whose sum must be 1 and is never normalized. `laws::binomial` over an exact field takes its coefficients from `combinatorics` and computes its distribution function in O(k).
