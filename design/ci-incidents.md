@@ -58,3 +58,8 @@ Status) is in the history: `git show de88255:design/ci-incidents.md`.
 | 2026-12-14 | job stopped at its time limit, `Verification · MSVC · windows-x86_64` | closed by hand | [#157](https://github.com/wills31415/cpp-lever/issues/157) |
 | 2026-12-14 | run re-run after a failure, #164 | closed by hand | [#166](https://github.com/wills31415/cpp-lever/issues/166) |
 | 2026-12-14 | job never acquired by a runner, `FMA · Apple Clang · macos-x86_64` | closed by hand | [#165](https://github.com/wills31415/cpp-lever/issues/165) |
+| 2026-12-15 | job left without its runner, `Release · Apple Clang · macos-x86_64` | closed by hand | [#185](https://github.com/wills31415/cpp-lever/issues/185) |
+| 2026-12-15 | run re-run after a failure, #184 | closed by hand | [#187](https://github.com/wills31415/cpp-lever/issues/187) |
+| 2026-12-15 | job stopped at its time limit, `FMA · Apple Clang · macos-x86_64`, missed by the detector | closed by hand | [#186](https://github.com/wills31415/cpp-lever/issues/186) |
+| 2026-12-15 | job stopped at its time limit, `Release · Apple Clang · macos-x86_64` | closed by hand | [#191](https://github.com/wills31415/cpp-lever/issues/191) |
+| 2026-12-15 | run re-run after a failure, #190 | closed by hand | [#192](https://github.com/wills31415/cpp-lever/issues/192) |
